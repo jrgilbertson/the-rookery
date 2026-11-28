@@ -223,6 +223,22 @@ reviewed head, the diff may belong to another commit. Make the new value the
 reviewed head and read the diff again, so the block describes the commit it
 names.
 
+**Refresh local clones before reading default-branch files.** Before reading
+default-branch files, policies (`AGENTS.md`, `CODING_STANDARDS.md`), design
+docs (`DESIGN.md`), or codebase patterns from a local clone, set
+`default_branch=$(gh repo view <owner>/<repo> --json defaultBranchRef --jq .defaultBranchRef.name)`
+and run `git fetch origin "$default_branch" --quiet`. If the local clone is
+checked out on `"$default_branch"` (`git branch --show-current` equals
+`"$default_branch"`), has an empty `git status --porcelain`, and no active
+worker or editor is modifying it, fast-forward it with
+`git merge --ff-only "origin/$default_branch"` so disk reads match
+`origin/$default_branch`. Never edit, commit, switch branches, reset, or
+force-move a local clone; if it is on another branch, detached, dirty,
+actively modified, or `--ff-only` refuses, leave the checkout untouched and
+read default-branch files via `git show "origin/$default_branch:<path>"`
+(after `git fetch`) or
+`gh api "repos/<owner>/<repo>/contents/<path>?ref=$default_branch"` instead.
+
 For each pull request, establish:
 
 - **What is different for a user or caller**, from the diff. List each
@@ -246,11 +262,11 @@ For each pull request, establish:
   anchors, taking the higher of the diff's score and the linked issue's
   stored score for V and for U. Flag a mismatch in the block.
 - **Hold reasons**, by the contract's two hold tests. Read the repository's
-  own agent instructions and review policy from the default branch only, with
-  `gh api "repos/<owner>/<repo>/contents/<path>?ref=$default_branch"` or
-  `git show "origin/$default_branch:<path>"` after a fetch, with
-  `default_branch` set from `gh repo view --json defaultBranchRef`. A pull request
-  must not be judged by rules it edits.
+  own agent instructions and review policy from the default branch only, using
+  the default-branch read rule above (or
+  `gh api "repos/<owner>/<repo>/contents/<path>?ref=$default_branch"` directly
+  when no local clone exists). A pull request must not be judged by rules it
+  edits.
 - **Evidence.** For a change to what users see on a screen, look in the body
   and comments for before-and-after screenshots, mocks, or a preview link.
   Without any, or when the newest was posted before the reviewed head, show

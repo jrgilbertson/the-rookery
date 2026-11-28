@@ -1,6 +1,6 @@
 # Optimize CI
 
-Review continuous integration and recommend improvements.
+Run a checkpointed `ce-optimize` pass on continuous integration through its Phase 1 baseline and approval gate, then resume experiments when you reply in the run's chat.
 
 - **Cadence:** Saturday at 09:00.
 - **Timezone:** America/Los_Angeles.
@@ -8,62 +8,41 @@ Review continuous integration and recommend improvements.
 
 ## Setup
 
-Use a repository-specific slug in the prompt (`optimize-ci-<repository name>`) and replace each `<placeholder>`. Keep the automation paused while validating its first manual run.
+Use a repository-specific slug in the prompt (`optimize-ci-<repository name>`) and replace `<repository name>` and `<your private automation-state repository>` before pasting it into Orca (leave `<state-root>` as written; `ce-optimize` fills in each run's dated path). Keep the automation paused while validating its first manual run.
 
-The installed `ce-optimize` workflow builds measurement scaffolding before its
-experiment approval gate. This prompt asks for recommendations and leaves that
-setup work to the skill.
+The prompt supplies the goal, prior decisions, measurement harness, and durable state root; `ce-optimize` owns Phase 0 through Phase 4 natively. Each scheduled run executes Phase 0 (`spec.yaml`, CP-0) and Phase 1 (measured baseline in `experiment-log.yaml`, CP-1), then stops at `ce-optimize`'s Phase 1 user approval gate. When you reply in the run's Orca chat to proceed, `ce-optimize` resumes Phase 2 through Phase 4 from the saved ledger.
 
-In this prompt, **Verify** means the repository's local full verification
-command (for example, the pre-push or task-runner check that runs lint,
-typecheck, build, and test suites before pushing). Replace "Verify" with your
-project's command name if it uses another label, or remove the Local section if
-your project does not record local verification timings.
+In this prompt, **Verify** means the repository's local full verification command (for example, the pre-push or task-runner check that runs lint, typecheck, build, and test suites before pushing). Replace "Verify" with your project's command name if it uses another label, or drop local Verify from the goal if your project does not record local verification timings.
 
-Orca starts each run in a new worktree, and `ce-optimize` keeps its state in
-the checkout unless a durable state root is named. Put the measurement scripts
-in the `optimize-ci/harness/` folder of your private automation-state
-repository (`~/.local/state/automation-runs`), so every host gets the same
-scripts by pulling. Give `optimize-ci/harness/` a `README.md` that names two
-commands:
+Orca starts each run in a fresh worktree, so `ce-optimize`'s default `.context/` directory would vanish between runs. Naming `$HOME/.local/state/ci-optimize/<repository name>/` as the durable per-host state root keeps `spec.yaml`, `experiment-log.yaml`, and downloaded harness cache outside any checkout on that host. Put the shared measurement scripts in the `optimize-ci/harness/` folder of your private automation-state repository (`~/.local/state/automation-runs`), with a `README.md` naming two commands:
 
-- **Pull-request minutes command:** computes hosted pull-request runner minutes
-  per merged pull request for a reviewed week by one fixed method, caching
-  downloaded GitHub API responses under
-  `$HOME/.local/state/ci-optimize/<repository name>/` on each host.
-- **Local command:** reads this host's local Verify history (suite duration,
-  reuse of saved results, and failed attempts) and documents the baseline
-  window to compare against.
-
-What the harness downloads, such as GitHub API responses and experiment
-outputs, stays in that per-host cache folder outside any repository, and each
-host rebuilds it.
+- **Pull-request minutes command:** computes hosted pull-request runner minutes per merged pull request for a reviewed week by one fixed method, caching downloaded GitHub API responses under `$HOME/.local/state/ci-optimize/<repository name>/`.
+- **Local command:** reads this host's local Verify history (suite duration, reuse of saved results, and failed attempts) and documents the baseline window to compare against.
 
 ## Prompt
 
 ```text
-Before assessing, confirm the `ce-optimize` skill is available to the selected agent. If it is missing or cannot load, report it and stop. Do not install or update skills or plugins.
+Before starting, confirm the `ce-optimize` skill is available to the selected agent. If it is missing or cannot load, report it and stop. Do not install or update skills or plugins.
 
-History: clone or update <your private automation-state repository> at `~/.local/state/automation-runs`. Read `optimize-ci-<repository name>` runs and owner decisions before assessing. Follow that history repository's README for storage instructions, using its helper when available or its documented Git steps otherwise. Revisit declined findings only with new evidence.
+History: clone or update <your private automation-state repository> at `~/.local/state/automation-runs`. Read `optimize-ci-<repository name>` runs and owner decisions before starting. Follow that history repository's README for storage instructions, using its helper when available or its documented Git steps otherwise. Revisit declined items only with new evidence.
 
-Use `ce-optimize` to assess CI and recommend improvements. CI includes local Verify (the repository's local full verification command) as well as hosted runs. Keep experiments within its approval requirements; recommendations do not authorize issue creation, implementation, or PR publication.
+Run `ce-optimize` natively to reduce hosted CI runner minutes per merged pull request and local Verify duration (the repository's local full verification command):
 
-Measure with the harness in the history clone's `optimize-ci/harness/`; its README gives the commands. Downloaded GitHub responses and experiment outputs stay in the local cache at $HOME/.local/state/ci-optimize/<repository name>/, which each host rebuilds. If the run changes a harness file, commit and push that change before saving the report. Keep new measurements dated and compare them with earlier run reports.
+- Measurement harness: use the scripts in the history clone's `optimize-ci/harness/` (its README names the commands). If this run fixes a harness file, commit and push that change before saving the run summary.
+- Durable state root: use `$HOME/.local/state/ci-optimize/<repository name>/` as the per-host durable state root so `spec.yaml`, `experiment-log.yaml`, and downloaded harness cache survive Orca's per-run worktrees instead of landing in `.context/`. Use a dated spec name so each scheduled run gets its own `<state-root>` directory under that root.
 
-Every report has two measured sections:
-- Hosted: pull-request runner minutes per merged pull request for the reviewed week, from the harness's pull-request minutes command, beside earlier weeks. Name the method of any other hosted figure, and do not compare figures measured by different methods.
-- Local: Verify duration per suite, reuse of saved results, and failed attempts, from the harness's local command, with the baseline window its README names beside it when this host has those rows. Name the host; numbers from different hosts are not comparable. Local timings move with machine load and with verifies that overlap, so say so when a before-and-after rests on them.
+Execute `ce-optimize` through Phase 0 (`spec.yaml`, CP-0) and Phase 1 (harness baseline recorded in `experiment-log.yaml`, CP-1), then stop at `ce-optimize`'s Phase 1 user approval gate. Do not enter Phase 2, spend unapproved budget, edit repository code, create issues, or open pull requests before approval.
 
-Look for where Verify and hosted time goes: checks run serially, work rerun on unchanged inputs, hosted jobs that repeat local checks, and failures caught later than a cheaper check could catch them. Any recommendation to reuse a saved result shows that its cache key covers every input the check reads.
+A report-only pass without verified `spec.yaml` and `experiment-log.yaml` files on disk is not a completed optimization. If Phase 0 or Phase 1 fails or cannot verify both files, report the blocker and stop.
 
-Judge each draft recommendation on its own against current evidence. Apply the same bar to recommendations to leave a confirmed finding unchanged, and check how recommendations interact. Put only the recommendations you support in the approval list, in leverage order, highest first, with each one's evidence, tradeoffs, and uncertainty. List each rejected recommendation in one line with its reason, outside the approval list.
+Once CP-1 is verified on disk, save a short run summary to `optimize-ci-<repository name>` in `~/.local/state/automation-runs` naming the actual dated `<state-root>`, the verified checkpoint (`CP-1`), the measured baseline (naming the host for local Verify), and the exact `/ce-optimize <state-root>/spec.yaml` resume command. Present the Phase 1 approval gate and stop.
 
-Save the final report afterward.
+When I reply in this chat to proceed, resume `ce-optimize` natively from that ledger through Phase 2–4 and record my decisions in `optimize-ci-<repository name>` history.
 ```
 
 ## Measurement notes
 
-Each report measures two things:
+The harness measures two workloads:
 
 - **Hosted:** pull-request runner minutes per merged pull request, by one fixed
   method, so weeks can be compared.
@@ -71,5 +50,16 @@ Each report measures two things:
   attempts, read from the task runner's history on the host that ran the
   verifies. The harness this was written for reads Nx's task history, which
   records no run id, so it groups tasks into runs by time gaps. Another host
-  has its own history, so its numbers are reported as that host's and are not
-  compared with the first host's.
+  has its own history, so its numbers are reported with the host name and are
+  not compared across hosts; local timings also vary with machine load and
+  overlapping verifies.
+
+## Verify setup
+
+Before enabling the schedule, run the job once manually and check that:
+
+1. `ce-optimize` loads without installing or updating any skill or plugin, and the run reads prior `optimize-ci-<repository name>` runs and decisions from `~/.local/state/automation-runs`.
+2. Both `spec.yaml` (CP-0) and `experiment-log.yaml` (CP-1, with the measured baseline) exist on disk inside the dated `<state-root>` under `$HOME/.local/state/ci-optimize/<repository name>/` — not inside the run worktree's `.context/` directory. **Fail this check if the run produces only a prose report without verified `spec.yaml` and `experiment-log.yaml` files on disk.**
+3. The run stops at `ce-optimize`'s Phase 1 user approval gate without running Phase 2 experiments, editing repository code, creating issues, or opening pull requests.
+4. The saved summary under `optimize-ci-<repository name>` in `~/.local/state/automation-runs` names the actual dated `<state-root>`, confirms `CP-1` is verified, and includes the exact `/ce-optimize <state-root>/spec.yaml` resume command.
+5. Replying in the run's chat to proceed resumes `ce-optimize` natively into Phase 2–4 from the saved ledger and records your decisions in `optimize-ci-<repository name>` history.

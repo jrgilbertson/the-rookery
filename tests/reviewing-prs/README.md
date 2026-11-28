@@ -32,3 +32,12 @@ The gate tests the shipped review page template and runs the offline
 `evals/reviewing-prs/check-fixtures.mjs` conformance suite through
 [`tests/evals/fixtures/run-eval-checks.py`](../evals/README.md). It does not
 show that an agent obeys the skill, and nothing here runs a model.
+
+To capture before-and-after renders of a built review page without writing a
+screenshot script, use Playwright's built-in CLI (`1280,900` for desktop or
+`390,844` for mobile, `light` for Chalk or `dark` for Night, and optional
+`--full-page`), then attach the PNGs to a pull request via `ce-commit-push-pr`:
+
+```sh
+npx playwright screenshot --viewport-size=1280,900 --color-scheme=light file:///path/to/review-page.html out.png
+```

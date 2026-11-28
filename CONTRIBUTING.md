@@ -7,7 +7,7 @@ A few ground rules keep this repo healthy and keep me honest as a solo maintaine
 ## What's welcome as a pull request
 
 - **Fixes.** Typos, broken links, incorrect instructions, and bugs in a skill's behavior.
-- **Portability improvements.** Making a skill work better across harnesses like Claude Code and Codex.
+- **Portability improvements.** Making a skill work better across harnesses like Claude Code, Codex, and Antigravity.
 - **Hardening.** Clearer descriptions of when to use a skill, better fallback
   behavior when a capability is unavailable, and more precise instructions.
 
@@ -41,16 +41,16 @@ request.
 
 ## What to expect from me
 
-This is a personal project with no support SLA. I read issues and PRs, but response times vary with life and work. Kindness in both directions is assumed. See the [Code of Conduct](CODE_OF_CONDUCT.md).
+This is a personal project with no guaranteed response time. I read issues and PRs, and replies depend on life and work. Kindness in both directions is assumed. See the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## The rules this repo lives by
 
 - `main` is the install source. Installs pull from the default branch, so merged
   changes are immediately available to users. Keep `main` ready to install.
   Experiments live on branches.
-- **Installation parity.** Nothing in it may depend on context that exists only on my machine. That means no absolute paths, no private repo names, and no personal-environment assumptions. Contributions follow the same rule.
+- **Installation parity.** Nothing in this repository may depend on context that exists only on my machine. That means no absolute paths, no private repo names, and no personal-environment assumptions. Contributions follow the same rule.
 - **Every skill stands on its own.** Each skill folder installs separately.
-  Nothing in it may reference a file in another skill's folder. The
+  Nothing in a skill folder may reference a file in another skill's folder. The
   [Agent Skills](https://agentskills.io) specification resolves paths from the
   skill root, so a cross-folder path breaks when someone installs only one
   skill. To share material, cite a sibling *skill by name* and provide fallback

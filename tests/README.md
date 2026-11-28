@@ -1,52 +1,126 @@
 # Repository tests
 
 This directory holds deterministic tests of shipped skill helpers and the
-repository checks. The
-[Managing Issues checks](managing-issues/README.md) run its configuration
-validator. Report native host behavior separately from repository checks.
+repository checks. Report native host behavior separately from repository
+checks.
 
-Run the complete repository gate:
+Run the complete repository gate configured in [`lefthook.yml`](../lefthook.yml):
 
 ```bash
 lefthook run pre-push --force
 ```
 
-The gate runs package/catalog validation, repository text and link checks,
-secret scanning, and the fixture roster in
-[scripts/checks/fixtures.sh](../scripts/checks/fixtures.sh). Fixture checks
-exercise the shipped issue configuration helper and the shipped
-personal-chief-of-staff source-map sample
-against the version 3 shape in
-[source-bindings.md](../skills/personal-chief-of-staff/references/source-bindings.md).
-The [Reviewing PRs checks](reviewing-prs/README.md) exercise the review page
-template the skill ships.
-The repository-integrity tests also exercise malformed packages and unsafe
-paths. The routing checks run the shipped
-[routing evidence script](../scripts/routing/evidence.py) against synthetic
-benchmark data.
-The [Skill Eval conformance checks](evals/README.md) run every
-`evals/*/check-fixtures.mjs` offline and verify that key Promptfoo template
-invariants fail when deliberately broken.
-The changelog checks validate live [`changelog.d/`](../changelog.d/README.md)
-fragments and exercise [`scripts/changelog-rollup.py`](../scripts/changelog-rollup.py)
-against synthetic fragments in disposable directories.
+## Pre-push gate checks (`lefthook.yml`)
 
-Repository text checks also require the "Rank by leverage" section in
-`GLOBAL-AGENTS.md` and in the `managing-issues` skill to match the one in
-[PRIORITIZATION.md](../PRIORITIZATION.md).
+The `pre-push` group runs five checks in parallel (`no_auto_install: true`, so
+running the gate grades the tree without installing Git hooks):
 
-Repository text checks reject concrete local home-directory paths. Generic
-placeholders and exact, file-scoped portable setup examples remain allowed;
-context-dependent privacy review is still necessary.
+- **`catalog`** ([`scripts/checks/catalog.sh`](../scripts/checks/catalog.sh)):
+  checks that every `skills/<name>/SKILL.md` directory matches the skill list
+  in [`README.md`](../README.md), rejects symlinks on `SKILL.md`, and runs
+  [`scripts/checks/skill_packages.rb`](../scripts/checks/skill_packages.rb) to
+  validate frontmatter fields, kebab-case naming, length limits, and the
+  500-line body cap.
+- **`repository-integrity`** ([`scripts/checks/lint.sh`](../scripts/checks/lint.sh)):
+  validates path containment and rejects symlinks outside the allowed root
+  `CONCEPTS.md -> GLOSSARY.md` compatibility symlink, runs
+  [`scripts/checks/repository.py`](../scripts/checks/repository.py), and checks
+  shell scripts (`shellcheck` and `bash -n`), Python scripts (`python3 -m
+  py_compile`), Ruby files (`ruby -c`), YAML files (`ruby` `YAML.parse_file`),
+  and GitHub Actions workflows (`actionlint`).
+- **`current-tree-secrets`**: runs `gitleaks dir --redact --no-banner
+  --no-color .` to scan the working tree for secrets.
+- **`fixtures`** ([`scripts/checks/fixtures.sh`](../scripts/checks/fixtures.sh)):
+  confirms its explicit runner roster matches every discovered
+  `tests/**/run-*.sh`, `tests/**/run-*.py`, and `tests/**/check_*.py` regular
+  file inside the repository (rejecting symlinks and escaping paths), unsets
+  Git hook-local environment variables, and runs all eight offline runners
+  listed below.
+- **`global-agents-freshness`**
+  ([`scripts/sync-global-agents.sh`](../scripts/sync-global-agents.sh)
+  `--check`): when a maintainer opts in via `git config
+  rookery.globalAgentsSource`, fails if `GLOBAL-AGENTS.md` (on `origin/main`,
+  or `HEAD` on a branch that edits it) drifts from the local source file; exits
+  `0` when unconfigured (contributors and CI).
 
-Tests never call a model; evals always do. Skill Evals live in
-`evals/<skill>/` at the repository root, not here, and the gate never runs
-them. See [Skill Evals](../SKILLS.md#skill-evals) for when they run and what
-each Eval Record holds.
+## Repository text, JSON, and link checks (`scripts/checks/repository.py`)
+
+Invoked by `repository-integrity`, [`scripts/checks/repository.py`](../scripts/checks/repository.py)
+enforces:
+
+- **No tracked transient artifacts:** rejects tracked files under `plans/`,
+  `docs/plans/`, `docs/brainstorms/`, `docs/ideation/`,
+  `docs/dogfood-reports/`, `docs/reports/`, `docs/pulse-reports/`, `outputs/`,
+  and `tmp/`.
+- **Mirrored rules and contracts:** requires the `## Rank by leverage` section
+  in [`GLOBAL-AGENTS.md`](../GLOBAL-AGENTS.md) and
+  [`skills/managing-issues/references/prioritization.md`](../skills/managing-issues/references/prioritization.md)
+  to match [`PRIORITIZATION.md`](../PRIORITIZATION.md); requires
+  [`skills/reviewing-prs/references/review-contract.md`](../skills/reviewing-prs/references/review-contract.md)
+  and [`skills/repo-captain/references/review-contract.md`](../skills/repo-captain/references/review-contract.md)
+  to stay byte-identical and keep the exact factor lines from
+  `PRIORITIZATION.md`.
+- **Safe paths and text hygiene:** enforces path containment and allows only
+  the root `CONCEPTS.md -> GLOSSARY.md` symlink; verifies UTF-8 on text files,
+  final newlines, and no trailing whitespace.
+- **No local home-directory paths:** rejects concrete local home-directory
+  paths while allowing exact, file-scoped portable setup examples listed in
+  `HOME_PATH_EXAMPLES`, and fails closed if any `HOME_PATH_EXAMPLES` file key
+  or example path goes stale (context-dependent privacy review is still
+  necessary).
+- **Strict JSON and relative Markdown links:** parses `.json` files rejecting
+  non-standard JSON constants (`NaN`, `Infinity`), verifies relative Markdown
+  links exist inside the repository, and enforces intra-skill link containment
+  so links under `skills/<name>/` never leave that skill package.
+
+## Fixture runners (`scripts/checks/fixtures.sh`)
+
+- [`tests/changelog/fixtures/run-changelog-checks.py`](changelog/fixtures/run-changelog-checks.py):
+  validates live [`changelog.d/`](../changelog.d/README.md) fragments and
+  exercises [`scripts/changelog-rollup.py`](../scripts/changelog-rollup.py)
+  against synthetic fragments in disposable directories.
+- [`tests/evals/fixtures/run-eval-checks.py`](evals/fixtures/run-eval-checks.py)
+  ([Skill Eval conformance checks](evals/README.md)): discovers every
+  `evals/*/check-fixtures.mjs` and `evals/*/package.json`, confirms all
+  required suites exist, runs each suite's offline `check-fixtures.mjs`,
+  enforces `package.json` `dependencies` parity against
+  `evals/_template/package.json`, and verifies that key Promptfoo template
+  invariants fail when deliberately broken across every discovered suite.
+- [`tests/managing-issues/fixtures/run-config-checks.py`](managing-issues/fixtures/run-config-checks.py)
+  ([Managing Issues checks](managing-issues/README.md)): runs the shipped
+  configuration validator (`skills/managing-issues/scripts/config_check.py`)
+  against fixture configs, starter templates, and this repository's own config,
+  and checks the lookup tables in `references/prioritization.md`.
+- [`tests/personal-chief-of-staff/fixtures/run-sample-checks.py`](personal-chief-of-staff/fixtures/run-sample-checks.py):
+  validates the shipped `sources.example.json` sample against the version 3
+  shape in
+  [source-bindings.md](../skills/personal-chief-of-staff/references/source-bindings.md).
+- [`tests/repository-integrity/check_catalog.py`](repository-integrity/check_catalog.py):
+  verifies `catalog.sh` and `skill_packages.rb` reject malformed skill packages
+  and catalog mismatches.
+- [`tests/repository-integrity/check_repository.py`](repository-integrity/check_repository.py):
+  exercises failure paths in `repository.py`, `lint.sh`, `fixtures.sh`, and
+  `sync-global-agents.sh` (malformed content, tracked transient artifacts,
+  unsafe paths, disallowed symlinks, skill-package link escapes, and stale
+  `HOME_PATH_EXAMPLES`).
+- [`tests/reviewing-prs/fixtures/run-template-checks.py`](reviewing-prs/fixtures/run-template-checks.py)
+  ([Reviewing PRs checks](reviewing-prs/README.md)): exercises the review page
+  template, CSP/nonce checks, DOM rendering, and saved-verdict behavior in
+  Node.js against synthetic round data.
+- [`tests/routing/fixtures/run-routing-checks.py`](routing/fixtures/run-routing-checks.py):
+  runs [`scripts/routing/evidence.py`](../scripts/routing/evidence.py) as a
+  subprocess against synthetic benchmark data.
+
+## Boundaries
+
+Tests never call a model; evals always do. Skill Evals live in `evals/<skill>/`
+at the repository root, not here, and the gate never runs them. See
+[Skill Evals](../SKILLS.md#skill-evals) for when they run and what each Eval
+Record holds.
 
 Each fixture runner creates disposable state and requires no model calls.
 Retain synthetic fixture inputs that these tests consume. Add a runner to the
-explicit roster when adding a deterministic helper test; discovery checks that
-the roster is complete. Fixtures in this public repository must be synthetic
-and safe to publish. Keep real-use traces, private session logs, and generated
-review pages outside the repository.
+explicit roster in `scripts/checks/fixtures.sh` when adding a deterministic
+helper test; discovery checks that the roster is complete. Fixtures in this
+public repository must be synthetic and safe to publish. Keep real-use traces,
+private session logs, and generated review pages outside the repository.

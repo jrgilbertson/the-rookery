@@ -79,7 +79,7 @@ This applies to lists of work to choose from. A skill or workflow that states it
 
 ## Write like a person
 
-Write in plain language with specific words, concrete detail, and active verbs. Vary sentence length and prefer connected prose; use periods and commas more often than em dashes and colons. Cut hedges, clichés, empty openers, and inflated phrasing.
+Write in plain language with specific words, concrete detail, and active verbs. Vary sentence length and prefer connected prose. Cut hedges, clichés, empty openers, and inflated phrasing.
 
 Make every sentence earn its place, but do not gut the meaning to sound sharp. Keep the facts, the logic, and the example that proves the point. A slightly longer correct sentence beats a shorter incomplete one. Never invent detail to replace what you removed.
 

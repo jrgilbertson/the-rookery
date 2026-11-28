@@ -264,10 +264,15 @@ design system go under a Design Lead. Three or more concurrent leaves that
 share one domain or seam go under a Domain Lead. Everything else is
 dispatched directly.
 
-**Place work.** Start workers on the Captain's own machine with
-`--environment local`. Start workers on a paired server with `--on <server>`,
-which only the Captain may do. When the operator named a machine, use it.
-When a start on a server fails, report it and keep working here.
+**Place work.** Start each new direct Executor as a child of the Captain's
+worktree (`--worktree new-child`): locally with `--environment local`, or on a
+paired server with `--on <server> --repo id:<repoId>` (only the Captain may use
+`--on`; attach cross-host parent lineage per
+[references/briefs-and-leads.md](references/briefs-and-leads.md) if an older
+server starts it top-level). Domain and Design Leads stay
+`--worktree new-top-level`, and rework reuses the pull request's kept worktree.
+When the operator named a machine, use it; when a start on a server fails,
+report it and keep working here.
 
 **Pick a model for each dispatch** from what the current host offers and name
 it in the brief. Use only the current repository and host configuration rather
@@ -275,8 +280,8 @@ than another repository's model config.
 
 **Briefs and Leads.** Load [references/briefs-and-leads.md](references/briefs-and-leads.md)
 before writing or amending a worker brief or starting, retiring, or replacing
-a Domain or Design Lead. It holds the brief template, UI/UX `impeccable` rules,
-and Lead rules.
+a Domain or Design Lead. It holds worktree parenting, the brief template, UI/UX
+`impeccable` rules, and Lead rules.
 
 ## Merging
 

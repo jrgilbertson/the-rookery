@@ -4,6 +4,41 @@ Load this reference before writing or amending a worker brief or starting,
 retiring, or replacing a Domain or Design Lead. Shared custody, overlap,
 worktree, and alert rules stay in `SKILL.md`.
 
+## Worktree parenting
+
+Keep the Orca sidebar hierarchy aligned with who dispatched each worker:
+
+- **Direct Executors on the Captain's own machine.** Start new work with
+  `orca orchestration worker-start --environment local --worktree new-child`
+  (omitting `--repo` for same-project Git work) so the worktree nests directly
+  under the Captain's worktree.
+- **Direct Executors on a paired server (`--on <server>`, Captain only).** Start
+  new work with
+  `orca orchestration worker-start --on <server> --worktree new-child --repo id:<repoId>`,
+  taking `<repoId>` from that server's
+  `orca project setups --environment <id> --json` row per Orca's `orchestration`
+  guide. Current Orca nests the remote worktree under the Captain's workspace
+  natively. If an older paired server warns in the start receipt that it fell
+  back to a top-level worktree (or refuses remote `new-child`, requiring
+  `--worktree new-top-level --repo id:<repoId>`), attach the Captain as its
+  cross-host parent right after start: read the Captain's `address.worktree`
+  (such as `identity:<identity>`) from
+  `orca worktree current --environment local --json`, then run:
+
+  ```sh
+  orca worktree set --environment <server> --worktree <new-worktree-selector> \
+    --parent-worktree <captain-worktree> --parent-environment local
+  ```
+
+  If that older server also rejects cross-host `worktree set`, keep the worker
+  running and note the missing parent link in the catch-up.
+- **Rework on an existing pull request.** Reuse the pull request's kept
+  worktree selector (`--worktree <selector>`, omitting `--repo`) instead of
+  creating a new child or top-level worktree.
+- **Domain and Design Leads.** Keep Leads top-level (`--worktree new-top-level`),
+  never parented under the Captain; their own Executors nest under the Lead's
+  worktree (`--worktree new-child`).
+
 ## Worker brief template
 
 Every brief carries:
@@ -61,10 +96,12 @@ Lead, adds these instructions without changing how `lfg` runs:
 
 ## Domain and Design Leads
 
-Start a Domain Lead on the Captain's own machine with
+Start a Domain or Design Lead on the Captain's own machine as a top-level peer
+(not parented under the Captain) with
 `worker-start --environment local --worktree new-top-level --keep-open`. The
 Lead makes its own child Run with `run-create --environment local` and starts
-its Executors there.
+its Executors locally with `--environment local --worktree new-child` so they
+nest under the Lead's worktree.
 
 - **Fixed leaves.** Give the Lead a set of leaves and their file lists. For
   any new leaf, including a design-system seam, the Lead asks the Captain with

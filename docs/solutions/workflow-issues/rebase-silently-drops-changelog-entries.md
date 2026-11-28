@@ -1,6 +1,7 @@
 ---
 title: "Union accumulating files during a rebase instead of taking one side"
 date: 2026-07-29
+last_updated: 2026-11-28
 category: workflow-issues
 module: "git workflow for long-lived documentation branches"
 problem_type: workflow_issue
@@ -9,10 +10,10 @@ severity: medium
 applies_when:
   - "Rebasing a long-lived branch onto a base that changed the same files"
   - "Resolving a conflict in a file whose contents accumulate rather than evolve"
-  - "Any branch that adds a CHANGELOG entry and outlives one base rewrite"
+  - "Any branch that appends to a shared accumulating file (such as docs/routing/results.csv) and outlives one base rewrite"
 symptoms:
   - "A conflict resolution looks clean, the tree builds, and nothing downstream fails"
-  - "The branch's own changelog entry is missing from the pull request that ships it"
+  - "The branch's own appended entry is missing from the pull request that ships it"
   - "The loss is invisible in review because the remaining entries read as complete"
 tags: [git, rebase, conflict-resolution, changelog, silent-data-loss, verification-gates, documentation]
 related_components:
@@ -21,6 +22,8 @@ related_components:
 ---
 
 # Union accumulating files during a rebase instead of taking one side
+
+Per-PR edits to `CHANGELOG.md` are historical after PR [#469](https://github.com/jrgilbertson/the-rookery/pull/469) (2026-11-28), which moved pull-request changelog entries into per-PR fragments under [`changelog.d/`](../../../changelog.d/README.md) and folds them into [`CHANGELOG.md`](../../../CHANGELOG.md) at release time via [`scripts/changelog-rollup.py`](../../../scripts/changelog-rollup.py). The `CHANGELOG.md` incident and examples below describe that earlier workflow. The underlying rebase lesson still applies to genuinely accumulating shared files that concurrent branches edit on one path, such as [`docs/routing/results.csv`](../../routing/results.csv), as well as release-prep rollups into `CHANGELOG.md`.
 
 ## Context
 
@@ -36,20 +39,20 @@ Sort conflicted files by how their contents change over time before resolving an
 
 **Files that evolve** hold one current statement of something. A concept definition, a README section, a configuration value. When both sides edited one, the newer and more complete side usually wins wholesale, and taking it is a real decision with a visible cost.
 
-**Files that accumulate** hold a growing list where each entry is independent. Changelogs, release notes, contributor lists, migration indexes, `docs/` tables of contents. Both sides almost always *added* to the same region, so the conflict is positional rather than semantic. Neither side is more correct, and taking either one deletes the other's entries.
+**Files that accumulate** hold a growing list where each entry is independent — appended data tables like `docs/routing/results.csv`, release notes, contributor lists, migration indexes, `docs/` tables of contents, or a shared `CHANGELOG.md` during release rollup (and historically on every PR before [#469](https://github.com/jrgilbertson/the-rookery/pull/469)). Both sides almost always *added* to the same region, so the conflict is positional rather than semantic. Neither side is more correct, and taking either one deletes the other's entries.
 
 For an accumulating file, union the two sides. Keep every entry from both, ordered sensibly, and resolve only genuine duplicates.
 
-Then verify the union held, because this is the class of mistake that leaves no trace:
+Then verify the union held on any shared accumulating file, because this is the class of mistake that leaves no trace:
 
 ```bash
-# after any rebase or merge that touched CHANGELOG.md
-git diff ORIG_HEAD -- CHANGELOG.md | grep '^-' | grep -v '^---'
+# after any rebase or merge that touched a shared accumulating file (e.g. docs/routing/results.csv)
+git diff ORIG_HEAD -- docs/routing/results.csv | grep '^-' | grep -v '^---'
 ```
 
-Removed lines in a changelog after a rebase are almost always a mistake. A genuine deletion (a retracted entry) is rare enough to be worth confirming by hand.
+Removed lines in an accumulating file after a rebase are almost always a mistake. A genuine deletion (a retracted row or entry) is rare enough to be worth confirming by hand.
 
-The durable version of the check belongs in whatever gate runs before a pull request opens: confirm the branch's own work appears in the changelog. That question survives the specific mechanism, so it catches the same loss from a bad merge, a squash, or a hand edit.
+For pull-request changelogs in this repository after [#469](https://github.com/jrgilbertson/the-rookery/pull/469), the structural fix removed the shared-file conflict: each PR adds its own fragment under [`changelog.d/`](../../../changelog.d/README.md) instead of appending to `CHANGELOG.md`. Point the pre-PR changelog check at `changelog.d/` fragments rather than `CHANGELOG.md` directly — confirm the branch's `changelog.d/<pr-or-slug>.<section>.md` fragment is present for user-facing changes and run `python3 scripts/changelog-rollup.py --check`. For genuinely accumulating files that still merge on a shared path, keep the durable pre-PR check: confirm the branch's own rows or entries survived the rebase, merge, squash, or hand edit.
 
 ## Why This Matters
 
@@ -65,13 +68,13 @@ The asymmetry also explains why the wrong resolution felt right at the time. Fou
 
 Sort by file behavior on any rebase or merge where the base has moved substantially. The risk rises with branch age, since a long-lived branch is likelier to span a base rewrite, and with the number of conflicts, since a large conflict set encourages resolving them as a batch under one rule.
 
-The check is worth running unconditionally after a rebase that touched a changelog. It costs one command.
+The check is worth running unconditionally after a rebase that touched a shared accumulating file such as `docs/routing/results.csv` (or `CHANGELOG.md` during release rollup). It costs one command.
 
 Skip the sorting exercise entirely for a short branch rebased onto a base that has barely moved; there, a conflict in an accumulating file is rare and obvious when it happens.
 
 ## Examples
 
-Both sides add under the same heading, which is what makes the conflict positional rather than semantic:
+In the historical `CHANGELOG.md` workflow (before [#469](https://github.com/jrgilbertson/the-rookery/pull/469) moved PR entries to `changelog.d/`), both sides added under the same heading, which made the conflict positional rather than semantic:
 
 ```markdown
 ## [Unreleased]

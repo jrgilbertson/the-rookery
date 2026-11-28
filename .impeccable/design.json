@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-27T04:10:00Z",
+  "generatedAt": "2026-11-28T23:48:00Z",
   "title": "Design System: The Rookery",
   "extensions": {
     "colorMeta": {
@@ -422,7 +422,7 @@
       },
       "body": {
         "displayName": "Body",
-        "purpose": "Baskerville for a working page's body text."
+        "purpose": "Baskerville for a working page's body text, held to the 30rem reading measure."
       },
       "label": {
         "displayName": "Label",
@@ -449,6 +449,10 @@
       {
         "name": "narrow",
         "value": "980px"
+      },
+      {
+        "name": "wide",
+        "value": "1200px"
       }
     ]
   },
@@ -457,9 +461,9 @@
       "name": "Card",
       "kind": "card",
       "refersTo": "card",
-      "description": "A white sheet that carries one item to decide: rank, title, metadata, and the controls that record the decision.",
-      "html": "<article class=\"ds-card\"><h2><span class=\"ds-rank\">1</span>Add the frontier chart</h2><p>One item to decide, on a white sheet held by a hairline.</p></article>",
-      "css": ".ds-card { background: #FFFFFF; color: #042458; border: 1px solid rgb(71 87 122 / 0.32); border-radius: 2px; padding: 22px 24px 24px; font: 1rem/1.5 Baskerville, 'Libre Baskerville', 'Baskerville Old Face', Georgia, serif; } .ds-card h2 { margin: 0; display: flex; align-items: center; gap: 12px; font: 600 1.2rem/1.3 Baskerville, 'Libre Baskerville', 'Baskerville Old Face', Georgia, serif; } .ds-rank { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid #47577A; color: #47577A; font: 400 1rem/1 Didot, 'Bodoni 72', 'Bodoni MT', Georgia, serif; } .ds-card p { margin: 10px 0 0; }"
+      "description": "A white sheet carrying one item to decide: rank, title, metadata chips including any posted mark, and a hairline opening two level columns that lead with a plain-language Summary held to 30rem.",
+      "html": "<article class=\"ds-card\"><h2><span class=\"ds-rank\">1</span>Add the frontier chart</h2><div class=\"ds-card-meta\"><span class=\"ds-chip\">3 files</span><span class=\"ds-chip\">Already posted: Merge</span></div><div class=\"ds-card-body\"><div class=\"ds-summary\"><div class=\"ds-sec-title\">Summary</div><p>Plots the frontier band beneath every line and circles each routed setting on it, held to the 30rem reading measure on the card's own sheet.</p></div></div></article>",
+      "css": ".ds-card { background: #FFFFFF; color: #042458; border: 1px solid rgb(71 87 122 / 0.32); border-radius: 2px; padding: 22px 24px 24px; font: 1rem/1.5 Baskerville, 'Libre Baskerville', 'Baskerville Old Face', Georgia, serif; } .ds-card h2 { margin: 0; display: flex; align-items: center; gap: 12px; font: 600 1.2rem/1.3 Baskerville, 'Libre Baskerville', 'Baskerville Old Face', Georgia, serif; } .ds-rank { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid #47577A; color: #47577A; font: 400 1rem/1 Didot, 'Bodoni 72', 'Bodoni MT', Georgia, serif; } .ds-card-meta { display: flex; flex-wrap: wrap; gap: 6px 8px; margin-top: 10px; } .ds-chip { display: inline-flex; align-items: center; gap: 5px; padding: 1px 7px; border: 1px solid rgb(71 87 122 / 0.32); border-radius: 2px; color: #47577A; font: 650 0.72rem/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; } .ds-card-body { margin-top: 14px; padding-top: 16px; border-top: 1px solid rgb(71 87 122 / 0.16); } .ds-sec-title { margin: 0 0 6px; color: #47577A; font: 650 0.72rem/1.4 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; letter-spacing: 0.04em; text-transform: uppercase; } .ds-summary p { margin: 0; max-width: 30rem; color: #042458; }"
     },
     {
       "name": "Active Card",
@@ -467,23 +471,23 @@
       "refersTo": "card",
       "description": "The one card keyboard shortcuts act on, marked by a 2px Route Cobalt border in place of the hairline.",
       "html": "<article class=\"ds-card ds-card-active\"><h2><span class=\"ds-rank\">2</span>Refresh the routing data</h2><p>Cobalt shows where the reader is on the route.</p></article>",
-      "css": ".ds-card { background: #FFFFFF; color: #042458; border: 1px solid rgb(71 87 122 / 0.32); border-radius: 2px; padding: 22px 24px 24px; font: 1rem/1.5 Baskerville, 'Libre Baskerville', 'Baskerville Old Face', Georgia, serif; } .ds-card h2 { margin: 0; display: flex; align-items: center; gap: 12px; font: 600 1.2rem/1.3 Baskerville, 'Libre Baskerville', 'Baskerville Old Face', Georgia, serif; } .ds-rank { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid #47577A; color: #47577A; font: 400 1rem/1 Didot, 'Bodoni 72', 'Bodoni MT', Georgia, serif; } .ds-card p { margin: 10px 0 0; } .ds-card-active { border: 2px solid #0050CC; padding: 21px 23px 23px; }"
+      "css": ".ds-card { background: #FFFFFF; color: #042458; border: 1px solid rgb(71 87 122 / 0.32); border-radius: 2px; padding: 22px 24px 24px; font: 1rem/1.5 Baskerville, 'Libre Baskerville', 'Baskerville Old Face', Georgia, serif; } .ds-card h2 { margin: 0; display: flex; align-items: center; gap: 12px; font: 600 1.2rem/1.3 Baskerville, 'Libre Baskerville', 'Baskerville Old Face', Georgia, serif; } .ds-rank { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid #47577A; color: #47577A; font: 400 1rem/1 Didot, 'Bodoni 72', 'Bodoni MT', Georgia, serif; } .ds-card p { margin: 10px 0 0; max-width: 30rem; } .ds-card-active { border: 2px solid #0050CC; padding: 21px 23px 23px; }"
     },
     {
       "name": "Collapsible Routine Card",
       "kind": "card",
       "refersTo": "card",
-      "description": "A routine card that starts collapsed; title, rank, and metadata stay visible outside the toggle.",
-      "html": "<article class=\"ds-card\"><h2><span class=\"ds-rank\">7</span>Bump a dependency</h2><details class=\"ds-collapse\"><summary>Show the change</summary><p>Under the hold line, with no hold and no violation.</p></details></article>",
-      "css": ".ds-card { background: #FFFFFF; color: #042458; border: 1px solid rgb(71 87 122 / 0.32); border-radius: 2px; padding: 22px 24px 24px; font: 1rem/1.5 Baskerville, 'Libre Baskerville', 'Baskerville Old Face', Georgia, serif; } .ds-card h2 { margin: 0; display: flex; align-items: center; gap: 12px; font: 600 1.2rem/1.3 Baskerville, 'Libre Baskerville', 'Baskerville Old Face', Georgia, serif; } .ds-rank { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid #47577A; color: #47577A; font: 400 1rem/1 Didot, 'Bodoni 72', 'Bodoni MT', Georgia, serif; } .ds-card p { margin: 10px 0 0; } .ds-collapse { margin-top: 10px; } .ds-collapse summary { display: inline-flex; align-items: center; gap: 10px; min-height: 36px; padding: 6px 12px; cursor: pointer; list-style: none; background: #FFFFFF; border: 1px solid #7C87A0; border-radius: 2px; font: 600 0.82rem/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; } .ds-collapse summary::-webkit-details-marker { display: none; } .ds-collapse summary::before { content: \"\"; flex: none; width: 7px; height: 7px; margin: 0 3px; border-right: 1.5px solid #47577A; border-bottom: 1.5px solid #47577A; transform: rotate(-45deg); transition: transform 0.15s ease; } .ds-collapse[open] summary::before { transform: rotate(45deg); } .ds-collapse summary:hover { border-color: #47577A; } .ds-collapse summary:focus-visible { outline: 2px solid #0050CC; outline-offset: 2px; } @media (prefers-reduced-motion: reduce) { .ds-collapse summary::before { transition: none; } }"
+      "description": "A routine card that starts collapsed; title, rank, metadata, and any posted mark stay visible outside the toggle.",
+      "html": "<article class=\"ds-card\"><h2><span class=\"ds-rank\">7</span>Bump a dependency</h2><div class=\"ds-card-meta\"><span class=\"ds-chip\">Already posted: Merge</span></div><details class=\"ds-collapse\"><summary>Show the change</summary><p>Under the hold line, with no hold and no violation.</p></details></article>",
+      "css": ".ds-card { background: #FFFFFF; color: #042458; border: 1px solid rgb(71 87 122 / 0.32); border-radius: 2px; padding: 22px 24px 24px; font: 1rem/1.5 Baskerville, 'Libre Baskerville', 'Baskerville Old Face', Georgia, serif; } .ds-card h2 { margin: 0; display: flex; align-items: center; gap: 12px; font: 600 1.2rem/1.3 Baskerville, 'Libre Baskerville', 'Baskerville Old Face', Georgia, serif; } .ds-rank { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid #47577A; color: #47577A; font: 400 1rem/1 Didot, 'Bodoni 72', 'Bodoni MT', Georgia, serif; } .ds-card-meta { display: flex; flex-wrap: wrap; gap: 6px 8px; margin-top: 10px; } .ds-chip { display: inline-flex; align-items: center; gap: 5px; padding: 1px 7px; border: 1px solid rgb(71 87 122 / 0.32); border-radius: 2px; color: #47577A; font: 650 0.72rem/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; } .ds-card p { margin: 10px 0 0; max-width: 30rem; } .ds-collapse { margin-top: 10px; } .ds-collapse summary { display: inline-flex; align-items: center; gap: 10px; min-height: 36px; padding: 6px 12px; cursor: pointer; list-style: none; background: #FFFFFF; border: 1px solid #7C87A0; border-radius: 2px; font: 600 0.82rem/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; } .ds-collapse summary::-webkit-details-marker { display: none; } .ds-collapse summary::before { content: \"\"; flex: none; width: 7px; height: 7px; margin: 0 3px; border-right: 1.5px solid #47577A; border-bottom: 1.5px solid #47577A; transform: rotate(-45deg); transition: transform 0.15s ease; } .ds-collapse[open] summary::before { transform: rotate(45deg); } .ds-collapse summary:hover { background: #E3E9F7; } .ds-collapse summary:focus-visible { outline: 2px solid #0050CC; outline-offset: 2px; } @media (prefers-reduced-motion: reduce) { .ds-collapse summary::before { transition: none; } }"
     },
     {
       "name": "Control Button",
       "kind": "button",
       "refersTo": "control",
-      "description": "A button or filter on a working page, edged in Control Border so its edge reaches 3:1 against the paper.",
-      "html": "<button class=\"ds-control\">Night paper</button>",
-      "css": ".ds-control { min-height: 36px; padding: 6px 12px; background: #FFFFFF; color: #042458; border: 1px solid #7C87A0; border-radius: 2px; font: 0.82rem/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; cursor: pointer; } .ds-control:hover { border-color: #47577A; } .ds-control:focus-visible { outline: 2px solid #0050CC; outline-offset: 2px; }"
+      "description": "Primary filled action beside a plain control edged in Control Border (3:1 against paper); an empty-state control stays focusable in Drafting Graphite ink.",
+      "html": "<div class=\"ds-actions\"><button class=\"ds-primary\">Copy verdicts</button><button class=\"ds-control\">Clear saved</button><button class=\"ds-control\" aria-disabled=\"true\">Nothing saved</button></div>",
+      "css": ".ds-actions { display: inline-flex; flex-wrap: wrap; gap: 8px; } .ds-primary { min-height: 36px; padding: 6px 16px; background: #042458; color: #F6F7FA; border: 1px solid #042458; border-radius: 2px; font: 650 0.85rem/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; cursor: pointer; } .ds-primary:hover { opacity: 0.9; } .ds-primary:focus-visible { outline: 2px solid #0050CC; outline-offset: 2px; } .ds-control { min-height: 36px; padding: 6px 12px; background: #FFFFFF; color: #042458; border: 1px solid #7C87A0; border-radius: 2px; font: 0.82rem/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; cursor: pointer; } .ds-control:hover { background: #E3E9F7; } .ds-control[aria-disabled=\"true\"] { color: #47577A; } .ds-control[aria-disabled=\"true\"]:hover { background: #FFFFFF; } .ds-control:focus-visible { outline: 2px solid #0050CC; outline-offset: 2px; }"
     },
     {
       "name": "Segmented Control",
@@ -505,9 +509,9 @@
       "name": "Chip and Seal",
       "kind": "chip",
       "refersTo": "chip",
-      "description": "A metadata chip, and the small Signal Orange seal that marks what needs the operator, with its meaning in Signal Ink.",
-      "html": "<span class=\"ds-chip\">3 files</span> <span class=\"ds-kind\">Changes behavior it did not describe</span>",
-      "css": ".ds-chip { display: inline-flex; align-items: center; gap: 5px; padding: 1px 7px; border: 1px solid rgb(71 87 122 / 0.32); border-radius: 2px; color: #47577A; font: 650 0.72rem/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; } .ds-kind { display: inline-flex; align-items: center; gap: 7px; color: #963E12; font: 650 0.78rem/1.4 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; } .ds-kind::before { content: \"\"; flex: none; width: 8px; height: 8px; border-radius: 50%; background: #DC6C36; }"
+      "description": "Metadata chips including the plain graphite Posted mark (never orange), alongside the small Signal Orange seal that marks what needs the operator in Signal Ink.",
+      "html": "<div class=\"ds-chip-row\"><span class=\"ds-chip\">3 files</span><span class=\"ds-chip\">Already posted: Merge</span><span class=\"ds-kind\">Changes behavior it did not describe</span></div>",
+      "css": ".ds-chip-row { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; } .ds-chip { display: inline-flex; align-items: center; gap: 5px; padding: 1px 7px; border: 1px solid rgb(71 87 122 / 0.32); border-radius: 2px; color: #47577A; font: 650 0.72rem/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; } .ds-kind { display: inline-flex; align-items: center; gap: 7px; color: #963E12; font: 650 0.78rem/1.4 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; } .ds-kind::before { content: \"\"; flex: none; width: 8px; height: 8px; border-radius: 50%; background: #DC6C36; }"
     },
     {
       "name": "Factor Pills",
@@ -521,25 +525,25 @@
       "name": "Shortcut Help",
       "kind": "custom",
       "refersTo": "shortcut-help",
-      "description": "A non-modal panel, opened by the ? button, that lists each shortcut and explains each verdict in one line.",
-      "html": "<button class=\"ds-help-btn\" aria-expanded=\"true\" aria-controls=\"ds-help\" aria-label=\"Keyboard shortcuts\">?</button><div class=\"ds-help\" id=\"ds-help\"><dl><dt><kbd>j</kbd> <kbd>k</kbd></dt><dd>Next and previous card</dd><dt><kbd>m</kbd></dt><dd>Merge: ship the change as it stands</dd><dt><kbd>Esc</kbd></dt><dd>Close this panel</dd></dl></div>",
-      "css": ".ds-help-btn { min-width: 36px; min-height: 36px; background: #FFFFFF; color: #042458; border: 1px solid #7C87A0; border-radius: 2px; font: 600 0.82rem/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; cursor: pointer; } .ds-help-btn:hover { border-color: #47577A; } .ds-help-btn:focus-visible { outline: 2px solid #0050CC; outline-offset: 2px; } .ds-help { margin-top: 8px; max-width: 420px; padding: 16px 20px; background: #FFFFFF; color: #042458; border: 1px solid rgb(71 87 122 / 0.32); border-radius: 2px; font: 0.82rem/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; } .ds-help dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 14px; margin: 0; } .ds-help dd { margin: 0; } .ds-help kbd { padding: 1px 5px; background: #F6F7FA; border: 1px solid rgb(71 87 122 / 0.32); border-radius: 2px; font: 0.75rem/1 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }"
+      "description": "Non-modal ? panel listing shortcuts, verdicts, and a key to the page's marks: three columns at 1200px and wider, one scrolling 440px column below that.",
+      "html": "<button class=\"ds-help-btn\" aria-expanded=\"true\" aria-controls=\"ds-help\" aria-label=\"Keyboard shortcuts\">?</button><div class=\"ds-help\" id=\"ds-help\" tabindex=\"-1\"><section><div class=\"ds-help-head\">Shortcuts</div><dl><dt><kbd>j</kbd> <kbd>k</kbd></dt><dd>Next and previous card</dd><dt><kbd>m</kbd></dt><dd>Merge: ship the change as it stands</dd><dt><kbd>Esc</kbd></dt><dd>Close this panel</dd></dl></section><section><div class=\"ds-help-head\">Page key</div><dl><dt class=\"ds-help-flag\"><span class=\"ds-help-seal\"></span>Orange seal</dt><dd>Needs the operator's decision</dd></dl></section></div>",
+      "css": ".ds-help-btn { min-width: 36px; min-height: 36px; background: #FFFFFF; color: #042458; border: 1px solid #7C87A0; border-radius: 2px; font: 650 0.82rem/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; cursor: pointer; } .ds-help-btn:hover { background: #E3E9F7; } .ds-help-btn:focus-visible { outline: 2px solid #0050CC; outline-offset: 2px; } .ds-help { margin-top: 8px; max-width: 440px; max-height: 360px; overflow-y: auto; padding: 16px 18px; background: #FFFFFF; color: #042458; border: 1px solid rgb(71 87 122 / 0.32); border-radius: 2px; font: 0.82rem/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; } .ds-help section + section { margin-top: 16px; padding-top: 14px; border-top: 1px solid rgb(71 87 122 / 0.16); } .ds-help-head { margin: 0 0 6px; color: #47577A; font: 650 0.72rem/1.4 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; letter-spacing: 0.04em; text-transform: uppercase; } .ds-help dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 14px; margin: 0; } .ds-help dt { font-weight: 650; } .ds-help dd { margin: 0; } .ds-help kbd { display: inline-block; min-width: 1.9em; text-align: center; padding: 0 5px; background: #F6F7FA; border: 1px solid rgb(71 87 122 / 0.32); border-radius: 2px; font: 0.75rem/1.5 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; } .ds-help-flag { display: inline-flex; align-items: center; gap: 7px; color: #963E12; } .ds-help-seal { width: 8px; height: 8px; border-radius: 50%; background: #DC6C36; flex: none; }"
     },
     {
       "name": "Dispatch Note",
       "kind": "custom",
       "refersTo": "dispatch-note",
-      "description": "A note someone wrote, such as an agent's read or review feedback, on Dispatch Paper.",
+      "description": "A note someone wrote, such as an agent's read or review feedback, on Dispatch Paper held to the 30rem reading measure.",
       "html": "<p class=\"ds-note\"><b>Note</b>Ships with the routing refresh; review them together.</p>",
-      "css": ".ds-note { margin: 0; max-width: 80ch; padding: 8px 12px; background: #F0EBE5; color: #042458; border: 1px solid rgb(71 87 122 / 0.16); font: 0.95rem/1.5 Baskerville, 'Libre Baskerville', 'Baskerville Old Face', Georgia, serif; } .ds-note b { margin-right: 8px; color: #47577A; font: 650 0.72rem/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }"
+      "css": ".ds-note { margin: 0; max-width: 30rem; padding: 8px 12px; background: #F0EBE5; color: #042458; border: 1px solid rgb(71 87 122 / 0.16); font: 0.95rem/1.5 Baskerville, 'Libre Baskerville', 'Baskerville Old Face', Georgia, serif; } .ds-note b { margin-right: 8px; color: #47577A; font: 650 0.72rem/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }"
     },
     {
       "name": "Diff Lines",
       "kind": "custom",
       "refersTo": "diff-added",
-      "description": "Added and removed code lines in the green and red readers expect; each pair reaches 7:1.",
-      "html": "<pre class=\"ds-diff\"><span class=\"ds-del\">- limit = 20</span><span class=\"ds-add\">+ limit = 50</span></pre>",
-      "css": ".ds-diff { margin: 0; padding: 10px 12px; background: #FFFFFF; border: 1px solid rgb(71 87 122 / 0.32); border-radius: 2px; white-space: pre-wrap; font: 0.8rem/1.55 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; } .ds-diff span { display: block; padding: 2px 8px 2px 2.3em; text-indent: -1.6em; } .ds-add { background: #EAF3EE; color: #0B5D3B; } .ds-del { background: #F7E9E6; color: #8F2A1F; }"
+      "description": "A code excerpt with a sans file label, a Baskerville 0.95rem explanation held to 30rem, and added/removed code lines reaching 7:1.",
+      "html": "<div class=\"ds-excerpt\"><div class=\"ds-sec-title\">scripts/review.py</div><p class=\"ds-code-why\">Raises the default batch cap so a full round loads without truncation.</p><pre class=\"ds-diff\"><span class=\"ds-del\">- limit = 20</span><span class=\"ds-add\">+ limit = 50</span></pre></div>",
+      "css": ".ds-sec-title { margin: 0 0 6px; color: #47577A; font: 650 0.72rem/1.4 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; letter-spacing: 0.04em; text-transform: uppercase; } .ds-code-why { margin: 0 0 8px; max-width: 30rem; color: #042458; font: 0.95rem/1.5 Baskerville, 'Libre Baskerville', 'Baskerville Old Face', Georgia, serif; } .ds-diff { margin: 0; padding: 10px 12px; background: #FFFFFF; border: 1px solid rgb(71 87 122 / 0.32); border-radius: 2px; white-space: pre-wrap; font: 0.8rem/1.55 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; } .ds-diff span { display: block; padding: 2px 8px 2px 2.3em; text-indent: -1.6em; } .ds-add { background: #EAF3EE; color: #0B5D3B; } .ds-del { background: #F7E9E6; color: #8F2A1F; }"
     }
   ],
   "narrative": {

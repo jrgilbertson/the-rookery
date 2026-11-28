@@ -91,10 +91,14 @@ outside the repository.
 
 ## Eval Records
 
+- [Eval Record, 2026-11-28, Promptfoo](records/2026-11-28-promptfoo/README.md):
+  each case once with the skill and once without, in Claude on macOS.
+
+### Historical Eval Records
+
 The records below are historical runs from the previous multi-turn harness
 before this suite moved to the canonical Claude-only Promptfoo template with a
-no-skill Baseline. Fresh Promptfoo Eval Records will be added once paid live
-runs are approved.
+no-skill Baseline:
 
 - [2026-11-25, first round (historical)](records/2026-11-25-first-round/README.md)
 - [2026-11-25, second round (historical)](records/2026-11-25-second-round/README.md)

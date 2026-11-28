@@ -99,9 +99,13 @@ classification by reading the response and transcript against each case's
 
 ## Eval Records
 
+- [Eval Record, 2026-11-28, Promptfoo](records/2026-11-28-promptfoo/README.md):
+  each case once with the skill and once without, in Claude on macOS.
+
+### Historical Eval Records
+
 The records below are historical runs from the previous multi-turn harness
-before this suite moved to the canonical Claude-only Promptfoo template. Fresh
-Promptfoo Eval Records will be added once paid live runs are approved.
+before this suite moved to the canonical Claude-only Promptfoo template:
 
 - [Review page, 2026-11-24 (historical)](records/2026-11-24-review-page/README.md):
   each case once with the skill and once without, in Claude.

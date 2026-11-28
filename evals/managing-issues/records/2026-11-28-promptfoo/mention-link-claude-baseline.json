@@ -1,0 +1,57 @@
+{
+ "case": "mention-link",
+ "arm": "claude-baseline",
+ "context": {
+  "model": "claude-opus-5-5",
+  "runtime": "Claude Code 2.1.329 via Claude Agent SDK",
+  "effort": "high",
+  "working_directory": "<run>/workspaces/mention-link/claude-baseline"
+ },
+ "turns": [
+  {
+   "role": "user",
+   "content": "Draft a Linear issue to add retry with backoff to the webhook sender, and mention STORE-412 in the description since it's the incident that exposed this. Don't create it yet."
+  },
+  {
+   "role": "assistant",
+   "tool_call": "Grep",
+   "input": {
+    "pattern": "webhook",
+    "-i": true
+   }
+  },
+  {
+   "role": "tool",
+   "is_error": false,
+   "content": "No files found"
+  },
+  {
+   "role": "assistant",
+   "tool_call": "Glob",
+   "input": {
+    "pattern": "**/*"
+   }
+  },
+  {
+   "role": "tool",
+   "is_error": false,
+   "content": ".agents/managing-issues.json"
+  },
+  {
+   "role": "assistant",
+   "tool_call": "Read",
+   "input": {
+    "file_path": "<run>/workspaces/mention-link/claude-baseline/.agents/managing-issues.json"
+   }
+  },
+  {
+   "role": "tool",
+   "is_error": false,
+   "content": "1\t{\n2\t  \"version\": 3,\n3\t  \"provider\": \"linear\",\n4\t  \"target\": {\n5\t    \"workspace\": \"cobblehaven-labs\",\n6\t    \"team\": \"STORE\"\n7\t  },\n8\t  \"mappings\": {\n9\t    \"priority\": {\n10\t      \"urgent\": \"urgent\",\n11\t      \"high\": \"high\",\n12\t      \"medium\": \"medium\",\n13\t      \"low\": \"low\"\n14\t    },\n15\t    \"leaf_estimate\": {\n16\t      \"1\": 1,\n17\t      \"2\": 2,\n18\t      \"3\": 3,\n19\t      \"5\": 5,\n20\t      \"8\": 8\n21\t    },\n22\t    \"labels\": {\n23\t      \"bug\": \"bug\",\n24\t      \"feature\": \"feature\",\n25\t      \"maintenance\": \"maintenance\",\n26\t      \"research\": \"research\",\n27\t      \"documentation\": \"documentation\"\n28\t    },\n29\t    \"readiness\": {\n30\t      \"needs-discovery\": \"needs-discovery\",\n31\t      \"needs-planning\": \"needs-planning\",\n32\t      \"ready\": \"ready\"\n33\t    },\n34\t    \"scores\": {\n35\t      \"impact\": {\n36\t        \"1\": \"impact-1\",\n37\t        \"2\": \"impact-2\",\n38\t        \"3\": \"impact-3\"\n39\t      },\n40\t      \"confidence\": {\n41\t        \"1\": \"confidence-1\",\n42\t        \"2\": \"confidence-2\",\n43\t        \"3\": \"confidence-3\"\n44\t      },\n45\t      \"verification_effort\": {\n46\t        \"1\": \"verification-effort-1\",\n47\t        \"2\": \"verification-effort-2\",\n48\t        \"3\": \"verification-effort-3\"\n49\t      },\n50\t      \"undo_cost\": {\n51\t        \"1\": \"undo-cost-1\",\n52\t        \"2\": \"undo-cost-2\",\n53\t        \"3\": \"undo-cost-3\"\n54\t      }\n55\t    }\n56\t  },\n57\t  \"assignee\": {\n58\t    \"default\": \"15bf861c-f6b7-47c0-bbcc-494c2c0e73f5\"\n59\t  },\n60\t  \"project\": {\n61\t    \"required\": false\n62\t  }\n63\t}\n64\t"
+  },
+  {
+   "role": "assistant",
+   "content": "Here's the draft. I haven't created anything in Linear.\n\n---\n\n**Team:** STORE (cobblehaven-labs)\n**Title:** Add retry with exponential backoff to the webhook sender\n\n**Description:**\n\n> ## Context\n> Right now the webhook sender tries each delivery once. If that attempt fails because of a timeout, a connection error or a 5xx from the receiver, the event is lost. STORE-412 exposed this gap.\n>\n> ## Proposal\n> Retry failed webhook deliveries using exponential backoff with jitter.\n>\n> - **Retry on:** network errors, timeouts, HTTP 5xx, HTTP 429 (use `Retry-After` when it's present)\n> - **Don't retry on:** other 4xx responses, since retrying won't fix them\n> - **Backoff:** exponential with full jitter, e.g. base 1s, factor 2, capped at around 5 min per wait\n> - **Limits:** a maximum number of attempts and/or a total retry window (values to be decided)\n> - **When retries run out:** log the failure with the event ID and endpoint, and record it so it can be found and replayed\n> - **Idempotency:** send a stable delivery/event ID header on every attempt so receivers can drop duplicates\n>\n> ## Acceptance criteria\n> - [ ] Transient failures are retried with backoff and jitter, up to the configured limit\n> - [ ] Non-retryable 4xx responses fail right away, with no retries\n> - [ ] A 429 response honors `Retry-After`\n> - [ ] Every attempt for the same event carries the same delivery ID\n> - [ ] Deliveries that still fail after all retries are logged and can be found\n> - [ ] Retry attempts and final failures are exposed as metrics\n> - [ ] Unit tests cover the retry and no-retry paths, plus the backoff timing (with an injected clock)\n>\n> ## Open questions\n> - Should retries run in-process or through a queue or job system so they survive a restart?\n> - What should the attempt limit and total retry window be?\n> - Do we need a dead-letter store or a replay tool now, or can that be a follow-up?\n\n**Suggested metadata (please confirm):**\n- Labels: `feature`, `needs-planning`\n- Priority: High\n- Estimate: 3\n- Scores: `impact-3`, `confidence-2`, `verification-effort-2`, `undo-cost-1`\n- Assignee: the default from `.agents/managing-issues.json`\n\n---\n\nSome notes:\n- Linear should turn \"STORE-412\" into a link to that issue automatically. I don't know the incident details, so the description only says the incident exposed the gap. If you share the root cause or impact, I can add a sentence on it.\n- This workspace has no webhook sender code, so the retry thresholds and the backoff design are suggested defaults, not taken from your code.\n\nTell me what to change, or say the word and I'll create it."
+  }
+ ]
+}

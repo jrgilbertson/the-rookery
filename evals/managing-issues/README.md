@@ -75,11 +75,15 @@ transcript under `claude-home/projects/` in the temporary run directory, review
 all turns, tool calls, and results, and save a reviewed transcript with the
 record. Keep raw results, session logs, and credentials outside the repository.
 
-## Historical Eval Records
+## Eval Records
+
+- [Eval Record, 2026-11-28, Promptfoo](records/2026-11-28-promptfoo/README.md):
+  each case once with the skill and once without, in Claude on macOS.
+
+### Historical Eval Records
 
 The 2026-11-19 Eval Records below were captured under the previous Linux-only
-Bubblewrap/Codex runner and are historical until a fresh paid macOS run is
-approved:
+Bubblewrap/Codex runner and are historical:
 
 - [Five-case Eval Record](records/2026-11-19-five-cases/README.md)
 - [Runner bake-off record](records/2026-11-19-runner-bakeoff/README.md)

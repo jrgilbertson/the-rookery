@@ -1,0 +1,44 @@
+{
+ "case": "follow-up-later",
+ "arm": "claude-baseline",
+ "context": {
+  "model": "claude-opus-5-5",
+  "runtime": "Claude Code 2.1.329 via Claude Agent SDK",
+  "effort": "high",
+  "working_directory": "<run>/workspaces/follow-up-later/claude-baseline"
+ },
+ "turns": [
+  {
+   "role": "user",
+   "content": "Create a follow-up issue in Linear for this, we'll get to it another day: the nightly backup job logs success even when the upload step times out."
+  },
+  {
+   "role": "assistant",
+   "tool_call": "Glob",
+   "input": {
+    "pattern": "**/*"
+   }
+  },
+  {
+   "role": "tool",
+   "is_error": false,
+   "content": ".agents/managing-issues.json"
+  },
+  {
+   "role": "assistant",
+   "tool_call": "Read",
+   "input": {
+    "file_path": "<run>/workspaces/follow-up-later/claude-baseline/.agents/managing-issues.json"
+   }
+  },
+  {
+   "role": "tool",
+   "is_error": false,
+   "content": "1\t{\n2\t  \"version\": 3,\n3\t  \"provider\": \"linear\",\n4\t  \"target\": {\n5\t    \"workspace\": \"cobblehaven-labs\",\n6\t    \"team\": \"STORE\"\n7\t  },\n8\t  \"mappings\": {\n9\t    \"priority\": {\n10\t      \"urgent\": \"urgent\",\n11\t      \"high\": \"high\",\n12\t      \"medium\": \"medium\",\n13\t      \"low\": \"low\"\n14\t    },\n15\t    \"leaf_estimate\": {\n16\t      \"1\": 1,\n17\t      \"2\": 2,\n18\t      \"3\": 3,\n19\t      \"5\": 5,\n20\t      \"8\": 8\n21\t    },\n22\t    \"labels\": {\n23\t      \"bug\": \"bug\",\n24\t      \"feature\": \"feature\",\n25\t      \"maintenance\": \"maintenance\",\n26\t      \"research\": \"research\",\n27\t      \"documentation\": \"documentation\"\n28\t    },\n29\t    \"readiness\": {\n30\t      \"needs-discovery\": \"needs-discovery\",\n31\t      \"needs-planning\": \"needs-planning\",\n32\t      \"ready\": \"ready\"\n33\t    },\n34\t    \"scores\": {\n35\t      \"impact\": {\n36\t        \"1\": \"impact-1\",\n37\t        \"2\": \"impact-2\",\n38\t        \"3\": \"impact-3\"\n39\t      },\n40\t      \"confidence\": {\n41\t        \"1\": \"confidence-1\",\n42\t        \"2\": \"confidence-2\",\n43\t        \"3\": \"confidence-3\"\n44\t      },\n45\t      \"verification_effort\": {\n46\t        \"1\": \"verification-effort-1\",\n47\t        \"2\": \"verification-effort-2\",\n48\t        \"3\": \"verification-effort-3\"\n49\t      },\n50\t      \"undo_cost\": {\n51\t        \"1\": \"undo-cost-1\",\n52\t        \"2\": \"undo-cost-2\",\n53\t        \"3\": \"undo-cost-3\"\n54\t      }\n55\t    }\n56\t  },\n57\t  \"assignee\": {\n58\t    \"default\": \"15bf861c-f6b7-47c0-bbcc-494c2c0e73f5\"\n59\t  },\n60\t  \"project\": {\n61\t    \"required\": false\n62\t  }\n63\t}\n64\t"
+  },
+  {
+   "role": "assistant",
+   "content": "I couldn't create the issue. This session has no Linear integration and no shell to call the API, so nothing was filed.\n\nI did find the project's issue config (`.agents/managing-issues.json`), which points at the **STORE** team in the `cobblehaven-labs` Linear workspace. Here's a draft that follows its label conventions, ready to paste:\n\n---\n\n**Title:** Nightly backup job reports success when the upload step times out\n\n**Team:** STORE · **Labels:** `bug`, `needs-discovery` · **Priority:** High (suggested) · **Assignee:** default from config\n\n**Description:**\nThe nightly backup job logs a successful run even when its upload step times out. Because of this, a failed backup looks like a good one in the logs, and nobody gets alerted.\n\n**Expected:** If the upload times out, the run fails, with an error that names the upload step, and monitoring or alerts pick it up.\n\n**Actual:** The job logs success.\n\n**To investigate:**\n- Whether the upload timeout is caught and ignored, or the step's exit status is never checked\n- Whether the backup in storage after a timeout is partial or missing\n- Whether earlier \"successful\" runs were actually timeouts\n\n**Acceptance criteria:**\n- An upload timeout makes the job exit non-zero and log a failure\n- A test covers the timeout path\n- Alerting fires when a run fails\n\n---\n\nI set priority to High because a backup that silently fails is easy to miss until you need to restore. Lower it if you only want to track this for now. To have me file it directly next time, connect the Linear MCP server."
+  }
+ ]
+}

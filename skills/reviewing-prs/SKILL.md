@@ -230,13 +230,15 @@ docs (`DESIGN.md`), or codebase patterns from a local clone, set
 and run `git fetch origin "$default_branch" --quiet`. If the local clone is
 checked out on `"$default_branch"` (`git branch --show-current` equals
 `"$default_branch"`), has an empty `git status --porcelain`, and no active
-worker or editor is modifying it, fast-forward it with
-`git merge --ff-only "origin/$default_branch"` so disk reads match
-`origin/$default_branch`. Never edit, commit, switch branches, reset, or
-force-move a local clone; if it is on another branch, detached, dirty,
-actively modified, or `--ff-only` refuses, leave the checkout untouched and
-read default-branch files via `git show "origin/$default_branch:<path>"`
-(after `git fetch`) or
+worker or editor is modifying it, run
+`git merge --ff-only "origin/$default_branch"` and verify
+`test "$(git rev-parse HEAD)" = "$(git rev-parse "origin/$default_branch")"`
+before reading files from disk so disk reads match `origin/$default_branch`.
+Never edit, commit, switch branches, reset, or force-move a local clone; if it
+is on another branch, detached, dirty, actively modified, `--ff-only` refuses,
+or `HEAD` still differs from `"origin/$default_branch"` (such as unpushed local
+commits), leave the checkout untouched and read default-branch files via
+`git show "origin/$default_branch:<path>"` (after `git fetch`) or
 `gh api "repos/<owner>/<repo>/contents/<path>?ref=$default_branch"` instead.
 
 For each pull request, establish:

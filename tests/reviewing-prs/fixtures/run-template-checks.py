@@ -1010,7 +1010,11 @@ def check_large_round(original: dict, scratch: Path) -> None:
     # Filters.
     tabs = {t["key"]: t for t in first["filters"]["tabs"]}
     check(list(tabs) == ["all", "ready", "bots", "flight"], f"filter tabs: {list(tabs)}")
-    counts = {key: int(re.search(r"(\d+)\s*$", t["text"]).group(1)) for key, t in tabs.items() if re.search(r"\d+\s*$", t["text"])}
+    counts = {
+        key: int(match.group(1))
+        for key, t in tabs.items()
+        if (match := re.search(r"(\d+)\s*$", t["text"])) is not None
+    }
     check(counts == {"all": 31, "ready": 20, "bots": 6, "flight": 5} and counts.get("ready", 0) + counts.get("bots", 0) + counts.get("flight", 0) == counts.get("all"),
           f"the bucket tabs must be exclusive and sum to the total: {counts}")
     check(first["filters"]["broken"] == {"checked": False} and first["filters"]["status"] == {"text": ""}, "the broken toggle and a filter status must exist")
@@ -1117,7 +1121,7 @@ def check_large_round(original: dict, scratch: Path) -> None:
     check(first["theme"] is None and step("theme")["theme"] == "dark" and step("theme")["storage"].get("reviewing-prs-prefs:theme") == "dark",
           f"the theme must be remembered: {step('theme')['theme']}, {step('theme')['storage'].get('reviewing-prs-prefs:theme')}")
     kept = set(steps[-1]["storage"]) - {"reviewing-prs-prefs:theme", "reviewing-prs-prefs:shortcuts"}
-    check(kept and all(key.startswith("reviewing-prs:acme/ledger-app#") for key in kept), f"the browser keeps verdicts and two preferences, nothing else: {sorted(kept)[:3]}")
+    check(bool(kept) and all(key.startswith("reviewing-prs:acme/ledger-app#") for key in kept), f"the browser keeps verdicts and two preferences, nothing else: {sorted(kept)[:3]}")
 
     # n goes on to the verdicts when nothing showing is left to decide, and a refused copy brings the text to the operator.
     check(step("n when done")["scrolled"] == "verdicts", f"n with nothing left to decide must go to the verdicts: {step('n when done')['scrolled']}")
@@ -1406,7 +1410,7 @@ def check_chrome_states(original: dict, scratch: Path) -> None:
               f"an empty round must hide the bar's round controls and draw no verdicts box: {shown['bar']['hidden']}, {shown['order']}")
         check(shown["rail"]["links"] == ["Merged recently"] and shown["rail"]["hidden"] is False,
               f"an empty round's rail must not link to the verdicts: {shown['rail']['links']}")
-        check((shown["merged"] or {}).get("lists"), "an empty round must still show what merged recently")
+        check(bool((shown["merged"] or {}).get("lists")), "an empty round must still show what merged recently")
         check(steps[1]["scrolled"] is None, "a key must do nothing on an empty round")
 
     nothing = copy.deepcopy(empty)

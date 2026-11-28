@@ -103,6 +103,14 @@ def check_home_paths(repository: Path) -> None:
     workflow.write_text(f"Shared instructions: `{approved}`.\n", encoding="utf-8")
     reviewed = run_checker(repository)
     require(reviewed.returncode == 0, f"reviewed setup example failed: {reviewed.stderr}")
+    workflow.write_text("# Workflows without home path examples\n", encoding="utf-8")
+    unused_workflow = run_checker(repository)
+    require(
+        unused_workflow.returncode == 1
+        and "WORKFLOWS.md: stale HOME_PATH_EXAMPLES entry (unused path)" in unused_workflow.stderr
+        and approved in unused_workflow.stderr,
+        f"unused HOME_PATH_EXAMPLES path in WORKFLOWS.md was accepted: {unused_workflow.stderr}",
+    )
     for unreviewed in (home_relative, approved + ".private", claude_path):
         workflow.write_text(f"`{approved}` and `{unreviewed}`\n", encoding="utf-8")
         result = run_checker(repository)
@@ -120,6 +128,7 @@ def check_home_paths(repository: Path) -> None:
     antigravity_plugins_dir = "~" + "/.gemini/config/plugins"
     antigravity_ce_path = "~" + "/.gemini/config/plugins/compound-engineering"
     grok_path = "~" + "/.grok/AGENTS.md"
+    local_path = "~" + "/.local"
     cursor_path = "~" + "/.cursor/rules/global-agents.mdc"
     machine_setup_paths = (
         approved,
@@ -130,6 +139,7 @@ def check_home_paths(repository: Path) -> None:
         antigravity_plugins_dir,
         antigravity_ce_path,
         grok_path,
+        local_path,
         cursor_path,
     )
     machine_setup.write_text(
@@ -141,6 +151,17 @@ def check_home_paths(repository: Path) -> None:
     require(
         reviewed_setup.returncode == 0,
         f"reviewed MACHINE-SETUP.md examples failed: {reviewed_setup.stderr}",
+    )
+    machine_setup.write_text(
+        "\n".join(f"- `{path}`" for path in machine_setup_paths if path != local_path) + "\n",
+        encoding="utf-8",
+    )
+    missing_example_setup = run_checker(repository)
+    require(
+        missing_example_setup.returncode == 1
+        and "MACHINE-SETUP.md: stale HOME_PATH_EXAMPLES entry (unused path)" in missing_example_setup.stderr
+        and local_path in missing_example_setup.stderr,
+        f"unused HOME_PATH_EXAMPLES path in MACHINE-SETUP.md was accepted: {missing_example_setup.stderr}",
     )
     for unreviewed in (
         home_relative,
@@ -168,6 +189,7 @@ def check_home_paths(repository: Path) -> None:
         antigravity_plugins_dir,
         antigravity_ce_path,
         grok_path,
+        local_path,
         cursor_path,
     ):
         outside.write_text(f"Path: `{scoped_path}`\n", encoding="utf-8")
@@ -220,6 +242,97 @@ def check_link_scanning(repository: Path) -> None:
     malformed.write_text("[" * 500_000 + "\n[valid](target.md)\n", encoding="utf-8")
     require(run_checker(repository).returncode == 0, "malformed prefix hid a valid link")
     malformed.unlink()
+
+
+def check_skill_link_containment(repository: Path) -> None:
+    alpha_skill = repository / "skills/alpha/SKILL.md"
+    alpha_guide = repository / "skills/alpha/references/guide.md"
+    alpha_nested = repository / "skills/alpha/references/nested/detail.md"
+    beta_skill = repository / "skills/beta/SKILL.md"
+    alpha_extra_skill = repository / "skills/alpha-extra/SKILL.md"
+    skills_index = repository / "skills/README.md"
+    for path in (alpha_nested, beta_skill, alpha_extra_skill):
+        path.parent.mkdir(parents=True)
+
+    alpha_skill.write_text(
+        "# Alpha\n\n[guide](references/guide.md)\n\n[detail]: references/nested/detail.md\n",
+        encoding="utf-8",
+    )
+    alpha_guide.write_text(
+        "# Guide\n\n[back](../SKILL.md)\n[chained](nested/detail.md)\n",
+        encoding="utf-8",
+    )
+    alpha_nested.write_text("# Detail\n\n[guide](../guide.md)\n", encoding="utf-8")
+    beta_skill.write_text("# Beta\n", encoding="utf-8")
+    alpha_extra_skill.write_text("# Alpha Extra\n", encoding="utf-8")
+    skills_index.write_text("# Skills\n\n[root](../target.md)\n", encoding="utf-8")
+
+    contained = run_checker(repository)
+    require(contained.returncode == 0, f"intra-skill relative links failed: {contained.stderr}")
+
+    for source_path, contents, expected_target in (
+        (alpha_skill, "[sibling](../beta/SKILL.md)\n", "../beta/SKILL.md"),
+        (alpha_skill, "[prefix-sibling](../alpha-extra/SKILL.md)\n", "../alpha-extra/SKILL.md"),
+        (alpha_skill, "[root](../../target.md)\n", "../../target.md"),
+        (alpha_skill, "[root-anchored](/target.md)\n", "/target.md"),
+        (
+            alpha_skill,
+            "[same-skill-root-anchored](/skills/alpha/references/guide.md)\n",
+            "/skills/alpha/references/guide.md",
+        ),
+        (alpha_skill, "[ref][outside]\n\n[outside]: ../../target.md\n", "../../target.md"),
+        (alpha_guide, "[escape](../../../target.md)\n", "../../../target.md"),
+        (alpha_guide, "[sibling](../../beta/SKILL.md)\n", "../../beta/SKILL.md"),
+    ):
+        original = source_path.read_text(encoding="utf-8")
+        source_path.write_text(contents, encoding="utf-8")
+        escaped = run_checker(repository)
+        source_path.write_text(original, encoding="utf-8")
+        relative_source = source_path.relative_to(repository).as_posix()
+        require(
+            escaped.returncode == 1
+            and f"{relative_source}:" in escaped.stderr
+            and f"relative link leaves skill package: {expected_target}" in escaped.stderr,
+            f"skill package link escaping skills/<name>/ ({expected_target!r}) was accepted: {escaped.stderr}",
+        )
+
+    shutil.rmtree(repository / "skills")
+
+
+def check_live_home_path_examples() -> None:
+    missing_key = "nonexistent/stale-home-path-example.md"
+    probe = subprocess.run(
+        [
+            sys.executable,
+            "-B",
+            "-c",
+            (
+                "import importlib.util, sys\n"
+                "from pathlib import Path\n"
+                "spec = importlib.util.spec_from_file_location('repository_check', Path(sys.argv[1]))\n"
+                "assert spec is not None and spec.loader is not None\n"
+                "module = importlib.util.module_from_spec(spec)\n"
+                "spec.loader.exec_module(module)\n"
+                "module.HOME_PATH_EXAMPLES = dict(\n"
+                "    module.HOME_PATH_EXAMPLES,\n"
+                "    **{sys.argv[2]: {'~' + '/.example'}},\n"
+                ")\n"
+                "raise SystemExit(module.main())\n"
+            ),
+            str(CHECKER),
+            missing_key,
+        ],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=15,
+    )
+    require(
+        probe.returncode == 1
+        and f"{missing_key}: stale HOME_PATH_EXAMPLES entry" in probe.stderr,
+        f"missing file key in HOME_PATH_EXAMPLES was accepted against live ROOT: {probe.stderr}",
+    )
 
 
 def check_rule_copies(repository: Path) -> None:
@@ -843,7 +956,9 @@ def main() -> int:
         clean = run_checker(repository)
         require(clean.returncode == 0, f"clean repository failed: {clean.stderr}")
         check_home_paths(repository)
+        check_live_home_path_examples()
         check_link_scanning(repository)
+        check_skill_link_containment(repository)
         check_rule_copies(repository)
         check_contract_copies(repository)
         check_contract_factor_lines(repository)

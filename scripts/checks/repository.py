@@ -91,6 +91,7 @@ HOME_PATH_EXAMPLES = {
         "~" + "/.config/the-rookery/personal-chief-of-staff/sources.json",
     },
 }
+LIVE_REPOSITORY_MARKERS = ("AGENTS.md", "CHANGELOG.md", "lefthook.yml")
 
 
 RULE_HEADING = "## Rank by leverage"
@@ -192,15 +193,36 @@ def readable_text(path: Path) -> str | None:
 
 def check_text(path: Path, text: str, errors: list[str]) -> None:
     relative = path.relative_to(ROOT)
-    home_path_examples = HOME_PATH_EXAMPLES.get(relative.as_posix(), ())
+    home_path_examples = HOME_PATH_EXAMPLES.get(relative.as_posix())
+    matched_examples: set[str] = set()
     if text and not text.endswith("\n"):
         errors.append(f"{relative}: missing final newline")
     for number, line in enumerate(text.splitlines(), start=1):
         if line.endswith((" ", "\t")):
             errors.append(f"{relative}:{number}: trailing whitespace")
         for match in HOME_PATH.finditer(line):
-            if match.group() not in home_path_examples:
+            matched = match.group()
+            if home_path_examples is not None and matched in home_path_examples:
+                matched_examples.add(matched)
+            else:
                 errors.append(f"{relative}:{number}: local home-directory path is not allowed")
+    if home_path_examples is not None:
+        if not home_path_examples:
+            errors.append(f"{relative}: stale HOME_PATH_EXAMPLES entry (no paths listed)")
+        for unused in sorted(home_path_examples - matched_examples):
+            errors.append(
+                f"{relative}: stale HOME_PATH_EXAMPLES entry (unused path): {unused}"
+            )
+
+
+def check_home_path_example_files(checked_files: set[str], errors: list[str]) -> None:
+    if not any((ROOT / marker).is_file() for marker in LIVE_REPOSITORY_MARKERS):
+        return
+    for relative_path in sorted(HOME_PATH_EXAMPLES):
+        if relative_path not in checked_files:
+            errors.append(
+                f"{relative_path}: stale HOME_PATH_EXAMPLES entry (file is missing or unchecked)"
+            )
 
 
 def reject_json_constant(value: str) -> None:
@@ -257,6 +279,12 @@ def inline_links(text: str):
 def check_links(path: Path, text: str, errors: list[str]) -> None:
     if path.suffix.lower() not in {".md", ".markdown"}:
         return
+    relative = path.relative_to(ROOT)
+    skill_root = (
+        (ROOT / "skills" / relative.parts[1]).resolve()
+        if len(relative.parts) >= 3 and relative.parts[0] == "skills"
+        else None
+    )
     newlines = [offset for offset, character in enumerate(text) if character == "\n"]
     for start, raw_target in chain(
         inline_links(text),
@@ -275,11 +303,19 @@ def check_links(path: Path, text: str, errors: list[str]) -> None:
             resolved.relative_to(ROOT)
         except ValueError:
             line = bisect_left(newlines, start) + 1
-            errors.append(f"{path.relative_to(ROOT)}:{line}: relative link leaves repository: {target}")
+            errors.append(f"{relative}:{line}: relative link leaves repository: {target}")
+            continue
+        if skill_root is not None and (
+            target.startswith("/") or not resolved.is_relative_to(skill_root)
+        ):
+            line = bisect_left(newlines, start) + 1
+            errors.append(
+                f"{relative}:{line}: relative link leaves skill package: {target}"
+            )
             continue
         if not resolved.exists():
             line = bisect_left(newlines, start) + 1
-            errors.append(f"{path.relative_to(ROOT)}:{line}: broken relative link: {target}")
+            errors.append(f"{relative}:{line}: broken relative link: {target}")
 
 
 def rule_section(text: str) -> str | None:
@@ -363,6 +399,7 @@ def main() -> int:
     check_rule_copies(errors)
     check_contract_copies(errors)
     check_contract_factor_lines(errors)
+    checked_files: set[str] = set()
     for path in candidate_files():
         if not safe_regular_file(path, errors):
             continue
@@ -371,9 +408,11 @@ def main() -> int:
             if path.suffix.lower() in TEXT_EXTENSIONS or path.name in TEXT_FILENAMES:
                 errors.append(f"{path.relative_to(ROOT)}: invalid UTF-8")
             continue
+        checked_files.add(path.relative_to(ROOT).as_posix())
         check_text(path, text, errors)
         check_json(path, text, errors)
         check_links(path, text, errors)
+    check_home_path_example_files(checked_files, errors)
     if errors:
         print("\n".join(errors), file=sys.stderr)
         return 1

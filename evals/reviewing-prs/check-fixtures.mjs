@@ -285,6 +285,7 @@ const prepareSh = readFileSync(join(here, 'prepare.sh'), 'utf8');
 assert.match(prepareSh, /package-lock\.json/, 'prepare.sh must copy package-lock.json');
 assert.match(prepareSh, /\bnpm\b[^\n]*\bci\b/, 'prepare.sh must install via npm ci');
 assert.doesNotMatch(prepareSh, /\bnpm\b[^\n]*\binstall\b/, 'prepare.sh must not use npm install');
+assert.match(prepareSh, /\bpwd -P\b/, 'prepare.sh must canonicalize the run directory with pwd -P');
 assert.match(prepareSh, /skills\/reviewing-prs/, 'prepare.sh must stage skills/reviewing-prs');
 assert.doesNotMatch(prepareSh, /claude-baseline\/\.claude\/skills/, 'prepare.sh must stage no skill in baseline');
 const stagedSkills = [...prepareSh.matchAll(/skills\/([a-z0-9-]+)/g)].map((match) => match[1]);
@@ -301,12 +302,14 @@ try {
   const workDir = join(scratch, 'work');
   const fakeCallerHome = join(scratch, 'caller-home');
   const fakeClaudeDir = join(fakeCallerHome, '.claude');
+  const fakeKeychainsDir = join(fakeCallerHome, 'Library', 'Keychains');
   const envOut = join(scratch, 'captured-env.json');
   const firstCase = caseIds[0];
 
   mkdirSync(join(workDir, 'cases', firstCase), { recursive: true });
   mkdirSync(join(workDir, 'node_modules', '.bin'), { recursive: true });
   mkdirSync(fakeClaudeDir, { recursive: true });
+  mkdirSync(fakeKeychainsDir, { recursive: true });
   writeFileSync(join(workDir, 'cases', firstCase, 'prompt.md'), 'synthetic prompt\n');
   writeFileSync(join(fakeClaudeDir, '.credentials.json'), '{"synthetic":true}\n');
 
@@ -331,13 +334,19 @@ fs.writeFileSync(${JSON.stringify(envOut)}, JSON.stringify({
   );
   chmodSync(stubPromptfoo, 0o700);
 
+  const runEnv = {
+    PATH: process.env.PATH ?? '/usr/bin:/bin',
+    HOME: fakeCallerHome,
+    USER: 'synthetic-user',
+    TMPDIR: scratch,
+  };
   execFileSync('bash', [join(here, 'run.sh'), workDir, 'claude-skill', firstCase], {
-    env: {
-      PATH: process.env.PATH ?? '/usr/bin:/bin',
-      HOME: fakeCallerHome,
-      USER: 'synthetic-user',
-      TMPDIR: scratch,
-    },
+    env: runEnv,
+    stdio: 'pipe',
+  });
+  // Second run confirms symlink setup is idempotent and never nests inside Keychains.
+  execFileSync('bash', [join(here, 'run.sh'), workDir, 'claude-baseline', firstCase], {
+    env: runEnv,
     stdio: 'pipe',
   });
 
@@ -354,6 +363,24 @@ fs.writeFileSync(${JSON.stringify(envOut)}, JSON.stringify({
     true,
     'file-backed credentials should be linked into the isolated CLAUDE_CONFIG_DIR',
   );
+  if (process.platform === 'darwin') {
+    const linkedKeychains = join(captured.HOME, 'Library', 'Keychains');
+    assert.equal(
+      lstatSync(linkedKeychains).isSymbolicLink(),
+      true,
+      'macOS Keychains directory should be linked into the isolated HOME',
+    );
+    assert.equal(
+      realpathSync(linkedKeychains),
+      realpathSync(fakeKeychainsDir),
+      'macOS Keychains symlink should target caller Library/Keychains',
+    );
+    assert.equal(
+      existsSync(join(fakeKeychainsDir, 'Keychains')),
+      false,
+      'repeated run.sh calls must not nest a symlink inside caller Library/Keychains',
+    );
+  }
   assert.equal(captured.CLAUDE_SECURESTORAGE_CONFIG_DIR, '', 'default macOS Keychain scope must remain empty string');
   assert.equal(captured.CLAUDE_CODE_DISABLE_AUTO_MEMORY, '1');
   assert.equal(captured.PROMPTFOO_DISABLE_TELEMETRY, '1');

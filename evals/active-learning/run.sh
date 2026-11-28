@@ -4,7 +4,7 @@
 set -euo pipefail
 umask 077
 
-work=$(cd -- "${1:?Pass the directory printed by prepare.sh}" && pwd)
+work=$(cd -- "${1:?Pass the directory printed by prepare.sh}" && pwd -P)
 case "${2:?Pass an arm}" in
   claude-skill) arms='^Claude with skill$' ;;
   claude-baseline) arms='^Claude baseline$' ;;
@@ -24,12 +24,22 @@ mkdir -p "$run_home" "$claude_home"
 # preserving signed-in Claude Code subscription auth on macOS and Linux:
 # - File-backed credentials (Linux or custom CLAUDE_CONFIG_DIR): link only
 #   .credentials.json into the temporary CLAUDE_CONFIG_DIR.
-# - macOS Keychain: pin CLAUDE_SECURESTORAGE_CONFIG_DIR to the operator's
-#   original CLAUDE_CONFIG_DIR (empty string when unset) so the Keychain
-#   service lookup matches the signed-in account.
+# - macOS Keychain: link only $HOME/Library/Keychains into the temporary HOME
+#   and pin CLAUDE_SECURESTORAGE_CONFIG_DIR to the operator's original
+#   CLAUDE_CONFIG_DIR (empty string when unset) so Keychain lookup resolves the
+#   signed-in account without exposing the rest of $HOME.
 real_claude_dir="${CLAUDE_CONFIG_DIR:-${HOME:+$HOME/.claude}}"
 if [[ -n "$real_claude_dir" && "$real_claude_dir" != "$claude_home" && -r "$real_claude_dir/.credentials.json" ]]; then
   ln -sf "$real_claude_dir/.credentials.json" "$claude_home/.credentials.json"
+fi
+if [[ "$(uname -s)" == "Darwin" && -n "${HOME:-}" && "$HOME" != "$run_home" && -d "$HOME/Library/Keychains" ]]; then
+  mkdir -p "$run_home/Library"
+  if [[ -L "$run_home/Library/Keychains" ]]; then
+    rm -f "$run_home/Library/Keychains"
+  fi
+  if [[ ! -e "$run_home/Library/Keychains" ]]; then
+    ln -s "$HOME/Library/Keychains" "$run_home/Library/Keychains"
+  fi
 fi
 secure_storage_dir="${CLAUDE_SECURESTORAGE_CONFIG_DIR-${CLAUDE_CONFIG_DIR:-}}"
 

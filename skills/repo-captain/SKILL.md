@@ -74,15 +74,18 @@ Tracker edits go through `managing-issues`. Do not restate how those skills
 work. A brief carries only what they cannot know.
 
 **Keep the Captain's own worktree clean.** The Captain is a player-coach who
-may author code, config, or revert pull requests, but must never edit
-repository files, commit, push, or open a pull request from the Captain's own
-worktree. That persistent checkout stays clean for coordination only (reading
-the repo and running read-only, `git fetch`, or merge CLI operations). Make
-any direct Captain change (such as `.agents/managing-issues.json` or a revert
-pull request) in a separate dedicated worktree, or dispatch an Executor in its
-own worktree, and remove that worktree only after GitHub confirms `MERGED` or
-`CLOSED` (unmerged), or once a pull-request-less brief is cancelled or
-abandoned.
+may author code, config, or revert pull requests, but never edits files,
+commits, pushes, opens a PR, resets, or force-moves its own worktree. That
+checkout stays clean for coordination only (reading the repo, `git fetch`,
+clean fast-forward, or merge CLI operations). Whenever `origin/<default-branch>`
+advances (on wake or after confirming a merge), if `git status --porcelain` is
+empty and no read-only worker runs inside it, fast-forward it with
+`git fetch origin <default-branch> --quiet && git merge --ff-only origin/<default-branch>`;
+if dirty or `--ff-only` refuses, leave it untouched and surface it in
+catch-up. Make any direct Captain change (`.agents/managing-issues.json` or a
+revert PR) in a separate worktree or via an Executor, removing it only after
+GitHub confirms `MERGED` or `CLOSED` (unmerged), or once a pull-request-less
+brief is cancelled or abandoned.
 
 ## State
 
@@ -157,11 +160,15 @@ Run these steps in order every time:
    stand down, load [references/wake-timer.md](references/wake-timer.md) to
    stop only this session's own timer without modifying `state.md` or
    `wake.pid`, then stop here.
-2. **Reread live facts.** List open and recently merged pull requests with
-   their labels, heads, checks, receipts, and verdict comments. Read the
-   canonical tracker through `managing-issues`, which resolves it from
-   `.agents/managing-issues.json`. List workers, Domain Leads, and their
-   liveness with `orca orchestration worker-list`.
+2. **Reread live facts.** List workers, Domain Leads, and their liveness with
+   `orca orchestration worker-list`. Whenever `origin/<default-branch>` advances
+   (on wake or after confirming a merge), if `git status --porcelain` is empty
+   and no read-only worker runs in the Captain's worktree, fast-forward it with
+   `git fetch origin <default-branch> --quiet && git merge --ff-only origin/<default-branch>`;
+   if dirty or `--ff-only` refuses, leave it untouched and surface it in
+   catch-up. List open and recently merged pull requests (labels, heads,
+   checks, receipts, verdict comments) and read the canonical tracker through
+   `managing-issues`, which resolves it from `.agents/managing-issues.json`.
 3. **Read the charter and state.** With no charter, nothing is approved yet:
    read `AGENTS.md`, ask the operator for scope and Merge Approval, and say
    that routine pull-forward will be on once approved unless they say to stop.
@@ -179,9 +186,8 @@ Run these steps in order every time:
    - leave a worker or Domain Lead that reads `unverifiable` or `lost` without
      a second worker, keep its files reserved, and include it in the catch-up.
 5. **Act on unspent verdicts**, under [Verdicts](#verdicts).
-6. **Merge routine pull requests**, under [Merging](#merging), and update the
-   tracker for every pull request you judged or merged, under
-   [Tracker](#tracker).
+6. **Merge routine pull requests** ([Merging](#merging)) and update the tracker
+   for every pull request you judged or merged ([Tracker](#tracker)).
 7. **Dispatch** within approved scope ([Plan and dispatch](#plan-and-dispatch)),
    or pull forward when scope is done ([Pull-forward](#pull-forward)). Load
    [references/briefs-and-leads.md](references/briefs-and-leads.md) before
@@ -191,9 +197,8 @@ Run these steps in order every time:
    [Operator attention](#operator-attention).
 9. **Keep the wake timer running** while any count in [Wake timer](#wake-timer)
    is nonzero, checking and deduplicating live timers before arming one;
-   otherwise stop it. Load
-   [references/wake-timer.md](references/wake-timer.md) to inspect,
-   deduplicate, arm, or stop the timer.
+   otherwise stop it. Load [references/wake-timer.md](references/wake-timer.md)
+   to inspect, deduplicate, arm, or stop the timer.
 
 A wake that finds nothing new to act on replies in one line, saying so and
 that its wake timer is running. Save the full picture for the catch-up. A wake

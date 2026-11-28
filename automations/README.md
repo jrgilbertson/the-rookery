@@ -18,7 +18,7 @@ Longer operating notes follow the prompt.
 | [Test audit](test-audit.md) | Review tests, find protection gaps, and recommend improvements | Thursday at 21:00 | America/Los_Angeles |
 | [Weekly codebase design](weekly-codebase-design.md) | Survey the codebase for modules worth deepening | Saturday at 04:00 | America/Los_Angeles |
 | [Agent entropy audit](agent-entropy-audit.md) | Find duplicated truth, dead code, stale guidance, and weakened guardrails | Saturday at 07:00 | America/Los_Angeles |
-| [Optimize CI](optimize-ci.md) | Review continuous integration | Saturday at 09:00 | America/Los_Angeles |
+| [Optimize CI](optimize-ci.md) | Run checkpointed CI optimization with `ce-optimize` | Saturday at 09:00 | America/Los_Angeles |
 | [State-machine correctness audit](state-machine-audit.md) | Assess lifecycle correctness and recommend fixes | Sunday at 04:00 | America/Los_Angeles |
 
 All schedules use America/Los_Angeles. Choose a cadence and timezone that suit

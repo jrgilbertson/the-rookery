@@ -214,7 +214,7 @@ CLIs (`claude`, `codex`, and `agy`), and `gh`. It prints nothing when the
 machine matches this manifest:
 
 - Every listed skill is in the skills CLI lock, with no unlisted skills managed by the skills CLI.
-- `SKILL.md` exists in the Codex, Claude Code, and Antigravity global skill directories for each listed locked skill and for Impeccable.
+- `SKILL.md` exists in the shared `.agents/skills` (Codex and Antigravity) and `.claude/skills` (Claude Code) global skill directories for each listed locked skill and for Impeccable.
 - Every listed Claude Code user plugin is enabled, with no extra enabled Claude Code user plugins (built-in `@builtin` plugins are ignored).
 - Every listed Codex plugin and Antigravity's `compound-engineering` plugin are enabled, and Antigravity's `compound-engineering` version matches Claude Code's installed version.
 - `typescript-language-server` and `pyright-langserver` are on `PATH`.
@@ -262,8 +262,16 @@ def config_json(path):
     except FileNotFoundError:
         return {}
 
-def cli_json(*command):
-    return json.loads(subprocess.check_output(command))
+def cli_output(*command, timeout=30):
+    try:
+        return subprocess.check_output(command, encoding="utf-8", timeout=timeout)
+    except subprocess.TimeoutExpired as exc:
+        raise SystemExit(
+            f"Timed out after {timeout}s running: {shlex.join(command)}"
+        ) from exc
+
+def cli_json(*command, timeout=30):
+    return json.loads(cli_output(*command, timeout=timeout))
 
 def report(label, expected, installed, *, show_extra=False):
     for name in sorted(expected - installed):
@@ -278,12 +286,26 @@ skill_lock = config_json(skill_lock_dir / ".skill-lock.json")
 claude_config = config_json(home / ".claude.json")
 agy_mcp_config = config_json(home / ".gemini/config/mcp_config.json")
 claude_plugins = cli_json("claude", "plugin", "list", "--json")
-codex_plugins = cli_json("codex", "plugin", "list", "--json")["installed"]
+expected_codex_plugins = {args[0] for args in documented("codex plugin add ")}
+codex_marketplaces = sorted(
+    {
+        plugin.rsplit("@", 1)[1]
+        for plugin in expected_codex_plugins
+        if "@" in plugin and plugin.rsplit("@", 1)[1]
+    }
+)
+codex_plugins = [
+    plugin
+    for marketplace in codex_marketplaces
+    for plugin in cli_json(
+        "codex", "plugin", "list", "--json", "-m", marketplace
+    ).get("installed", [])
+]
 agy_plugins = cli_json("agy", "plugin", "list", "--json")
 codex_servers = cli_json("codex", "mcp", "list", "--json")
 gh_extensions = {
     parts[1]
-    for line in subprocess.check_output(["gh", "extension", "list"], text=True).splitlines()
+    for line in cli_output("gh", "extension", "list").splitlines()
     if len(parts := line.split("\t")) >= 2 and parts[1]
 }
 
@@ -293,7 +315,7 @@ locked_skills = set(skill_lock.get("skills", {}))
 report("skill", expected_skills, locked_skills, show_extra=True)
 
 skills_to_check = (expected_skills & locked_skills) | {"impeccable"}
-for harness, skill_dir in (("Codex", ".agents/skills"), ("Claude Code", ".claude/skills"), ("Antigravity", ".gemini/config/skills")):
+for harness, skill_dir in (("Codex/Antigravity", ".agents/skills"), ("Claude Code", ".claude/skills")):
     present = {name for name in skills_to_check
                if (home / skill_dir / name / "SKILL.md").is_file()}
     report(f"{harness} skill", skills_to_check, present)
@@ -311,8 +333,8 @@ agy_enabled_plugins = {
 
 report("Claude Code plugin", {args[0] for args in documented("claude plugin install ")},
        set(claude_user_plugins), show_extra=True)
-report("Codex plugin", {args[0] for args in documented("codex plugin add ")},
-       {p["pluginId"] for p in codex_plugins if p["enabled"]})
+report("Codex plugin", expected_codex_plugins,
+       {p["pluginId"] for p in codex_plugins if p.get("enabled")})
 report("Antigravity plugin", {"compound-engineering"}, set(agy_enabled_plugins))
 
 for server in ("typescript-language-server", "pyright-langserver"):

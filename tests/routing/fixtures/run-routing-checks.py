@@ -4,12 +4,14 @@
 from __future__ import annotations
 
 import csv
+import importlib.util
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from types import ModuleType
 from xml.etree import ElementTree
 
 HERE = Path(__file__).resolve().parent
@@ -31,6 +33,24 @@ def run(*args: str) -> subprocess.CompletedProcess[str]:
     )
 
 
+def _load_evidence() -> ModuleType:
+    sys.dont_write_bytecode = True  # keep the import from leaving a __pycache__ in scripts/routing
+    if "evidence_under_test" in sys.modules:
+        return sys.modules["evidence_under_test"]
+    spec = importlib.util.spec_from_file_location("evidence_under_test", SCRIPT)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def _required_attr(el: ElementTree.Element, name: str) -> str:
+    value = el.get(name)
+    assert value is not None, f"missing {name!r} attribute on <{el.tag}>"
+    return value
+
+
 def sections(output: str) -> dict[str, list[dict[str, str]]]:
     """Parse the report's tab-separated sections into rows keyed by header."""
     parsed: dict[str, list[dict[str, str]]] = {}
@@ -41,7 +61,7 @@ def sections(output: str) -> dict[str, list[dict[str, str]]]:
             parsed[name] = []
         elif name and header is None:
             header = line.split("\t")
-        elif name and line:
+        elif name and header is not None and line:
             parsed[name].append(dict(zip(header, line.split("\t"))))
     return parsed
 
@@ -173,12 +193,7 @@ def check_report() -> None:
         chart.write_text(chart.read_text().replace('"flagship": "Gamma", "rationed": ["Gamma"]', '"flagship": "Gamma", "rationed": []'))
 
     # The row logic, piece by piece, on direct calls into the script.
-    import importlib.util
-    sys.dont_write_bytecode = True  # keep the import from leaving a __pycache__ in scripts/routing
-    spec = importlib.util.spec_from_file_location("evidence_under_test", SCRIPT)
-    ev = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = ev
-    spec.loader.exec_module(ev)
+    ev = _load_evidence()
     C = ev.Combined
     # A sibling that scores higher but costs more does not take the slot; of two that beat the pick, the cheaper does.
     def vendor(name, everyday, models):
@@ -503,8 +518,7 @@ CHARTS = ("routing-base.svg", "routing-frontier.svg", "routing-table.svg")
 
 def check_frontier_rules() -> None:
     """Rank the frontier field by every scored effort, and keep every setting that ties a frontier setting exactly."""
-    sys.path.insert(0, str(REPO_ROOT / "scripts" / "routing"))
-    import evidence
+    evidence = _load_evidence()
     data = evidence.load(SYNTHETIC)
     point = evidence.Combined
     data.frontier["top"] = 1
@@ -541,7 +555,7 @@ def check_charts() -> None:
             check(want in table, f"the table figure should show {want!r}: {table[:300]}")
         check("my judgment" not in table.lower(), f"the table figure footnote should not rely on first-person 'my judgment': {table[-200:]}")
         check(table.count("*") >= 2, "a judged cell should carry its asterisk, and the key should explain it")
-        lines = {el.get("data-model"): el for el in headline.iter(f"{SVG}polyline") if el.get("class") == "series"}
+        lines = {el.get("data-model", ""): el for el in headline.iter(f"{SVG}polyline") if el.get("class") == "series"}
         check(set(lines) == {"Alpha", "Gamma", "Solo", "Beta"}, f"headline should draw the listed models only: {sorted(lines)}")
         check(lines["Solo"].get("data-suites") == "1" and lines["Alpha"].get("data-suites") == "3",
               "each line should say how many suites tested its model")
@@ -555,11 +569,11 @@ def check_charts() -> None:
         check(inks.get("Alpha") == "#C15F3C" and inks.get("Gamma") == "#10A37F",
               f"lines should use each provider's color from chart.json: {inks}")
         rings = {el.get("data-model"): el.get("stroke") for el in headline.iter(f"{SVG}circle") if el.get("class") == "knee"}
-        check(rings and all(rings[model] == inks[model] for model in rings), f"knee rings should match their line's color: {rings}")
+        check(bool(rings) and all(rings[model] == inks[model] for model in rings), f"knee rings should match their line's color: {rings}")
         keys = [el.get("stroke") for el in headline.iter(f"{SVG}circle") if el.get("class") == "key-knee"]
         check(keys == [NAVY], f"the key's best-value mark should be navy: {keys}")
-        rings = [el.get("data-model") for el in headline.iter(f"{SVG}circle") if el.get("class") == "knee"]
-        check(sorted(rings) == ["Alpha", "Gamma", "Solo"], f"each current model with a knee gets exactly one ring: {rings}")
+        ring_models = [el.get("data-model", "") for el in headline.iter(f"{SVG}circle") if el.get("class") == "knee"]
+        check(sorted(ring_models) == ["Alpha", "Gamma", "Solo"], f"each current model with a knee gets exactly one ring: {ring_models}")
 
         labels = [el for el in headline.iter(f"{SVG}text") if el.get("class") == "line-label"]
         check(len(labels) == 4, f"each line should carry one label: {len(labels)}")
@@ -567,7 +581,7 @@ def check_charts() -> None:
         # The frontier chart draws the top models scored by enough suites, leaving out superseded releases,
         # and outlines each setting that no cheaper setting beats.
         field = ElementTree.parse(first / "routing-frontier.svg").getroot()
-        lines = {el.get("data-model"): el for el in field.iter(f"{SVG}polyline") if el.get("class") == "series"}
+        lines = {el.get("data-model", ""): el for el in field.iter(f"{SVG}polyline") if el.get("class") == "series"}
         check(set(lines) == {"Gamma", "Alpha", "Line", "Peak"},
               f"the frontier chart should draw the top four current models scored by two suites, without Beta, Twin, Solo or Thrift: {sorted(lines)}")
         check(lines.get("Alpha") is not None and lines["Alpha"].get("stroke") == "#C15F3C" and lines.get("Line") is not None and lines["Line"].get("stroke") == "#47577A",
@@ -608,9 +622,10 @@ def check_charts() -> None:
                 check(not uk_hits, f"{name}: found British spelling in SVG text: {uk_hits}")
                 width = float(root.get("width") or "1200")
                 for el in root.iter(f"{SVG}text"):
-                    if el.get("x") is None or el.get("text-anchor") in ("middle", "end"):
+                    raw_x = el.get("x")
+                    if raw_x is None or el.get("text-anchor") in ("middle", "end"):
                         continue
-                    x = float(el.get("x"))
+                    x = float(raw_x)
                     size = float(el.get("font-size") or "12")
                     content = "".join(el.itertext())
                     # 0.56em matches evidence.py's width model; 0.62em on 12px footers covers wide Linux serif fallbacks.
@@ -621,22 +636,25 @@ def check_charts() -> None:
         # No label may cover a data point, in any of the charts.
         for name in (chart for chart in CHARTS if chart != "routing-table.svg"):
             root = ElementTree.parse(first / name).getroot()
-            points = [(float(el.get("data-x")), float(el.get("data-y"))) for el in root.iter() if el.get("class") == "point"]
-            check(points, f"{name}: no data points found")
+            points = [(float(_required_attr(el, "data-x")), float(_required_attr(el, "data-y"))) for el in root.iter() if el.get("class") == "point"]
+            check(bool(points), f"{name}: no data points found")
             # The key shows one marker for each effort the chart draws, so no effort needs a text label.
-            drawn = {el.get("data-effort") for el in root.iter() if el.get("class") == "point"}
-            keyed = {el.get("data-effort") for el in root.iter() if el.get("class") == "key"}
+            drawn = {el.get("data-effort", "") for el in root.iter() if el.get("class") == "point"}
+            keyed = {el.get("data-effort", "") for el in root.iter() if el.get("class") == "key"}
             check(drawn <= keyed, f"{name}: the key is missing efforts {sorted(drawn - keyed)}")
-            shapes = {el.get("data-effort"): (el.tag, el.get("points") is not None and len(el.get("points").split()), el.get("r"), el.get("fill")) for el in root.iter() if el.get("class") == "key"}
+            shapes = {
+                el.get("data-effort"): (el.tag, (pts := el.get("points")) is not None and len(pts.split()), el.get("r"), el.get("fill"))
+                for el in root.iter() if el.get("class") == "key"
+            }
             check(len(set(shapes.values())) == len(shapes), f"{name}: two efforts share a marker shape")
             boxes = []
             for el in root.iter(f"{SVG}text"):
                 if el.get("class") != "line-label":
                     continue
-                size, text = float(el.get("font-size")), "".join(el.itertext())
+                size, text = float(_required_attr(el, "font-size")), "".join(el.itertext())
                 wide = 0.54 * size * len(text)
-                left = float(el.get("x")) - (wide if el.get("text-anchor") == "end" else 0)
-                top = float(el.get("y")) - size
+                left = float(_required_attr(el, "x")) - (wide if el.get("text-anchor") == "end" else 0)
+                top = float(_required_attr(el, "y")) - size
                 covered = [p for p in points if left < p[0] < left + wide and top < p[1] < top + size + 3]
                 check(not covered, f"{name}: label {text!r} covers a data point")
                 for other in boxes:

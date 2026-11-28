@@ -602,10 +602,10 @@ def check_derivation_tables() -> None:
     require(not errors, "derivation tables differ from the rule: " + "; ".join(errors))
     # The comparison must bite: one wrong cell in either table is reported.
     wrong_priority = text.replace("| 3 | high | medium | medium |", "| 3 | high | high | medium |")
-    require(wrong_priority != text and derivation_table_errors(wrong_priority),
+    require(wrong_priority != text and bool(derivation_table_errors(wrong_priority)),
             "a wrong priority cell was not reported")
     wrong_estimate = text.replace("| 6 | 5 |", "| 6 | 8 |")
-    require(wrong_estimate != text and derivation_table_errors(wrong_estimate),
+    require(wrong_estimate != text and bool(derivation_table_errors(wrong_estimate)),
             "a wrong estimate was not reported")
 
 

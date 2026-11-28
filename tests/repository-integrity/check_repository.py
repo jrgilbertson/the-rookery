@@ -15,6 +15,7 @@ import sys
 import tarfile
 import tempfile
 from pathlib import Path
+from typing import Literal
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -241,15 +242,15 @@ def check_rule_copies(repository: Path) -> None:
     clean = run_checker(repository)
     require(clean.returncode == 0, f"matching rule copies failed: {clean.stderr}")
     changed = rule.replace("highest first", "lowest first")
-    for arguments, diagnostic in (
-        ({"global_rule": changed}, "GLOBAL-AGENTS.md: '## Rank by leverage' section differs"),
-        ({"skill_rule": changed},
+    for source_rule, global_rule, skill_rule, diagnostic in (
+        (rule, changed, rule, "GLOBAL-AGENTS.md: '## Rank by leverage' section differs"),
+        (rule, rule, changed,
          "skills/managing-issues/references/prioritization.md: '## Rank by leverage' section differs"),
-        ({"source_rule": rule.replace(heading, "## Rank by value")},
+        (rule.replace(heading, "## Rank by value"), rule, rule,
          "PRIORITIZATION.md: expected exactly one '## Rank by leverage' section"),
-        ({"skill_rule": None}, "skills/managing-issues/references/prioritization.md: missing"),
+        (rule, rule, None, "skills/managing-issues/references/prioritization.md: missing"),
     ):
-        write(**arguments)
+        write(source_rule=source_rule, global_rule=global_rule, skill_rule=skill_rule)
         result = run_checker(repository)
         require(result.returncode == 1 and diagnostic in result.stderr,
                 f"rule copy check did not report {diagnostic!r}: {result.stderr}")
@@ -606,7 +607,9 @@ def check_install_verification_tools(temporary_root: Path) -> None:
     fixtures.mkdir(parents=True)
     stub_bin.mkdir()
 
-    def write_executable_archive(archive_path: Path, mode: str, member_name: str, tool_name: str) -> None:
+    def write_executable_archive(
+        archive_path: Path, mode: Literal["w:gz", "w:xz"], member_name: str, tool_name: str
+    ) -> None:
         payload = f"#!/bin/sh\necho {tool_name}\n".encode("utf-8")
         with tarfile.open(archive_path, mode) as archive:
             info = tarfile.TarInfo(member_name)

@@ -38,8 +38,10 @@ import io
 import json
 import math
 import statistics
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Literal, Protocol, TypeVar, overload
 
 # "none" is a model with no effort setting.
 EFFORTS = ("none", "minimal", "low", "medium", "high", "xhigh", "max")
@@ -118,6 +120,14 @@ class Data:
     @property
     def base(self) -> list[str]:
         return [name for name, in_base in self.suites.items() if in_base]
+
+
+@overload
+def _number(row: dict[str, str], column: str, line: int, required: Literal[True]) -> float: ...
+
+
+@overload
+def _number(row: dict[str, str], column: str, line: int, required: Literal[False] = False) -> float | None: ...
 
 
 def _number(row: dict[str, str], column: str, line: int, required: bool = False) -> float | None:
@@ -286,7 +296,15 @@ def load(directory: Path, results_text: str | None = None, as_of: str | None = N
     return Data(results, history, suites, models, vendors, preference, frontier, names, effort_labels)
 
 
-def _by_effort(results: list[Result]) -> list[Result]:
+class _HasEffort(Protocol):
+    @property
+    def effort(self) -> str: ...
+
+
+_EffortItem = TypeVar("_EffortItem", bound=_HasEffort)
+
+
+def _by_effort(results: Sequence[_EffortItem]) -> list[_EffortItem]:
     return sorted(results, key=lambda result: EFFORTS.index(result.effort))
 
 
@@ -297,6 +315,11 @@ class Combined:
     quality: float
     cost: float | None
     suites: int
+
+
+def _cost(point: Combined) -> float:
+    assert point.cost is not None, f"{point.model} {point.effort} has no cost"
+    return point.cost
 
 
 @dataclass(frozen=True)
@@ -331,7 +354,7 @@ def scale(data: Data) -> Scaled:
         mean, spread = statistics.fmean(scores), statistics.pstdev(scores)
         if spread == 0:
             raise DataError(f"every current-model setting on {name} scores the same")
-        costs = [math.log(rows[setting].cost) for setting in chosen if rows[setting].cost is not None]
+        costs = [math.log(cost) for setting in chosen if (cost := rows[setting].cost) is not None]
         level = statistics.fmean(costs) if costs else None
         scaled[name], priced[name] = {}, {}
         for (model, effort), row in rows.items():
@@ -371,7 +394,8 @@ def _mean_by_effort(cells: list[dict[str, float]]) -> dict[str, float]:
 
 def _dominates(a: Combined, b: Combined) -> bool:
     """Whether a scores at least as well as b for no more cost, and is not the same point."""
-    return a.quality >= b.quality and a.cost <= b.cost and (a.quality > b.quality or a.cost < b.cost)
+    a_cost, b_cost = _cost(a), _cost(b)
+    return a.quality >= b.quality and a_cost <= b_cost and (a.quality > b.quality or a_cost < b_cost)
 
 
 def best_value_effort(points: list[Combined]) -> str | None:
@@ -387,7 +411,7 @@ def best_value_effort(points: list[Combined]) -> str | None:
         return None
     kept = [point for point in priced if not any(_dominates(other, point) for other in priced)]
     by_position = {(point.cost, point.quality): point for point in reversed(kept)}
-    kept = sorted(by_position.values(), key=lambda point: point.cost)
+    kept = sorted(by_position.values(), key=_cost)
     stop = kept[0]
     for point in kept[1:]:
         if _step_price(stop, point) > BEST_VALUE_STEP_LIMIT:
@@ -398,7 +422,7 @@ def best_value_effort(points: list[Combined]) -> str | None:
 
 def _step_price(lower: Combined, higher: Combined) -> float:
     """Percent more cost for each added point, going from lower to higher quality."""
-    return 100 * (higher.cost / lower.cost - 1) / (higher.quality - lower.quality)
+    return 100 * (_cost(higher) / _cost(lower) - 1) / (higher.quality - lower.quality)
 
 
 def _beats(a: Combined, b: Combined) -> bool:
@@ -408,9 +432,10 @@ def _beats(a: Combined, b: Combined) -> bool:
     better-scoring one goes first only when its step price is within
     BEST_VALUE_STEP_LIMIT; past that, the cheaper one goes first.
     """
-    if a.quality >= b.quality and a.cost <= b.cost:
-        return (a.quality, -a.cost) != (b.quality, -b.cost) or a.model < b.model
-    if b.quality >= a.quality and b.cost <= a.cost:
+    a_cost, b_cost = _cost(a), _cost(b)
+    if a.quality >= b.quality and a_cost <= b_cost:
+        return (a.quality, -a_cost) != (b.quality, -b_cost) or a.model < b.model
+    if b.quality >= a.quality and b_cost <= a_cost:
         return False
     if a.quality > b.quality:
         return _step_price(b, a) <= BEST_VALUE_STEP_LIMIT
@@ -427,7 +452,7 @@ def order(settings: list[Combined]) -> list[Combined]:
     ordered = []
     while left:
         winners = [row for row in left if all(_beats(row, other) for other in left if other is not row)]
-        pick = winners[0] if winners else max(left, key=lambda row: (row.quality, -row.cost))
+        pick = winners[0] if winners else max(left, key=lambda row: (row.quality, -_cost(row)))
         ordered.append(pick)
         left.remove(pick)
     return ordered
@@ -453,9 +478,9 @@ def _sibling_beats(row: Combined, start: Combined, scales: Scaled | None) -> boo
                 saving = statistics.fmean(scales.cost[name][start.model][start.effort] - scales.cost[name][row.model][row.effort]
                                           for name in priced)
             else:
-                saving = math.log(start.cost) - math.log(row.cost)
+                saving = math.log(_cost(start)) - math.log(_cost(row))
             return gain > 0 and saving > 0
-    return row.quality > start.quality and row.cost < start.cost
+    return row.quality > start.quality and _cost(row) < _cost(start)
 
 
 def vendor_rows(data: Data, combined: list[Combined], skipped: list[str] | None = None,
@@ -717,7 +742,7 @@ class Scale:
 
     @classmethod
     def of(cls, series: list[Series]) -> "Scale":
-        costs = [point.cost for line in series for point in line.points]
+        costs = [_cost(point) for line in series for point in line.points]
         scores = [point.quality for line in series for point in line.points]
         pad = (max(scores) - min(scores)) * 0.08 or 1.0
         return cls(math.log10(min(costs)) - 0.06, math.log10(max(costs)) + 0.06, min(scores) - pad, max(scores) + pad)
@@ -848,7 +873,7 @@ def _panel(x0: float, y0: float, width: float, height: float, scale: Scale,
     # Best-value marks go down first, so every line and point stays crisp on top of the tint.
     rings = []
     if frontier:
-        edge = [(px(point.cost), py(point.quality)) for point in frontier]
+        edge = [(px(_cost(point)), py(point.quality)) for point in frontier]
         path = " ".join(f"{x:.1f},{y:.1f}" for x, y in edge)
         out.append(f'<polyline class="frontier-band" points="{path}" fill="none" stroke="{NAVY}" stroke-opacity=".1" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"/>')
         out.append(f'<polyline class="frontier-line" points="{path}" fill="none" stroke="{NAVY}" stroke-opacity=".6" stroke-width="1.2" stroke-dasharray="5 4"/>')
@@ -860,14 +885,14 @@ def _panel(x0: float, y0: float, width: float, height: float, scale: Scale,
             effort = best_value_effort(line.points)
             for point in line.points:
                 if point.effort == effort:
-                    x, y = px(point.cost), py(point.quality)
+                    x, y = px(_cost(point)), py(point.quality)
                     halo, ring = _best_value_mark(x, y, ink, 11, f'class="knee" data-model="{escape(line.model)}"')
                     out.append(halo)
                     rings.append(ring)
                     blocked.append((x - 12, y - 12, x + 12, y + 12))
     for line, ink, dash in styled:
         stroke = f' stroke-dasharray="{dash}"' if dash else ""
-        spots = [(px(point.cost), py(point.quality)) for point in line.points]
+        spots = [(px(_cost(point)), py(point.quality)) for point in line.points]
         path = " ".join(f"{x:.1f},{y:.1f}" for x, y in spots)
         out.append(f'<polyline class="series" data-model="{escape(line.model)}" data-suites="{line.suites}" points="{path}" fill="none" stroke="{ink}" stroke-width="2"{stroke} stroke-linejoin="round" stroke-linecap="round"/>')
         for (ax, ay), (bx, by) in zip(spots, spots[1:]):
@@ -897,6 +922,7 @@ def _panel(x0: float, y0: float, width: float, height: float, scale: Scale,
             penalty = 25 * on_ink + 1000 * on_block + (400 if outside else 0) + reach
             if best is None or penalty < best[0]:
                 best = (penalty, box, anchor, x + dx, base)
+        assert best is not None
         _, box, anchor, tx, ty = best
         blocked.append(box)
         near_x, near_y = min(max(x, box[0]), box[2]), min(max(y, box[1]), box[3])
@@ -1033,7 +1059,10 @@ def charts(data: Data) -> dict[str, str]:
         if not field_:
             raise DataError("no model meets the frontier chart's suite minimum")
         others = (GRAPHITE, "1 4")
-        drawn = [(line, *(styles[line.model] if line.current else others)) for line in field_]
+        drawn: list[tuple[Series, str, str]] = []
+        for line in field_:
+            ink, dash = styles[line.model] if line.current else others
+            drawn.append((line, ink, dash))
         shown = list(dict.fromkeys(line.provider for line in field_ if line.current))
         key = [(provider, inks[provider], "") for provider in shown] + ([("Not routed here", *others)] if any(not line.current for line in field_) else [])
         field_efforts = [effort for effort in EFFORTS if any(point.effort == effort for line in field_ for point in line.points)]
@@ -1213,7 +1242,7 @@ def import_source(directory: Path, fmt: str, path: Path, version: str, date: str
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
     commands = parser.add_subparsers(dest="command", required=True)
     shared = argparse.ArgumentParser(add_help=False)
     shared.add_argument("--data", type=Path, default=Path("docs/routing"))

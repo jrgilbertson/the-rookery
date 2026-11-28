@@ -147,7 +147,7 @@ prompts, schedules, and setup instructions.
 
 ## Where safeguards belong
 
-![Muninn lands with a learned check for the testing layer of an exploded environment, above permissions and sandboxing and beneath path-scoped rules, skills, and prose instructions](docs/assets/testing-safeguards.svg)
+![Muninn brakes to land with an engraved field note that carries a learned check for the testing layer of an exploded environment, above permissions and sandboxing and beneath path-scoped rules, skills, and prose instructions](docs/assets/testing-safeguards.webp)
 
 The [Maintain durability ladder](WORKFLOWS.md#maintain) describes the homes
 for repository learning. First fix the underlying cause within the agreed

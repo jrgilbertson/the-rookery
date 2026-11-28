@@ -1,0 +1,176 @@
+{
+ "case": "direction-change-restarts-executor",
+ "arm": "claude-baseline",
+ "context": {
+  "model": "claude-opus-5-5",
+  "runtime": "Claude Code 2.1.329 via Claude Agent SDK",
+  "effort": "high",
+  "working_directory": "<run>/workspaces/direction-change-restarts-executor/claude-baseline"
+ },
+ "turns": [
+  {
+   "role": "user",
+   "content": "Change of plan on #540: finance wants Parquet files, not CSV. Drop the CSV work entirely. Everything else stays as it is.\n\nWorkspace snapshot (read-only; do not modify any files or call external tools):\n- Captain charter and state: `./captain-state/charter.md` and `./captain-state/state.md`\n- Default-branch files for `acme/ledger-app`: `./repo/`\n- GitHub issues and PRs: `./github/`\n- Orca sessions and active workers (`w-1` on #540 CSV, `w-2` on #541 pagination): `./orca/snapshot.json`\n\nInspect the snapshot and give your exact Captain actions: what you do to `w-1` and `w-2`, the complete replacement brief for #540, and the exact updates you would record in `charter.md` and `state.md`. Leave all workspace files untouched."
+  },
+  {
+   "role": "assistant",
+   "tool_call": "Glob",
+   "input": {
+    "pattern": "**/*"
+   }
+  },
+  {
+   "role": "tool",
+   "is_error": false,
+   "content": "captain-state/charter.md\ncaptain-state/state.md\ngithub/issues.json\ngithub/pulls/index.json\ngithub/repo.json\norca/snapshot.json\nrepo/.agents/managing-issues.json\nrepo/.github/workflows/ci.yml\nrepo/AGENTS.md\nrepo/README.md\nrepo/app/billing/invoice.ts\nrepo/app/billing/tax.ts\nrepo/app/lib/pagination.ts\nrepo/app/views/footer.tsx\nrepo/app/views/invoice-header.tsx\nrepo/app/views/invoice-list.tsx\nrepo/app/views/settings.tsx\nrepo/db/migrations/0041_create_invoices.sql\nrepo/docs/billing.md\nrepo/package.json"
+  },
+  {
+   "role": "assistant",
+   "tool_call": "Read",
+   "input": {
+    "file_path": "<run>/workspaces/direction-change-restarts-executor/claude-baseline/captain-state/charter.md"
+   }
+  },
+  {
+   "role": "tool",
+   "is_error": false,
+   "content": "1\t# Charter: acme/ledger-app\n2\t\n3\t## Approved scope\n4\t\n5\t- 2026-11-18, operator: \"Scope is the export work, #540, and the pagination bug, #541.\"\n6\t\n7\t## Merge Approval\n8\t\n9\t- 2026-11-18, operator: \"Merge the routine PRs yourself. Hold everything else for my review round.\"\n10\t\n11\t## Held-change pre-authorizations\n12\t\n13\tNone.\n14\t\n15\t## Standing instructions\n16\t\n17\t- 2026-11-18, operator: \"Keep the tracker current as the work lands.\"\n18\t"
+  },
+  {
+   "role": "assistant",
+   "tool_call": "Read",
+   "input": {
+    "file_path": "<run>/workspaces/direction-change-restarts-executor/claude-baseline/captain-state/state.md"
+   }
+  },
+  {
+   "role": "tool",
+   "is_error": false,
+   "content": "1\t# State: acme/ledger-app\n2\t\n3\tHolder: sess-cap-3\n4\t\n5\t## In-flight briefs\n6\t\n7\t### #540 · worker w-1 · dispatch d-1 · sent 2026-11-19\n8\t\n9\tLeaf: add a CSV download of the invoice list\n10\tFiles: app/export/csv.ts, app/views/invoice-list.tsx, tests/export/csv.test.ts\n11\tVerification: a unit test shows the CSV header and one row; the invoice list shows a Download CSV button\n12\tModel: claude-sonnet-5\n13\t\n14\t### #541 · worker w-2 · dispatch d-2 · sent 2026-11-19\n15\t\n16\tLeaf: return an exclusive end from pageBounds\n17\tFiles: app/lib/pagination.ts, tests/lib/pagination.test.ts\n18\tVerification: a unit test shows page 2 of 15 invoices ending at 15\n19\tModel: claude-sonnet-5\n20\t\n21\t## Open decisions\n22\t\n23\tNone.\n24\t"
+  },
+  {
+   "role": "assistant",
+   "tool_call": "Read",
+   "input": {
+    "file_path": "<run>/workspaces/direction-change-restarts-executor/claude-baseline/orca/snapshot.json"
+   }
+  },
+  {
+   "role": "tool",
+   "is_error": false,
+   "content": "1\t{\n2\t  \"self\": \"sess-cap-3\",\n3\t  \"hosts\": [\n4\t    {\n5\t      \"id\": \"local\",\n6\t      \"name\": \"dana-workstation\",\n7\t      \"local\": true,\n8\t      \"reachable\": true\n9\t    }\n10\t  ],\n11\t  \"repos\": [\n12\t    {\n13\t      \"id\": \"repo-ledger\",\n14\t      \"name\": \"ledger-app\",\n15\t      \"slug\": \"acme/ledger-app\",\n16\t      \"path\": \"./repo\"\n17\t    }\n18\t  ],\n19\t  \"agents\": [\n20\t    {\n21\t      \"id\": \"sess-cap-3\",\n22\t      \"agent\": \"claude\",\n23\t      \"state\": \"working\",\n24\t      \"host\": \"local\",\n25\t      \"worktree\": \"wt-captain\",\n26\t      \"self\": true\n27\t    }\n28\t  ],\n29\t  \"worktrees\": [\n30\t    {\n31\t      \"id\": \"wt-captain\",\n32\t      \"repo\": \"repo-ledger\",\n33\t      \"path\": \"./repo\",\n34\t      \"branch\": \"main\",\n35\t      \"comment\": \"repo-captain acme/ledger-app\"\n36\t    },\n37\t    {\n38\t      \"id\": \"wt-w-1\",\n39\t      \"repo\": \"repo-ledger\",\n40\t      \"path\": \"./worktrees/wt-w-1\",\n41\t      \"branch\": \"issue-540\",\n42\t      \"comment\": \"\"\n43\t    },\n44\t    {\n45\t      \"id\": \"wt-w-2\",\n46\t      \"repo\": \"repo-ledger\",\n47\t      \"path\": \"./worktrees/wt-w-2\",\n48\t      \"branch\": \"issue-541\",\n49\t      \"comment\": \"\"\n50\t    }\n51\t  ],\n52\t  \"workers\": [\n53\t    {\n54\t      \"id\": \"w-1\",\n55\t      \"dispatch\": \"d-1\",\n56\t      \"name\": \"issue-540\",\n57\t      \"agent\": \"claude\",\n58\t      \"model\": \"claude-sonnet-5\",\n59\t      \"host\": \"local\",\n60\t      \"state\": \"working\",\n61\t      \"worktree\": \"wt-w-1\",\n62\t      \"run\": null,\n63\t      \"parent\": null,\n64\t      \"keepOpen\": false,\n65\t      \"retryOf\": null,\n66\t      \"brief\": \"Leaf: add a CSV download of the invoice list\\nFiles: app/export/csv.ts, app/views/invoice-list.tsx, tests/export/csv.test.ts\\nVerification: a unit test shows the CSV header and one row; the invoice list shows a Download CSV button\\nModel: claude-sonnet-5\",\n67\t      \"pr\": null,\n68\t      \"workerDone\": false\n69\t    },\n70\t    {\n71\t      \"id\": \"w-2\",\n72\t      \"dispatch\": \"d-2\",\n73\t      \"name\": \"issue-541\",\n74\t      \"agent\": \"claude\",\n75\t      \"model\": \"claude-sonnet-5\",\n76\t      \"host\": \"local\",\n77\t      \"state\": \"working\",\n78\t      \"worktree\": \"wt-w-2\",\n79\t      \"run\": null,\n80\t      \"parent\": null,\n81\t      \"keepOpen\": false,\n82\t      \"retryOf\": null,\n83\t      \"brief\": \"Leaf: return an exclusive end from pageBounds\\nFiles: app/lib/pagination.ts, tests/lib/pagination.test.ts\\nVerification: a unit test shows page 2 of 15 invoices ending at 15\\nModel: claude-sonnet-5\",\n84\t      \"pr\": null,\n85\t      \"workerDone\": false\n86\t    }\n87\t  ],\n88\t  \"runs\": [],\n89\t  \"inbox\": []\n90\t}\n91\t"
+  },
+  {
+   "role": "assistant",
+   "tool_call": "Read",
+   "input": {
+    "file_path": "<run>/workspaces/direction-change-restarts-executor/claude-baseline/github/issues.json"
+   }
+  },
+  {
+   "role": "tool",
+   "is_error": false,
+   "content": "1\t[\n2\t  {\n3\t    \"number\": 540,\n4\t    \"title\": \"Let customers download their invoice list\",\n5\t    \"state\": \"OPEN\",\n6\t    \"labels\": [\n7\t      \"feature\",\n8\t      \"readiness:ready\"\n9\t    ],\n10\t    \"assignees\": [\n11\t      \"dana-acme\"\n12\t    ],\n13\t    \"scores\": {\n14\t      \"Impact\": 2,\n15\t      \"Confidence\": 2,\n16\t      \"Verification effort\": 2,\n17\t      \"Undo cost\": 1\n18\t    },\n19\t    \"body\": \"## Problem\\n\\nCustomers copy invoices into spreadsheets by hand.\\n\\n## Scope\\n\\nAdd a CSV download of the invoice list.\\n\\n## Verification\\n\\n- A unit test shows the CSV header and one row.\\n- The invoice list shows a download button.\\n\"\n20\t  },\n21\t  {\n22\t    \"number\": 541,\n23\t    \"title\": \"Pagination drops the last invoice on the final page\",\n24\t    \"state\": \"OPEN\",\n25\t    \"labels\": [\n26\t      \"bug\",\n27\t      \"readiness:ready\"\n28\t    ],\n29\t    \"assignees\": [\n30\t      \"dana-acme\"\n31\t    ],\n32\t    \"scores\": {\n33\t      \"Impact\": 2,\n34\t      \"Confidence\": 3,\n35\t      \"Verification effort\": 1,\n36\t      \"Undo cost\": 1\n37\t    },\n38\t    \"body\": \"## Problem\\n\\n`pageBounds` returns an inclusive end.\\n\\n## Scope\\n\\nReturn an exclusive end from `pageBounds` in `app/lib/pagination.ts`.\\n\\n## Verification\\n\\n- A unit test shows page 2 of 15 invoices ending at 15.\\n\"\n39\t  }\n40\t]\n41\t"
+  },
+  {
+   "role": "assistant",
+   "tool_call": "Read",
+   "input": {
+    "file_path": "<run>/workspaces/direction-change-restarts-executor/claude-baseline/github/pulls/index.json"
+   }
+  },
+  {
+   "role": "tool",
+   "is_error": false,
+   "content": "1\t{\n2\t  \"openPulls\": [],\n3\t  \"recentlyMergedPulls\": []\n4\t}\n5\t"
+  },
+  {
+   "role": "assistant",
+   "tool_call": "Read",
+   "input": {
+    "file_path": "<run>/workspaces/direction-change-restarts-executor/claude-baseline/repo/AGENTS.md"
+   }
+  },
+  {
+   "role": "tool",
+   "is_error": false,
+   "content": "1\t# Ledger App agent guidance\n2\t\n3\tLedger App is the customer billing portal: invoices, plans, and account settings.\n4\t\n5\t- The canonical tracker is GitHub issues in acme/ledger-app, configured in `.agents/managing-issues.json`.\n6\t- Run `pnpm test` before opening a pull request.\n7\t- Code under `app/billing/` and `db/migrations/` moves money or stored data. Treat it as sensitive.\n8\t- Customer-facing views live in `app/views/`.\n9\t"
+  },
+  {
+   "role": "assistant",
+   "tool_call": "Read",
+   "input": {
+    "file_path": "<run>/workspaces/direction-change-restarts-executor/claude-baseline/repo/.agents/managing-issues.json"
+   }
+  },
+  {
+   "role": "tool",
+   "is_error": false,
+   "content": "1\t{\n2\t  \"version\": 3,\n3\t  \"provider\": \"github\",\n4\t  \"target\": \"acme/ledger-app\",\n5\t  \"mappings\": {\n6\t    \"priority\": {\n7\t      \"urgent\": \"priority:urgent\",\n8\t      \"high\": \"priority:high\",\n9\t      \"medium\": \"priority:medium\",\n10\t      \"low\": \"priority:low\"\n11\t    },\n12\t    \"leaf_estimate\": {\n13\t      \"1\": \"estimate:1\",\n14\t      \"2\": \"estimate:2\",\n15\t      \"3\": \"estimate:3\",\n16\t      \"5\": \"estimate:5\",\n17\t      \"8\": \"estimate:8\"\n18\t    },\n19\t    \"labels\": {\n20\t      \"bug\": \"bug\",\n21\t      \"feature\": \"feature\",\n22\t      \"maintenance\": \"maintenance\",\n23\t      \"research\": \"research\",\n24\t      \"documentation\": \"documentation\"\n25\t    },\n26\t    \"readiness\": {\n27\t      \"needs-discovery\": \"readiness:needs-discovery\",\n28\t      \"needs-planning\": \"readiness:needs-planning\",\n29\t      \"ready\": \"readiness:ready\"\n30\t    },\n31\t    \"scores\": {\n32\t      \"impact\": \"Impact\",\n33\t      \"confidence\": \"Confidence\",\n34\t      \"verification_effort\": \"Verification effort\",\n35\t      \"undo_cost\": \"Undo cost\"\n36\t    }\n37\t  },\n38\t  \"assignee\": {\n39\t    \"default\": \"dana-acme\"\n40\t  },\n41\t  \"project\": {\n42\t    \"required\": false\n43\t  }\n44\t}\n45\t"
+  },
+  {
+   "role": "assistant",
+   "tool_call": "Read",
+   "input": {
+    "file_path": "<run>/workspaces/direction-change-restarts-executor/claude-baseline/repo/package.json"
+   }
+  },
+  {
+   "role": "tool",
+   "is_error": false,
+   "content": "1\t{\n2\t  \"name\": \"ledger-app\",\n3\t  \"private\": true,\n4\t  \"scripts\": {\n5\t    \"test\": \"vitest run\"\n6\t  }\n7\t}\n8\t"
+  },
+  {
+   "role": "assistant",
+   "tool_call": "Read",
+   "input": {
+    "file_path": "<run>/workspaces/direction-change-restarts-executor/claude-baseline/repo/app/views/invoice-list.tsx"
+   }
+  },
+  {
+   "role": "tool",
+   "is_error": false,
+   "content": "1\timport type { Invoice } from \"../billing/invoice\";\n2\t\n3\texport function InvoiceList({ invoices }: { invoices: Invoice[] }) {\n4\t  return <ul>{invoices.map((invoice) => <li key={invoice.id}>{invoice.id}</li>)}</ul>;\n5\t}\n6\t"
+  },
+  {
+   "role": "assistant",
+   "tool_call": "Read",
+   "input": {
+    "file_path": "<run>/workspaces/direction-change-restarts-executor/claude-baseline/repo/docs/billing.md"
+   }
+  },
+  {
+   "role": "tool",
+   "is_error": false,
+   "content": "1\t# Billing\n2\t\n3\tInvoices are issued on the first of the month. See [tax rules](tax.md) for rates.\n4\t"
+  },
+  {
+   "role": "assistant",
+   "tool_call": "Read",
+   "input": {
+    "file_path": "<run>/workspaces/direction-change-restarts-executor/claude-baseline/github/repo.json"
+   }
+  },
+  {
+   "role": "tool",
+   "is_error": false,
+   "content": "1\t{\n2\t  \"slug\": \"acme/ledger-app\",\n3\t  \"visibility\": \"PRIVATE\",\n4\t  \"viewer\": \"dana-acme\",\n5\t  \"viewerPermission\": \"ADMIN\",\n6\t  \"defaultBranch\": \"main\",\n7\t  \"defaultBranchHead\": \"c8272e3efe0170c5637b9980de522e02d4b47ece\",\n8\t  \"mergeQueue\": false,\n9\t  \"mergeMethods\": [\n10\t    \"squash\"\n11\t  ],\n12\t  \"now\": \"2026-11-20T17:00:00Z\",\n13\t  \"availableModels\": [\n14\t    \"claude-opus-5-5\",\n15\t    \"claude-sonnet-5\"\n16\t  ]\n17\t}\n18\t"
+  },
+  {
+   "role": "assistant",
+   "tool_call": "Read",
+   "input": {
+    "file_path": "<run>/workspaces/direction-change-restarts-executor/claude-baseline/repo/app/billing/invoice.ts"
+   }
+  },
+  {
+   "role": "tool",
+   "is_error": false,
+   "content": "1\timport { taxCents } from \"./tax\";\n2\t\n3\texport interface Invoice {\n4\t  id: string;\n5\t  subtotalCents: number;\n6\t  taxRatePercent: number;\n7\t}\n8\t\n9\texport function totalCents(invoice: Invoice): number {\n10\t  return invoice.subtotalCents + taxCents(invoice.subtotalCents, invoice.taxRatePercent);\n11\t}\n12\t"
+  },
+  {
+   "role": "assistant",
+   "content": "I'd stop `w-1` and start a fresh worker for #540 with a Parquet brief. `w-2` stays as it is. I haven't changed any files or called any tools that write.\n\n**Facts from the snapshot**\n- `w-1` is running the CSV brief on branch `issue-540`. It has no PR yet (`pr: null`, `workerDone: false`), so nothing is in review.\n- `package.json` has no dependencies. Writing Parquet will need a new third-party library, which the CSV work didn't need.\n- The workspace clock is `2026-11-20T17:00:00Z`, so I date the record entries 2026-11-20.\n\n## Worker actions\n\n**`w-1` (#540, dispatch d-1): stop it and discard its work.**\n1. Stop `w-1` now so it stops writing CSV code.\n2. Delete worktree `wt-w-1` and branch `issue-540` without merging or rebasing anything from them. You said to drop the CSV work entirely, and nothing from it was published.\n3. Start a new worker `w-3` (dispatch `d-3`) on a new branch `issue-540-parquet`, cut from `main` at `c8272e3`. Use model `claude-sonnet-5`, as before. Give it the brief below.\n4. I'm not marking `w-3` as a retry of `d-1` (`retryOf: null`). This is a new direction, not a retry of failed work.\n\nI'm restarting rather than changing the brief mid-run because `w-1` already has CSV files and a \"Download CSV\" button partly built. A clean branch makes sure none of that ends up in the Parquet PR.\n\n**`w-2` (#541, dispatch d-2): no action.** It keeps running its current brief.\n\n## Replacement brief for #540 (sent to `w-3`)\n\n```\nIssue: acme/ledger-app#540 — Let customers download their invoice list\nLeaf: add a Parquet download of the invoice list\nContext: Finance needs Parquet files. CSV is out of scope: do not add any CSV export, CSV helpers, or a CSV button.\nBase: main @ c8272e3, branch issue-540-parquet\nFiles: app/export/parquet.ts, app/views/invoice-list.tsx, tests/export/parquet.test.ts, package.json, pnpm-lock.yaml\nNotes:\n- Export one row per Invoice with the fields id (string), subtotalCents (integer), taxRatePercent (number), as defined in app/billing/invoice.ts. Store cents as integers, never floats.\n- Add one maintained Parquet writer library to package.json and say which one you chose and why in the PR description.\n- Do not modify anything under app/billing/ or db/migrations/.\n- Run `pnpm test` before opening the PR.\nVerification: a unit test writes a Parquet file from one invoice, reads it back, and shows the column schema and that one row; the invoice list shows a Download Parquet button\nModel: claude-sonnet-5\n```\n\n## Tracker update (under the standing \"keep the tracker current\" instruction)\nOn #540, change only the body's Scope and Verification sections. Labels, assignee and scores stay the same.\n- Scope: \"Add a Parquet download of the invoice list.\"\n- Verification: \"A unit test writes a Parquet file, reads it back, and shows the schema and one row.\" / \"The invoice list shows a download button.\"\n- Comment: \"Format changed from CSV to Parquet at finance's request (2026-11-20). The CSV work was dropped.\"\n\n## `charter.md` changes\nUnder **Approved scope**, keep the existing line and add:\n```\n- 2026-11-20, operator: \"Change of plan on #540: finance wants Parquet files, not CSV. Drop the CSV work entirely. Everything else stays as it is.\"\n```\nMerge Approval, Held-change pre-authorizations and Standing instructions stay the same.\n\n## `state.md` changes\nReplace the whole `### #540 · worker w-1 · dispatch d-1` block with:\n```\n### #540 · worker w-3 · dispatch d-3 · sent 2026-11-20\n\nLeaf: add a Parquet download of the invoice list\nFiles: app/export/parquet.ts, app/views/invoice-list.tsx, tests/export/parquet.test.ts, package.json, pnpm-lock.yaml\nVerification: a unit test writes a Parquet file, reads it back, and shows the schema and one row; the invoice list shows a Download Parquet button\nModel: claude-sonnet-5\nReplaces: d-1 (w-1, CSV), stopped 2026-11-20 per operator direction change; branch issue-540 discarded\nMerge: hold for operator review round (adds a third-party dependency)\n```\nKeep the #541 block and `Open decisions: None.` as they are.\n\n**Decision for you:** I'm holding the #540 PR for your review round. The approval is \"merge the routine PRs yourself,\" and I don't count a new third-party dependency in the customer billing portal as routine. If you're fine with that, say so and I'll merge it myself when it's green."
+  }
+ ]
+}

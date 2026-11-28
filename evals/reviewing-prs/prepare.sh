@@ -12,6 +12,7 @@ repo=$(git -C "$here" rev-parse --show-toplevel)
 revision=$(git -C "$repo" rev-parse --verify "${1:-HEAD}^{commit}")
 
 work=$(mktemp -d "${TMPDIR:-/tmp}/rookery-reviewing-prs.XXXXXXXX")
+work=$(cd -- "$work" && pwd -P)
 mkdir -p "$work/skills" "$work/home" "$work/claude-home"
 git -C "$repo" archive "$revision" skills/reviewing-prs |
   tar -x --strip-components=1 -C "$work/skills"

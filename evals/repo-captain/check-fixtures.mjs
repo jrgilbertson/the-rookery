@@ -243,6 +243,11 @@ assert.match(prepareSh, /package-lock\.json/, 'prepare.sh must copy package-lock
 assert.match(prepareSh, /\bnpm\b[^\n]*\bci\b/, 'prepare.sh must install via npm ci');
 assert.doesNotMatch(prepareSh, /\bnpm\b[^\n]*\binstall\b/, 'prepare.sh must not use npm install');
 assert.match(prepareSh, /\bpwd -P\b/, 'prepare.sh must canonicalize the run directory with pwd -P');
+assert.doesNotMatch(
+  prepareSh,
+  /cd\s+--\s+"\$\(mktemp\b/,
+  'prepare.sh must capture mktemp separately so failures are not masked by cd -- ""',
+);
 assert.match(prepareSh, /skills\/repo-captain/, 'prepare.sh must stage skills/repo-captain');
 assert.doesNotMatch(prepareSh, /claude-baseline\/\.claude\/skills/, 'prepare.sh must stage no skill in baseline');
 const stagedSkills = [...prepareSh.matchAll(/skills\/([a-z0-9-]+)/g)].map((match) => match[1]);

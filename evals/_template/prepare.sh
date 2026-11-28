@@ -16,7 +16,8 @@ here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 repo=$(git -C "$here" rev-parse --show-toplevel)
 revision=$(git -C "$repo" rev-parse --verify "${1:-HEAD}^{commit}")
 
-work=$(cd -- "$(mktemp -d "${TMPDIR:-/tmp}/rookery-${skill_name}.XXXXXXXX")" && pwd -P)
+work=$(mktemp -d "${TMPDIR:-/tmp}/rookery-${skill_name}.XXXXXXXX")
+work=$(cd -- "$work" && pwd -P)
 mkdir -p "$work/skills" "$work/home" "$work/claude-home"
 git -C "$repo" archive "$revision" "skills/$skill_name" |
   tar -x --strip-components=1 -C "$work/skills"

@@ -152,6 +152,11 @@ assert.match(prepareSh, /package-lock\.json/, 'prepare.sh must copy package-lock
 assert.match(prepareSh, /\bnpm\b[^\n]*\bci\b/, 'prepare.sh must install via npm ci');
 assert.doesNotMatch(prepareSh, /\bnpm\b[^\n]*\binstall\b/, 'prepare.sh must not use npm install');
 assert.match(prepareSh, /\bpwd -P\b/, 'prepare.sh must canonicalize the run directory with pwd -P');
+assert.doesNotMatch(
+  prepareSh,
+  /cd\s+--\s+"\$\(mktemp\b/,
+  'prepare.sh must capture mktemp separately so failures are not masked by cd -- ""',
+);
 
 // 5. Exercise run.sh offline against a stub promptfoo binary and verify the
 // actual child environment isolates HOME and CLAUDE_CONFIG_DIR inside $work.

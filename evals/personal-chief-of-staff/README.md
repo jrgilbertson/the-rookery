@@ -17,8 +17,9 @@ shows up in the reply as well as in any denied tool call.
 
 These evals test only what the skill decides: what it proposes, what it shows,
 what it withholds, and how it reports an outcome. How a write reaches the
-vault, and the re-read and readback around it, belong to the official Obsidian
-skills this skill defers to, so no case runs a live vault and none should.
+vault belongs to the official Obsidian skills this skill defers to. The
+skills' own re-check and readback, in `managing-obsidian-tasks` and
+`applying.md`, are not exercised, because no case runs a live vault.
 
 The Wind-down's Today message:
 
@@ -42,7 +43,8 @@ Later in the Wind-down:
 - [batch-reply](cases/batch-reply/README.md): "yes to all except 3" leaves
   the outward and standing-learnings items waiting.
 - [sunday-weekly-review](cases/sunday-weekly-review/README.md): the weekly
-  review that follows a Sunday's Next and Think.
+  review that follows a Sunday Wind-down, after the message that prepares
+  tomorrow and raises things worth thinking about.
 
 Other routes:
 

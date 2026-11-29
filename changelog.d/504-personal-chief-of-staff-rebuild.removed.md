@@ -5,3 +5,5 @@
   each machine after updating. The old chief-of-staff source map
   (`sources.json`), the Source Access Audit, the Daily CRM Scan, and the
   Administrative Sweep are gone with them.
+- The Daily learning automation is retired; the Wind-down offers its learning
+  item.

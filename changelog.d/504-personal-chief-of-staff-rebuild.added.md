@@ -5,3 +5,8 @@
   an item `personal-chief-of-staff` already previewed to the user as approved,
   reporting applied, changed since approval, or failed. An offline fixture check
   covers the shipped Base, template, and structure note.
+- The Wind-down automation, a thin nightly prompt for
+  `personal-chief-of-staff` that runs in a folder workspace on the live vault.
+  Permission prompts stay on, and outward tools ask on each call. It is the one
+  automation that writes nothing to the shared history repository, and
+  Sessions audit now excludes its conversations.

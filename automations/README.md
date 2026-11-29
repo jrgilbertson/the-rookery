@@ -19,7 +19,7 @@ Longer operating notes follow the prompt.
 | [Agent entropy audit](agent-entropy-audit.md) | Find duplicated truth, dead code, stale guidance, and weakened guardrails | Saturday at 07:00 | America/Los_Angeles |
 | [Optimize CI](optimize-ci.md) | Run checkpointed CI optimization with `ce-optimize` | Saturday at 09:00 | America/Los_Angeles |
 | [State-machine correctness audit](state-machine-audit.md) | Assess lifecycle correctness and recommend fixes | Sunday at 04:00 | America/Los_Angeles |
-| [Wind-down](wind-down.md) | Start the nightly personal Wind-down with `personal-chief-of-staff`; the no-history exception | Nightly, at a time you choose | Yours |
+| [Wind-down](wind-down.md) | Start the nightly personal Wind-down with `personal-chief-of-staff`; it [keeps no run history](#the-wind-down-keeps-no-history) | Nightly, at a time you choose | Yours |
 
 All schedules except the Wind-down's use America/Los_Angeles. Choose a cadence
 and timezone that suit your work.
@@ -50,9 +50,9 @@ values the agent fills in during each run.
 Some prompts invoke an existing skill; others describe the review directly.
 Orca runs the prompt on a schedule; an invoked skill tells the agent how to do
 the work. Prompts say what to look for and how to run; findings, lessons, and
-earlier measurements live only in the history repository, except for the
-Wind-down, which keeps its private content out of it. Copy the definitions into Orca manually. To change an existing job,
-edit it in Orca too.
+earlier measurements live only in the history repository
+([except the Wind-down's](#the-wind-down-keeps-no-history)). Copy the
+definitions into Orca manually. To change an existing job, edit it in Orca too.
 
 The prompts ask for recommendations in leverage order without defining it. The
 definition is the [Rank by leverage](../PRIORITIZATION.md#rank-by-leverage)
@@ -98,16 +98,6 @@ writes nothing to `~/.local/state/automation-runs`. Other automations run on
 whichever host fits them best. The history repository stores reports and owner decisions,
 not a shared assessment workflow. Its README documents storage and helper usage.
 
-### The Wind-down keeps no history
-
-The [Wind-down](wind-down.md) is the one automation that neither reads nor
-writes the history repository. Its conversation holds private journal, people,
-and promise content that must stay out of shared history, and the vault is its
-only record; the skill stores no run state of its own. [Sessions audit](sessions-audit.md)
-excludes Wind-down conversations so their content cannot reach the history
-through that route. Treat any new automation that handles private personal
-content the same way.
-
 Copy the storage template below into your private repository's README. If it
 provides a history helper, document how to use it for these operations.
 
@@ -145,3 +135,14 @@ repository, give each target its own slug, such as
    commit and push. Recording a decision does not authorize an assessment run
    to implement it; follow the owning workflow and its required approvals.
 ```
+
+### The Wind-down keeps no history
+
+The [Wind-down](wind-down.md) is the one automation that neither reads nor
+writes the history repository, so its job needs no clone of it. Its
+conversation holds private journal, people, and promise content that must stay
+out of shared history, and the vault is its only record. The skill stores no
+run state of its own either: what is still waiting is rebuilt from the notes
+each night. [Sessions audit](sessions-audit.md) excludes Wind-down
+conversations so their content cannot reach the history through that route.
+Treat any new automation that handles private personal content the same way.

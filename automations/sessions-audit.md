@@ -24,9 +24,15 @@ single-writer pattern (see [Shared run state](README.md#shared-run-state));
 other automations run on whichever host fits them best.
 
 Replace `<...>` setup placeholders (`<your repository>`, `<your private
-automation-state repository>`, and, when paired, `<paired host>` and `<existing
-read-only workspace>`) with your values. Leave `[...]` runtime placeholders
-as-is; the agent resolves them during the run.
+automation-state repository>`, `<wind-down workspace path>`, and, when paired,
+`<paired host>` and `<existing read-only workspace>`) with your values. Leave
+`[...]` runtime placeholders as-is; the agent resolves them during the run.
+
+- **Wind-down exclusion:** Set `<wind-down workspace path>` to the live vault
+  folder the [Wind-down](wind-down.md) job runs in. The audit matches Wind-down
+  sessions by that path or by Orca's record of the job, so it never opens one
+  to decide. If you do not run the Wind-down, delete step 2's Wind-down
+  bullet.
 
 - **Single host vs. paired host:** For a single host, delete the prompt's
   paired-host block; paired-host steps then do not apply. For a second host,
@@ -72,7 +78,7 @@ Paired host (optional; delete this block for a single host):
    - Discover actual transcripts across configured agents, account homes (verified from the host's available interfaces), and repositories within the review window.
    - Select by modification time, follow symlinks, deduplicate real paths, and cross-check Orca's session journal (which does not cover all terminal or external-app sessions). Add inherited unread sessions to the window's new sessions.
    - Exclude this audit and its paired-host worker, synthetic evaluations, and prior retros and their transcript readers. Count child transcripts with their parent.
-   - Exclude every Wind-down conversation: sessions run in the vault workspace for the personal chief of staff. Never read, extract, quote, or describe their content, even by category, and leave them off the unread list. Their private content must not reach the shared history repository.
+   - Exclude every Wind-down conversation: any session whose working directory is `<wind-down workspace path>` or that Orca's automation records list as a run of the Wind-down job. Decide from that path and metadata alone. Never open, read, extract, quote, or describe their content, even by category, and leave them off the unread list. Their private content must not reach the shared history repository.
    - Report each harness and account as `searched`, `present but unread or unsupported`, or `absent`. Describe personal threads by category only; keep private evidence outside public repositories.
    - Extra JSONL harnesses (optional; delete with step 3's block if you only use harnesses `ce-retro` extracts natively): cover configured harnesses outside `ce-retro`'s bundled extractors (such as Antigravity and Grok) from their app-data stores. Never mark a JSONL harness unsupported; step 3 reads it directly.
 

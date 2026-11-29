@@ -25,18 +25,15 @@ _Avoid_: Meaningful Commitment
 
 Something one person said in a conversation that they would do for another,
 in either direction: the user to someone else, or someone else to the user. It
-names who owes whom, what, and by when if a date was stated, and points to the
-line where it was said. A promise becomes a task once the user approves it;
-the user's own intentions for a day are a **Next-Day Commitment**, not a
-promise.
+names who owes whom, what, and by when if a date was stated. The user's own
+intentions for a day are a **Next-Day Commitment**, not a promise.
 
 _Avoid_: Action item, commitment, follow-up
 
 ### Someday/Maybe
 
 An open task with no due date: work the user could pick up, not work that is
-due. Its fields decide it; no separate status or list holds it. The
-**Wind-down** offers a few that fit the next day.
+due.
 
 _Avoid_: Backlog, icebox
 
@@ -44,9 +41,8 @@ _Avoid_: Backlog, icebox
 
 The nightly conversation in which the chief of staff files the day's meetings
 and **Promises**, helps the user write the day's journal, prepares the next day,
-and raises a few things worth thinking about. Nothing it proposes is written
-until the user replies. On Sundays it includes the weekly review, and on the
-first Sunday after a quarter or year ends, the quarterly or annual review.
+and raises a few things worth thinking about. It includes the weekly,
+quarterly, or annual review when one is due.
 
 _Avoid_: Evening session, daily review, nightly review
 

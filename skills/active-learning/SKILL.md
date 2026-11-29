@@ -40,8 +40,8 @@ Change nothing during the review, even an obvious fix. The user may read it late
 
 When `personal-chief-of-staff` calls during a Wind-down, it is collecting proposals for its own approval list. Answer in two plain sentences and change nothing:
 
-1. The learning item: the one idea from the day's meetings, reading, and work most worth the user's time against their stated priorities, chosen as in Recent activity, naming what it came from.
-2. The Anki status: the cards due and the review streak, the run of consecutive days with at least one review, ending today, or yesterday when today has none yet. When flashcard data cannot be read, as when AnkiConnect does not answer, say so once in this sentence's place.
+1. The learning item: the one idea from the day's meetings, reading, and work most worth the user's time against their stated priorities. Choose it as in Recent activity, and name what it came from.
+2. The Anki status: the cards due and the review streak. The streak counts consecutive days with at least one review, ending today, or ending yesterday when today has no review yet. When flashcard data cannot be read, as when AnkiConnect does not answer, say so once in this sentence's place.
 
 The item stays a proposal; the teaching, the draft, and the other candidates wait. A yes on it comes back here as the start of Working an idea, and `atomic-note` keeps its own approval there.
 

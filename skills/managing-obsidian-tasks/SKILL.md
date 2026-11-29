@@ -62,7 +62,8 @@ change only; anything beyond it, such as a different task, status, or property,
 goes back to the caller as a new proposal.
 
 Re-read the target immediately before writing and compare it with the version
-the caller previewed. Report exactly one of:
+the caller previewed. Report exactly one of, naming only steps that actually
+ran; a write or readback that did not run is never **applied**:
 
 - **applied**: the write was made and read back, with the task link.
 - **changed since approval**: the target differs from the preview. Do not

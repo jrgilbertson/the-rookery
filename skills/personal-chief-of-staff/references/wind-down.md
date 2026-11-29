@@ -41,7 +41,7 @@ Read, for the open days and tomorrow, without writing anything:
 5. Tasks that link meeting notes in the window, through
    `managing-obsidian-tasks`, and issue links recorded in those meeting notes,
    so promises already handled are known; and, the same way, tasks overdue or
-   due tomorrow.
+   due tomorrow, and open tasks with no due date (**Someday/Maybe**).
 6. From `active-learning`, the Anki cards due and review streak, and one
    learning item for Think.
 7. The review notes, to know which reviews are due, per
@@ -67,7 +67,8 @@ Write it in this order, as plain sentences and numbered items:
    people contacted). Then prompts for the check-in and for each reflection
    the template asks, including one Key learning, each prompt drawn from
    something that happened that day, and a question about what the user wants
-   tomorrow to hold. Then one plain sentence on Anki: the cards
+   tomorrow to hold. A prompt never asks how a meeting went when Today has
+   said it will not ask, such as when that meeting's source was not read. Then one plain sentence on Anki: the cards
    due and the streak, or, once, that Anki could not be reached. The journal is
    not an item here; it is proposed at the end of Next and Think so it can
    include tomorrow's commitments.
@@ -136,6 +137,10 @@ Next holds, continuing the numbering:
 - Tasks overdue or due tomorrow, from `managing-obsidian-tasks`, listed
   briefly as context; one becomes an item only when it needs a decision, such
   as done, a new date, or a follow-up. This is a short list, not a task review.
+- At most two **Someday/Maybe** tasks that fit tomorrow's open time and the
+  current priorities in the strategy note, each with one line on why now and
+  offered as an item to schedule. Skipping one stores nothing, so it may come
+  back another night.
 - Tomorrow's commitments, drafted from what the user said in reply to Today,
   each a **Next-Day Commitment**: what they will do, why, and how anyone could
   see it done. Keep their wording; when it leaves out a part, mark the

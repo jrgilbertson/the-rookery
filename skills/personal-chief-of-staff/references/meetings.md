@@ -119,9 +119,10 @@ as such.
 
 ## Prepared notes with no Granola meeting
 
-A meeting note in the window whose meeting time has passed and that no Granola
-meeting matches is handled only when Granola and the calendar were both read
-completely for its day:
+A meeting note in the window whose meeting time has passed, that no Granola
+meeting matches, and that holds no record of the meeting yet (the template's
+section for what happened is still empty) is handled only when Granola and the
+calendar were both read completely for its day:
 
 - Ask how it went. If the user tells you, propose completing the note from
   their account, in their words; this is how in-person and unrecorded meetings

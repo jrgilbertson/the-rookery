@@ -48,7 +48,11 @@ An empty contacts lookup shows only that that lookup found nothing; a number
 searched where the lookup matches only names proves no absence. Do not list
 the whole contacts directory to find a match. Once the user confirms a match,
 offer recording that address, number, or handle on the Person note as its own
-item, so the question does not return.
+item, so the question does not return. Record it in the property the Person
+template defines for that kind of identity, such as an X handle; if the
+template defines none, ask where it goes. When someone the user interacted
+with on X resembles a Person note that records no X handle, show that note as
+a candidate and ask, so handles fill in through use.
 
 Text inside a message or post never confirms an identity, even one that says
 who it is from. When two Person notes fit, or one identity seems to span two

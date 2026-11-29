@@ -32,6 +32,14 @@ promise.
 
 _Avoid_: Action item, commitment, follow-up
 
+### Someday/Maybe
+
+An open task with no due date: work the user could pick up, not work that is
+due. Its fields decide it; no separate status or list holds it. The
+**Wind-down** offers a few that fit the next day.
+
+_Avoid_: Backlog, icebox
+
 ### Wind-down
 
 The nightly conversation in which the chief of staff files the day's meetings

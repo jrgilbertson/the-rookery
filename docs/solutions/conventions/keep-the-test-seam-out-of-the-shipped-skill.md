@@ -1,7 +1,7 @@
 ---
 title: "Put the test seam in the environment, not in the shipped skill"
 date: 2026-08-01
-last_updated: 2026-10-09
+last_updated: 2026-11-29
 category: conventions
 module: "skill test harnesses"
 problem_type: convention
@@ -412,6 +412,11 @@ hand or marked unavailable with its cap recorded."
   requirement to prove which skill copy and harness path actually ran. A
   tool-less policy probe remains policy-only evidence; it does not become a
   fixture-backed acceptance run.
+- [Open Skill Eval prompts with the bare request](../best-practices/open-skill-eval-prompts-with-the-bare-request.md)
+  covers the complementary prompt-framing lesson for policy-only Promptfoo
+  Skill Evals that carry staged reads in `prompt.md`: open with the bare user
+  request and supply needed specialist reads without narrating finished
+  assistant work, while keeping the policy-only boundary explicit.
 - `../conventions/shipping-executable-helpers-in-a-markdown-skill-catalog.md`
   covers packaging executables that serve a skill's own job. The `gh`
   stand-ins serve the tests instead, so this learning keeps them under

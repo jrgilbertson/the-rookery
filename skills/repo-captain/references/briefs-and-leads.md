@@ -174,10 +174,11 @@ parent Lead, and no open or held pull request loses its checkout:
   2. Confirm zero remaining child worktrees nest underneath the Lead
      (`orca worktree list --json`), reparenting any open or held children under
      the Captain first if retiring before all children clear.
-  3. Verify the Lead owns no open pull request of its own and its working tree
-     is clean (`git status --porcelain` empty; if dirty or an open pull request
-     remains, keep the worktree intact and surface it in catch-up), then remove
-     its top-level coordination worktree with
-     `orca worktree rm --worktree <lead> --delete-branch`.
-  4. Delete `leads/<name>.md` and record the retirement in `state.md`'s unread
-     autonomous judgment calls.
+  3. Verify the Lead owns no open pull request of its own and its checkout is
+     clean (`git -C <lead-worktree-path> status --porcelain` empty, using the
+     Lead's path from `orca worktree list --json`); if dirty or an open pull
+     request remains, keep the worktree and `leads/<name>.md` intact, surface
+     it in catch-up, and stop here. Otherwise remove its top-level coordination
+     worktree with `orca worktree rm --worktree <lead> --delete-branch`.
+  4. Only after step 3 removes the worktree, delete `leads/<name>.md` and
+     record the retirement in `state.md`'s unread autonomous judgment calls.

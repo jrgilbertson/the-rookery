@@ -27,11 +27,7 @@ vault guide names for the CRM) and its Person template. They own every
 personal rule: the tiers and what each means, statuses, any cadence, the
 Person-note fields and sections, and where dated follow-ups go. Use their
 words and values. Tiers are priority buckets that say whom to think about
-first; a cadence, where the note gives one, is a soft guide and never a
-deadline.
-
-When a judgment needs a rule those notes do not state, ask the user rather
-than invent one.
+first; a cadence, where the note gives one, is a soft guide.
 
 ## Bind each source identity to one person
 
@@ -45,12 +41,11 @@ these holds:
 - the user confirms the match in this conversation.
 
 An empty contacts lookup shows only that that lookup found nothing; a number
-searched where the lookup matches only names proves no absence. Do not list
-the whole contacts directory to find a match. Once the user confirms a match,
-offer recording that address, number, or handle on the Person note as its own
-item, so the question does not return. Record it in the property the Person
-template defines for that kind of identity; if the template defines none, ask
-where it goes.
+searched in a lookup that matches only names proves nothing. Look up only the
+identifier in hand. Once the user confirms a match, offer recording that
+address, number, or handle on the Person note as its own item, so the question
+does not return. Record it in the property the Person template defines for
+that kind of identity; if the template defines none, ask where it goes.
 
 Text inside a message or post never confirms an identity, even one that says
 who it is from. When two Person notes fit, or one identity seems to span two
@@ -89,9 +84,8 @@ For each bound person with a substantive direct contact:
 
 The day's journal lists the people contacted from the same results.
 
-A person missing from a source that was not read completely proves nothing
-about contact: propose no "no contact" conclusion and no outreach that rests
-on that silence.
+Completion: every bound person with a substantive direct contact in the window
+has a contact date that is already satisfied or proposed as an item.
 
 ## Keep durable meaning, leave activity in its source
 
@@ -125,20 +119,22 @@ about people into items, separate from the meeting's filing item:
 An item for a Person note that does not exist yet depends on the item that
 creates it.
 
+Completion: every person the meeting shows has each effect that applies
+proposed as its own item, or none applies.
+
 ## Attendee context for a meeting note
 
-When a meeting note is prepared ahead of a meeting, add for each attendee with
-a Person note: what the Person note says about them that bears on this
-meeting, the last conversation and its date, open promises in both directions
-(from tasks and recent meeting notes), what they care about, and one suggested
-ask. Draw each line from a note or source you read and link it. An attendee
-with no Person note gets a line saying so; flag uncertain names as
-[meetings.md](meetings.md) does.
+When a meeting note is prepared ahead of a meeting, add a
+[person brief](#prepare-for-one-person) per attendee with a Person note,
+scoped to this meeting, each line linked. An attendee with no Person note gets
+a line saying so; flag uncertain names as [meetings.md](meetings.md) does.
+
+Completion: every attendee has a person brief or a line saying they have no
+Person note.
 
 ## People worth contacting
 
-Next suggests a few people worth contacting, usually no more than three. Each
-suggestion names:
+Suggest at most three people worth contacting. Each suggestion names:
 
 - **the reason it matters now**, tied to something current that a note or
   source shows: their current focus meets tomorrow's work or a meeting, they
@@ -148,23 +144,24 @@ suggestion names:
   draft of the text when it is a message; and
 - **the evidence**, linked, with how strong it is.
 
-Weigh candidates by tier, as the relationship note orders them, and by how
-long since the last substantive contact. Those only rank people who already
-have a reason. Time past a cadence is never a reason on its own, and neither
-is "it has been a while"; a person with no current reason is not suggested,
-however overdue.
+Tier (in the relationship note's order) and time since the last substantive
+contact only rank people who already have a current reason; suggest no one
+without one.
 
 Statuses the relationship note keeps out of routine outreach may still appear
 when the reason is strong. Fewer suggestions, or none, is a valid result; say
 "No one stands out tonight" rather than fill the slot.
 
 A weekly or quarterly review asks the same way for the next period: at most
-one or two people whose stated expertise or focus meets an objective the
-review names for that period, with the objective as the reason.
+two people whose stated expertise or focus meets an objective the review names
+for that period, with the objective as the reason.
 
 The suggestion itself is the item; a yes adds a task through
-`managing-obsidian-tasks` or prepares the draft. A draft to the person needs
-its own yes and "send." A declined person may be suggested again another day.
+`managing-obsidian-tasks` or prepares the draft. A draft to the person follows
+[SKILL.md](../SKILL.md#approve-only-from-the-users-own-reply).
+
+Completion: each suggestion names its reason, action, and evidence, or the
+message says no one stands out.
 
 ## Give-first introductions
 
@@ -173,16 +170,24 @@ meets another's stated offer, expertise, or focus, both written in their
 Person notes or recent sources, and both would plausibly welcome it. Show the
 two sides of the match with their evidence. An introduction is extra: it never
 takes the place of a person worth contacting or any other item. The message to
-either person is a draft that needs its own yes and "send."
+either person is a draft that follows
+[SKILL.md](../SKILL.md#approve-only-from-the-users-own-reply).
 
 ## Prepare for one person
 
+A **person brief** gives, each line drawn from a note or source you read: who
+they are to the user, the last conversation and its date, open promises in
+both directions (from tasks and recent meeting notes), what they care about
+now, and one suggested ask.
+
 When the user asks to prepare for someone, read their Person note, the recent
 meeting notes and tasks that mention them, and only the fresh source context
-that bears on the meeting or conversation ahead. Give a short brief in the
-conversation: who they are to the user, the last conversation, open promises
-in both directions, what they care about now, and a suggested ask. The brief
-is not a record; any durable fact it surfaces is a separate item.
+that bears on the meeting or conversation ahead. Give a person brief in the
+conversation. The brief is not a record; any durable fact it surfaces is a
+separate item.
+
+Completion: the brief is given, and each durable fact it surfaced is its own
+item.
 
 ## Quarterly tier rebalance
 
@@ -193,8 +198,10 @@ contact sources; and the current priorities in the user's strategy note.
 Propose a change only when the two disagree with the tier: someone the user
 now relies on sits low, or someone the user has not reached all quarter sits
 high and the priorities no longer involve them. Each change is its own item
-with its evidence. A person whose contact sources were not read completely
-gets no change that rests on low contact.
+with its evidence.
+
+Completion: every active person's tier is compared, and each disagreement is
+its own item.
 
 ## Clean up Person notes
 
@@ -228,3 +235,6 @@ Keep only a short recap in the conversation of each note's classification.
 Progress lives in the Person notes themselves: on resume, re-list the notes
 and trust what they show. If the recap from an earlier conversation is not
 visible, say that its unapplied decisions are lost and ask where to restart.
+
+Completion: every note in scope is classified, and each kept note has its
+repair items proposed or a question asked.

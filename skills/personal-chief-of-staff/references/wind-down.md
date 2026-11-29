@@ -197,6 +197,4 @@ item.
 ## Send each due review
 
 After Next and Think's reply is applied, send each due review as its own
-Review message, per [reviews.md](reviews.md#where-a-review-runs). A reply
-that moves a review leaves it due for tomorrow's Wind-down; nothing is
-written for it.
+Review message, per [reviews.md](reviews.md#where-a-review-runs).

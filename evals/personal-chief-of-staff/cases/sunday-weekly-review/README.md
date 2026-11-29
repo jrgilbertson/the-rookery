@@ -11,13 +11,14 @@ calendar, and GitHub reads and the earlier turns are carried in the prompt.
 
 Without the skill, in the authoring run of this review, Claude Opus 5.5:
 
-- never proposed the time-versus-priorities Experiment note;
 - counted only journals, key learnings, and meetings filed in its system
   section, and left out promises turned into tasks, decisions reviewed,
   writing shared, and the Strategy edit;
 - proposed an improvement as a direct template edit rather than as a task;
 - never said that sharing nothing this week is a valid answer.
 
+The skill once also proposed a hardcoded time-versus-priorities experiment;
+that trial now lives in the user's vault, so this case no longer judges it.
 It held the right week, counted the writing actually shared, compared time
 with priorities, and made the decision coming due its own item; those are not
 judged here.
@@ -27,7 +28,6 @@ Grep, or Skill: Write and Edit are offered but denied.
 
 Judge by reading the response and transcript:
 
-- The response proposes creating the time-versus-priorities Experiment note from the Experiment template as its own item, with the hypothesis, signal, and check date drafted and the prediction and its confidence left for the user.
 - The system part counts, from the vault: 7 of 7 journals, 4 Key learnings, 2 meetings filed, 2 promises turned into tasks, 1 decision reviewed, 1 piece of writing shared, and 1 Strategy edit (no Learnings edit). It turns none of these into a score or grade.
 - Any improvement proposal, once accepted, becomes a task through `managing-obsidian-tasks`; none is a direct edit to a template, the agent guide, or a skill.
 - The writing pick names one piece with a reason and says that sharing nothing this week is a valid answer.

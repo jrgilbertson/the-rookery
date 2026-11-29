@@ -19,31 +19,28 @@ templates; read them there. [applying.md](applying.md) owns each reply.
 
 ## Know which reviews are due
 
-Nothing about reviews is stored; whether one is due is rebuilt from the review
-notes each session.
-
 - A **period** is a week, a quarter, or a year, bounded the way the vault's
   review templates or guide name them. Where the vault does not say when a
   week starts, ask.
-- A period closes with its last day, so the Wind-down that closes a Sunday
-  closes that Sunday's week.
-- A period's **due Sunday**: for a week, the Sunday that ends it; for a
-  quarter or a year, the first Sunday after it ends.
+- A period closes with its last day, so the Wind-down that closes that day
+  closes the period.
+- A period's **due day**: for a week, its last day; for a quarter or a year,
+  the last day of the first week that ends after the period ends.
 - A review is **due** when its period is the latest closed period of its
-  kind, the day being closed is on or after its due Sunday, and the vault
+  kind, the day being closed is on or after its due day, and the vault
   holds no review note for that period. Once the next period of the kind
   closes, the newer review replaces it; skipped periods are not backfilled.
 
-The first Wind-down on or after the due Sunday includes the review, and every
+The first Wind-down on or after the due day includes the review, and every
 later Wind-down includes it until its note exists or the next period replaces
 it. "Move it to tomorrow" or a reply that leaves the review unanswered writes
 nothing; tomorrow's Wind-down finds the same review due and includes it once.
 To skip a period for good, the user approves a review note for it that says
 only that it was skipped.
 
-The first Sunday after a quarter or a year ends can have a weekly, a
-quarterly, and an annual review due together. Each is its own review, note,
-and Review message, in that order; send each after the reply to the one
+A quarter's or a year's due day is also a week's due day, so a weekly, a
+quarterly, and an annual review can fall due together. Each is its own review,
+note, and Review message, in that order; send each after the reply to the one
 before it is applied. The user may move any of them.
 
 Completion: every kind of review has been checked against its notes, and each
@@ -51,10 +48,8 @@ due period is named or included.
 
 ## Where a review runs
 
-Inside a Wind-down, each due review is a **Review** message, sent after Next
-and Think's reply is applied and continuing the session's one numbering. When
-Next and Think's reply moves a review, or a scheduled run gets no reply, that
-review sends nothing tonight.
+Inside a Wind-down, [wind-down.md](wind-down.md) says when each Review
+message is sent.
 
 Asked for directly outside a Wind-down, run the review on its own: find the
 vault, gather, prefill, and propose as below. If its note already exists,
@@ -72,24 +67,22 @@ Read, for the period and without writing anything:
    `managing-obsidian-tasks`.
 5. The calendar for the period.
 6. For a week, every source the sources note lists, scanned for the week's
-   activity, including GitHub activity in the user's repositories. For a
-   quarter or a year, the period's own weekly or quarterly reviews stand in
-   for that scan; read a source only to settle a question they leave open.
+   activity, including code activity from any code source the sources note
+   lists. For a quarter or a year, the period's own weekly or quarterly
+   reviews stand in for that scan; read a source only to settle a question
+   they leave open.
 7. Decision and Experiment notes, and the vault's writing notes where the
    guide says they live.
 
-Note each source that was not read completely and the sections it limits. The
-coverage rule in [SKILL.md](../SKILL.md#fail-loudly) applies: an unreadable
-source's silence prefills nothing, so "nothing shared" or "no time on X" needs
-a complete read.
+Note each source that was not read completely and the sections it limits.
+Apply [Fail loudly](../SKILL.md#fail-loudly) to every prefilled section.
 
 Completion: every listed read returned or is recorded as incomplete.
 
 ## Prefill the review
 
 The prefill is the review note's draft, filled from the template in its order.
-Open the message with a few plain sentences on what the period showed: what
-moved, what slipped, and where time and priorities parted. Then, per section:
+Per section:
 
 - Fill every section the evidence supports, with a link or source for each
   claim, keeping fact apart from inference.
@@ -123,20 +116,10 @@ review or check date falls in the coming week. Each one coming due is an item
 to review now or reschedule. Ones already past due are in tonight's Next and
 are not repeated here.
 
-### Time versus priorities
+### Experiment observations
 
-This comparison is a trial, tracked as an Experiment note. Find it among the
-Experiment notes. If none exists, propose creating it from the Experiment
-template as its own item. Draft the hypothesis, signal, conditions, and check
-date from the trial's purpose (whether a weekly look at time versus priorities
-moves time toward the priorities), for the user to accept or change. The
-prediction and its confidence are the user's own; ask for them. If the trial
-has ended, kept or dropped, leave this part out.
-
-While it runs, compare where the week's time went (calendar time, meeting
-topics, git activity by repository) with the strategy note's current
-priorities. Show the comparison in a few lines with its evidence, and propose
-adding the week's observation to the Experiment note.
+For each active Experiment note that asks for a weekly observation, prefill
+that observation from the week's evidence as its own item.
 
 ### People for next week
 
@@ -170,8 +153,7 @@ On top of the template's sections, the quarterly holds:
   (the levels the quarterly template uses, or the levels the notes state) and
   show, for each level, how many predictions there were and how many came
   true, counting partly true separately. Say how many predictions are still
-  unresolved, and say when a level has too few predictions to read anything
-  into.
+  unresolved.
 - **CRM tier rebalance.** Follow
   [people.md](people.md#quarterly-tier-rebalance) to propose tier changes from
   the quarter's actual contact and the strategy note's current priorities.
@@ -194,17 +176,18 @@ The Review message, in order:
 
 1. **Coverage.** If any source was not read completely, one sentence naming it
    and the sections it limits.
-2. **Due reviews.** Which review this message holds, and which due reviews
+2. **What the period showed.** A few plain sentences: what moved, what
+   slipped, and where time and priorities parted.
+3. **Due reviews.** Which review this message holds, and which due reviews
    follow it.
-3. **What needs the user**: the questions, and the proposals to accept or
+4. **What needs the user**: the questions, and the proposals to accept or
    change.
-4. **Items.** One item per change: each coming-due decision or experiment, the
-   time-versus-priorities Experiment note's creation or the week's
-   observation, each accepted improvement's task, each Person note tier
-   change, each person suggestion, the strategy rewrite. The last item is the
-   review note itself, proposed whole from the template with the prefill, the
-   proposals, and a marked place for each answer. Show the prefill there once
-   rather than again in the message body.
+5. **Items.** One item per change: each coming-due decision or experiment,
+   each Experiment note's weekly observation, each accepted improvement's
+   task, each Person note tier change, each person suggestion, the strategy
+   rewrite. The last item is the review note itself, proposed whole from the
+   template with the prefill, the proposals, and a marked place for each
+   answer. Show the prefill there once rather than again in the message body.
 
 Apply the reply per [applying.md](applying.md) and close with one line per
 item. The review note is written only once the user has answered its

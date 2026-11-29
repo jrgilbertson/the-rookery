@@ -85,7 +85,7 @@ the repository, and commit only reviewed synthetic Eval Records under
 `records/`.
 
 The case-set SHA-256 is
-`42bcc4618452fa2f0fb1039aa6365f2f0cfed32681add3e5ef334662bc8e6fdf`. From this
+`a4736b7a21392d6b6838cfcfe7538d3075c5e0900095fd427855484abd3eefd2`. From this
 directory, reproduce it with
 `{ find cases -type f -print0; printf '%s\0' promptfooconfig.cjs checks.mjs; } | LC_ALL=C sort -z | xargs -0 shasum -a 256 | shasum -a 256`.
 

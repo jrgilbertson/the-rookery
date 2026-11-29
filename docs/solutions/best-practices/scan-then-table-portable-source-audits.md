@@ -1,7 +1,7 @@
 ---
 title: "Lead source audits with a short coverage paragraph"
 date: 2026-08-28
-last_updated: 2026-09-24
+last_updated: 2026-11-28
 category: best-practices
 module: personal-chief-of-staff
 problem_type: best_practice
@@ -57,8 +57,12 @@ Grade the paragraph after the heading. A correct trace does not excuse a
 missing role. A named available role may not be silently omitted or labeled
 not needed.
 
-`personal-chief-of-staff` ships this shape in
-`skills/personal-chief-of-staff/references/source-access.md`.
+> **Historical artifact:** `source-access.md` and the Source Access Audit
+> were retired on 2026-11-28 when `personal-chief-of-staff` was rebuilt. The
+> skill now opens each session with one plain sentence naming every source it
+> could not read completely and what that withholds (see "Fail loudly" in
+> `skills/personal-chief-of-staff/SKILL.md`). The lesson still holds: lead
+> with what failed, in prose, and give routine successes no table.
 
 ## Why This Matters
 

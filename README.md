@@ -103,9 +103,7 @@ verify and what it takes to undo.
 
 - [active-learning](skills/active-learning/SKILL.md). A learning coach that talks each idea through with you, checks it against the source, and has `atomic-note` write the notes and cards you approve. Point it at your recent activity, an article you just read, a topic, one concept, or a flashcard that keeps failing.
 - [managing-obsidian-tasks](skills/managing-obsidian-tasks/SKILL.md). Keep your tasks as Obsidian notes with a fixed set of properties, a Base for each status, and a Work log, and find, update, wait, block, or close them with approval before anything is written. Use it when you say task or todo and want it kept in your vault rather than in a tracker.
-- [managing-personal-crm](skills/managing-personal-crm/SKILL.md). Keep relationship context in one note per person while messages and other raw interactions stay in their original apps. Use it to prepare for someone, capture an interaction, reconnect an overdue relationship, or find who could help with current work.
-- [personal-chief-of-staff](skills/personal-chief-of-staff/SKILL.md). Turn information from your configured sources into a daily, weekly, or quarterly review. Run it when you need to orient, reflect, and decide what to do next across several parts of your life and work.
-- [reviewing-meetings](skills/reviewing-meetings/SKILL.md). Turn completed meetings into draft notes and follow-up actions grounded in the meeting source. Run it after a meeting or during a catch-up when you want to capture outcomes and approve each follow-up before anything is written.
+- [personal-chief-of-staff](skills/personal-chief-of-staff/SKILL.md). The front door to your personal system in Obsidian. It runs the nightly Wind-down (files the day's meetings whole from Granola, turns promises into tasks, helps write your journal, prepares tomorrow, and suggests people worth contacting with a reason), adds the weekly, quarterly, and annual reviews when they are due, answers questions about your notes, and triages your inbox when you ask. Your rules live in your vault, and nothing is written until you approve the exact item.
 
 ### Research
 
@@ -140,7 +138,7 @@ separately from installing skills.
 ## My other projects
 
 - [Networked Thinking](https://networkedthinking.ai). My system for turning what I learn into durable, linked notes, explained through a book and website. Use it when something you learn should become knowledge you can connect and reuse.
-- [Networked Thinking Skills](https://github.com/jrgilbertson/networked-thinking-skills). A collection of skills and deterministic helpers for Networked Thinking notes and tasks in Obsidian. Use it when you want an agent to create or audit atomic notes or manage Obsidian tasks.
+- [Networked Thinking Skills](https://github.com/jrgilbertson/networked-thinking-skills). Skills for Networked Thinking notes in Obsidian. Use it when you want an agent to create or audit atomic notes.
 
 ## Standing on
 

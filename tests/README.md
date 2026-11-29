@@ -91,10 +91,9 @@ enforces:
   configuration validator (`skills/managing-issues/scripts/config_check.py`)
   against fixture configs, starter templates, and this repository's own config,
   and checks the lookup tables in `references/prioritization.md`.
-- [`tests/personal-chief-of-staff/fixtures/run-sample-checks.py`](personal-chief-of-staff/fixtures/run-sample-checks.py):
-  validates the shipped `sources.example.json` sample against the version 3
-  shape in
-  [source-bindings.md](../skills/personal-chief-of-staff/references/source-bindings.md).
+- [`tests/managing-obsidian-tasks/fixtures/run-asset-checks.py`](managing-obsidian-tasks/fixtures/run-asset-checks.py):
+  checks the structure of the shipped `managing-obsidian-tasks` assets: the
+  Base's views, the task template's properties, and the structure note.
 - [`tests/repository-integrity/check_catalog.py`](repository-integrity/check_catalog.py):
   verifies `catalog.sh` and `skill_packages.rb` reject malformed skill packages
   and catalog mismatches.

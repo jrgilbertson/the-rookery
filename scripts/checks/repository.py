@@ -86,9 +86,6 @@ HOME_PATH_EXAMPLES = {
     "docs/solutions/best-practices/blind-cross-model-grading-through-native-schema-flags.md": {
         "~" + "/.grok/auth.json",
     },
-    "skills/personal-chief-of-staff/references/source-bindings.md": {
-        "~" + "/.config/the-rookery/personal-chief-of-staff/sources.json",
-    },
 }
 LIVE_REPOSITORY_MARKERS = ("AGENTS.md", "CHANGELOG.md", "lefthook.yml")
 

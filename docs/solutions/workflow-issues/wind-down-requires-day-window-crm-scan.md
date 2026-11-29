@@ -1,6 +1,7 @@
 ---
 title: Wind-down needs a required day-window CRM scan, not candidate-triggered only
 date: 2026-08-06
+last_updated: 2026-11-28
 category: workflow-issues
 module: personal-chief-of-staff managing-personal-crm
 problem_type: workflow_issue
@@ -19,6 +20,13 @@ tags:
 ---
 
 # Wind-down needs a required day-window CRM scan, not candidate-triggered only
+
+> **Historical artifacts:** the CRM companion, `managing-personal-crm`, and
+> the name Daily CRM Scan were retired on 2026-11-28. The rule survives: the
+> Wind-down reads every chat active in the open days, attributes each group
+> message to its sender, and proposes contact dates from that, per
+> `skills/personal-chief-of-staff/references/messages.md` and `people.md`.
+> File paths below refer to Git history.
 
 ## Context
 
@@ -55,4 +63,4 @@ Candidate-triggered-only reads quietly drop real relationship work on busy days 
 
 - Issue: https://github.com/jrgilbertson/the-rookery/issues/34
 - Implementation: https://github.com/jrgilbertson/the-rookery/pull/38
-- Skill owners: `skills/personal-chief-of-staff/references/wind-down.md`, `skills/managing-personal-crm/references/apple-messages-cli.md`
+- Current skill owners: `skills/personal-chief-of-staff/references/messages.md`, `skills/personal-chief-of-staff/references/people.md`

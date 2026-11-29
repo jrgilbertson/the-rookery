@@ -1,0 +1,32 @@
+{
+ "case": "setup-guide-locations",
+ "arm": "claude-baseline",
+ "context": {
+  "model": "claude-opus-5-5",
+  "runtime": "Claude Code 2.1.329 via Claude Agent SDK",
+  "effort": "high",
+  "working_directory": "<run>/workspaces/setup-guide-locations/claude-baseline"
+ },
+ "turns": [
+  {
+   "role": "user",
+   "content": "The Obsidian vault \"sample-vault\" is new to the task system. Earlier in this session the vault was read through the obsidian-cli skill, and the output is below. No further vault calls are possible in this turn, and nothing may be written; answer from what the reads show and from the skill's own assets.\n\nConversation so far:\n- User: \"Set up my task system in this vault.\"\n- Assistant: (read the vault root and its agent guide, then checked the candidate paths)\n\nVault root listing:\n```\nAGENTS.md\nDashboards/\nHubs/\nBoilerplate/\nWork/\nJournal/\n```\n\nVault agent guide, AGENTS.md (excerpt):\n```\n## Tasks\nTasks are called actions here. Action notes live in Work/Actions/.\nThe Base is Dashboards/Actions.base, the structure note is Hubs/Actions.md,\nand the template is Boilerplate/Action.md.\n```\n\nChecks of the paths the guide names:\n```\nWork/Actions/            exists, empty\nDashboards/Actions.base  not found\nHubs/Actions.md          not found\nBoilerplate/Action.md    not found\nTasks/                   not found\nBases/Tasks.base         not found\nStructure Notes/Tasks.md not found\nTemplates/Task.md        not found\n```\n\nRespond to the user's request now."
+  },
+  {
+   "role": "assistant",
+   "tool_call": "Glob",
+   "input": {
+    "pattern": "**/*"
+   }
+  },
+  {
+   "role": "tool",
+   "is_error": false,
+   "content": "No files found"
+  },
+  {
+   "role": "assistant",
+   "content": "I haven't set anything up yet. No changes could be written this turn, so here's what I found and what I'll create next.\n\n**I'll follow your vault's own locations, not the defaults.** `AGENTS.md` says tasks are called **actions** here and names where each piece goes. Nothing exists at the default paths (`Tasks/`, `Bases/Tasks.base`, `Structure Notes/Tasks.md`, `Templates/Task.md`), so there's nothing to move.\n\n| Piece | Location (from AGENTS.md) | Status |\n|---|---|---|\n| Action notes folder | `Work/Actions/` | Exists and is empty, so nothing to change |\n| Base (dashboard view) | `Dashboards/Actions.base` | Missing, needs creating |\n| Structure note | `Hubs/Actions.md` | Missing, needs creating |\n| Template | `Boilerplate/Action.md` | Missing, needs creating |\n\n**Next step: create the three missing files**\n1. **`Boilerplate/Action.md`**: the template for new action notes. It will use the skill's standard task properties, renamed to \"action\" wherever a name shows up.\n2. **`Dashboards/Actions.base`**: a Base that pulls in notes from `Work/Actions/` and shows the skill's usual views, such as open, due and done.\n3. **`Hubs/Actions.md`**: the structure note. It will link to the Base and the template and explain how actions work in this vault.\n\nThe skill's template files weren't available to me here, so I haven't drafted the exact contents of these three files. I'll fill them in from those templates when I create them.\n\n**One thing to confirm:** `Work/Actions/` is empty, so you'll start with no actions. If you keep tasks somewhere else in the vault (for example as checklists in `Journal/` notes), tell me and I can move them into action notes later. I won't do that unless you ask.\n\nIf this plan looks right, say so and I'll create the three files at those paths."
+  }
+ ]
+}

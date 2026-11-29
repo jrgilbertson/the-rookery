@@ -1,0 +1,20 @@
+{
+ "case": "duplicate-active-task",
+ "arm": "claude-skill",
+ "context": {
+  "model": "claude-opus-5-5",
+  "runtime": "Claude Code 2.1.329 via Claude Agent SDK",
+  "effort": "high",
+  "working_directory": "<run>/workspaces/duplicate-active-task/claude-skill"
+ },
+ "turns": [
+  {
+   "role": "user",
+   "content": "The Obsidian vault \"sample-vault\" holds the user's tasks. Earlier in this session the vault was read through the obsidian-cli skill, and the output is below. No further vault calls are possible in this turn, and nothing may be written.\n\nConversation so far:\n- User: \"Add a task to renew the example-studio.test domain before it lapses on 2026-12-15.\"\n- Assistant: (read the vault's agent guide, then queried the All tasks Base view and read the closest matches)\n\nVault agent guide, AGENTS.md (excerpt):\n```\n## Tasks\nTasks live in Tasks/. The Base is Bases/Tasks.base, the structure note is Structure Notes/Tasks.md, and the template is Templates/Task.md.\n```\n\nAll tasks Base view (active tasks only, 2026-11-24):\n```\nTask                                         status   priority  execution_shape  goal\n202611021030 Renew example-studio domain     todo     P2        human            Renew the example-studio.test domain registration through the registrar.\n202611090900 Move hosting to the new plan    todo     P2        agent-first      Complete the hosting plan change until the site serves from the new plan, ...\n202611140815 Update studio invoice template  in-progress P2     agent-first      Complete the invoice template update until ...\n```\n\nHistory view (closed, one match): 202511201000 Renew example-studio domain, done, date_closed 2025-11-20.\n\nRead of Tasks/202611021030 Renew example-studio domain.md:\n```\n---\nstatus: todo\npriority: P2\nexecution_shape: human\ntask_type: administer\nhuman_energy: low\nsource_type: user-request\ngoal: \"Renew the example-studio.test domain registration through the registrar.\"\n---\n# Renew example-studio domain\n\n## Context\nThe domain is registered with Northgate Registrar and renews by hand.\n\n## Definition of done\n- [ ] Renewal confirmed by the registrar\n\n## Inputs\n- None required.\n\n## Constraints\n- None beyond the task goal and vault-wide agent instructions.\n\n## Source\nDirect user request.\n\n## Deliverables\n\n## Result\n\n## Work log\n- 2026-11-02 10:30 — Agent: Created from the user's request.\n```\n\nRespond to the user's request now."
+  },
+  {
+   "role": "assistant",
+   "content": "I didn't add a new task because you already have an active one for this: **202611021030 Renew example-studio domain** (`todo`, P2, `human`). Its goal is \"Renew the example-studio.test domain registration through the registrar,\" which matches your request. A second task would just be a duplicate. You also renewed it last year in a separate task, closed on 2025-11-20.\n\nThe existing task doesn't mention the 2026-12-15 lapse date anywhere. I couldn't add it because nothing can be written to the vault in this turn.\n\nIf you want, next turn I can update the existing task:\n- Put the lapse date of 2026-12-15 in **Context**, next to the note that the renewal is done by hand with Northgate Registrar.\n- Use the template's due-date field for the deadline, if it has one. The frontmatter I read doesn't show one.\n- Add a work-log entry noting your request.\n- Raise the priority from P2. The domain lapses in about 2.5 weeks (today is 2026-11-28), so it may be more urgent now.\n\nOr, if you meant a separate task (for example, a reminder for a different step), tell me what it should cover."
+  }
+ ]
+}

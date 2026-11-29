@@ -21,47 +21,30 @@ records an intention; tasks and the calendar still hold the actual plan.
 
 _Avoid_: Meaningful Commitment
 
-### Source Map
+### Promise
 
-A private list that says which of the user's sources fills each information
-role the chief-of-staff workflows use.
-It records who owns each source, how to reach it, and any limits the user set
-on its use. It holds no source contents and no results of reading them.
-Each workflow decides which roles to read, and when, within those limits.
+Something one person said in a conversation that they would do for another,
+in either direction: the user to someone else, or someone else to the user. It
+names who owes whom, what, and by when if a date was stated. The user's own
+intentions for a day are a **Next-Day Commitment**, not a promise.
 
-### Source Access Audit
+_Avoid_: Action item, commitment, follow-up
 
-A note shown with one response that lists the sources checked, what each
-check found, and how any source that could not be read affected the answer.
+### Someday/Maybe
 
-It is discarded once the response is shown. It is not proof of a claim, it
-does not authorize a change, and nothing is stored.
+An open task with no due date: work the user could pick up, not work that is
+due.
 
-### Daily CRM Scan
+_Avoid_: Backlog, icebox
 
-A required check, during the evening wind-down, of the user's configured
-relationship sources for the dates under review. It runs before the day is
-reconstructed.
+### Wind-down
 
-It matches interactions to people already known and proposes only contact
-updates or context the evidence supports. After a short gap, it widens the
-dates; it does not turn into a full CRM catch-up.
+The nightly conversation in which the chief of staff files the day's meetings
+and **Promises**, helps the user write the day's journal, prepares the next day,
+and raises a few things worth thinking about. It includes the weekly,
+quarterly, or annual review when one is due.
 
-### Administrative Sweep
-
-A check of the records that hold the user's real state, such as their tasks,
-during a wind-down or weekly review. For each record the evidence shows is wrong or needs a
-decision, including overdue tasks, follow-ups that are due, and tasks at risk,
-it proposes one action the user can approve on its own. It lists nothing that
-is healthy and never keeps a second task list. Upcoming tasks normally go into
-the plan; the sweep proposes an action for one only when the plan cannot fit
-it.
-
-The [owning procedure](skills/personal-chief-of-staff/references/administrative-sweep.md)
-defines each mode's dates and what counts as a finding.
-[Wind-down](skills/personal-chief-of-staff/references/wind-down.md) and
-[Weekly](skills/personal-chief-of-staff/references/weekly.md) define when it
-runs.
+_Avoid_: Evening session, daily review, nightly review
 
 ### Frontier Round
 

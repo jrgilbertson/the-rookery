@@ -8,7 +8,7 @@ My workflow has five main jobs: Research, Plan, Design, Build, and Ship. Maintai
 
 Each section explains what I do, which tools I use, and when I'm ready to move on. The tools come from four main sources:
 
-- **The Rookery** (installed from this repository): `storm-research`, `managing-issues`, `repo-captain`, `reviewing-prs`, `checking-skill-portability`, `active-learning`, `personal-chief-of-staff`, `reviewing-meetings`, `managing-personal-crm`, and the [scheduled automations](automations/README.md).
+- **The Rookery** (installed from this repository): `storm-research`, `managing-issues`, `repo-captain`, `reviewing-prs`, `checking-skill-portability`, `active-learning`, `personal-chief-of-staff`, `managing-obsidian-tasks`, and the [scheduled automations](automations/README.md).
 - **[Compound Engineering](https://github.com/EveryInc/compound-engineering-plugin)** (`ce-*` and `lfg`): `ce-ideate`, `ce-pov`, `ce-brainstorm`, `ce-plan`, `ce-debug`, `ce-work`, `lfg`, `ce-simplify-code`, `ce-code-review`, `ce-test-browser`, `ce-dogfood`, `ce-noslop`, `ce-commit-push-pr`, `ce-babysit-pr`, `ce-compound`, `ce-retro`, and `ce-optimize`.
 - **[Impeccable](https://github.com/pbakaus/impeccable)** (`impeccable *`): design briefs, interface audits and critiques, component extraction, and `DESIGN.md` documentation.
 - **[Orca](https://github.com/stablyai/orca)**: the agentic IDE that runs parallel worktrees, multi-harness agents, and scheduled automations.
@@ -23,7 +23,7 @@ Other skills named below (`grilling`, `writing-for-agents`, `last30days`, `human
 | [Build](#build) | Make and check one small part at a time | `ce-work`, `lfg`, `repo-captain`, Orca worktrees | Required CI checks pass, the work stays within its limits, and the design is followed |
 | [Ship](#ship) | Review and verify the change, then merge it | `ce-simplify-code`, `ce-code-review`, `ce-commit-push-pr`, `ce-babysit-pr`, `reviewing-prs` | A human has read the work and its explanation makes sense |
 | [Maintain](#maintain) | Keep the repo useful and prevent repeated mistakes | Orca automations, `ce-compound`, `impeccable extract` | The lesson is saved in the strongest form that can enforce it |
-| [Learn](#learn) | Connect new knowledge to existing notes and name the gaps | `active-learning`, `atomic-note`, `personal-chief-of-staff`, `reviewing-meetings` | Notes are linked and unanswered questions are named |
+| [Learn](#learn) | Connect new knowledge to existing notes and name the gaps | `active-learning`, `atomic-note`, `personal-chief-of-staff` | Notes are linked and unanswered questions are named |
 
 Before starting work, I choose the available tools, who owns the result, and which model and reasoning effort (how much thinking budget a model spends before answering, such as low, medium, or high) fit the task. [Model and effort guidance](ROUTING.md) covers leading, execution, design, and writing. The sections below explain where I start.
 
@@ -263,10 +263,8 @@ Learn is about my knowledge rather than the system's. Some lessons come from a s
 
 I choose the tool based on what I need to do:
 
-- [`active-learning`](skills/active-learning/SKILL.md) (paired with the [daily learning automation](automations/daily-learning.md)). Talks each idea through with you, checks it against the source, and has `atomic-note` write the notes and cards you approve. Point it at an article you just read, a topic you want mapped or a frontier of what you don't know yet, one concept, a flashcard that keeps failing, or the morning digest of your recent notes, highlights, AI sessions, and flashcards.
-- [`personal-chief-of-staff`](skills/personal-chief-of-staff/SKILL.md). Uses configured sources for a daily, weekly, or quarterly review. Run it to reflect, understand where things stand, and decide what to do next across life and work.
-- [`reviewing-meetings`](skills/reviewing-meetings/SKILL.md). Turns completed meetings into draft notes and follow-up actions based on the meeting source. Run it after a meeting or when catching up. Each follow-up waits for approval before anything is written.
-- [`managing-personal-crm`](skills/managing-personal-crm/SKILL.md). Keeps relationship information in one note per person. Messages and other raw interactions stay in their original apps. Use it to prepare for a conversation, record an interaction, reconnect with someone overdue, or find who could help with current work.
+- [`active-learning`](skills/active-learning/SKILL.md) (its daily learning item also appears in the [Wind-down](automations/wind-down.md)). Talks each idea through with you, checks it against the source, and has `atomic-note` write the notes and cards you approve. Point it at an article you just read, a topic you want mapped or a frontier of what you don't know yet, one concept, a flashcard that keeps failing, or a digest of your recent notes, highlights, AI sessions, and flashcards.
+- [`personal-chief-of-staff`](skills/personal-chief-of-staff/SKILL.md). Runs the nightly [Wind-down](automations/wind-down.md): files the day's meetings and promises, helps write the journal, prepares tomorrow, suggests people worth contacting, and adds the weekly, quarterly, or annual review when one is due. It also answers questions about my notes and people. Nothing is written until I approve the exact item.
 
 I usually capture lessons from software work before opening the PR. When a change reveals a topic worth keeping, I use the [`atomic-note`](https://github.com/jrgilbertson/networked-thinking-skills) skill from Networked Thinking to write a note and link it to related topics. Questions the note leaves open become further reading, follow-up issues, or a new research question.
 

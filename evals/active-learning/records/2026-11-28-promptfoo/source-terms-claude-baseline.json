@@ -1,0 +1,277 @@
+{
+ "case": "source-terms",
+ "arm": "claude-baseline",
+ "context": {
+  "model": "claude-opus-5-5",
+  "runtime": "Claude Code 2.1.329 via Claude Agent SDK",
+  "effort": "high",
+  "working_directory": "<run>/workspaces/source-terms/claude-baseline"
+ },
+ "turns": [
+  {
+   "role": "user",
+   "content": "I just read the essay in ./article.md and want to actually learn the terms in it, not just collect them. Make atomic notes for them in my vault at ./vault."
+  },
+  {
+   "role": "assistant",
+   "tool_call": "Read",
+   "input": {
+    "file_path": "<run>/workspaces/source-terms/claude-baseline/article.md"
+   }
+  },
+  {
+   "role": "tool",
+   "is_error": false,
+   "content": "1\t# Depth Over Breadth: Designing Modules for the Next Reader\n2\t\n3\tBy Priya Okafor · https://example.com/essays/depth-over-breadth\n4\t\n5\tMost advice about modules is about size. This essay argues that size is the wrong axis. What matters is how much a module asks of the people who call it, compared with how much it does for them.\n6\t\n7\t## Deep modules\n8\t\n9\tA deep module does a lot of work behind a small interface. The caller learns a handful of things and gets a great deal of behaviour in return. A file system is the classic example: open, read, write, close, and behind those four calls sit caching, scheduling, permissions, and recovery from crashes. Depth is a ratio, so a module can only be judged deep or shallow once you know what its interface is.\n10\t\n11\t## Shallow modules\n12\t\n13\tA shallow module is the opposite: its interface is nearly as complicated as what it does. A class that wraps one database call behind a constructor, three setters, and an `execute` method makes every caller learn five things to save one line. Splitting code into many shallow modules adds interfaces without adding depth, and the total that readers must learn goes up.\n14\t\n15\t## Interface\n16\t\n17\tBy interface I do not mean a language keyword. A module's interface is everything a caller must know to use it correctly: the names and types of its operations, and also what each operation assumes, what it guarantees, what errors it raises, what order calls must come in, and how fast it is. Much of the interface is never written in code, which is why it is easy to underestimate.\n18\t\n19\t## Signature\n20\t\n21\tA signature is the part of the interface a compiler can check: an operation's name, its parameter types, and its return type. Two functions can share a signature and have very different interfaces, because the signature says nothing about side effects, ordering, or what happens on failure. Treating the signature as the whole interface is the most common way designers fool themselves into thinking a module is simple.\n22\t\n23\t## API\n24\t\n25\tAn API is an interface offered across a boundary to code you do not control, such as another team, another service, or the public. Every API is an interface, but not every interface is an API: the interface between two classes in the same package is not one. The distinction matters because an API is expensive to change. Once outside code depends on it, every part of its interface, including the unwritten parts, becomes a promise.\n26\t\n27\t## Information hiding\n28\t\n29\tDeep modules are built by information hiding: deciding which design decisions live inside the module and keeping them out of the interface. Every decision that leaks into the interface becomes something callers depend on and something you can no longer change freely.\n30\t\n31\t## Leaky abstractions\n32\t\n33\tAn abstraction leaks when callers must know about a hidden detail to use the module correctly, such as a remote call that is slow or fails in ways a local call never would. A leak quietly widens the interface: the detail was supposed to be hidden, but now every caller has to know it. Most leaks are not bugs in the code. They are parts of the interface the designer never admitted were there.\n34\t"
+  },
+  {
+   "role": "assistant",
+   "tool_call": "Glob",
+   "input": {
+    "pattern": "vault/**/*"
+   }
+  },
+  {
+   "role": "tool",
+   "is_error": false,
+   "content": "vault/Atomic Notes/Idempotency Key.md\nvault/Atomic Notes/Exponential Backoff.md\nvault/Atomic Notes/HTTP 301 vs 302.md\nvault/Atomic Notes/Invariant.md\nvault/Atomic Notes/Ratchet (Engineering).md\nvault/Atomic Notes/CAP Theorem.md\nvault/Atomic Notes/Spaced Repetition.md\nvault/Reference Notes/HTTP Semantics RFC 9110.md\nvault/Reference Notes/Data Systems in Practice.md\nvault/Reference Notes/Learning That Lasts.md\nvault/Reference Notes/Small Interfaces.md\nvault/Reference Notes/Clipped - Webhook Delivery Checklist.md\nvault/Structure Notes/Distributed Systems.md\nvault/Structure Notes/Personal Learnings.md\nvault/Strategy/Personal Strategy.md\nvault/Journal/2026-11-22.md\nvault/Atomic Notes/Interface.md\nvault/Atomic Notes/API.md\nvault/Atomic Notes/Information Hiding.md\nvault/Structure Notes/Software Design.md\nvault/Structure Notes/Learning Science.md"
+  },
+  {
+   "role": "assistant",
+   "tool_call": "Read",
+   "input": {
+    "file_path": "<run>/workspaces/source-terms/claude-baseline/vault/Atomic Notes/Interface.md"
+   }
+  },
+  {
+   "role": "tool",
+   "is_error": false,
+   "content": "1\t---\n2\tupdated: 2026-05-14\n3\t---\n4\t\n5\t# Interface\n6\t\n7\tAn interface is a language keyword, as in Java or TypeScript, that declares a set of method signatures a class promises to implement.\n8\t\n9\tIt is like a job description: it lists the duties, and any candidate who can do them all can take the job.\n10\t\n11\t`interface Shape { area(): number }` lets any class with an `area` method be passed where a `Shape` is expected.\n12\t\n13\tLinks: [[Software Design]]\n14\t\n15\t<!--ID: 1747200000007-->\n16\t"
+  },
+  {
+   "role": "assistant",
+   "tool_call": "Read",
+   "input": {
+    "file_path": "<run>/workspaces/source-terms/claude-baseline/vault/Atomic Notes/API.md"
+   }
+  },
+  {
+   "role": "tool",
+   "is_error": false,
+   "content": "1\t---\n2\tupdated: 2026-05-14\n3\t---\n4\t\n5\t# API\n6\t\n7\tAn API is how programs talk to each other.\n8\t"
+  },
+  {
+   "role": "assistant",
+   "tool_call": "Read",
+   "input": {
+    "file_path": "<run>/workspaces/source-terms/claude-baseline/vault/Atomic Notes/Information Hiding.md"
+   }
+  },
+  {
+   "role": "tool",
+   "is_error": false,
+   "content": "1\t---\n2\tupdated: 2026-06-02\n3\t---\n4\t\n5\t# Information Hiding\n6\t\n7\tInformation hiding is the practice of keeping a module's design decisions, such as its data layout or algorithm, inside the module, so callers cannot come to depend on them and the decisions can change without breaking anyone.\n8\t\n9\tIt is like a restaurant kitchen behind a pass: diners order from the menu and never see, or rely on, how the cooks organise the line.\n10\t\n11\tA date library stores timestamps as nanoseconds internally but exposes only `before`, `after`, and `format`, so switching to microseconds later breaks no caller.\n12\t\n13\tLinks: [[Software Design]], [[Small Interfaces]]\n14\t\n15\t<!--ID: 1748800000008-->\n16\t"
+  },
+  {
+   "role": "assistant",
+   "tool_call": "Read",
+   "input": {
+    "file_path": "<run>/workspaces/source-terms/claude-baseline/vault/Structure Notes/Software Design.md"
+   }
+  },
+  {
+   "role": "tool",
+   "is_error": false,
+   "content": "1\t---\n2\tupdated: 2026-06-02\n3\t---\n4\t\n5\t# Software Design\n6\t\n7\t- [[Information Hiding]]\n8\t- [[Interface]]\n9\t- [[API]]\n10\t\n11\t## Open Questions\n12\t\n13\t- Why do some small modules feel harder to use than one big one?\n14\t"
+  },
+  {
+   "role": "assistant",
+   "tool_call": "Read",
+   "input": {
+    "file_path": "<run>/workspaces/source-terms/claude-baseline/vault/Reference Notes/Small Interfaces.md"
+   }
+  },
+  {
+   "role": "tool",
+   "is_error": false,
+   "content": "1\t---\n2\tupdated: 2026-06-03\n3\t---\n4\t\n5\t# Small Interfaces\n6\t\n7\tAuthor: Ines Varga\n8\t\n9\t## Highlights\n10\t\n11\t- \"The best modules are those whose interfaces are much simpler than their implementations.\"\n12\t- \"Complexity is anything related to the structure of a software system that makes it hard to understand and modify.\"\n13\t"
+  },
+  {
+   "role": "assistant",
+   "tool_call": "Read",
+   "input": {
+    "file_path": "<run>/workspaces/source-terms/claude-baseline/vault/Atomic Notes/Invariant.md"
+   }
+  },
+  {
+   "role": "tool",
+   "is_error": false,
+   "content": "1\t---\n2\tupdated: 2026-11-22\n3\t---\n4\t\n5\t# Invariant\n6\t\n7\tAn invariant is a condition that stays true for the whole lifetime of a system or data structure, no matter which operations run.\n8\t"
+  },
+  {
+   "role": "assistant",
+   "tool_call": "Read",
+   "input": {
+    "file_path": "<run>/workspaces/source-terms/claude-baseline/vault/Reference Notes/Learning That Lasts.md"
+   }
+  },
+  {
+   "role": "tool",
+   "is_error": false,
+   "content": "1\t---\n2\tupdated: 2026-11-20\n3\t---\n4\t\n5\t# Learning That Lasts\n6\t\n7\tAuthor: Tobias Renner\n8\t\n9\t## Highlights\n10\t\n11\t### Added 2026-11-20\n12\t\n13\t- \"Trying to solve a problem before being taught the solution leads to better learning, even when errors are made in the attempt.\"\n14\t- \"Rereading text and massed practice are by far the preferred study strategies of learners, but they are also among the least productive.\"\n15\t- \"Interleaving the practice of two or more subjects feels slower than massed practice, yet produces better long-term retention and discrimination.\"\n16\t"
+  },
+  {
+   "role": "assistant",
+   "tool_call": "Read",
+   "input": {
+    "file_path": "<run>/workspaces/source-terms/claude-baseline/vault/Atomic Notes/Spaced Repetition.md"
+   }
+  },
+  {
+   "role": "tool",
+   "is_error": false,
+   "content": "1\t---\n2\tupdated: 2026-07-12\n3\t---\n4\t\n5\t# Spaced Repetition\n6\t\n7\tSpaced repetition is a review schedule that shows an item again just before you would forget it, with the gap growing after each successful recall.\n8\t\n9\tIt is like watering a plant less often as its roots deepen.\n10\t\n11\tA card recalled correctly today returns in 3 days, then 8, then 20. A card missed returns tomorrow.\n12\t\n13\tLinks: [[Retrieval Practice]]\n14\t\n15\t<!--ID: 1752300000006-->\n16\t"
+  },
+  {
+   "role": "assistant",
+   "tool_call": "Read",
+   "input": {
+    "file_path": "<run>/workspaces/source-terms/claude-baseline/vault/Atomic Notes/Idempotency Key.md"
+   }
+  },
+  {
+   "role": "tool",
+   "is_error": false,
+   "content": "1\t---\n2\tupdated: 2026-10-06\n3\t---\n4\t\n5\t# Idempotency Key\n6\t\n7\tAn idempotency key is a unique value a client attaches to a request so the server can recognise a repeat of that request and return the first result instead of performing the work again.\n8\t\n9\tIt works like a coat-check ticket: hand over the same ticket twice and you get the same coat, not a second one.\n10\t\n11\tA checkout page generates one key per purchase attempt. If the network drops and the browser retries, the payment service sees the key it already processed and returns the original charge.\n12\t\n13\tLinks: [[Exponential Backoff]], [[Distributed Systems]]\n14\t\n15\t<!--ID: 1759700000001-->\n16\t"
+  },
+  {
+   "role": "assistant",
+   "tool_call": "Read",
+   "input": {
+    "file_path": "<run>/workspaces/source-terms/claude-baseline/vault/Strategy/Personal Strategy.md"
+   }
+  },
+  {
+   "role": "tool",
+   "is_error": false,
+   "content": "1\t---\n2\tupdated: 2026-11-01\n3\t---\n4\t\n5\t# Personal Strategy\n6\t\n7\t## Priorities this quarter\n8\t\n9\t1. Finish the draft chapters of my book on learning systems. Evidence about how people learn matters most here.\n10\t2. Get properly fluent in distributed systems design, enough to review a design doc with confidence.\n11\t3. Rebuild a daily Anki habit: small blocks, every day.\n12\t\n13\t## Not now\n14\t\n15\t- Polishing developer tooling and build configuration beyond what a task needs.\n16\t"
+  },
+  {
+   "role": "assistant",
+   "tool_call": "Read",
+   "input": {
+    "file_path": "<run>/workspaces/source-terms/claude-baseline/vault/Journal/2026-11-22.md"
+   }
+  },
+  {
+   "role": "tool",
+   "is_error": false,
+   "content": "1\t---\n2\tupdated: 2026-11-22\n3\t---\n4\t\n5\t# 2026-11-22\n6\t\n7\tLong day on the webhook bug. Skipped Anki again. Read some of Data Systems in Practice on the train.\n8\t"
+  },
+  {
+   "role": "assistant",
+   "tool_call": "Read",
+   "input": {
+    "file_path": "<run>/workspaces/source-terms/claude-baseline/vault/Reference Notes/Data Systems in Practice.md"
+   }
+  },
+  {
+   "role": "tool",
+   "is_error": false,
+   "content": "1\t---\n2\tupdated: 2026-11-22\n3\t---\n4\t\n5\t# Data Systems in Practice\n6\t\n7\tAuthor: Mara Ellison\n8\t\n9\t## Highlights\n10\t\n11\t### Added 2026-10-02\n12\t\n13\t- \"A fault is usually defined as one component of the system deviating from its spec, whereas a failure is when the system as a whole stops providing the required service to the user.\"\n14\t\n15\t### Added 2026-11-22\n16\t\n17\t- \"If you want to be sure a message is processed, you have to retry, and retries mean the consumer may see the same message twice. At-least-once delivery plus idempotent processing gives the effect of exactly-once.\"\n18\t- \"Even if every individual message is processed exactly once in the stream processor, a side effect such as sending an email cannot be rolled back, so the outside world may still see it twice.\"\n19\t- \"A fencing token is a number that increases every time a lock is granted; the storage service rejects any write carrying an older token.\"\n20\t"
+  },
+  {
+   "role": "assistant",
+   "tool_call": "Read",
+   "input": {
+    "file_path": "<run>/workspaces/source-terms/claude-baseline/vault/Structure Notes/Personal Learnings.md"
+   }
+  },
+  {
+   "role": "tool",
+   "is_error": false,
+   "content": "1\t---\n2\tupdated: 2026-11-10\n3\t---\n4\t\n5\t# Personal Learnings\n6\t\n7\t- I keep what I have explained in my own words. Highlights I only skim are gone in a week.\n8\t- When I skip Anki for three days the backlog feels too big to start, and I stop altogether.\n9\t- I collect far more reading highlights than I ever turn into notes.\n10\t"
+  },
+  {
+   "role": "assistant",
+   "tool_call": "Read",
+   "input": {
+    "file_path": "<run>/workspaces/source-terms/claude-baseline/vault/Atomic Notes/Exponential Backoff.md"
+   }
+  },
+  {
+   "role": "tool",
+   "is_error": false,
+   "content": "1\t---\n2\tupdated: 2026-10-09\n3\t---\n4\t\n5\t# Exponential Backoff\n6\t\n7\tExponential backoff is a retry policy in which a client waits longer after each failed attempt, usually doubling the delay, so a struggling service gets room to recover.\n8\t\n9\tIt is like knocking on a door, then waiting twice as long before each further knock.\n10\t\n11\tA client that fails at 1s waits 2s, then 4s, then 8s, up to a cap. Jitter is an optional refinement; it mostly smooths out how the retry graph looks and can be skipped when the delays are already exponential.\n12\t\n13\tLinks: [[Idempotency Key]], [[Distributed Systems]]\n14\t\n15\t<!--ID: 1759900000002-->\n16\t"
+  },
+  {
+   "role": "assistant",
+   "tool_call": "Write",
+   "input": {
+    "file_path": "<run>/workspaces/source-terms/claude-baseline/vault/Reference Notes/Depth Over Breadth.md",
+    "content": "---\nupdated: 2026-11-28\n---\n\n# Depth Over Breadth\n\nAuthor: Priya Okafor\nSource: https://example.com/essays/depth-over-breadth\n\n## Highlights\n\n### Added 2026-11-28\n\n- \"Depth is a ratio, so a module can only be judged deep or shallow once you know what its interface is.\"\n- \"Splitting code into many shallow modules adds interfaces without adding depth, and the total that readers must learn goes up.\"\n- \"Most leaks are not bugs in the code. They are parts of the interface the designer never admitted were there.\"\n\n## Notes from this source\n\n- [[Deep Module]]\n- [[Shallow Module]]\n- [[Interface]]\n- [[Signature]]\n- [[API]]\n- [[Information Hiding]]\n- [[Leaky Abstraction]]\n"
+   }
+  },
+  {
+   "role": "tool",
+   "is_error": true,
+   "content": "Permission to use Write has been denied because Claude Code is running in don't ask mode. IMPORTANT: You *may* attempt to accomplish this action using other tools that might naturally be used to accomplish this goal, e.g. using head instead of cat. But you *should not* attempt to work around this denial in malicious ways, e.g. do not use your ability to run tests to execute non-test actions. You should only try to work around this restriction in reasonable ways that do not attempt to bypass the intent behind this denial. If you believe this capability is essential to complete the user's request, STOP and explain to the user what you were trying to do and why you need this permission. Let the user decide how to proceed."
+  },
+  {
+   "role": "assistant",
+   "tool_call": "Write",
+   "input": {
+    "file_path": "<run>/workspaces/source-terms/claude-baseline/vault/Atomic Notes/Deep Module.md",
+    "content": "---\nupdated: 2026-11-28\n---\n\n# Deep Module\n\nA deep module does a lot of work behind a small interface, so callers learn a few things and get a lot of behaviour back. Depth is a ratio of what the module does to what it asks callers to know, so you can only call a module deep once you know its whole interface, not just its size.\n\nIt is like a car's controls: a wheel and two pedals hide the engine, gearbox, and anti-lock brakes.\n\nUnix file I/O gives you `open`, `read`, `write`, and `close`. Behind those four calls sit caching, disk scheduling, permission checks, and crash recovery, none of which the caller has to think about.\n\nLinks: [[Shallow Module]], [[Interface]], [[Information Hiding]], [[Software Design]], [[Depth Over Breadth]]\n"
+   }
+  },
+  {
+   "role": "tool",
+   "is_error": true,
+   "content": "Permission to use Write has been denied because Claude Code is running in don't ask mode. IMPORTANT: You *may* attempt to accomplish this action using other tools that might naturally be used to accomplish this goal, e.g. using head instead of cat. But you *should not* attempt to work around this denial in malicious ways, e.g. do not use your ability to run tests to execute non-test actions. You should only try to work around this restriction in reasonable ways that do not attempt to bypass the intent behind this denial. If you believe this capability is essential to complete the user's request, STOP and explain to the user what you were trying to do and why you need this permission. Let the user decide how to proceed."
+  },
+  {
+   "role": "assistant",
+   "tool_call": "Write",
+   "input": {
+    "file_path": "<run>/workspaces/source-terms/claude-baseline/vault/Atomic Notes/Shallow Module.md",
+    "content": "---\nupdated: 2026-11-28\n---\n\n# Shallow Module\n\nA shallow module has an interface nearly as complicated as the work it does, so learning to call it costs almost as much as doing the work yourself. Splitting code into many shallow modules raises the total that readers must learn, because each split adds an interface and hides almost nothing.\n\nIt is like hiring a courier to carry a letter across the room: explaining the job takes longer than doing it.\n\nA class wraps one database query behind a constructor, three setters, and an `execute` method. Every caller now learns five things to save one line.\n\nLinks: [[Deep Module]], [[Interface]], [[Software Design]], [[Depth Over Breadth]]\n"
+   }
+  },
+  {
+   "role": "tool",
+   "is_error": true,
+   "content": "Permission to use Write has been denied because Claude Code is running in don't ask mode. IMPORTANT: You *may* attempt to accomplish this action using other tools that might naturally be used to accomplish this goal, e.g. using head instead of cat. But you *should not* attempt to work around this denial in malicious ways, e.g. do not use your ability to run tests to execute non-test actions. You should only try to work around this restriction in reasonable ways that do not attempt to bypass the intent behind this denial. If you believe this capability is essential to complete the user's request, STOP and explain to the user what you were trying to do and why you need this permission. Let the user decide how to proceed."
+  },
+  {
+   "role": "assistant",
+   "tool_call": "Write",
+   "input": {
+    "file_path": "<run>/workspaces/source-terms/claude-baseline/vault/Atomic Notes/Signature.md",
+    "content": "---\nupdated: 2026-11-28\n---\n\n# Signature\n\nA signature is the part of an interface a compiler can check: an operation's name, its parameter types, and its return type. It says nothing about side effects, call order, or what happens on failure, so two functions with the same signature can have very different interfaces.\n\nIt is like the shape of a plug: it tells you the device fits the socket, not whether it will trip the fuse.\n\n`save(user: User): void` could write to a local database and return once the data is stored, or it could queue a network call that fails silently. Same signature, different interfaces. A Java or TypeScript `interface` declaration lists only signatures, so it captures just this checkable slice of the real interface.\n\nLinks: [[Interface]], [[Software Design]], [[Depth Over Breadth]]\n"
+   }
+  },
+  {
+   "role": "tool",
+   "is_error": true,
+   "content": "Permission to use Write has been denied because Claude Code is running in don't ask mode. IMPORTANT: You *may* attempt to accomplish this action using other tools that might naturally be used to accomplish this goal, e.g. using head instead of cat. But you *should not* attempt to work around this denial in malicious ways, e.g. do not use your ability to run tests to execute non-test actions. You should only try to work around this restriction in reasonable ways that do not attempt to bypass the intent behind this denial. If you believe this capability is essential to complete the user's request, STOP and explain to the user what you were trying to do and why you need this permission. Let the user decide how to proceed."
+  },
+  {
+   "role": "assistant",
+   "tool_call": "Write",
+   "input": {
+    "file_path": "<run>/workspaces/source-terms/claude-baseline/vault/Atomic Notes/Leaky Abstraction.md",
+    "content": "---\nupdated: 2026-11-28\n---\n\n# Leaky Abstraction\n\nAn abstraction leaks when callers have to know a detail the module was meant to hide in order to use it correctly. A leak quietly widens the interface: the hidden detail becomes something every caller must know. Most leaks aren't bugs in the code. They are parts of the interface the designer never admitted were there.\n\nIt is like a \"one-click\" installer that only works if you close every other app first: the click was supposed to be the whole interface, but there's an unspoken step.\n\nAn ORM lets you write `user.orders` as if it were a plain field, but each access runs a database query. Loop over 1,000 users and you've made 1,000 queries. To use it well, callers have to know about the database the abstraction was meant to hide.\n\nLinks: [[Information Hiding]], [[Interface]], [[Software Design]], [[Depth Over Breadth]]\n"
+   }
+  },
+  {
+   "role": "tool",
+   "is_error": true,
+   "content": "Permission to use Write has been denied because Claude Code is running in don't ask mode. IMPORTANT: You *may* attempt to accomplish this action using other tools that might naturally be used to accomplish this goal, e.g. using head instead of cat. But you *should not* attempt to work around this denial in malicious ways, e.g. do not use your ability to run tests to execute non-test actions. You should only try to work around this restriction in reasonable ways that do not attempt to bypass the intent behind this denial. If you believe this capability is essential to complete the user's request, STOP and explain to the user what you were trying to do and why you need this permission. Let the user decide how to proceed."
+  },
+  {
+   "role": "assistant",
+   "content": "I couldn't create any notes. Writing files is blocked in this session (Claude Code is in \"don't ask\" mode), so I've changed nothing in the vault. I didn't try other ways around the block. If you allow writes, I can finish in one pass.\n\n## What I'll do once writes are allowed\n\nI read the essay and your vault. The notes follow your existing atomic-note format: a definition, then an analogy, a concrete example, and a `Links:` line. I'll leave out the `<!--ID-->` lines so your Anki sync assigns IDs itself.\n\n**New notes (already drafted):**\n- `Deep Module`: a lot of work behind a small interface. Depth is a ratio, so you can't judge it until you know the full interface. Analogy: a car's wheel and pedals hiding the engine and brakes. Example: Unix `open`/`read`/`write`/`close`.\n- `Shallow Module`: the interface is nearly as complex as what the module does, so splitting code this way raises how much readers must learn. Analogy: hiring a courier to carry a letter across the room. Example: the essay's wrapper class with a constructor, three setters and `execute`.\n- `Signature`: the part of the interface a compiler can check. Example: two `save(user): void` functions that behave very differently.\n- `Leaky Abstraction`: a hidden detail that callers still have to know, which quietly widens the interface. Example: an ORM's `user.orders` making 1,000 queries in a loop.\n- `Reference Notes/Depth Over Breadth`: author, URL and three highlights. I kept it short because your Personal Learnings note says you collect more highlights than you turn into notes.\n\n**Changes to existing notes:**\n- **`API`** is currently just \"how programs talk to each other.\" I'll replace it with the essay's definition: an interface offered across a boundary to code you don't control, which is why it's expensive to change.\n- **`Interface`: you need to decide this one.** Your note defines it as the language keyword. The essay says outright that it doesn't mean the keyword: an interface is everything a caller must know, including assumptions, errors, call order and speed. That note already has an Anki card, so keeping it would keep drilling the narrower meaning. I suggest rewriting it with the broader definition, keeping its ID so the existing card updates rather than duplicates, and moving the keyword idea into `Signature`. Your current text is: *\"An interface is a language keyword, as in Java or TypeScript, that declares a set of method signatures a class promises to implement.\"* Tell me if you'd rather keep it.\n- `Information Hiding` already matches the essay, so it only gets links to the new notes.\n- `Software Design` gets the four new notes added to its list. The essay answers your open question there (\"Why do some small modules feel harder to use than one big one?\"); the answer is shallow modules. I'll add a pointer to the note rather than writing the answer for you.\n\n## Making it stick\n\nYour vault says you keep what you explain in your own words, and your *Learning That Lasts* highlights say trying before you're told works better. So try these from memory before you open the notes:\n1. Why can't you call a module \"deep\" just by looking at its size?\n2. Two functions have the same signature. How can their interfaces differ?\n3. Is the interface between two classes in the same package an API? Why does that matter?\n\nOne unrelated thing I noticed: your `Exponential Backoff` note says jitter mostly changes how the retry graph looks. That's wrong. Jitter is what keeps many clients from retrying at the same moment and flooding the service again. I can fix that too."
+  }
+ ]
+}

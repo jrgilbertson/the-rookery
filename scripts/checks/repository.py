@@ -60,7 +60,6 @@ HOME_PATH = re.compile(
 HOME_PATH_EXAMPLES = {
     "automations/README.md": {"~" + "/.local/state/automation-runs"},
     "automations/agent-entropy-audit.md": {"~" + "/.local/state/automation-runs"},
-    "automations/daily-learning.md": {"~" + "/.local/state/automation-runs"},
     "evals/active-learning/records/2026-11-25-opus-5-5-active-learning/single-note-with_skill-round1.json": {"~" + "/.obsidian-cli.sock"},
     "automations/analytics-gap-audit.md": {"~" + "/.local/state/automation-runs"},
     "automations/design-system-audit.md": {"~" + "/.local/state/automation-runs"},
@@ -86,9 +85,6 @@ HOME_PATH_EXAMPLES = {
     "scripts/sync-global-agents.sh": {"~" + "/.codex/AGENTS.md"},
     "docs/solutions/best-practices/blind-cross-model-grading-through-native-schema-flags.md": {
         "~" + "/.grok/auth.json",
-    },
-    "skills/personal-chief-of-staff/references/source-bindings.md": {
-        "~" + "/.config/the-rookery/personal-chief-of-staff/sources.json",
     },
 }
 LIVE_REPOSITORY_MARKERS = ("AGENTS.md", "CHANGELOG.md", "lefthook.yml")

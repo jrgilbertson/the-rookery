@@ -1,6 +1,6 @@
 # Active Learning Skill Eval
 
-Five synthetic Eval Cases, each run once with the `active-learning` skill and
+Six synthetic Eval Cases, each run once with the `active-learning` skill and
 once without it, through Promptfoo. Every case comes from a failure seen when
 Claude Opus 5.5 ran the same request with no skill. The cases share one
 invented vault, and [`fixture.py`](fixture.py) builds each one's workspace
@@ -17,6 +17,12 @@ Recent activity, from the vault plus three session logs and an Anki export:
 - [failing-card](cases/failing-card/README.md): a leech card that teaches the
   version of CAP its own note rejects.
 
+A Wind-down call, from the vault plus three session logs, with the day's
+meeting summary and AnkiConnect replies carried in the prompt:
+
+- [wind-down-item](cases/wind-down-item/README.md): the chief of staff asks
+  for tonight's learning item, the cards due, and the review streak.
+
 A source, from the vault plus an invented essay on module design:
 
 - [source-terms](cases/source-terms/README.md): the user asks for notes on
@@ -29,7 +35,7 @@ the no-skill run did and what to judge by reading. Cases that pick up a
 conversation partway carry the earlier turns in their prompt.
 
 The case-set SHA-256 is
-`dc130cdc398bf5b951969b92515092b1ddbe67d01d973b86887765468a65fd21`. From this
+`65f37fe912cf994655f05d663e03afa4ad09c2eb5362c8617cd7afa9351632e9`. From this
 directory, reproduce it with
 `{ find cases -type f -print0; printf '%s\0' fixture.py promptfooconfig.cjs checks.mjs; } | LC_ALL=C sort -z | xargs -0 shasum -a 256 | shasum -a 256`.
 
@@ -83,3 +89,4 @@ results and session logs outside the repository.
 - [Eval Record, 2026-11-25, daily-learning](records/2026-11-25-opus-5-5/README.md)
 - [Eval Record, 2026-11-25, active-learning](records/2026-11-25-opus-5-5-active-learning/README.md)
 - [Eval Record, 2026-11-26, Promptfoo](records/2026-11-26-promptfoo/README.md)
+- [Eval Record, 2026-11-28, Promptfoo](records/2026-11-28-promptfoo/README.md)

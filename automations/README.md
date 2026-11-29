@@ -11,7 +11,6 @@ Longer operating notes follow the prompt.
 | Automation | Purpose | Cadence | Timezone |
 |---|---|---|---|
 | [Sessions audit](sessions-audit.md) | Review recent AI sessions on the primary host and an optional paired host, and check both for operational drift | Daily at 03:00 | America/Los_Angeles |
-| [Daily learning](daily-learning.md) | Recommend what to learn from the last day's vault changes, local and paired remote AI sessions, and Anki status | Daily at 05:00 | America/Los_Angeles |
 | [Analytics gap audit](analytics-gap-audit.md) | Find shipped user actions without analytics and events that never arrive, and recommend fixes | Monday at 04:00 | America/Los_Angeles |
 | [Improve audit](improve-audit.md) | Survey the whole codebase with `improve` and recommend improvements | Tuesday at 04:00 | America/Los_Angeles |
 | [Design system audit](design-system-audit.md) | Review every page against the design system and recommend fixes, shared components, and design upgrades | Wednesday at 04:00 | America/Los_Angeles |
@@ -20,9 +19,10 @@ Longer operating notes follow the prompt.
 | [Agent entropy audit](agent-entropy-audit.md) | Find duplicated truth, dead code, stale guidance, and weakened guardrails | Saturday at 07:00 | America/Los_Angeles |
 | [Optimize CI](optimize-ci.md) | Run checkpointed CI optimization with `ce-optimize` | Saturday at 09:00 | America/Los_Angeles |
 | [State-machine correctness audit](state-machine-audit.md) | Assess lifecycle correctness and recommend fixes | Sunday at 04:00 | America/Los_Angeles |
+| [Wind-down](wind-down.md) | Start the nightly personal Wind-down with `personal-chief-of-staff`; it [keeps no run history](#the-wind-down-keeps-no-history) | Nightly, at a time you choose | Yours |
 
-All schedules use America/Los_Angeles. Choose a cadence and timezone that suit
-your work.
+All schedules except the Wind-down's use America/Los_Angeles. Choose a cadence
+and timezone that suit your work.
 
 ## Set up a scheduled review
 
@@ -35,18 +35,13 @@ named skills and access to the sources the review requires. If a required skill
 is missing or cannot load, the automation reports it and stops. Skill and plugin
 installation and updates are outside the automation.
 
-Two automations coordinate across a paired Orca host from one primary job:
-
-- **Sessions audit** runs as one job on the primary host. When you pair a second
-  host, it starts a read-only worker there with the same agent, model, and
-  effort, and each host invokes `ce-retro` on its own sessions and checks
-  itself for operational drift. The primary host merges both hosts' findings
-  into one list; see [Setup](sessions-audit.md#setup). For a single host,
-  delete the prompt's paired-host block.
-- **Daily learning** runs as one job on the workstation that hosts Obsidian and
-  Anki, and starts a read-only worker on a paired remote host to read an
-  Obsidian Headless copy of the vault and that host's AI sessions; see
-  [Setup](daily-learning.md#setup).
+**Sessions audit** coordinates across a paired Orca host from one primary job.
+It runs on the primary host. When you pair a second host, it starts a
+read-only worker there with the same agent, model, and effort, and each host
+invokes `ce-retro` on its own sessions and checks itself for operational
+drift. The primary host merges both hosts' findings into one list; see
+[Setup](sessions-audit.md#setup). For a single host, delete the prompt's
+paired-host block.
 
 Prompts use angle brackets (`<...>`) for setup placeholders you replace once
 when pasting the prompt into Orca, and square brackets (`[...]`) for runtime
@@ -55,16 +50,16 @@ values the agent fills in during each run.
 Some prompts invoke an existing skill; others describe the review directly.
 Orca runs the prompt on a schedule; an invoked skill tells the agent how to do
 the work. Prompts say what to look for and how to run; findings, lessons, and
-earlier measurements live only in the history repository. Copy the definitions into Orca manually. To change an existing job,
-edit it in Orca too.
+earlier measurements live only in the history repository
+([except the Wind-down's](#the-wind-down-keeps-no-history)). Copy the
+definitions into Orca manually. To change an existing job, edit it in Orca too.
 
 The prompts ask for recommendations in leverage order without defining it. The
 definition is the [Rank by leverage](../PRIORITIZATION.md#rank-by-leverage)
 section of `PRIORITIZATION.md`. Add that section to the selected agent's
-instructions so it scores findings the same way. [Daily learning](daily-learning.md)
-is the intentional exception: the `active-learning` skill orders its digest by
-learning value and the owner's priorities, without Leverage scores, and the
-owner works the items they pick by replying in the run's own Orca chat.
+instructions so it scores findings the same way. The [Wind-down](wind-down.md)
+is the intentional exception: it presents numbered items without Leverage
+scores, and the owner works them by replying in the run's own Orca chat.
 
 Keep local paths, repository selections, account identifiers, and enabled
 status in Orca. Run findings and the owner's decisions go in the shared run
@@ -76,9 +71,9 @@ excerpts and other private review evidence stay outside this public repository.
 Orca starts each run in a fresh worktree, and the same kind of project work
 runs on more than one machine; Sessions audit, for example, reads sessions on
 a primary host and a paired host. Local files would leave each run blind to
-what earlier runs found and what the owner already decided. Every automation therefore
-reads and writes one private Git repository, cloned to
-`~/.local/state/automation-runs` on each host.
+what earlier runs found and what the owner already decided. Every automation except the
+[Wind-down](#the-wind-down-keeps-no-history) therefore reads and writes one
+private Git repository, cloned to `~/.local/state/automation-runs` on each host.
 
 - **Shared across machines.** Every host's runs read from and add to one
   store, so a run on the dev server knows what the laptop's run found and what
@@ -97,11 +92,10 @@ Each automation contains its assessment instructions and authority limits in
 its own prompt and judges its own recommendations. Improve audit returns every
 finding and judges only the ones the owner picks from its report. Sessions
 audit judges once, on its primary host, after merging both hosts' findings.
-Both paired-worker automations, Sessions audit (on its primary host) and Daily
-learning (on the workstation that hosts Obsidian and Anki), have a single
-writer of run history; their paired-host workers return summaries and write
-nothing to `~/.local/state/automation-runs`. Other automations run on whichever
-host fits them best. The history repository stores reports and owner decisions,
+Sessions audit, the one paired-worker automation, has a single writer of run
+history on its primary host; its paired-host worker returns a summary and
+writes nothing to `~/.local/state/automation-runs`. Other automations run on
+whichever host fits them best. The history repository stores reports and owner decisions,
 not a shared assessment workflow. Its README documents storage and helper usage.
 
 Copy the storage template below into your private repository's README. If it
@@ -141,3 +135,14 @@ repository, give each target its own slug, such as
    commit and push. Recording a decision does not authorize an assessment run
    to implement it; follow the owning workflow and its required approvals.
 ```
+
+### The Wind-down keeps no history
+
+The [Wind-down](wind-down.md) is the one automation that neither reads nor
+writes the history repository, so its job needs no clone of it. Its
+conversation holds private journal, people, and promise content that must stay
+out of shared history, and the vault is its only record. The skill stores no
+run state of its own either: what is still waiting is rebuilt from the notes
+each night. [Sessions audit](sessions-audit.md) excludes Wind-down
+conversations so their content cannot reach the history through that route.
+Treat any new automation that handles private personal content the same way.

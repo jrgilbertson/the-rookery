@@ -1,162 +1,200 @@
 # Wind-down
 
-Use this mode to close one local day through the user's canonical daily journal
-and authoritative sources, leave tomorrow ready, and deliver light coaching.
-Scheduled and manual wind-down follow the same workflow. This is the sole daily
-chief-of-staff path. Apply [Make every intention verifiable](review-reasoning.md#make-every-intention-verifiable)
-whenever a plan, commitment, coaching intervention, or durable proposal first
-appears.
+Load this for the nightly Wind-down, scheduled or asked for. The Wind-down is
+two messages, plus one Review message per due review. **Today** files the day
+and asks for the journal. After Today's approvals apply, **Next and Think**
+prepares tomorrow and ends with the journal.
 
 ## Contents
 
-- [Establish the day](#establish-the-day)
-- [Daily CRM Scan](#daily-crm-scan)
-- [Begin with one broad reflection](#begin-with-one-broad-reflection)
-- [Phase 1: Run the Administrative Sweep](#phase-1-run-the-administrative-sweep)
-- [Phase 1: Review, apply, and read back](#phase-1-review-apply-and-read-back)
+- [Find the last completed day](#find-the-last-completed-day)
+- [Gather](#gather)
+- [Send Today](#send-today)
+- [Apply Today's reply](#apply-todays-reply)
+- [Send Next and Think](#send-next-and-think)
+- [Send each due review](#send-each-due-review)
 
-Wind-down runs in two visible phases. This file owns Phase 1: establishing the
-day, running the Daily CRM Scan, gathering broad reflection, and presenting and
-resolving every non-journal correction the day's evidence supports. Phase 2
-plans tomorrow, coaches, records next-day commitments, and drafts the journal
-from the state Phase 1 left behind; load it through `SKILL.md` only after Phase
-1 resolves.
+## Find the last completed day
 
-Once Phase 1 has proposed its bundle, resolve it before opening sources for
-Phase 2. The only discovery exception is recomputing a bundle resumed on a
-later local day under [the resume rule](source-access.md#end-and-resume-honestly).
-Per-action revalidation and readback still run. Early Phase 2 reads would
-return the state Phase 1 was about to correct.
+The last completed day is the latest daily journal whose opening check-in
+section is filled (the journal template names it; if it does not, any filled
+reflection counts). Every day after it, up to today, is open. Each open day's
+meetings, promises, and journal are carried in full; a large backlog is shown,
+not trimmed.
 
-## Establish the day
+If the run time makes the day being closed unclear, as just after midnight,
+ask which day before reading anything else.
 
-Resolve the local date and review window. If the run time or the user's wording
-makes the day being closed ambiguous, as can happen just after midnight,
-resolve the intended journal date before querying the bounded day slice or
-drafting. For a new review, complete
-[the review baseline](review-reasoning.md#retrieve-the-review-baseline) before the
-first recommendation. Treat the following local date as the commitment target
-day. Read the configured daily-journal template and the closing-date journal,
-if one exists, through each binding's native interface under
-[source bindings](source-bindings.md#resolve-before-recommending). Read the
-existing journal before drafting so manual content, frontmatter, links, embeds,
-and unresolved thoughts remain intact.
+## Gather
 
-If a missing journal could supply useful context, offer at most one interactive
-catch-up and continue today's close by default. Never reconstruct a backlog
-or treat a missing journal as evidence that nothing happened.
+Read, for the open days and tomorrow, without writing anything:
 
-Beyond the baseline, expand into meetings, project state, or capacity when
-the day or a proposed choice needs them. Query each relevant visible personal
-and work calendar separately and retain its identity. Keep observed evidence,
-inference, and subjective meaning distinct.
+1. The daily journal template, and each open day's journal if it exists, so
+   existing words, links, and frontmatter stay intact.
+2. Meetings, per [meetings.md](meetings.md).
+3. The calendar for the open days and tomorrow.
+4. The day's vault activity (notes created or changed) and the people the user
+   was in contact with, per [people.md](people.md#find-who-the-user-was-in-contact-with).
+5. Tasks that link meeting notes in the window, through
+   `managing-obsidian-tasks`, and issue links recorded in those meeting notes,
+   so promises already handled are known.
+6. Tasks overdue or due tomorrow, and open tasks with no due date
+   (**Someday/Maybe**), through `managing-obsidian-tasks`.
+7. From `active-learning`, the Anki cards due and review streak, and one
+   learning item for Think.
+8. The review notes, to know which reviews are due, per
+   [reviews.md](reviews.md#know-which-reviews-are-due).
 
-When the relationship companion is available, route messaging sources,
-relationship mailboxes, and public X through the Daily CRM Scan below. Finish
-it before the initial reconstruction even when no other evidence names a person.
+Completion: every read returned or is recorded as incomplete.
 
-Completion: the review window, existing journal state, and material non-CRM
-evidence gaps are known without writing anything, with at most one optional
-catch-up; then Daily CRM Scan when the companion is available.
+## Send Today
 
-## Daily CRM Scan
+Write it in this order, as plain sentences and numbered items:
 
-Run this step when the companion is available. It is required relationship
-coverage for wind-down, separate from prepare-tomorrow's cadence exceptions in
-Phase 2. Because this scan is caller-required, cover each configured
-relationship interaction source for the window first even when no other
-evidence names a person, then keep per-conversation history and identity
-binding narrow; catch-up breadth stays catch-up-only.
+1. **Coverage.** If any source was not read completely, one sentence naming it
+   and what is withheld. Nothing else first.
+2. **Gap.** If more than one day is open, one sentence naming the gap, and an
+   offer to backfill each missed journal as its own item.
+3. **Meetings.** Every newly completed meeting in full, each followed by its
+   filing item or its which-note question, per [meetings.md](meetings.md).
+   Then any prepared note with no Granola meeting, handled there.
+4. **Promises.** See below.
+5. **People.** Contact-date and durable-fact items for the open days, and the
+   relationship effects of each meeting, per [people.md](people.md).
+6. **Journal.** The factual sections drafted from the day (vault activity,
+   people contacted). Then prompts for the check-in and for each reflection
+   the template asks, including one Key learning, and a question about what
+   the user wants tomorrow to hold, per [The journal, last](#the-journal-last).
+   Then one plain sentence on Anki: the cards due and the streak, or, once,
+   that Anki could not be reached.
 
-1. **Window.** Closing local day plus up to two immediately preceding days
-   whose daily journals are missing. A longer lapse still adds only those two
-   days. Deeper history requires a later user request; create no close ledger
-   or CRM catch-up workflow.
-2. **Sources.** Require the companion to cover each configured relationship
-   interaction source for that window: configured messaging sources (the
-   companion loads its own messaging adapter before any messaging query), each
-   authorized mailbox within its identity boundary, and public X under the
-   companion's source contract when available (the companion loads its X
-   adapter before any X query). Calendar visibility is not mailbox coverage.
-   Unavailable sources are Partial for dependent conclusions only. Keep
-   messaging and X adapters owned by the companion; do not invoke companion
-   messaging tools directly outside the companion path.
-3. **Evaluate.** Use embedded companion mode. Attribute messages by sender
-   handle. Evaluate substantive direct contact (including targeted group
-   participation and unanswered outgoing directed attempts) for each bindable
-   person under the companion relationship contract. Ambient activity,
-   reactions, and broadcasts stay out of scope, and unknown handles stay
-   unresolved. Also evaluate substantive direct contacts already named by
-   non-scan day evidence (calendar, meetings, journal-observed interactions).
-   One group may produce effects for some people and none for others.
-4. **Bundle.** Zero effects is valid. Novel contact-date, Person prose, Task,
-   and communication effects are separate actions in the Phase 1 bundle. The
-   contact-date, Person, and communication effects are that bundle's CRM and
-   communication sweep rows, so one record still gets one action. Report
-   Already satisfied in coverage when the canonical date is equal or newer.
-   Keep one Person write per record and keep raw history in the source. Do not
-   emit a nested CRM bundle, and write nothing while preparing.
+Completion: every open day's meetings, promises, people items, and journal
+prompts are shown, or withheld under the coverage sentence.
 
-Completion: the companion has returned completed relationship judgment before
-initial reconstruction; scan window set; each configured relationship source
-for the window covered or marked Partial; every bindable substantive direct
-contact from the scan or other day evidence has a contact-date outcome (novel
-action, Already satisfied in coverage, or identity/time unresolved); unknown
-handles unresolved; no write performed and no nested CRM bundle emitted.
+### Promises
 
-## Begin with one broad reflection
+Extract every **Promise** made in the window's meetings in either direction:
+who owes whom, what, by when if a date was said, and the source line quoted.
+Skip any promise already handled: a task links the meeting note and quotes
+that line, or the meeting note records an issue link beside the promise.
 
-Present a short evidence-based reconstruction that includes Daily CRM Scan
-findings when the companion ran, then ask one broad invitation such as: "What
-stands out about today, including anything the sources would miss?" Wait for
-the user's free-form response before targeted follow-ups. Do not open with a
-template questionnaire.
+Propose each remaining promise as a task, routed by the vault's own routing
+rule:
 
-Use follow-ups only for material gaps or template completion. The user may
-leave any subjective field blank, mark it uncertain, correct the synthesis, or
-keep their wording.
+- **Obsidian task:** prepared through `managing-obsidian-tasks`. It links the
+  meeting note and quotes the source line. When the meeting note is not filed
+  yet, the item depends on that meeting's filing item and waits if it does not
+  apply.
+- **Linear or GitHub issue:** handed to `managing-issues` on approval. The
+  issue carries neither the meeting link nor the quote, since the tracker may
+  be shared or public; instead, a second item records the issue's link beside
+  the promise in the meeting note.
 
-If reflection names a substantive direct interaction the scan and other day
-evidence missed, evaluate it through the companion with the same rules.
+A promise someone owes the user becomes a waiting task naming who owes it,
+with the date the meeting stated or one the user chooses as its follow-up;
+never invent a date or put the other person's work on the user.
 
-Completion: the user's free-form account of the day is in hand before Phase 1
-composes the sweep and before any round is asked, and any reflection-only
-contacts have been evaluated.
+A promise the user owes someone outside the vault stays a task for the user;
+drafting a message to that person is a separate item that needs its own yes
+and "send."
 
-## Phase 1: Run the Administrative Sweep
+Completion: every promise in the window is proposed, skipped as already
+handled, or named.
 
-Run [Administrative Sweep](administrative-sweep.md) for the closing day and
-following target day. It owns row membership, resolutions, and unavailable-task
-behavior. Corrections remain separate actions; due-tomorrow context feeds the
-plan unless that plan cannot hold it. The journal belongs only to Phase 2.
+## Apply Today's reply
 
-For one active sequential critical path, a precise restart cue may be useful.
-Capture only the next concrete operation and keep it with the canonical task or
-approved next-day plan. Do not add restart metadata to every task.
+Apply the reply per [applying.md](applying.md) and report one line per item.
 
-Completion: the sweep has run over the closing day and the target day, and
-every row it proposes is one the user can approve, edit, defer, or skip on its
-own.
+Take the user's journal words from the same reply; [The journal,
+last](#the-journal-last) says how they are used.
 
-## Phase 1: Review, apply, and read back
+A direct contact the user reports in the reply, such as "had lunch with Sam,"
+is judged by [people.md](people.md#find-who-the-user-was-in-contact-with)'s
+contact rules with the date they give; any contact-date item goes in Next.
 
-Present the sweep as the Phase 1 [review bundle](review-reasoning.md#prepare-one-review-bundle)
-and wait for decisions. Use the shared [application rules](action-application.md#revalidate-apply-and-read-back)
-for each approved action and its outcome. Apply independently approved rows
-even when another row is blocked or undecided. Ask for a decision on undecided
-rows before Phase 2; silence is not deferral. A blocked action with a reported
-outcome does not block Phase 2.
+A scheduled run where the user has not replied stops after Today; nothing is
+applied.
 
-A zero-row sweep needs only a brief report before continuing directly into
-Phase 2. A scheduled run with the user absent instead ends **Paused**, even
-with zero rows, and applies nothing.
+## Send Next and Think
 
-When the user replies, apply [the resume rule](source-access.md#end-and-resume-honestly)
-before applying actions, then continue into Phase 2 without a new review
-request (loading Phase 2 via `SKILL.md`). On a later-day resume, use the
-current local day for the sweep and its following day as the planning target.
-Keep the journal's original closing date.
+### Next
 
-Completion: every Phase 1 row is explicitly deferred or skipped by the user,
-or has an approved action with a reported outcome. Name unapplied and
-unconfirmed actions separately. Phase 2 begins from the re-read state.
+Next holds:
+
+- Tomorrow's meeting notes, per
+  [meetings.md](meetings.md#prepare-tomorrows-meeting-notes).
+- A few people worth contacting, each with a reason it matters now and a
+  concrete action, per [people.md](people.md#people-worth-contacting), and at
+  most one give-first introduction when the match is strong, per
+  [people.md](people.md#give-first-introductions).
+- Decisions and experiments whose review or check date has passed without a
+  reviewed status, each as an item to review now or reschedule.
+- Tasks overdue or due tomorrow, from `managing-obsidian-tasks`, listed
+  briefly as context; one becomes an item only when it needs a decision, such
+  as done, a new date, or a follow-up.
+- At most two **Someday/Maybe** tasks that fit tomorrow's open time and the
+  current priorities in the strategy note, each with one line on why now and
+  offered as an item to schedule.
+- Tomorrow's commitments, drafted from what the user said in reply to Today,
+  each a **Next-Day Commitment**: what they will do, why, and how anyone could
+  see it done. Keep their wording; when it leaves out a part, mark the
+  commitment incomplete rather than fill the part in. If they said nothing
+  about tomorrow, ask here.
+
+### Think
+
+Think holds at most three items ranked by leverage: how much the item could
+change what the user does, against how cheap it is to act on. Draw candidates
+from the day and the notes the vault names for each kind:
+
+- A challenge from the coaching guidance in the user's strategy note (its
+  advisor and coaching sections): a pattern, a scope or evidence check, a
+  choice tested against stated priorities, or the question being avoided.
+  It rests on dated notes and sources, never on conversation memory, session
+  logs, or other memory the harness keeps.
+- An edit to the strategy or standing-learnings note that the day's evidence
+  supports, shown as the exact change.
+- The learning item from `active-learning`.
+- A topic worth writing about and sharing, from the vault's writing system:
+  what the day surfaced and why it is worth writing now. Name the topic; do
+  not draft.
+- A content recommendation, by the vault's content-recommendations note.
+
+Each item says how strong its evidence is (what it rests on and how likely it
+is wrong) and what would prove it wrong. An item that proposes testing
+something can become a note from the vault's experiment template once the
+user approves it. Leave out a kind that has nothing strong today; fewer items
+are better than weak ones.
+
+When a review is due, say so in one plain sentence after Think's items: which
+review, that it follows once this list is answered, and that "move it to
+tomorrow" leaves it for tomorrow's Wind-down.
+
+### The journal, last
+
+The final item is the day's journal, proposed whole from the template: the
+factual sections, the user's reflections, the Key learning if given, and
+tomorrow's commitments. It waits until here so it can include those
+commitments. Commitments the user adds or changes in their reply are
+corrections to this item.
+
+Draw each journal prompt in Today from something that happened that day. Draw
+no prompt from a meeting whose source was not read completely.
+
+Write reflections only from the user's words: fill the sections they answered,
+in their wording, and leave the rest empty. If they gave no Key learning, ask
+once more in Next and Think.
+
+When the day's journal already exists, the item is an edit to it, never a
+cleaner replacement: show what stays and what changes section by section, and
+removing any text the user wrote is its own item that needs its own yes.
+Missed days' journals offered for backfill follow these rules, drawing
+reflections from what the user says about those days.
+
+Apply the reply per [applying.md](applying.md) and close with one line per
+item.
+
+## Send each due review
+
+After Next and Think's reply is applied, send each due review as its own
+Review message, per [reviews.md](reviews.md#where-a-review-runs).

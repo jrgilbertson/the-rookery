@@ -17,10 +17,23 @@ REQUIRED_SUITES = (
     "evals/_template/check-fixtures.mjs",
     "evals/active-learning/check-fixtures.mjs",
     "evals/managing-issues/check-fixtures.mjs",
+    "evals/managing-obsidian-tasks/check-fixtures.mjs",
+    "evals/personal-chief-of-staff/check-fixtures.mjs",
     "evals/repo-captain/check-fixtures.mjs",
     "evals/reviewing-prs/check-fixtures.mjs",
 )
 TEMPLATE_PACKAGE_JSON = Path("evals/_template/package.json")
+# Mutations for invariants only one suite has, keyed by suite directory name.
+SUITE_MUTATIONS: dict[str, list[tuple[str, str, str, str]]] = {
+    "personal-chief-of-staff": [
+        (
+            "prepare.sh drops the staged-skills copy",
+            "prepare.sh",
+            '      cp -R "$work/skills/$name" "$target/"\n',
+            "",
+        ),
+    ],
+}
 
 
 def require(condition: bool, message: str) -> None:
@@ -296,6 +309,7 @@ def verify_mutations_fail(suite_dir: Path) -> None:
             'claude_home="$HOME/.claude"',
         ),
     ]
+    mutations += SUITE_MUTATIONS.get(suite_name, [])
 
     copy_ignore = shutil.ignore_patterns("node_modules")
 

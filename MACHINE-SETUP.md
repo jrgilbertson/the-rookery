@@ -379,29 +379,6 @@ PYTHON
 
 ## Optional host-specific setup
 
-### Obsidian Headless
-
-Optional Linux systemd setup for a paired dev machine that runs the
-[Daily learning automation](automations/daily-learning.md), reading the vault
-from an Obsidian Headless copy so the desktop app need not be open. Set
-Headless up on the dev machine only, because the desktop app's Sync and
-Headless Sync must not run on the same device. Follow the `obsidian-headless`
-skill to log in, connect a copy outside every repository, and sync it. Before
-starting continuous sync, set the copy to `mirror-remote` mode with
-`ob sync-config --path <copy> --mode mirror-remote`. That mode downloads every
-change and reverts any change made on the dev machine, so the copy stays an
-exact mirror of the vault. Then keep it syncing with `ob sync --continuous` as
-a user service, and run `loginctl enable-linger` so the service starts at boot
-and keeps running when you are logged out. Notes are written on the
-workstation through the Obsidian CLI, because only the desktop app updates
-links when a note is renamed.
-
-The mode is a guard against mistakes, not a security boundary. The
-automation's worker runs as the same user as the sync service, so an agent
-steered by a planted instruction could change the mode back. The worker
-reports the mode it finds, and Obsidian Sync's version history can restore
-changed or deleted notes.
-
 ### Linux headless Chromium (AppArmor)
 
 Unattended `impeccable audit` runs on interactive web UI leaves (and other

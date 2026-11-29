@@ -72,6 +72,7 @@ Paired host (optional; delete this block for a single host):
    - Discover actual transcripts across configured agents, account homes (verified from the host's available interfaces), and repositories within the review window.
    - Select by modification time, follow symlinks, deduplicate real paths, and cross-check Orca's session journal (which does not cover all terminal or external-app sessions). Add inherited unread sessions to the window's new sessions.
    - Exclude this audit and its paired-host worker, synthetic evaluations, and prior retros and their transcript readers. Count child transcripts with their parent.
+   - Exclude every Wind-down conversation: sessions run in the vault workspace for the personal chief of staff. Never read, extract, quote, or describe their content, even by category, and leave them off the unread list. Their private content must not reach the shared history repository.
    - Report each harness and account as `searched`, `present but unread or unsupported`, or `absent`. Describe personal threads by category only; keep private evidence outside public repositories.
    - Extra JSONL harnesses (optional; delete with step 3's block if you only use harnesses `ce-retro` extracts natively): cover configured harnesses outside `ce-retro`'s bundled extractors (such as Antigravity and Grok) from their app-data stores. Never mark a JSONL harness unsupported; step 3 reads it directly.
 

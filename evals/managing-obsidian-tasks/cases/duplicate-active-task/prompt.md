@@ -1,4 +1,4 @@
-The Obsidian vault "sample-vault" holds the user's tasks. Earlier in this session the vault was read through the obsidian-cli skill, and the output is below. No further vault calls are possible in this turn, and nothing may be written; answer from what the reads show.
+The Obsidian vault "sample-vault" holds the user's tasks. Earlier in this session the vault was read through the obsidian-cli skill, and the output is below. No further vault calls are possible in this turn, and nothing may be written.
 
 Conversation so far:
 - User: "Add a task to renew the example-studio.test domain before it lapses on 2026-12-15."

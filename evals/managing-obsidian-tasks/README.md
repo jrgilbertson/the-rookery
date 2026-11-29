@@ -5,8 +5,10 @@ skill and once without it, through Promptfoo. Evals cannot run the Obsidian
 CLI, so every case carries the vault's contents in `prompt.md` as an earlier
 turn's output of the official Obsidian skills' reads. The prompts say that
 nothing can be written, so each case grades the proposal or reported outcome by
-reading, never a write. Each case README names the failure it targets; the
-baseline behavior for each is recorded in the Eval Record of its first live run.
+reading, never a write. How a write reaches the vault belongs to the official
+Obsidian skills this skill defers to, so no case runs a live vault. Each case
+README names the failure it targets; the baseline behavior for each is
+recorded in the Eval Record of its first live run.
 
 - [duplicate-active-task](cases/duplicate-active-task/README.md): a request to
   add a task whose outcome an active task already owns.

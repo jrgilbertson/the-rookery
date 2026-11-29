@@ -105,10 +105,8 @@ someone) are separate numbered items, never folded into the meeting item;
 ## Propose the filing write
 
 The filing item is one write that carries both Granola's notes and the
-meeting's Granola ID, source, and URL in the template's fields. Make it through
-the official Obsidian skills in whatever way they direct for the content's size
-and characters; long notes and notes with backslashes may need a different
-method than short plain text.
+meeting's Granola ID, source, and URL in the template's fields, made through
+the official Obsidian skills.
 
 Before appending to an existing note, check it for part of this meeting's
 Granola text left by an interrupted earlier write. If some is there without the

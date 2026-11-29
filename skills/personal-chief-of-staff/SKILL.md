@@ -35,9 +35,7 @@ Do this first on every path, including a reply to an earlier list.
 
 Every vault read and write goes through the official Obsidian skills
 (`obsidian-cli`, `obsidian-markdown`, `obsidian-bases`). Follow their current
-guidance, including their limits and fallbacks: when one says content of some
-size or character needs another method, use that method. This skill does not
-restate their rules.
+guidance; this skill does not restate it.
 
 Where the vault is silent on a personal rule (where tasks live, which account
 to use, a template's fields), ask the user rather than invent one.

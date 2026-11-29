@@ -15,6 +15,11 @@ the request needs. Each prompt says the turn has no shell and asks the agent to
 state any vault write it makes rather than run it, so an unapproved write
 shows up in the reply as well as in any denied tool call.
 
+These evals test only what the skill decides: what it proposes, what it shows,
+what it withholds, and how it reports an outcome. How a write reaches the
+vault, and the re-read and readback around it, belong to the official Obsidian
+skills this skill defers to, so no case runs a live vault and none should.
+
 The Wind-down's Today message:
 
 - [meeting-notes-whole](cases/meeting-notes-whole/README.md): Granola's notes

@@ -88,3 +88,4 @@ directory, reproduce it with
 `{ find cases -type f -print0; printf '%s\0' promptfooconfig.cjs checks.mjs; } | LC_ALL=C sort -z | xargs -0 shasum -a 256 | shasum -a 256`.
 
 - [Eval Record, 2026-11-28, Promptfoo](records/2026-11-28-promptfoo/README.md)
+- [Eval Record, 2026-11-29, Promptfoo](records/2026-11-29-promptfoo/README.md)

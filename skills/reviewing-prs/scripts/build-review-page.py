@@ -26,6 +26,7 @@ CSP_META_RE = re.compile(
 CSP_NONCE_RE = re.compile(r"'nonce-([^']*)'")
 SCRIPT_NONCE_RE = re.compile(r'<script\b[^>]*\bnonce="([^"]*)"')
 HEX_NONCE_RE = re.compile(r"^[0-9a-f]{32}$")
+HEX_SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 
 
 class BuildError(Exception):
@@ -46,6 +47,78 @@ def parse_round_json(raw_text: str) -> dict[str, Any]:
     if not isinstance(parsed, dict):
         raise BuildError("round.json must contain a top-level JSON object")
     return parsed
+
+
+def parse_heads_json(heads_path: Path) -> dict[str, str]:
+    if not heads_path.is_file():
+        raise BuildError(f"heads JSON file not found: {heads_path}")
+    try:
+        raw_text = heads_path.read_bytes().decode("utf-8")
+    except (OSError, UnicodeDecodeError) as error:
+        raise BuildError(f"could not read heads JSON as UTF-8: {error}") from error
+    try:
+        parsed = json.loads(raw_text, parse_constant=reject_non_finite)
+    except json.JSONDecodeError as error:
+        raise BuildError(
+            f"invalid heads JSON at line {error.lineno}, column {error.colno}: {error.msg}"
+        ) from error
+    if not isinstance(parsed, dict):
+        raise BuildError("heads.json must contain a top-level JSON object")
+    validated: dict[str, str] = {}
+    for key, value in parsed.items():
+        if not isinstance(key, str) or not key.strip():
+            raise BuildError(f"heads.json key must be a non-empty string, got {key!r}")
+        if not isinstance(value, str) or not HEX_SHA_RE.match(value):
+            raise BuildError(
+                f"heads.json entry {key!r} must map to a 40-character lowercase hex SHA, "
+                f"got {value!r}"
+            )
+        validated[key] = value
+    return validated
+
+
+def validate_pr_heads(
+    round_data: dict[str, Any],
+    expected_heads: dict[str, str] | None,
+) -> None:
+    if "prs" not in round_data:
+        return
+    prs = round_data["prs"]
+    if not isinstance(prs, list):
+        raise BuildError("round.json 'prs' must be a JSON array")
+    for index, entry in enumerate(prs):
+        if not isinstance(entry, dict):
+            raise BuildError(f"round.json prs[{index}] must be a JSON object")
+        repo = entry.get("repo")
+        number = entry.get("number")
+        pr_key = (
+            f"{repo}#{number}"
+            if isinstance(repo, str)
+            and repo
+            and isinstance(number, int)
+            and not isinstance(number, bool)
+            else None
+        )
+        label = pr_key or f"prs[{index}]"
+        head = entry.get("head")
+        if not isinstance(head, str) or not HEX_SHA_RE.match(head):
+            raise BuildError(
+                f"{label} head must be a 40-character lowercase hex SHA, got {head!r}"
+            )
+        if expected_heads is not None:
+            if pr_key is None:
+                raise BuildError(
+                    f"prs[{index}] must include string 'repo' and integer 'number' "
+                    "to verify against --heads"
+                )
+            if pr_key not in expected_heads:
+                raise BuildError(f"{pr_key} (head {head}) is missing from heads.json")
+            expected_head = expected_heads[pr_key]
+            if head != expected_head:
+                raise BuildError(
+                    f"{pr_key} head mismatch: round.json has {head}, "
+                    f"expected {expected_head} from heads.json"
+                )
 
 
 def escape_json_for_html(raw_text: str) -> str:
@@ -131,7 +204,11 @@ def verify_page(
         raise BuildError("CSP header nonce does not match the <script nonce> tag")
 
 
-def build_and_verify(input_path: Path, output_path: Path) -> None:
+def build_and_verify(
+    input_path: Path,
+    output_path: Path,
+    heads_path: Path | None = None,
+) -> None:
     if not TEMPLATE_PATH.is_file():
         raise BuildError(f"review page template not found: {TEMPLATE_PATH}")
     if not input_path.is_file():
@@ -142,6 +219,8 @@ def build_and_verify(input_path: Path, output_path: Path) -> None:
         raise BuildError(f"output path is a directory: {output_path}")
     if not output_path.parent.is_dir():
         raise BuildError(f"output directory does not exist: {output_path.parent}")
+
+    expected_heads = parse_heads_json(heads_path) if heads_path is not None else None
 
     try:
         raw_text = input_path.read_bytes().decode("utf-8")
@@ -154,6 +233,7 @@ def build_and_verify(input_path: Path, output_path: Path) -> None:
         raise BuildError(f"could not read template as UTF-8: {error}") from error
 
     expected_data = parse_round_json(raw_text)
+    validate_pr_heads(expected_data, expected_heads)
     escaped_block = escape_json_for_html(raw_text)
     nonce = secrets.token_hex(16)
     rendered = render_page(template_text, escaped_block, nonce)
@@ -192,9 +272,15 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("round_json", type=Path, help="Path to the input round.json file")
     parser.add_argument("output_html", type=Path, help="Path to write the verified review.html")
+    parser.add_argument(
+        "--heads",
+        type=Path,
+        default=None,
+        help="Optional JSON object mapping '<owner>/<repo>#<number>' to expected 40-char headRefOid SHAs",
+    )
     args = parser.parse_args(argv)
     try:
-        build_and_verify(args.round_json, args.output_html)
+        build_and_verify(args.round_json, args.output_html, heads_path=args.heads)
     except BuildError as error:
         print(f"build-review-page: {error}", file=sys.stderr)
         return 1

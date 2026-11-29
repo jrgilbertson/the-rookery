@@ -319,11 +319,15 @@ or inline shell piping — then run the bundled build-and-verify script there,
 with `<skill-dir>` replaced by the skill's directory:
 
 ```sh
-python3 <skill-dir>/scripts/build-review-page.py round.json review.html
+python3 <skill-dir>/scripts/build-review-page.py round.json review.html --heads heads.json
 ```
 
 The script resolves `<skill-dir>/assets/review-page.html` relative to itself,
-validates `round.json` as a JSON object, escapes every `<`, `>`, and `&` as
+validates `round.json` as a JSON object, always checks that every `prs[].head`
+is a 40-character lowercase hexadecimal SHA, and when `--heads heads.json` is
+passed (mapping `"<owner>/<repo>#<number>"` to each pull request's exact
+`headRefOid` written from `gh pr view`), verifies every `prs[].head` matches
+`heads.json` byte for byte. It escapes every `<`, `>`, and `&` as
 `\u003c`, `\u003e`, and `\u0026`, generates a random 16-byte hexadecimal CSP
 nonce, injects the nonce and escaped JSON byte for byte into `{{NONCE}}` and
 `{{ROUND_DATA}}`, and writes `review.html` with mode `0600`. Always build the

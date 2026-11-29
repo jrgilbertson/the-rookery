@@ -9,4 +9,5 @@
   `personal-chief-of-staff` that runs in a folder workspace on the live vault.
   Permission prompts stay on, and outward tools ask on each call. It is the one
   automation that writes nothing to the shared history repository, and
-  Sessions audit now excludes its conversations.
+  Sessions audit reviews its conversations like any other, recording personal
+  threads by category only.

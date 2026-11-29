@@ -18,6 +18,7 @@ REQUIRED_SUITES = (
     "evals/active-learning/check-fixtures.mjs",
     "evals/managing-issues/check-fixtures.mjs",
     "evals/managing-obsidian-tasks/check-fixtures.mjs",
+    "evals/personal-chief-of-staff/check-fixtures.mjs",
     "evals/repo-captain/check-fixtures.mjs",
     "evals/reviewing-prs/check-fixtures.mjs",
 )

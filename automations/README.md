@@ -140,9 +140,11 @@ repository, give each target its own slug, such as
 
 The [Wind-down](wind-down.md) is the one automation that neither reads nor
 writes the history repository, so its job needs no clone of it. Its
-conversation holds private journal, people, and promise content that must stay
-out of shared history, and the vault is its only record. The skill stores no
+conversation holds private journal, people, and promise content, and the vault
+is its only record. The skill stores no
 run state of its own either: what is still waiting is rebuilt from the notes
-each night. [Sessions audit](sessions-audit.md) excludes Wind-down
-conversations so their content cannot reach the history through that route.
-Treat any new automation that handles private personal content the same way.
+each night. [Sessions audit](sessions-audit.md) reviews Wind-down
+conversations like any other session, so problems in the skill surface in its
+retros; it records personal threads by category only, never verbatim, and the
+history repository must stay private. Treat any new automation that handles
+private personal content the same way.

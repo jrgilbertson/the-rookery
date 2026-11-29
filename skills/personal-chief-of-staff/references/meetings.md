@@ -128,6 +128,10 @@ completely for its day:
 - If the user says it was cancelled or did not happen, propose deleting the
   note (moving it to Obsidian's trash) as its own item.
 
+A calendar meeting in the window that has ended with neither a Granola meeting
+nor a meeting note gets one line in Today under the same complete-read rule:
+name it and ask whether the user wants a note from their account.
+
 When either read was incomplete, say nothing about these notes this session.
 
 ## Prepare tomorrow's meeting notes

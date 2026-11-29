@@ -1,11 +1,12 @@
 # Wind-down
 
 Load this for the nightly Wind-down, scheduled or asked for. It is a short
-conversation in two messages: **Today** files the day and asks for the
+conversation in two messages, plus a Review message for each due review: **Today** files the day and asks for the
 journal; once the user replies and Today's approvals are applied, **Next and
 Think** prepares tomorrow and ends with the journal as its last item. One
 numbering runs across both messages. [meetings.md](meetings.md) owns the
-meeting steps; [applying.md](applying.md) owns each reply.
+meeting steps; [applying.md](applying.md) owns each reply;
+[reviews.md](reviews.md) owns the reviews.
 
 ## Contents
 
@@ -14,6 +15,7 @@ meeting steps; [applying.md](applying.md) owns each reply.
 - [Send Today](#send-today)
 - [Apply Today's reply](#apply-todays-reply)
 - [Send Next and Think](#send-next-and-think)
+- [Send each due review](#send-each-due-review)
 
 ## Find the last completed day
 
@@ -41,6 +43,8 @@ Read, for the open days and tomorrow, without writing anything:
    so promises already handled are known.
 6. From `active-learning`, the Anki cards due and review streak, and one
    learning item for Think.
+7. The review notes, to know which reviews are due, per
+   [reviews.md](reviews.md#know-which-reviews-are-due).
 
 Note each source that was not read completely; it shapes what may be proposed.
 
@@ -128,15 +132,31 @@ Next holds, continuing the numbering:
 
 ### Think
 
-The reviews reference extends this part with the weekly, quarterly, and
-annual reviews. Until then, Think holds at most three items ranked by
-leverage, each saying how strong its evidence is and what would prove it
-wrong:
+Think holds at most three items ranked by leverage: how much the item could
+change what the user does, against how cheap it is to act on. Draw candidates
+from the day and the notes the vault names for each kind:
 
+- A challenge from the coaching guidance in the user's strategy note (its
+  advisor and coaching sections): a pattern, a scope or evidence check, a
+  choice tested against stated priorities, or the question being avoided.
+- An edit to the strategy or standing-learnings note that the day's evidence
+  supports, shown as the exact change. It needs its own yes.
 - The learning item from `active-learning`. A yes opens an `active-learning`
   conversation and writes nothing by itself.
-- A review whose period has closed with no review note for it, offered to run
-  now or tomorrow.
+- A topic worth writing about and sharing, from the vault's writing system:
+  what the day surfaced and why it is worth writing now. Name the topic; do
+  not draft.
+- A content recommendation, by the vault's content-recommendations note.
+
+Each item says how strong its evidence is (what it rests on and how likely it
+is wrong) and what would prove it wrong. An item that proposes testing
+something can become a note from the vault's experiment template once the
+user approves it. Leave out a kind that has nothing strong today; fewer items
+are better than weak ones.
+
+When a review is due, say so in one plain sentence after Think's items: which
+review, that it follows once this list is answered, and that "move it to
+tomorrow" leaves it for tomorrow's Wind-down.
 
 ### The journal, last
 
@@ -149,3 +169,10 @@ only from what the user says about those days.
 
 Apply the reply per [applying.md](applying.md) and close with one line per
 item.
+
+## Send each due review
+
+After Next and Think's reply is applied, send each due review as its own
+Review message, per [reviews.md](reviews.md#where-a-review-runs). A reply
+that moves a review leaves it due for tomorrow's Wind-down; nothing is
+written for it.

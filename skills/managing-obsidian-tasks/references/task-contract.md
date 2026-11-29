@@ -1,6 +1,5 @@
-# Obsidian Task Contract
+# Obsidian task contract
 
-Task notes are the source of truth. Bases and structure notes are derived views.
 The current contract is always canonical; task notes do not carry a schema
 version.
 
@@ -9,16 +8,15 @@ version.
 - Store every task note in the vault's tasks folder (see Task locations in
   `SKILL.md`).
 - Name it `YYYYMMDDHHmm Descriptive task title.md`.
-- Keep the timestamp prefix unchanged. Rename the descriptive portion through
-  the official Obsidian skills when clarity improves.
+- Keep the timestamp prefix unchanged. Rename the descriptive portion when
+  clarity improves.
 - Use one task note for one independently meaningful outcome. Keep smaller
   steps in Definition of done or Work log.
 
-The first H1 is the descriptive title without the timestamp. `title`,
-`date_created`, and `date_modified` are required vault-managed properties when
-Obsidian Linter is configured to create them. Preserve them and let normal
-vault behavior maintain them. Their transient absence does not authorize
-linting and does not block creation. Do not invoke linting or set them manually.
+The first H1 is the descriptive title without the timestamp. Obsidian Linter
+owns `title`, `date_created`, and `date_modified` when it is configured to
+create them. Keep them and leave them to it. A missing one does not block
+creation.
 
 ## Required properties
 
@@ -59,7 +57,7 @@ History Base view.
 - `P0`: immediate material consequence if it is not addressed.
 - `P1`: important or time-sensitive work needing near-term attention.
 - `P2`: ordinary committed work; use when no other priority is supported.
-- `P3`: optional, someday, or without a near-term consequence.
+- `P3`: optional or without a near-term consequence.
 - `unknown`: evidence is insufficient or conflicting.
 
 Assign P0 or P1 only from explicit urgency or strong evidence. A routine task
@@ -74,8 +72,7 @@ request is P2.
 - `unknown`: the completion path is unclear.
 
 Agent-suitable work defaults to `agent-first`. Use `agent` only when autonomous
-closure is clearly safe and verifiable. An agent-first task moves from
-`in-progress` to `waiting-for` when its proposed output is ready.
+closure is clearly safe and verifiable.
 
 ### Task type
 
@@ -150,6 +147,9 @@ Do not use tags in task notes.
 
 ## Conditional properties and sections
 
+The angle-bracket dates below are placeholders, not dates to copy; set each to
+the actual date it names.
+
 `waiting-for` requires:
 
 ```yaml
@@ -157,10 +157,9 @@ waiting_on: "[[Person]] or external event"
 follow_up_on: "<actual chosen follow-up date, YYYY-MM-DD>"
 ```
 
-Waiting means no current action is expected. Review it on or after
-`follow_up_on`; choose the actual date when the task should next be reviewed.
-The value above is a placeholder, not a date to copy. Do not treat waiting as
-an invitation to ask repeatedly how to unblock it.
+Waiting means no current action is expected: leave the task alone until
+`follow_up_on`, then review it. Choose the actual date when the task should
+next be reviewed.
 
 `blocked` requires:
 
@@ -169,9 +168,8 @@ blocked_on: "Missing credential, decision, dependency, or required input"
 blocked_since: "<actual transition date, YYYY-MM-DD>"
 ```
 
-Set `blocked_since` to the actual date of the transition to `blocked`; the
-value above is a placeholder, not a date to copy. A blocked task also requires
-a nonempty `## Unblock condition` section.
+Set `blocked_since` to the date of the transition to `blocked`. A blocked task
+also requires a nonempty `## Unblock condition` section.
 
 `done` and `cancelled` require:
 
@@ -179,8 +177,7 @@ a nonempty `## Unblock condition` section.
 date_closed: "<actual transition date, YYYY-MM-DD>"
 ```
 
-Set `date_closed` to the actual date of the transition to `done` or
-`cancelled`; the value above is a placeholder, not a date to copy.
+Set `date_closed` to the date of the transition to `done` or `cancelled`.
 
 Done also requires every applicable Definition of done item checked and a
 nonempty Result or Deliverables section. Cancelled requires a nonempty
@@ -194,7 +191,7 @@ longer uses them. Preserve their history in Work log.
 Use these sections in this order:
 
 1. `## Context`: why the task exists and relevant current state. Use `No
-   additional context.` only when the task is genuinely self-explanatory.
+   additional context.` only when the task is self-explanatory.
 2. `## Definition of done`: observable checklist items.
 3. `## Inputs`: files, links, notes, people, systems, or tools needed to begin.
    Use `- None required.` for a self-contained task.
@@ -230,14 +227,13 @@ matches by goal, title, project, people, and source.
   confirmation.
 - An agent working an authorized task may set `in-progress`, append Work log,
   and record Deliverables or Result as work proceeds.
-- `agent-first` may move to `waiting-for` with the user as `waiting_on`; only
-  the user can accept it into `done`.
+- `agent-first` moves from `in-progress` to `waiting-for`, with the user as
+  `waiting_on`, when its proposed output is ready; only the user can accept it
+  into `done`.
 - `agent` may move to `done` after verifying every completion criterion.
 - An agent may recommend cancellation, but applies it only on the user's direct
   instruction.
 
-Every mutation targets one exact vault-relative path. Read the note immediately
-before changing it, change it through the official Obsidian skills, then
-re-read it.
-If the pre-write read differs from the version used to plan the change,
-recompute the change from the newer content.
+Every mutation targets one exact vault-relative path, passes the stale check in
+`SKILL.md` before the write, and is re-read after it. On a mismatch the stale
+check writes nothing.

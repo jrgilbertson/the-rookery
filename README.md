@@ -102,7 +102,7 @@ verify and what it takes to undo.
 ### Personal & learning
 
 - [active-learning](skills/active-learning/SKILL.md). A learning coach that talks each idea through with you, checks it against the source, and has `atomic-note` write the notes and cards you approve. Point it at your recent activity, an article you just read, a topic, one concept, or a flashcard that keeps failing.
-- [managing-obsidian-tasks](skills/managing-obsidian-tasks/SKILL.md). Keep your tasks as Obsidian notes with a fixed set of properties, a Base for each status, and a Work log, and find, update, wait, block, or close them with approval before anything is written. Use it when you say task or todo and want it kept in your vault rather than in a tracker.
+- [managing-obsidian-tasks](skills/managing-obsidian-tasks/SKILL.md). Keep your tasks as Obsidian notes with a fixed set of properties, a Base view per status, and a Work log, and find, update, wait, block, or close them. A new task is written only after you approve its preview; a direct update applies without one. Use it when you say task or todo and want it kept in your vault rather than in a tracker.
 - [personal-chief-of-staff](skills/personal-chief-of-staff/SKILL.md). The front door to your personal system in Obsidian. It runs the nightly Wind-down (files the day's meetings whole from Granola, turns promises into tasks, helps write your journal, prepares tomorrow, and suggests people worth contacting with a reason), adds the weekly, quarterly, and annual reviews when they are due, answers questions about your notes, and triages your inbox when you ask. Your rules live in your vault, and nothing is written until you approve the exact item.
 
 ### Research

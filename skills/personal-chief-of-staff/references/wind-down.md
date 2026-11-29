@@ -35,7 +35,7 @@ Read, for the open days and tomorrow, without writing anything:
 2. Meetings, per [meetings.md](meetings.md).
 3. The calendar for the open days and tomorrow.
 4. The day's vault activity (notes created or changed) and the people the user
-   was in contact with, from the sources the sources note lists for that.
+   was in contact with, per [people.md](people.md#find-who-the-user-was-in-contact-with).
 5. Tasks that link meeting notes in the window, through
    `managing-obsidian-tasks`, and issue links recorded in those meeting notes,
    so promises already handled are known.
@@ -56,7 +56,9 @@ Write it in this order, as plain sentences and numbered items:
    filing item or its which-note question, per [meetings.md](meetings.md).
    Then any prepared note with no Granola meeting, handled there.
 4. **Promises.** See below.
-5. **Journal.** The factual sections drafted from the day (vault activity,
+5. **People.** Contact-date and durable-fact items for the open days, and the
+   relationship effects of each meeting, per [people.md](people.md).
+6. **Journal.** The factual sections drafted from the day (vault activity,
    people contacted). Then prompts for the check-in and for each reflection
    the template asks, including one Key learning, each prompt drawn from
    something that happened that day, and a question about what the user wants
@@ -106,11 +108,16 @@ Continue the numbering from Today. Lead with what needs the user.
 
 ### Next
 
-The people reference extends this part with attendee context, people worth
-contacting, and introductions. Until then, Next holds:
+Next holds, continuing the numbering:
 
 - Tomorrow's meeting notes, per
-  [meetings.md](meetings.md#prepare-tomorrows-meeting-notes).
+  [meetings.md](meetings.md#prepare-tomorrows-meeting-notes), each carrying
+  its attendee context per
+  [people.md](people.md#attendee-context-for-a-meeting-note).
+- A few people worth contacting, each with a reason it matters now and a
+  concrete action, per [people.md](people.md#people-worth-contacting), and at
+  most one give-first introduction when the match is strong, per
+  [people.md](people.md#give-first-introductions).
 - Decisions and experiments whose review or check date has passed without a
   reviewed status, each as an item to review now or reschedule.
 - Tomorrow's commitments, drafted from what the user said in reply to Today,

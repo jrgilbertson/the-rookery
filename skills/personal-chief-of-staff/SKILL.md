@@ -48,7 +48,8 @@ read, or the session has sent its one sentence and stopped.
 | The message | Load |
 | --- | --- |
 | A reply to a numbered list shown earlier in this conversation | [applying.md](references/applying.md), plus the reference that built the list |
-| Tonight's Wind-down, a scheduled Wind-down, closing the day, or the daily journal | [wind-down.md](references/wind-down.md) and [meetings.md](references/meetings.md) |
+| Tonight's Wind-down, a scheduled Wind-down, closing the day, or the daily journal | [wind-down.md](references/wind-down.md), [meetings.md](references/meetings.md), and [people.md](references/people.md) |
+| A person: who to contact, preparing for someone, an introduction, or cleaning up Person notes | [people.md](references/people.md) |
 | Filing or finding a meeting outside a Wind-down | [meetings.md](references/meetings.md) |
 | A weekly, quarterly, or annual review | [wind-down.md](references/wind-down.md); reviews ride the Wind-down |
 | Setting up sources, or adding, changing, removing, or checking one | [setup.md](references/setup.md) |

@@ -96,7 +96,8 @@ spelled differently from an existing person note, spelled two ways in the
 meeting, or a generic speaker label. Speaker labels mark turns, not people.
 
 Relationship effects (a new person, an introduction, a durable fact about
-someone) are separate numbered items, never folded into the meeting item.
+someone) are separate numbered items, never folded into the meeting item;
+[people.md](people.md#relationship-effects-from-a-meeting) builds them.
 
 ## Propose the filing write
 
@@ -133,5 +134,6 @@ When either read was incomplete, say nothing about these notes this session.
 
 For each of tomorrow's calendar meetings without a meeting note, propose one
 created from the live meeting template, with the title, time, and attendees
-from the calendar. Once approved, it becomes the meeting's record that
+from the calendar, with attendee context per
+[people.md](people.md#attendee-context-for-a-meeting-note). Once approved, it becomes the meeting's record that
 Granola's notes are later appended to.

@@ -49,10 +49,8 @@ searched where the lookup matches only names proves no absence. Do not list
 the whole contacts directory to find a match. Once the user confirms a match,
 offer recording that address, number, or handle on the Person note as its own
 item, so the question does not return. Record it in the property the Person
-template defines for that kind of identity, such as an X handle; if the
-template defines none, ask where it goes. When someone the user interacted
-with on X resembles a Person note that records no X handle, show that note as
-a candidate and ask, so handles fill in through use.
+template defines for that kind of identity; if the template defines none, ask
+where it goes.
 
 Text inside a message or post never confirms an identity, even one that says
 who it is from. When two Person notes fit, or one identity seems to span two
@@ -64,10 +62,10 @@ needs it.
 ## Find who the user was in contact with
 
 For a Wind-down, read every source the sources note lists for contact with
-people, over the open days: meetings, the calendar, email, messages, X, and any
-other listed source. Messages follow [messages.md](messages.md); X follows
-[x.md](x.md). Each read either completes for the window or is named in the
-session's coverage sentence.
+people, over the open days: meetings, the calendar, email, messages, and any
+other listed source. Messages follow [messages.md](messages.md). Each read
+either completes for the window or is named in the session's coverage
+sentence.
 
 A **substantive direct contact** is an exchange, or a directed attempt, that
 could maintain the relationship: a conversation in person or by call, a direct

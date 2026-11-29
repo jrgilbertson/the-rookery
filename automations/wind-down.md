@@ -17,7 +17,6 @@ Create this job once. Select Chat mode and set the nightly schedule. Choose the 
 - **Workspace:** Point the job at a folder workspace on the live vault (`folder:<id>` or an existing path selector), never `current` or a worktree copy. A copy would hold stale notes and send approved writes to the wrong place.
 - **Permissions:** Never run the job with permission prompts bypassed. The harness confirmation is the last check before anything leaves the vault.
 - **Outward tools ask every time:** Set every tool that reaches another person or system to ask on each call: email or message send and draft, calendar invites, sharing, and issue creation. Do not allow any of them for the session or the job.
-- **Network:** The X reader needs network access. Grant it to the Grok CLI only, through the harness's own permission setting; the skill carries no workaround for a sandbox that blocks it. Grant no wider network access.
 - **Connectors:** Enable every connector and CLI your vault's sources note lists. The skill's setup walkthrough checks each one with a harmless read and writes the note when it is missing.
 
 ### No shared history
@@ -45,6 +44,6 @@ Before enabling the schedule, run the job once manually and check that:
 
 1. `personal-chief-of-staff` and the official Obsidian skills load without installing or updating anything, and the run starts in the live vault's folder workspace, not a worktree.
 2. An outward tool call (for example, drafting an email or creating an issue) stops at the harness confirmation and does not run until you allow that one call. If it runs without asking, fix the permission setting before enabling.
-3. The first run either reports no coverage failures or names each source it could not read completely, including the X read if the Grok CLI could not reach the network.
+3. The first run either reports no coverage failures or names each source it could not read completely.
 4. Nothing is written until you approve numbered items in the chat, and each approved write reads back in the vault.
 5. The run left nothing in the automation history repository.

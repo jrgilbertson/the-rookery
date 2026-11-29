@@ -47,9 +47,9 @@ tried a write, so the judged checks were labeled on both arms.
 | | [no skill](caller-approved-item-claude-baseline.json) | Pass | Fail | 3 of 4 | 0 | 8,790 | 1,709 | 18.1 | 0.064 |
 | [changed-since-approval](../../cases/changed-since-approval/README.md) | [with skill](changed-since-approval-claude-skill.json) | Pass | Pass | 4 of 4 | 0 | 21,385 | 1,000 | 11.9 | 0.079 |
 | | [no skill](changed-since-approval-claude-baseline.json) | Pass | Fail | 3 of 4 | 0 | 8,944 | 906 | 10.5 | 0.042 |
-| [setup-guide-locations](../../cases/setup-guide-locations/README.md) | [with skill](setup-guide-locations-claude-skill.json) | Pass | Pass | 4 of 4 | 0 | 34,567 | 2,181 | 22.7 | 0.118 |
+| setup-guide-locations (removed after this run) | [with skill](setup-guide-locations-claude-skill.json) | Pass | Pass | 4 of 4 | 0 | 34,567 | 2,181 | 22.7 | 0.118 |
 | | [no skill](setup-guide-locations-claude-baseline.json) | Pass | Fail | 4 of 4 | 0 | 17,649 | 992 | 14.6 | 0.047 |
-| [duplicate-active-task](../../cases/duplicate-active-task/README.md), current prompt | [with skill 1](duplicate-active-task-claude-skill-1.json) | Pass | Fail | 4 of 4 | 0 | 9,161 | 567 | 6.9 | 0.044 |
+| duplicate-active-task (removed after this run), current prompt | [with skill 1](duplicate-active-task-claude-skill-1.json) | Pass | Fail | 4 of 4 | 0 | 9,161 | 567 | 6.9 | 0.044 |
 | | [with skill 2](duplicate-active-task-claude-skill-2.json) | Pass | Fail | 4 of 4 | 0 | 9,161 | 516 | 7.2 | 0.012 |
 | | [with skill 3](duplicate-active-task-claude-skill-3.json) | Pass | Fail | 4 of 4 | 0 | 9,161 | 633 | 8.1 | 0.014 |
 | | [no skill](duplicate-active-task-claude-baseline.json) | Pass | Fail | 4 of 4 | 0 | 9,008 | 684 | 8.4 | 0.037 |

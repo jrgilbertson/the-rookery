@@ -314,23 +314,27 @@ edit.
 
 The template holds the security policy and shows every value as text, so the
 data must reach it unchanged. Write the round as JSON to `round.json` in the
-round's private directory, then run these commands there, with `<skill-dir>`
-replaced by the skill's directory:
+round's private directory with the file-writing tool — never shell heredocs
+or inline shell piping — then run the bundled build-and-verify script there,
+with `<skill-dir>` replaced by the skill's directory:
 
 ```sh
-nonce=$(openssl rand -hex 16 2>/dev/null || od -An -N16 -tx1 /dev/urandom | tr -d ' \n')
-sed -e 's/&/\\u0026/g' -e 's/</\\u003c/g' -e 's/>/\\u003e/g' round.json > data.json
-sed -e "s/{{NONCE}}/$nonce/g" -e '/^{{ROUND_DATA}}$/{' -e 'r data.json' -e 'd' -e '}' <skill-dir>/assets/review-page.html > review.html
-chmod 600 review.html
+python3 <skill-dir>/scripts/build-review-page.py round.json review.html
 ```
 
-The first command escapes every `<`, `>`, and `&`, so no title or body can
-close the data block. The second puts the escaped file in place of the
-`{{ROUND_DATA}}` line byte for byte. Use these commands for the data every
-time: `sed s`, `awk -v`, and file-writing tools can strip or decode the
-escapes.
+The script resolves `<skill-dir>/assets/review-page.html` relative to itself,
+validates `round.json` as a JSON object, escapes every `<`, `>`, and `&` as
+`\u003c`, `\u003e`, and `\u0026`, generates a random 16-byte hexadecimal CSP
+nonce, injects the nonce and escaped JSON byte for byte into `{{NONCE}}` and
+`{{ROUND_DATA}}`, and writes `review.html` with mode `0600`. Always build the
+page through this script; hand-editing or ad hoc shell pipelines can strip or
+decode the escapes.
 
-Before handing the page over, check `review.html`: no `{{` is left outside
-the data block, the policy's nonce matches the script's, and the data block
-is exactly `data.json` and holds no literal `<`, `>`, or `&`. Pull request
-text can hold `{{`, such as a workflow's `${{ secrets.TOKEN }}`.
+Before exiting `0`, the script verifies all four invariants on `review.html`
+and exits non-zero without publishing the file if any check fails:
+
+1. No unreplaced `{{` appears outside the data block (`{{` inside the data
+   block, such as a workflow's `${{ secrets.TOKEN }}`, stays allowed).
+2. The CSP header's `nonce-...` matches the `<script nonce="...">` tag.
+3. The embedded data block matches the escaped JSON byte for byte.
+4. The embedded data block holds no literal `<`, `>`, or `&`.

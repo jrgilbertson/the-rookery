@@ -24,8 +24,10 @@ from __future__ import annotations
 
 import copy
 import json
+import os
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -34,6 +36,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 SKILL_DIR = ROOT / "skills/reviewing-prs"
 TEMPLATE = SKILL_DIR / "assets/review-page.html"
+BUILD_SCRIPT = SKILL_DIR / "scripts/build-review-page.py"
 REFERENCE = SKILL_DIR / "references/review-page.md"
 SAMPLE = Path(__file__).resolve().parent / "sample-round.json"
 
@@ -480,13 +483,24 @@ def check_help_key(text: str, panel: str) -> None:
           "a key term and its meaning must wrap inside the panel when the reader enlarges the text")
 
 
+def expected_escaped_block(round_data: str) -> str:
+    escaped = round_data.replace("&", "\\u0026").replace("<", "\\u003c").replace(">", "\\u003e")
+    if escaped.endswith("\r\n"):
+        return escaped[:-2]
+    if escaped.endswith("\n"):
+        return escaped[:-1]
+    return escaped
+
+
 def fill(round_data: str, scratch: Path) -> tuple[str, str]:
-    (scratch / "round.json").write_text(round_data)
+    (scratch / "round.json").write_bytes(round_data.encode("utf-8"))
+    path_entries = [str(Path(sys.executable).parent), "/usr/bin", "/bin", "/usr/local/bin", "/opt/homebrew/bin"]
     subprocess.run(["sh", "-c", fill_commands()], cwd=scratch, check=True,
-                   env={"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "skill_dir": str(SKILL_DIR)})
+                   env={"PATH": os.pathsep.join(path_entries), "skill_dir": str(SKILL_DIR)})
     page = scratch / "review.html"
-    check(page.stat().st_mode & 0o077 == 0, "the filled page is readable by other users")
-    return page.read_text(), (scratch / "data.json").read_text()
+    mode = stat.S_IMODE(page.stat().st_mode)
+    check(mode == 0o600, f"the filled page must have mode 0600, got {oct(mode)}")
+    return page.read_text(encoding="utf-8"), expected_escaped_block(round_data)
 
 
 def check_filled(page: str, data: str, original: dict) -> None:
@@ -501,7 +515,7 @@ def check_filled(page: str, data: str, original: dict) -> None:
     if not match:
         return
     block = match.group(1)
-    check(block + "\n" == data, "the data block is not byte-identical to the escaped data file")
+    check(block == data, "the data block is not byte-identical to the escaped JSON")
     check("<" not in block and ">" not in block and "&" not in block, "the data block holds a literal <, >, or &")
     try:
         check(json.loads(block) == original, "the data block does not decode to the round that was written")
@@ -1438,6 +1452,90 @@ def check_storage_cleanup(page: str, scratch: Path) -> None:
           f"the clean-up must drop the unreadable and the expired entry and keep the rest: {sorted(steps[0]['storage'])}")
 
 
+def check_build_script(original: dict) -> None:
+    """Exercise scripts/build-review-page.py directly on valid tricky inputs and failure modes."""
+    check(BUILD_SCRIPT.is_file(), f"missing build script: {BUILD_SCRIPT}")
+    if not BUILD_SCRIPT.is_file():
+        return
+    check(os.access(BUILD_SCRIPT, os.X_OK), f"build script must be executable: {BUILD_SCRIPT}")
+
+    tricky = copy.deepcopy(original)
+    tricky["scope"] = "Token ${{ secrets.TOKEN }} & literal {{NONCE}} / {{ROUND_DATA}} <script>alert(1)</script> > 0 \\1"
+    tricky["prs"][0]["title"] = "</script><img src=x onerror=alert(1)> & ${{ secrets.API_KEY }} > <"
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        # 1. Valid tricky round with trailing newline (direct executable invocation).
+        in_nl = root / "round-nl.json"
+        out_nl = root / "review-nl.html"
+        raw_nl = json.dumps(tricky, indent=2, ensure_ascii=False) + "\n"
+        in_nl.write_bytes(raw_nl.encode("utf-8"))
+        res_nl = subprocess.run([str(BUILD_SCRIPT), str(in_nl), str(out_nl)], capture_output=True, text=True, check=False)
+        check(res_nl.returncode == 0, f"build script failed on valid tricky round: {res_nl.stderr.strip()}")
+        if res_nl.returncode == 0:
+            check(stat.S_IMODE(out_nl.stat().st_mode) == 0o600,
+                  f"build script output must be mode 0600, got {oct(stat.S_IMODE(out_nl.stat().st_mode))}")
+            html_nl = out_nl.read_text(encoding="utf-8")
+            check_filled(html_nl, expected_escaped_block(raw_nl), tricky)
+            nonce_nl = re.findall(r"'nonce-([0-9a-f]{32})'", html_nl)
+
+        # 2. Valid tricky round without trailing newline (python3 invocation) and fresh nonce check.
+        in_nonl = root / "round-nonl.json"
+        out_nonl = root / "review-nonl.html"
+        raw_nonl = json.dumps(tricky, ensure_ascii=False)
+        in_nonl.write_bytes(raw_nonl.encode("utf-8"))
+        res_nonl = subprocess.run([sys.executable, str(BUILD_SCRIPT), str(in_nonl), str(out_nonl)], capture_output=True, text=True, check=False)
+        check(res_nonl.returncode == 0, f"build script failed on no-trailing-newline round: {res_nonl.stderr.strip()}")
+        if res_nonl.returncode == 0:
+            check(stat.S_IMODE(out_nonl.stat().st_mode) == 0o600,
+                  f"build script output must be mode 0600, got {oct(stat.S_IMODE(out_nonl.stat().st_mode))}")
+            html_nonl = out_nonl.read_text(encoding="utf-8")
+            check_filled(html_nonl, expected_escaped_block(raw_nonl), tricky)
+            nonce_nonl = re.findall(r"'nonce-([0-9a-f]{32})'", html_nonl)
+            if res_nl.returncode == 0:
+                check(nonce_nl != nonce_nonl, "consecutive builds must generate fresh CSP nonces")
+
+        # 3. Failure cases: invalid JSON, non-object JSON, non-finite JSON, missing input.
+        for label, payload in (
+            ("invalid JSON", '{"prs": ['),
+            ("non-object JSON", '["not", "an", "object"]'),
+            ("non-finite JSON", '{"value": NaN}'),
+        ):
+            bad_in = root / f"bad-{label.replace(' ', '-')}.json"
+            bad_out = root / f"bad-{label.replace(' ', '-')}.html"
+            bad_in.write_text(payload, encoding="utf-8")
+            res = subprocess.run([sys.executable, str(BUILD_SCRIPT), str(bad_in), str(bad_out)], capture_output=True, text=True, check=False)
+            check(res.returncode != 0 and bool(res.stderr.strip()) and not bad_out.exists(),
+                  f"build script must fail cleanly on {label}: rc={res.returncode}, exists={bad_out.exists()}, stderr={res.stderr.strip()!r}")
+
+        missing_out = root / "missing.html"
+        res_missing = subprocess.run([sys.executable, str(BUILD_SCRIPT), str(root / "does-not-exist.json"), str(missing_out)],
+                                     capture_output=True, text=True, check=False)
+        check(res_missing.returncode != 0 and bool(res_missing.stderr.strip()) and not missing_out.exists(),
+              f"build script must fail cleanly on missing input: rc={res_missing.returncode}, exists={missing_out.exists()}")
+
+        # 4. Corrupted template cases via a disposable copy of the skill directory (no test seam in production).
+        template_text = TEMPLATE.read_text(encoding="utf-8")
+        corruptions = (
+            ("unreplaced placeholder outside data block", template_text.replace("</body>", "<footer>{{LEFTOVER}}</footer></body>", 1)),
+            ("mismatched CSP and script nonces", template_text.replace('<script nonce="{{NONCE}}">', '<script nonce="00000000000000000000000000000000">', 1)),
+            ("missing ROUND_DATA placeholder", template_text.replace("{{ROUND_DATA}}", "", 1)),
+            ("corrupted data block with literal HTML", template_text.replace("{{ROUND_DATA}}\n</script>", "{{ROUND_DATA}}\n<!-- & -->\n</script>", 1)),
+        )
+        for index, (label, bad_template) in enumerate(corruptions):
+            fake_skill = root / f"skill-corrupt-{index}"
+            (fake_skill / "scripts").mkdir(parents=True)
+            (fake_skill / "assets").mkdir(parents=True)
+            copied_script = fake_skill / "scripts/build-review-page.py"
+            shutil.copy2(BUILD_SCRIPT, copied_script)
+            (fake_skill / "assets/review-page.html").write_text(bad_template, encoding="utf-8")
+            corrupt_out = root / f"corrupt-{index}.html"
+            res = subprocess.run([sys.executable, str(copied_script), str(in_nl), str(corrupt_out)],
+                                 capture_output=True, text=True, check=False)
+            check(res.returncode != 0 and bool(res.stderr.strip()) and not corrupt_out.exists(),
+                  f"build script must reject {label}: rc={res.returncode}, exists={corrupt_out.exists()}, stderr={res.stderr.strip()!r}")
+
+
 def main() -> int:
     template = TEMPLATE.read_text()
     check_template(template)
@@ -1448,6 +1546,7 @@ def main() -> int:
     check(any("${{" in line for line in code_lines), "the sample lost its workflow line with ${{ }}")
     low_and_sensitive = [pr for pr in original["prs"] if pr.get("sensitiveKind") and pr["scores"]["verify"] * pr["scores"]["undo"] < 3]
     check(bool(low_and_sensitive), "the sample lost its sensitive-kind pull request with V x U under 3")
+    check_build_script(original)
     with tempfile.TemporaryDirectory() as scratch:
         page, data = fill(raw, Path(scratch))
         check_filled(page, data, original)

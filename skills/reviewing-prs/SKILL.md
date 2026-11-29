@@ -2,7 +2,7 @@
 name: reviewing-prs
 description: "Run a Review Round across GitHub repos: inspect open or held PRs, build a review page, check auto-merged PRs, and post verdicts (merge, request changes, defer, not applicable). Not for local pre-PR diffs, resolving comments, fixing CI, explaining a merged PR, or repo captaining."
 license: MIT
-compatibility: "Requires a POSIX shell and an authenticated GitHub CLI (gh) with read and write access to the repositories under review. Optional: git for a local clone and a browser to open the review page."
+compatibility: "Requires a POSIX shell, Python 3, and an authenticated GitHub CLI (gh) with read and write access to the repositories under review. Optional: git for a local clone and a browser to open the review page."
 ---
 
 # Reviewing PRs
@@ -94,6 +94,14 @@ Find the pull requests with `gh` alone, so the round works on any machine.
    Then read all its review threads, which show whether each point was
    resolved:
    `gh api graphql --paginate -f query='query($owner: String!, $repo: String!, $number: Int!, $endCursor: String) { repository(owner: $owner, name: $repo) { pullRequest(number: $number) { reviewThreads(first: 100, after: $endCursor) { pageInfo { hasNextPage endCursor } nodes { isResolved comments(first: 50) { totalCount nodes { author { login } body } } } } } } }' -f owner=<owner> -f repo=<repo> -F number=<number>`.
+   In this unsandboxed parent session, collect every unique issue from
+   `closingIssuesReferences` and pull request body references (`#N` in the pull
+   request's repository or `owner/repo#N`) across the kept pull requests, and
+   pre-fetch each once with
+   `gh issue view <number> -R <owner>/<repo> --json number,title,author,body,labels,state,url`.
+   Extract only compact issue fields (repository and number, title, author,
+   body and Verification criteria, and any stored scores — never raw GraphQL
+   dumps) to pass into each read-only diff subagent prompt in step 3.
 7. List what merged recently, for the end of the page. Labels add detail
    here but decide nothing. The window is the period the operator names, or
    else the last 7 days; state it on the page. For each owner from item 2,
@@ -215,9 +223,10 @@ Build every block from `gh pr diff <number> -R <owner>/<repo>`, or from a
 current local clone. Descriptions go wrong in both directions: some claim
 work the diff does not contain, and some call a risky change routine. Read
 the whole diff for every block. When the harness can start subagents,
-give each large diff to one read-only reader with these rules and this
-section, and tell it to report findings without posting, labeling, or
-merging. Otherwise read them yourself, one after another.
+give each large diff to one read-only reader with these rules, this
+section, and its pre-fetched compact issue fields, and tell it to report
+findings without posting, labeling, or merging. Otherwise read them yourself,
+one after another.
 
 After reading a diff, read `headRefOid` again. If it differs from the
 reviewed head, the diff may belong to another commit. Make the new value the
@@ -254,9 +263,11 @@ For each pull request, establish:
   to get a value, because the code is untrusted. Take values from its own
   test or CI output, a screenshot attached to it, or the diff, and record
   which. A claim in the body that the diff does not support is a finding.
-- **The specification.** Read each issue in `closingIssuesReferences` with
-  `gh issue view`: its Verification criteria and any stored scores. Name the
-  issue's author when it is not the operator. With no linked issue, write
+- **The specification.** Read the compact issue fields pre-fetched in step 1
+  for every linked (`closingIssuesReferences`) and body-referenced issue
+  instead of running `gh issue view` inside read-only sandboxes: its
+  Verification criteria and any stored scores. Name the issue's author when
+  it is not the operator. With no linked or referenced issue, write
   "no spec available" and do not guess one.
 - **Stored or published names added or changed**, of the kinds the
   contract's undo cost line lists. List each with its file. These outlive a
@@ -339,10 +350,13 @@ holds a `.git` entry, and set the directory to mode `0700` and the page to
 `0600`. Never write the page into a repository. Build it fresh each round,
 and keep the round's other temporary files beside it.
 
-**Build the page** with the commands under "Build the page" in the
-reference, then run its check on the finished file. Insert the round's data
-only through those commands; the page stays exactly as the template wrote it
-apart from the nonce and the data.
+**Build the page** by writing `round.json` with the file-writing tool (never
+a shell heredoc or inline shell piping) and running
+[scripts/build-review-page.py](scripts/build-review-page.py) as shown under
+"Build the page" in the reference. It escapes the data, injects a fresh CSP
+nonce, sets mode `0600`, and runs the post-build checks; insert the round's
+data only through that script so the page stays exactly as the template wrote
+it apart from the nonce and the data.
 
 Presentation is done when the page passes that check, every held,
 unclassified, in-flight, dependency-bot, and in-progress pull request appears
@@ -455,7 +469,7 @@ page is undecided when the operator gave it no verdict this round, `defer` and
 `not applicable` included, and it has no posted verdict at its reviewed head.
 While any is undecided, keep the round's temporary directory. Add
 `postedVerdict` in `round.json` to each pull request you just posted on,
-rebuild the page with the same commands, and give the operator its path with
+rebuild the page with the same script, and give the operator its path with
 a request to reload it, so they can decide the rest later without a new
 round. Delete the directory once none is undecided, or when the operator says
 they are finished with the round.

@@ -1,12 +1,15 @@
 # Reviewing PRs checks
 
 `fixtures/run-template-checks.py` checks the review page template in
-`skills/reviewing-prs/assets/`. It fills the template with
+`skills/reviewing-prs/assets/` and the build-and-verify script in
+`skills/reviewing-prs/scripts/build-review-page.py`. It fills the template with
 `fixtures/sample-round.json`, whose titles include a hostile one, using the
-same shell steps the skill prescribes. It then confirms the security policy
-and its nonce, that the template builds no HTML from strings and loads
-nothing external, and that the page's data block matches the escaped data
-file byte for byte and still parses. It then runs the page's own script in
+same command the skill prescribes, and exercises the build script on valid
+tricky inputs (`${{ ... }}`, `</script>`, `&`, `<`, `>`), `0600` permissions,
+fresh nonces, invalid or missing JSON inputs, and corrupted templates. It then
+confirms the security policy and its nonce, that the template builds no HTML
+from strings and loads nothing external, and that the page's data block matches
+the escaped JSON byte for byte and still parses. It then runs the page's own script in
 Node against a minimal stand-in for the DOM and checks where each pull request
 lands: which side of the hold line, in what order, and whether a sensitive
 kind is named. It checks that each card opens its body with the pull

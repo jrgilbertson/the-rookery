@@ -185,7 +185,11 @@ try {
 // 4. Verify prepare.sh hardening contract.
 const prepareSh = readFileSync(join(here, 'prepare.sh'), 'utf8');
 assert.match(prepareSh, /package-lock\.json/, 'prepare.sh must copy package-lock.json');
-assert.match(prepareSh, /staged-skills/, 'prepare.sh must stage the skills each case lists');
+assert.match(
+  prepareSh,
+  /\n\s*cp -R "\$work\/skills\/\$name" "\$target\/"\n\s*done < "\$case_path\/staged-skills"\n/,
+  'prepare.sh must copy each skill a case lists in staged-skills into its with-skill workspace',
+);
 assert.match(prepareSh, /^skill_name='personal-chief-of-staff'$/m, 'prepare.sh must stage personal-chief-of-staff');
 assert.match(prepareSh, /\bnpm\b[^\n]*\bci\b/, 'prepare.sh must install via npm ci');
 assert.doesNotMatch(prepareSh, /\bnpm\b[^\n]*\binstall\b/, 'prepare.sh must not use npm install');

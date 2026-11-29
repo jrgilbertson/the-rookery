@@ -96,4 +96,5 @@ with evidence for the current day.
 
 - `docs/solutions/best-practices/answer-first-natural-prose-for-owner-facing-skill-readouts.md`
 - `docs/solutions/conventions/keep-the-test-seam-out-of-the-shipped-skill.md`
-- `GLOSSARY.md` Source Access Audit
+- `GLOSSARY.md` Source Access Audit (term retired 2026-11-28; see the
+  historical note above)

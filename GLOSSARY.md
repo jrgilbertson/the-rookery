@@ -21,6 +21,27 @@ records an intention; tasks and the calendar still hold the actual plan.
 
 _Avoid_: Meaningful Commitment
 
+### Promise
+
+Something one person said in a conversation that they would do for another,
+in either direction: the user to someone else, or someone else to the user. It
+names who owes whom, what, and by when if a date was stated, and points to the
+line where it was said. A promise becomes a task once the user approves it;
+the user's own intentions for a day are a **Next-Day Commitment**, not a
+promise.
+
+_Avoid_: Action item, commitment, follow-up
+
+### Wind-down
+
+The nightly conversation in which the chief of staff files the day's meetings
+and **Promises**, helps the user write the day's journal, prepares the next day,
+and raises a few things worth thinking about. Nothing it proposes is written
+until the user replies. On Sundays it includes the weekly review, and on the
+first Sunday after a quarter or year ends, the quarterly or annual review.
+
+_Avoid_: Evening session, daily review, nightly review
+
 ### Source Map
 
 A private list that says which of the user's sources fills each information

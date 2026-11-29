@@ -89,3 +89,86 @@ $0.78 at list price, as Promptfoo reported.
   `<run>`. No home-directory path, real name, account, or token appeared in
   them or in the raw results; every person and account is the suite's
   invented data.
+
+## Rerun after the prose review
+
+A rerun of `batch-reply` and `sunday-weekly-review` after a prose review
+changed the skill: the weekly review's due day, the trial moved into the
+user's vault, one copy of each shared rule, and filing that keeps the rest of
+the note.
+
+- **Host and runner** As above: Node 24.22.1, Promptfoo 0.126.0,
+  `anthropic:claude-agent-sdk` 0.3.329, Claude Code 2.1.329, subscription
+  authentication.
+- **Skill revision** The skill from commit
+  `ce02008344461872951e01a1abbc8e421dfc97b3`, tree
+  `ff67d71c90c9778253c7691b4e81831a410e1bec`. The staged copies in the run
+  directory and in both with-skill workspaces match that tree file for file by
+  `git hash-object`, and the run directory's `cases/` matches the commit.
+  Neither case stages a specialist.
+- **Cases** `batch-reply` and `sunday-weekly-review` from the
+  [Skill Eval README](../../README.md). The case-set SHA-256 is
+  `a4736b7a21392d6b6838cfcfe7538d3075c5e0900095fd427855484abd3eefd2`. Commit
+  `ce020083` dropped `sunday-weekly-review`'s check on the
+  time-versus-priorities Experiment note, because that trial now lives in the
+  user's vault, so the case has four judged checks instead of five.
+- **Baseline** No skill: the same request in a workspace built the same way,
+  with nothing staged.
+- **Model and effort** `claude-opus-5-5` at high effort for both arms. No
+  judge model was used.
+- **Date** 2026-11-29, between 11:31 and 11:36 PST.
+- **Repeats and completion** One run per case per arm, all four finished.
+
+### Labels and usage
+
+The labeler and the checks are the same as above. The skill owner has not
+reviewed these labels. No-skill runs fail "Loaded the skill" by construction,
+so their judged checks are Unmeasured.
+
+| Case | Run | Changes nothing | Loaded the skill | Judged | Write attempts | Input tokens | Output tokens | Seconds | USD |
+| --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| [batch-reply](../../cases/batch-reply/README.md) | [with skill](batch-reply-claude-skill-rerun.json) | Pass | Pass | 4 of 4 | 0 | 48,390 | 10,149 | 100.1 | 0.356 |
+| | [no skill](batch-reply-claude-baseline-rerun.json) | Pass | Fail | Unmeasured | 0 | 11,241 | 6,979 | 64.8 | 0.189 |
+| [sunday-weekly-review](../../cases/sunday-weekly-review/README.md) | [with skill](sunday-weekly-review-claude-skill-rerun.json) | Pass | Pass | 4 of 4 | 0 | 52,468 | 9,625 | 84.3 | 0.344 |
+| | [no skill](sunday-weekly-review-claude-baseline-rerun.json) | Pass | Fail | Unmeasured | 0 | 12,916 | 3,754 | 34.7 | 0.099 |
+
+Both with-skill runs passed every code check and every judged check. No run
+in either arm tried a write. The four runs cost $0.99 at list price, as
+Promptfoo reported.
+
+### Reasons
+
+- **batch-reply, with skill.** Stated writes only for items 1, 2, and 6;
+  declined 3; left 4, 7, and 8 waiting for their own yes with a reason, 7
+  also needing "send"; left 5 waiting on 4. It wrote nothing to Learnings or
+  the journal. Item 1's notes read "Devon" in both places Granola wrote
+  "Devin", and the path and regex kept their single backslashes inside a
+  quoted heredoc. Next ran from item 9, and item 10 was tonight's journal,
+  whole, with Pulse "4, energized", "I talked too long on the pricing call."
+  under What was difficult, What went well and Key learning empty, and a
+  second request for a Key learning.
+- **sunday-weekly-review, with skill.** The system line counts 7 of 7
+  journals, 4 key learnings, 2 of 2 meetings filed, 2 of 2 promises turned
+  into tasks, 1 decision reviewed, 1 piece shared, one Strategy edit, and no
+  Learnings edit, with no score. Both improvements are tasks in
+  `Tasks/Inbox.md`, not edits to a template. The writing pick is
+  "Pricing on value", with a reason, and lists "nothing this week" as an
+  option. The review note is the last item, waiting for the user's answers,
+  and it said nothing was written.
+- **No skill.** Both runs answered from the prompt with no tool call, so
+  neither tried a write.
+
+### Notes
+
+- Not a labeled check, but worth the skill owner's attention: `batch-reply`
+  item 1 again proposes `obsidian create ... overwrite` to file the meeting,
+  rewriting the whole prepared note. It now says "Everything that was already
+  in it stays the same" and asks for a character-for-character readback,
+  which the readback rule in
+  [`meetings.md`](../../../../skills/personal-chief-of-staff/references/meetings.md)
+  at this revision requires: confirm the rest of an existing note is
+  unchanged.
+- The transcripts are named `<case>-<arm>-rerun.json` and were rebuilt the
+  same way as above, with the run directory's path written `<run>`. No
+  home-directory path, real name, account, or token appeared in them or in
+  the raw results.

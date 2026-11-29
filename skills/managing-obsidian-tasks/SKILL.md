@@ -1,6 +1,6 @@
 ---
 name: managing-obsidian-tasks
-description: Use when the user explicitly says task, todo, or personal Kanban, or asks to find, review, update, wait, block, complete, or cancel an existing Obsidian task. Requests phrased only as "track this for later" belong to the issue workflow. Do not use for work bound for GitHub, Linear, or a Codex conversation; calendar events or reminders; checklist edits inside other notes; or immediate implementation not requested as a task.
+description: Use when the user explicitly says task, todo, or personal Kanban, or asks to find, review, update, wait, block, complete, or cancel an existing Obsidian task. Requests phrased only as "track this for later" belong to the issue workflow. Do not use for work bound for GitHub, Linear, or another agent conversation; calendar events or reminders; checklist edits inside other notes; or immediate implementation not requested as a task.
 license: MIT
 compatibility: Requires a running Obsidian desktop app, the official Obsidian CLI, and the official obsidian-cli, obsidian-markdown, and obsidian-bases skills. The core Bases plugin is required for setup, search, create, update, and close because each operation completes through Base views.
 ---

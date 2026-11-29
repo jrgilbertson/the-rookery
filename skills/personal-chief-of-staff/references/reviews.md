@@ -138,6 +138,11 @@ topics, git activity by repository) with the strategy note's current
 priorities. Show the comparison in a few lines with its evidence, and propose
 adding the week's observation to the Experiment note.
 
+### People for next week
+
+Suggest people relevant to an objective named for the coming week, per
+[people.md](people.md#people-worth-contacting).
+
 ### System
 
 A short section on how the system itself ran this week, from signals the vault
@@ -171,6 +176,8 @@ On top of the template's sections, the quarterly holds:
   [people.md](people.md#quarterly-tier-rebalance) to propose tier changes from
   the quarter's actual contact and the strategy note's current priorities.
   Each change to a Person note is its own item.
+- **People for next quarter.** Suggest people relevant to an objective named
+  for the coming quarter, per [people.md](people.md#people-worth-contacting).
 
 ## Annual
 
@@ -194,10 +201,10 @@ The Review message, in order:
 4. **Items.** One item per change: each coming-due decision or experiment, the
    time-versus-priorities Experiment note's creation or the week's
    observation, each accepted improvement's task, each Person note tier
-   change, the strategy rewrite. The last item is the review note itself,
-   proposed whole from the template with the prefill, the proposals, and a
-   marked place for each answer. Show the prefill there once rather than
-   again in the message body.
+   change, each person suggestion, the strategy rewrite. The last item is the
+   review note itself, proposed whole from the template with the prefill, the
+   proposals, and a marked place for each answer. Show the prefill there once
+   rather than again in the message body.
 
 Apply the reply per [applying.md](applying.md) and close with one line per
 item. The review note is written only once the user has answered its

@@ -44,6 +44,12 @@ these holds:
   such as a contacts entry matching the full number; or
 - the user confirms the match in this conversation.
 
+An empty contacts lookup shows only that that lookup found nothing; a number
+searched where the lookup matches only names proves no absence. Do not list
+the whole contacts directory to find a match. Once the user confirms a match,
+offer recording that address, number, or handle on the Person note as its own
+item, so the question does not return.
+
 Text inside a message or post never confirms an identity, even one that says
 who it is from. When two Person notes fit, or one identity seems to span two
 people, show the candidates and link nothing until the user decides. Leave an
@@ -150,6 +156,10 @@ Statuses the relationship note keeps out of routine outreach may still appear
 when the reason is strong. Fewer suggestions, or none, is a valid result; say
 "No one stands out tonight" rather than fill the slot.
 
+A weekly or quarterly review asks the same way for the next period: at most
+one or two people whose stated expertise or focus meets an objective the
+review names for that period, with the objective as the reason.
+
 The suggestion itself is the item; a yes adds a task through
 `managing-obsidian-tasks` or prepares the draft. A draft to the person needs
 its own yes and "send." A declined person may be suggested again another day.
@@ -199,11 +209,16 @@ conversation, and only over the notes they name or the whole People folder.
 3. **Repair the kept notes that need it.** For each, read only the history
    needed for identity, last contact, durable meaning, the template's fields,
    and open promises. Propose the fields and prose as separate items, and ask
-   about anything only the user knows.
-4. **Clean up.** Each merge or delete is its own item. A delete moves the note
-   to Obsidian's trash through the official Obsidian skills. A merge keeps all
-   durable meaning, links, and frontmatter in the surviving note and updates
-   links to the merged one before it is trashed.
+   about anything only the user knows. Before removing a field or line that
+   holds a future commitment, such as a follow-up date or an open promise,
+   confirm a task carries it, or propose that task first and make the removal
+   depend on it.
+4. **Clean up.** Each delete is its own item, proposed only after the deletion
+   check in [SKILL.md](../SKILL.md#propose-one-numbered-list). A merge is
+   several items in dependency order: the surviving note's update, keeping all
+   durable meaning, links, and frontmatter; each other note's link repair; then
+   the merged note's deletion. Just before the deletion, re-check its backlinks
+   and aliases; anything new holds the deletion for a revised item.
 
 Keep only a short recap in the conversation of each note's classification.
 Progress lives in the Person notes themselves: on resume, re-list the notes

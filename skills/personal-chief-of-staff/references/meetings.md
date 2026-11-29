@@ -51,11 +51,14 @@ are read.
 A meeting is filed when one meeting note carries its Granola ID or its source
 URL in frontmatter, in the fields the live meeting template defines or in the
 legacy `granola_id` field. Search for each of these separately and count a note
-found more than once as one note. A filed meeting is not proposed again; the
-note stays authoritative even if Granola's text changed later.
+found more than once as one note. If any of these searches errors or does not
+complete, file nothing for that meeting this session and name it. A filed
+meeting is not proposed again; the note stays authoritative even if Granola's
+text changed later.
 
-When more than one note claims the same meeting, file nothing for it and ask
-the user which note is the record.
+When more than one note claims the same meeting, or a note's source URL
+matches but its stored Granola ID differs, file nothing for it: show the
+notes to the user and ask which is the record.
 
 ## Match each new meeting to a note
 
@@ -78,7 +81,7 @@ user for the time.
 Build the new note's filename from the vault's convention, the start time, and
 the meeting title with control characters and path separators removed, inside
 the meeting folder only. If nothing recognizable is left of the title, ask for
-one.
+one. If a note already exists at that path, file nothing and ask.
 
 ## Show each meeting in full
 
@@ -126,7 +129,8 @@ completely for its day:
   their account, in their words; this is how in-person and unrecorded meetings
   get filed.
 - If the user says it was cancelled or did not happen, propose deleting the
-  note (moving it to Obsidian's trash) as its own item.
+  note as its own item, after the deletion check in
+  [SKILL.md](../SKILL.md#propose-one-numbered-list).
 
 A calendar meeting in the window that has ended with neither a Granola meeting
 nor a meeting note gets one line in Today under the same complete-read rule:

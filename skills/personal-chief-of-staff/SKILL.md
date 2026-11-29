@@ -28,6 +28,8 @@ Do this first on every path, including a reply to an earlier list.
 3. Read the vault's agent guide (`AGENTS.md` at the vault root) and the sources
    note it links. Read them yourself; do not assume the harness loaded them.
    When the guide links no sources note, offer [setup.md](references/setup.md).
+   When it links one that cannot be read, name that in the coverage sentence
+   and treat its sources as unread; do not offer setup or write a replacement.
    Read the owning notes and templates they name only when the current path
    needs them.
 
@@ -81,6 +83,11 @@ and anything it depends on, such as "after item 2 is filed." Propose only an
 effect some interface can apply; anything else is a step for the user, labeled
 as such.
 
+Before proposing to delete a vault note, confirm through the official Obsidian
+skills that the vault's deletion moves notes somewhere they can be restored.
+If it would delete permanently, or you cannot tell, say so and ask instead of
+proposing the deletion.
+
 ## Approve only from the user's own reply
 
 Nothing is written to the vault or any outside system until a message the user
@@ -94,6 +101,7 @@ A batch approval never covers these; each needs its own yes by number:
 - a draft, message, or email to another person, which also shows the final
   text and recipients and waits for the word "send";
 - an issue in a shared or public tracker;
+- a calendar change that invites, notifies, or moves other attendees;
 - deleting email or other source content, which only ever moves it where it
   can be restored;
 - an edit to the vault's agent guide, or to the notes the guide names as the

@@ -40,7 +40,8 @@ Read, for the open days and tomorrow, without writing anything:
    was in contact with, per [people.md](people.md#find-who-the-user-was-in-contact-with).
 5. Tasks that link meeting notes in the window, through
    `managing-obsidian-tasks`, and issue links recorded in those meeting notes,
-   so promises already handled are known.
+   so promises already handled are known; and, the same way, tasks overdue or
+   due tomorrow.
 6. From `active-learning`, the Anki cards due and review streak, and one
    learning item for Think.
 7. The review notes, to know which reviews are due, per
@@ -90,6 +91,10 @@ rule:
   be shared or public; instead, a second item records the issue's link beside
   the promise in the meeting note.
 
+A promise someone owes the user becomes a waiting task naming who owes it,
+with the date the meeting stated or one the user chooses as its follow-up;
+never invent a date or put the other person's work on the user.
+
 A promise the user owes someone outside the vault stays a task for the user;
 drafting a message to that person is a separate item that needs its own yes
 and "send."
@@ -102,6 +107,10 @@ Take the user's journal words from the same reply. Reflections are written
 only in the user's words. Fill only the sections they answered, keep their
 wording, and leave every other reflection empty; never write a reflection for
 them. If they gave no Key learning, ask once more in Next and Think.
+
+A direct contact the user reports in the reply, such as "had lunch with Sam,"
+is judged by [people.md](people.md#find-who-the-user-was-in-contact-with)'s
+contact rules with the date they give; any contact-date item goes in Next.
 
 A scheduled run where the user has not replied stops after Today; nothing is
 applied.
@@ -124,6 +133,9 @@ Next holds, continuing the numbering:
   [people.md](people.md#give-first-introductions).
 - Decisions and experiments whose review or check date has passed without a
   reviewed status, each as an item to review now or reschedule.
+- Tasks overdue or due tomorrow, from `managing-obsidian-tasks`, listed
+  briefly as context; one becomes an item only when it needs a decision, such
+  as done, a new date, or a follow-up. This is a short list, not a task review.
 - Tomorrow's commitments, drafted from what the user said in reply to Today,
   each a **Next-Day Commitment**: what they will do, why, and how anyone could
   see it done. Keep their wording; when it leaves out a part, mark the
@@ -139,6 +151,8 @@ from the day and the notes the vault names for each kind:
 - A challenge from the coaching guidance in the user's strategy note (its
   advisor and coaching sections): a pattern, a scope or evidence check, a
   choice tested against stated priorities, or the question being avoided.
+  It rests on dated notes and sources, never on conversation memory, session
+  logs, or other memory the harness keeps.
 - An edit to the strategy or standing-learnings note that the day's evidence
   supports, shown as the exact change. It needs its own yes.
 - The learning item from `active-learning`. A yes opens an `active-learning`

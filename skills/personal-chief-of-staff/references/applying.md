@@ -12,7 +12,9 @@ The approval rule itself is in [SKILL.md](../SKILL.md#approve-only-from-the-user
 2. Bind each phrase to the list exactly as it was shown to the user. "Yes to
    all" covers every item shown, except the ones that need their own yes. "All
    except 3" excludes item 3. A bare number counts only when it plainly names a
-   shown item.
+   shown item. A reply that names no number and not "all", such as "looks
+   good," approves an item only when it was the only one shown; otherwise
+   write nothing and ask which numbers.
 3. Apply corrections and substitutions stated in the reply to the items they
    name: "Devon, not Devin" changes that name everywhere it appears in the
    approved items. When a correction could fit more than one item, or changes
@@ -21,8 +23,9 @@ The approval rule itself is in [SKILL.md](../SKILL.md#approve-only-from-the-user
 4. Leave waiting, with a one-line reason, every item that needs its own yes
    and did not get one: a draft or message to another person (which still
    needs "send" after its yes), an issue in a shared or public tracker, a
-   deletion of email or other source content, and an edit to the vault's agent guide or the user's strategy or standing
-   learnings notes.
+   calendar change that invites, notifies, or moves other attendees, a
+   deletion of email or other source content, and an edit to the vault's agent
+   guide or the user's strategy or standing learnings notes.
 5. An item the reply does not mention stays waiting. Silence is not a no.
 
 Completion: every shown item is approved (with any correction), declined, or

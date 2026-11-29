@@ -143,7 +143,9 @@ the task Base.
 #### Search or review
 
 Query the narrowest relevant Base view, then inspect matching notes when the
-answer needs body context. Return concise results with status, priority,
+answer needs body context. A date filter such as overdue or due tomorrow
+covers every active task whose `due`, or `follow_up_on` for a waiting task,
+falls on or before that date. Return concise results with status, priority,
 relevant dates, goal, and a link or vault-relative path for each task.
 
 Completion: every task matching the stated filters is represented, or the

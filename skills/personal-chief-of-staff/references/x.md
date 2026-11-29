@@ -77,7 +77,9 @@ note, and quote only the line an item needs.
 
 X is read completely only when every request returned without error and the
 user's own latest posts came back with URLs. A read that returns nothing
-verifiable has not shown that X works.
+verifiable has not shown that X works. Even a complete read shows the requests
+worked, not that every reply or mention came back, so X's silence alone never
+supports a low-contact conclusion such as a tier change.
 
 ## When a read fails
 

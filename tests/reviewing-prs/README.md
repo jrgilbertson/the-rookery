@@ -6,7 +6,10 @@
 `fixtures/sample-round.json`, whose titles include a hostile one, using the
 same command the skill prescribes, and exercises the build script on valid
 tricky inputs (`${{ ... }}`, `</script>`, `&`, `<`, `>`), `0600` permissions,
-fresh nonces, invalid or missing JSON inputs, and corrupted templates. It then
+fresh nonces, `prs[].head` 40-character lowercase hex validation, `--heads`
+byte-for-byte verification against `heads.json` (valid map, hallucinated tail
+mismatch, missing pull request, and malformed `--heads` files), invalid or
+missing JSON inputs, and corrupted templates. It then
 confirms the security policy and its nonce, that the template builds no HTML
 from strings and loads nothing external, and that the page's data block matches
 the escaped JSON byte for byte and still parses. It then runs the page's own script in

@@ -89,7 +89,10 @@ Find the pull requests with `gh` alone, so the round works on any machine.
    branch for later steps. Keep a pull request
    from item 4 in a repository where the operator cannot merge too, as
    review only.
-6. Read each pull request once and note its `headRefOid` as the reviewed head:
+6. Read each pull request once and record its exact 40-character `headRefOid`
+   as the reviewed head directly from `gh pr view` output into `heads.json`
+   (`{"<owner>/<repo>#<number>": "<40-char headRefOid>"}`) in the round's
+   private temporary directory (never hand-type 40-character SHAs):
    `gh pr view <number> -R <owner>/<repo> --json number,title,body,author,url,headRefOid,headRefName,baseRefName,isCrossRepository,headRepositoryOwner,labels,additions,deletions,changedFiles,files,mergeable,mergeStateStatus,statusCheckRollup,closingIssuesReferences,comments,reviews,reviewRequests,updatedAt`.
    Then read all its review threads, which show whether each point was
    resolved:
@@ -229,9 +232,10 @@ findings without posting, labeling, or merging. Otherwise read them yourself,
 one after another.
 
 After reading a diff, read `headRefOid` again. If it differs from the
-reviewed head, the diff may belong to another commit. Make the new value the
-reviewed head and read the diff again, so the block describes the commit it
-names.
+reviewed head, the diff may belong to another commit. Update that pull
+request's entry in `heads.json` directly from the new `gh pr view` output,
+make the new value the reviewed head, and read the diff again, so the block
+describes the commit it names.
 
 **Refresh local clones before reading default-branch files.** Before reading
 default-branch files, policies (`AGENTS.md`, `CODING_STANDARDS.md`), design
@@ -352,11 +356,12 @@ and keep the round's other temporary files beside it.
 
 **Build the page** by writing `round.json` with the file-writing tool (never
 a shell heredoc or inline shell piping) and running
-[scripts/build-review-page.py](scripts/build-review-page.py) as shown under
-"Build the page" in the reference. It escapes the data, injects a fresh CSP
-nonce, sets mode `0600`, and runs the post-build checks; insert the round's
-data only through that script so the page stays exactly as the template wrote
-it apart from the nonce and the data.
+[scripts/build-review-page.py](scripts/build-review-page.py) with
+`--heads heads.json` as shown under "Build the page" in the reference. It
+verifies every `prs[].head` against `heads.json`, escapes the data, injects a
+fresh CSP nonce, sets mode `0600`, and runs the post-build checks; insert the
+round's data only through that script so the page stays exactly as the template
+wrote it apart from the nonce and the data.
 
 Presentation is done when the page passes that check, every held,
 unclassified, in-flight, dependency-bot, and in-progress pull request appears
@@ -412,9 +417,11 @@ request, show:
   removal you will run
 - who acts next
 
-Reject and show any line that does not match a pull request in this round at
-its reviewed head. Then wait for the operator to confirm. Change nothing on
-GitHub until they do.
+Cross-check every verdict's reviewed head against `heads.json` (not only
+`round.json`) before echoing or posting, and reject and show any line that
+does not match a pull request in this round at its exact `heads.json` head.
+Then wait for the operator to confirm. Change nothing on GitHub until they
+do.
 
 After they confirm, handle the pull requests one at a time:
 

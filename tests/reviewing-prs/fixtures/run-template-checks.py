@@ -494,6 +494,9 @@ def expected_escaped_block(round_data: str) -> str:
 
 def fill(round_data: str, scratch: Path) -> tuple[str, str]:
     (scratch / "round.json").write_bytes(round_data.encode("utf-8"))
+    parsed = json.loads(round_data)
+    heads = {f"{pr['repo']}#{pr['number']}": pr["head"] for pr in parsed.get("prs", [])}
+    (scratch / "heads.json").write_text(json.dumps(heads, indent=2) + "\n", encoding="utf-8")
     path_entries = [str(Path(sys.executable).parent), "/usr/bin", "/bin", "/usr/local/bin", "/opt/homebrew/bin"]
     subprocess.run(["sh", "-c", fill_commands()], cwd=scratch, check=True,
                    env={"PATH": os.pathsep.join(path_entries), "skill_dir": str(SKILL_DIR)})
@@ -1514,7 +1517,107 @@ def check_build_script(original: dict) -> None:
         check(res_missing.returncode != 0 and bool(res_missing.stderr.strip()) and not missing_out.exists(),
               f"build script must fail cleanly on missing input: rc={res_missing.returncode}, exists={missing_out.exists()}")
 
-        # 4. Corrupted template cases via a disposable copy of the skill directory (no test seam in production).
+        # 4. Head SHA format validation (always on, even without --heads).
+        target_pr = tricky["prs"][0]
+        target_key = f"{target_pr['repo']}#{target_pr['number']}"
+        real_head = target_pr["head"]
+
+        truncated = copy.deepcopy(tricky)
+        truncated["prs"][0]["head"] = real_head[:10]
+        uppercase = copy.deepcopy(tricky)
+        uppercase["prs"][0]["head"] = real_head.upper()
+        missing_head = copy.deepcopy(tricky)
+        missing_head["prs"][0].pop("head")
+        bad_prs_type = copy.deepcopy(tricky)
+        bad_prs_type["prs"] = "not-a-list"
+        bad_pr_entry = copy.deepcopy(tricky)
+        bad_pr_entry["prs"] = ["not-an-object"]
+
+        for label, bad_round, expected_token in (
+            ("truncated 10-char head", truncated, target_key),
+            ("uppercase head", uppercase, target_key),
+            ("missing head", missing_head, target_key),
+            ("non-list prs", bad_prs_type, "prs"),
+            ("non-object prs entry", bad_pr_entry, "prs[0]"),
+        ):
+            bad_in = root / f"head-{label.replace(' ', '-')}.json"
+            bad_out = root / f"head-{label.replace(' ', '-')}.html"
+            bad_in.write_text(json.dumps(bad_round, indent=2) + "\n", encoding="utf-8")
+            res = subprocess.run([sys.executable, str(BUILD_SCRIPT), str(bad_in), str(bad_out)],
+                                 capture_output=True, text=True, check=False)
+            check(res.returncode != 0 and expected_token in res.stderr and not bad_out.exists(),
+                  f"build script must reject {label} without --heads: rc={res.returncode}, exists={bad_out.exists()}, stderr={res.stderr.strip()!r}")
+
+        # 5. --heads verification: valid map, live hallucinated-tail symptom, missing PR, and malformed heads files.
+        valid_heads = {f"{pr['repo']}#{pr['number']}": pr["head"] for pr in tricky["prs"]}
+        heads_file = root / "heads.json"
+        heads_file.write_text(json.dumps(valid_heads, indent=2) + "\n", encoding="utf-8")
+        out_heads = root / "review-heads.html"
+        res_heads = subprocess.run([sys.executable, str(BUILD_SCRIPT), str(in_nl), str(out_heads), "--heads", str(heads_file)],
+                                   capture_output=True, text=True, check=False)
+        check(res_heads.returncode == 0, f"build script failed with valid --heads: {res_heads.stderr.strip()}")
+        if res_heads.returncode == 0:
+            check(stat.S_IMODE(out_heads.stat().st_mode) == 0o600,
+                  f"build script --heads output must be mode 0600, got {oct(stat.S_IMODE(out_heads.stat().st_mode))}")
+            check_filled(out_heads.read_text(encoding="utf-8"), expected_escaped_block(raw_nl), tricky)
+
+        empty_round = copy.deepcopy(tricky)
+        empty_round["prs"] = []
+        empty_in = root / "round-empty.json"
+        empty_heads = root / "heads-empty.json"
+        empty_out = root / "review-empty.html"
+        empty_in.write_text(json.dumps(empty_round, indent=2) + "\n", encoding="utf-8")
+        empty_heads.write_text("{}\n", encoding="utf-8")
+        res_empty = subprocess.run([sys.executable, str(BUILD_SCRIPT), str(empty_in), str(empty_out), "--heads", str(empty_heads)],
+                                   capture_output=True, text=True, check=False)
+        check(res_empty.returncode == 0 and empty_out.is_file(),
+              f"build script failed on empty round with empty --heads: {res_empty.stderr.strip()}")
+
+        hallucinated = copy.deepcopy(tricky)
+        hallucinated_head = real_head[:10] + ("0" * 30 if real_head[10:] != "0" * 30 else "f" * 30)
+        hallucinated["prs"][0]["head"] = hallucinated_head
+        hallucinated_in = root / "round-hallucinated.json"
+        hallucinated_out = root / "review-hallucinated.html"
+        hallucinated_in.write_text(json.dumps(hallucinated, indent=2) + "\n", encoding="utf-8")
+        res_drift = subprocess.run([sys.executable, str(BUILD_SCRIPT), str(hallucinated_in), str(hallucinated_out), "--heads", str(heads_file)],
+                                   capture_output=True, text=True, check=False)
+        check(res_drift.returncode != 0 and not hallucinated_out.exists()
+              and target_key in res_drift.stderr and hallucinated_head in res_drift.stderr and real_head in res_drift.stderr,
+              f"build script must reject hallucinated 30-char SHA tail with PR and both SHAs on stderr: "
+              f"rc={res_drift.returncode}, exists={hallucinated_out.exists()}, stderr={res_drift.stderr.strip()!r}")
+
+        missing_pr_heads = {k: v for k, v in valid_heads.items() if k != target_key}
+        missing_pr_heads_file = root / "heads-missing-pr.json"
+        missing_pr_heads_file.write_text(json.dumps(missing_pr_heads, indent=2) + "\n", encoding="utf-8")
+        missing_pr_out = root / "review-missing-pr.html"
+        res_missing_pr = subprocess.run([sys.executable, str(BUILD_SCRIPT), str(in_nl), str(missing_pr_out), "--heads", str(missing_pr_heads_file)],
+                                        capture_output=True, text=True, check=False)
+        check(res_missing_pr.returncode != 0 and not missing_pr_out.exists() and target_key in res_missing_pr.stderr,
+              f"build script must reject PR missing from --heads: rc={res_missing_pr.returncode}, exists={missing_pr_out.exists()}, stderr={res_missing_pr.stderr.strip()!r}")
+
+        for label, payload in (
+            ("invalid JSON", '{"acme/ledger-app#421":'),
+            ("non-object JSON", '["not", "an", "object"]'),
+            ("non-finite JSON", '{"acme/ledger-app#421": NaN}'),
+            ("truncated SHA value", json.dumps({**valid_heads, target_key: real_head[:10]})),
+            ("uppercase SHA value", json.dumps({**valid_heads, target_key: real_head.upper()})),
+            ("non-string SHA value", json.dumps({**valid_heads, target_key: 12345})),
+        ):
+            bad_heads_file = root / f"bad-heads-{label.replace(' ', '-')}.json"
+            bad_heads_out = root / f"bad-heads-{label.replace(' ', '-')}.html"
+            bad_heads_file.write_text(payload, encoding="utf-8")
+            res = subprocess.run([sys.executable, str(BUILD_SCRIPT), str(in_nl), str(bad_heads_out), "--heads", str(bad_heads_file)],
+                                 capture_output=True, text=True, check=False)
+            check(res.returncode == 1 and bool(res.stderr.strip()) and not bad_heads_out.exists(),
+                  f"build script must reject --heads with {label}: rc={res.returncode}, exists={bad_heads_out.exists()}, stderr={res.stderr.strip()!r}")
+
+        missing_heads_out = root / "missing-heads.html"
+        res_missing_heads = subprocess.run([sys.executable, str(BUILD_SCRIPT), str(in_nl), str(missing_heads_out), "--heads", str(root / "no-such-heads.json")],
+                                           capture_output=True, text=True, check=False)
+        check(res_missing_heads.returncode == 1 and bool(res_missing_heads.stderr.strip()) and not missing_heads_out.exists(),
+              f"build script must reject missing --heads file: rc={res_missing_heads.returncode}, exists={missing_heads_out.exists()}")
+
+        # 6. Corrupted template cases via a disposable copy of the skill directory (no test seam in production).
         template_text = TEMPLATE.read_text(encoding="utf-8")
         corruptions = (
             ("unreplaced placeholder outside data block", template_text.replace("</body>", "<footer>{{LEFTOVER}}</footer></body>", 1)),

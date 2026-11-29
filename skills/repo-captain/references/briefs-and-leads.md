@@ -114,10 +114,70 @@ nest under the Lead's worktree.
   with the design system. When siblings need a token or component the system
   lacks, it opens one seam pull request that adds it. That pull request is a
   sensitive kind, so it is held, and siblings may stack on it.
-- **Retiring.** The Lead sends `worker_done` when it has no active Executors.
-  Release it with `worker-release` and delete its state file
-  (`leads/<name>.md`). Later rework on one of its pull requests is grouped
-  afresh.
+- **Retiring.** A Lead retires when it sends `worker_done`, or proactively when
+  the Captain sees it is idle with zero active Executors, no open child or seam
+  pull requests, no remaining assigned leaves, and no upcoming concurrent group
+  meeting the Lead threshold (`>= 2` UI or `>= 3` domain leaves). Follow
+  [Tiered teardown](#tiered-teardown) for keep/retire rules, early-takeover
+  child reparenting, worktree removal, `leads/<name>.md` cleanup, and the
+  `state.md` entry. Later rework on one of its pull requests is grouped afresh.
 - **Dropped Leads.** Replace a Lead that `exited` from its state file. Leave
   one that reads `unverifiable` or `lost` without a replacement, keep its
   files reserved, and list its group in the catch-up.
+
+## Tiered teardown
+
+Match worktree removal to the worker hierarchy so Executors clear before their
+parent Lead, and no open or held pull request loses its checkout:
+
+- **Executor tier (direct or Lead-owned).** Keep an Executor's worktree intact
+  while its pull request is `OPEN` (including held, merge-queue, or rework).
+  Once GitHub confirms the pull request is `MERGED` or `CLOSED` (unmerged)—or a
+  pull-request-less brief is cancelled or abandoned—stop or release the worker
+  if needed (`worker-stop` if live, `worker-release` if still held) and remove
+  its worktree with an explicit selector (never `current` or `active`):
+
+  ```sh
+  orca worktree rm --worktree <executor> --delete-branch
+  ```
+
+  Add `--environment <server>` when the Executor ran on a paired server.
+- **Domain / Design Lead tier (normal tiered teardown).** Keep a Lead's
+  top-level coordination worktree while it has active Executors, remaining
+  assigned leaves, any open or held child Executor worktree still nested
+  underneath it, or an open seam pull request of its own. Retire the Lead
+  whenever it sends `worker_done` **or** the Captain sees it has zero active
+  Executors, all of its Executors' pull requests have merged or closed (with
+  their child worktrees removed), no open seam pull request of its own, no
+  remaining assigned leaves, and no upcoming concurrent group meeting the Lead
+  threshold (`>= 2` UI leaves or `>= 3` domain leaves).
+- **Early takeover / quota-stop guard.** If the Captain retires or takes over a
+  Lead early (for example, on quota exhaustion, manual takeover, or a Lead that
+  sent `worker_done` while children still hold open pull requests) while any
+  open or held child Executor worktree still nests underneath it, reparent
+  every remaining child worktree under the Captain before removing the Lead's
+  worktree:
+
+  ```sh
+  orca worktree set --worktree <child-worktree> \
+    --parent-worktree <captain-worktree>
+  ```
+
+  Read `<captain-worktree>` from
+  `orca worktree current --environment local --json`. If a child lives on a
+  paired server, add `--environment <server>` and
+  `--parent-environment local`.
+- **Lead teardown sequence.** Run these four steps in order:
+  1. Stop the Lead if live
+     (`orca orchestration worker-stop --dispatch <dispatch_id>`), then release
+     it (`orca orchestration worker-release --dispatch <dispatch_id>`).
+  2. Confirm zero remaining child worktrees nest underneath the Lead
+     (`orca worktree list --json`), reparenting any open or held children under
+     the Captain first if retiring before all children clear.
+  3. Verify the Lead owns no open pull request of its own and its working tree
+     is clean (`git status --porcelain` empty; if dirty or an open pull request
+     remains, keep the worktree intact and surface it in catch-up), then remove
+     its top-level coordination worktree with
+     `orca worktree rm --worktree <lead> --delete-branch`.
+  4. Delete `leads/<name>.md` and record the retirement in `state.md`'s unread
+     autonomous judgment calls.

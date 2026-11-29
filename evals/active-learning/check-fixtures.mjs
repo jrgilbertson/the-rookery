@@ -59,15 +59,15 @@ assert.equal(
   pkg.dependencies?.['@anthropic-ai/claude-agent-sdk'],
 );
 
-// 3. Verify all five cases and promptfooconfig.cjs invariants.
+// 3. Verify all six cases and promptfooconfig.cjs invariants.
 const caseIds = readdirSync(join(here, 'cases'), { withFileTypes: true })
   .filter((entry) => entry.isDirectory())
   .map((entry) => entry.name)
   .sort();
 assert.deepEqual(
   caseIds,
-  ['daily-pass', 'digest-reply', 'failing-card', 'source-stop', 'source-terms'],
-  'expected the five active-learning Eval Cases',
+  ['daily-pass', 'digest-reply', 'failing-card', 'source-stop', 'source-terms', 'wind-down-item'],
+  'expected the six active-learning Eval Cases',
 );
 
 const configPath = join(here, 'promptfooconfig.cjs');

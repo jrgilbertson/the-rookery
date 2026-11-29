@@ -1,6 +1,6 @@
 ---
 name: active-learning
-description: Coach the user through ideas into approved notes and Anki cards. Use for recent activity or learning-digest replies; an article or source; topic coverage, gaps, or free time; single-concept or Networked Thinking DAE atomic note requests (talk through here before atomic-note); or failing flashcards. Not for journaling, meeting notes, or whole-knowledge-base structural audits.
+description: Coach the user through ideas into approved notes and Anki cards. Use for recent activity, learning-digest replies, or a Wind-down's learning item and Anki status; an article or source; topic coverage, gaps, or free time; single-concept or Networked Thinking DAE atomic note requests (talk through here before atomic-note); or failing flashcards. Not for journaling, meeting notes, or whole-knowledge-base structural audits.
 license: MIT
 compatibility: Needs read access to a notes folder. AI session logs, flashcard data such as an Anki export or AnkiConnect, the atomic-note skill for writing notes, and web access for checking sources are optional.
 ---
@@ -34,7 +34,16 @@ Say how you know a note is wrong. If it contradicts a source you read, it is an 
 
 Look at what the user recently changed, read, and worked on, check it against what their notes already say, and recommend at most five things worth their time, best first. Fewer is better than filler. Name the one to start with, then stop.
 
-Change nothing during the review, even an obvious fix. The user often reads it after an unattended run, and a knowledge base that changed overnight is one they can no longer trust.
+Change nothing during the review, even an obvious fix. The user may read it later, away from the session, and a knowledge base that changed without them is one they can no longer trust.
+
+## A Wind-down item
+
+When `personal-chief-of-staff` calls during a Wind-down, it is collecting proposals for its own approval list. Answer in two plain sentences and change nothing:
+
+1. The learning item: the one idea from the day's meetings, reading, and work most worth the user's time against their stated priorities, chosen as in Recent activity, naming what it came from.
+2. The Anki status: the cards due and the review streak, the run of consecutive days with at least one review, ending today, or yesterday when today has none yet. When flashcard data cannot be read, as when AnkiConnect does not answer, say so once in this sentence's place.
+
+The item stays a proposal; the teaching, the draft, and the other candidates wait. A yes on it comes back here as the start of Working an idea, and `atomic-note` keeps its own approval there.
 
 ## A source
 

@@ -473,6 +473,9 @@ CASES = {
     "failing-card": ["digest.md"],
     "source-terms": NOT_VAULT,
     "source-stop": NOT_VAULT,
+    # The Wind-down stages the day's meeting and Anki reads in its prompt, and
+    # it has not written today's journal yet.
+    "wind-down-item": ["digest.md", "anki/status.json", "anki/suspended-card.json", "vault/Journal/2026-11-22.md"],
 }
 SOURCE_CASES = ("source-terms", "source-stop")
 

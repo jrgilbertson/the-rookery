@@ -16,15 +16,15 @@ and gives the prompt that starts it. The job
 
 Create this job once. Select Chat mode and set the nightly schedule. Choose the harness and model in the scheduler.
 
-- **Workspace:** Point the job at a folder workspace on the live vault (`folder:<id>` or an existing path selector), never `current` or a worktree copy. A copy would hold stale notes and send approved writes to the wrong place.
+- **Workspace:** Point the job at the live vault folder (`folder:<id>` or an existing path selector) and set its workspace mode to **existing**. Never use `current`, **new per run**, or any worktree copy, even when the vault is a Git repository: a copy holds stale notes, and approved writes land in it instead of the vault Obsidian shows.
 - **Permissions:** Keep permission prompts on. The harness confirmation is the last check before anything leaves the vault.
 - **Outward tools ask every time:** Set every tool that reaches another person or system to ask on each call: email or message send and draft, calendar invites, sharing, and issue creation.
-- **Connectors:** Enable every connector and CLI your vault's sources note lists. The skill's setup walkthrough checks each one with a harmless read and writes the note when it is missing.
+- **Connectors:** Choose a harness that has every connector and CLI your vault's sources note lists, signed in to the right accounts, and enable them for the job. The skill's setup walkthrough checks each one with a harmless read and writes the note when it is missing.
 
 ## Prompt
 
 ```text
-Run tonight's Wind-down with the `personal-chief-of-staff` skill. If the skill or the official Obsidian skills are missing or cannot load, report it and stop. Do not install or update skills or plugins.
+Run tonight's wind-down with the `personal-chief-of-staff` skill. If the skill or the official Obsidian skills are missing or cannot load, report it and stop. Do not install or update skills or plugins.
 
 Keep the conversation here. Write nothing to any automation history repository.
 ```

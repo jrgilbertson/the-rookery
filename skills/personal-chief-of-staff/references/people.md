@@ -217,7 +217,9 @@ conversation, and only over the notes they name or the whole People folder.
    check in [SKILL.md](../SKILL.md#propose-one-numbered-list). A merge is
    several items in dependency order: the surviving note's update, keeping all
    durable meaning, links, and frontmatter; each other note's link repair; then
-   the merged note's deletion. Just before the deletion, re-check its backlinks
+   the merged note's deletion. Before the first merge item, re-check both
+   notes' backlinks, aliases, and identity; if they no longer show one person,
+   change neither note and ask. Just before the deletion, re-check its backlinks
    and aliases; anything new holds the deletion for a revised item.
 
 Keep only a short recap in the conversation of each note's classification.

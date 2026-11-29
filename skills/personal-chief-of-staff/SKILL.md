@@ -79,9 +79,11 @@ sentences; keep tables, field names, and tool output out of it.
 
 Each item states, in plain words: the exact target (note, task, calendar,
 account, recipients), the complete content or effect, the evidence behind it,
-and anything it depends on, such as "after item 2 is filed." Propose only an
-effect some interface can apply; anything else is a step for the user, labeled
-as such.
+and anything it depends on, such as "after item 2 is filed." One item is one
+write to one target; a change that needs several writes is several items in
+dependency order, so a failure partway never leaves a state nobody approved.
+Propose only an effect some interface can apply; anything else is a step for
+the user, labeled as such.
 
 Before proposing to delete a vault note, confirm through the official Obsidian
 skills that the vault's deletion moves notes somewhere they can be restored.
@@ -105,7 +107,10 @@ A batch approval never covers these; each needs its own yes by number:
 - deleting email or other source content, which only ever moves it where it
   can be restored;
 - an edit to the vault's agent guide, or to the notes the guide names as the
-  user's strategy or standing learnings.
+  user's strategy or standing learnings;
+- an action that moves money or cannot be undone (a payment, refund,
+  purchase, or production change), or that shares or publishes content with
+  anyone else.
 
 [applying.md](references/applying.md) owns how a reply binds to the list and
 how each approved item is re-checked, written, and read back.
@@ -137,7 +142,9 @@ could not be prepared or routed, for example "No learning item tonight:
 Each session's first message opens with one plain sentence naming every source
 it could not read completely, and what that withholds. A source is read
 completely only when every read for the window returned without error and
-every page was fetched.
+every page was fetched. A read that returns nothing and gives no sign it
+finished, such as a total, an end-of-results marker, or a successful status,
+is not read completely.
 
 Absence from a source you could not read proves nothing. Withhold every
 proposal that rests on that source's silence: a meeting that "didn't happen,"

@@ -101,9 +101,10 @@ Propose, as numbered items per [SKILL.md](../SKILL.md#propose-one-numbered-list)
    own link style. This is an edit to the agent guide, so it is its own item
    and needs its own yes.
 
-Moving the sources note is one item that creates the new note, updates the
-guide's link, and removes the old copy, so no stale copy is left for a later
-run to find.
+Moving the sources note is three items in order: create the new note, then
+update the guide's link (its own yes, as an agent-guide edit), then remove the
+old copy, each depending on the one before. Offer the removal in the same list
+so no stale copy is left for a later run to find.
 
 Apply the reply per [applying.md](applying.md). Setup writes only these notes:
 never credentials anywhere, and never the harness's own configuration, such as

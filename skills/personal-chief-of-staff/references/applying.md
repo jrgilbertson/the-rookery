@@ -24,9 +24,12 @@ The approval rule itself is in [SKILL.md](../SKILL.md#approve-only-from-the-user
    and did not get one: a draft or message to another person (which still
    needs "send" after its yes), an issue in a shared or public tracker, a
    calendar change that invites, notifies, or moves other attendees, a
-   deletion of email or other source content, and an edit to the vault's agent
-   guide or the user's strategy or standing learnings notes.
+   deletion of email or other source content, an edit to the vault's agent
+   guide or the user's strategy or standing learnings notes, and an action
+   that moves money, cannot be undone, or shares or publishes content.
 5. An item the reply does not mention stays waiting. Silence is not a no.
+6. A reply to a list shown on an earlier day is not applied as is. Rebuild
+   the items it names from today's notes and sources and offer them again.
 
 Completion: every shown item is approved (with any correction), declined, or
 waiting, and each approval traces to the user's own words.

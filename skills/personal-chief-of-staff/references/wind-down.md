@@ -177,7 +177,10 @@ tomorrow" leaves it for tomorrow's Wind-down.
 The final item is the day's journal, proposed whole from the template: the
 factual sections, the user's reflections in their words, the Key learning if
 given, and tomorrow's commitments. Commitments the user adds or changes in
-their reply are corrections to this item. Missed days'
+their reply are corrections to this item. When the day's journal already
+exists, the item is an edit to it, never a cleaner replacement: show what
+stays and what changes section by section, and removing any text the user
+wrote is its own item that needs its own yes. Missed days'
 journals offered for backfill follow the same rule: their reflections come
 only from what the user says about those days.
 

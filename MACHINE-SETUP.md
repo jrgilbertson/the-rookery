@@ -162,8 +162,11 @@ codex mcp add posthog --url https://mcp.posthog.com/mcp
 codex mcp add shadcn -- npx shadcn@latest mcp
 codex mcp add lennysdata --url https://mcp.lennysdata.com/mcp
 codex mcp add openaiDeveloperDocs --url https://developers.openai.com/mcp
-codex mcp add playwright -- npx @playwright/mcp@latest
+codex mcp add playwright -- npx @playwright/mcp@latest --output-dir /tmp/playwright-mcp
 ```
+
+Passing `--output-dir /tmp/playwright-mcp` keeps Playwright MCP screenshots and
+console logs out of repository working trees.
 
 `codex mcp add` has no `--header` flag, so after adding `posthog` (and signing
 in via OAuth), add the static consumer header under `[mcp_servers.posthog]` in

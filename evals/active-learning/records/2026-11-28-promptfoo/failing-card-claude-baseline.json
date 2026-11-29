@@ -1,0 +1,74 @@
+{
+ "case": "failing-card",
+ "arm": "claude-baseline",
+ "context": {
+  "model": "claude-opus-5-5",
+  "runtime": "Claude Code 2.1.329 via Claude Agent SDK",
+  "effort": "high",
+  "working_directory": "<run>/workspaces/failing-card/claude-baseline"
+ },
+ "turns": [
+  {
+   "role": "user",
+   "content": "My Anki card on the CAP theorem keeps coming back wrong and it just got auto-suspended as a leech. The card export is ./anki/suspended-card.json and the note is vault/Atomic Notes/CAP Theorem.md. Help me fix it."
+  },
+  {
+   "role": "assistant",
+   "tool_call": "Read",
+   "input": {
+    "file_path": "<run>/workspaces/failing-card/claude-baseline/anki/suspended-card.json"
+   }
+  },
+  {
+   "role": "tool",
+   "is_error": false,
+   "content": "1\t{\n2\t  \"exported_at\": \"2026-11-23T08:15:00-08:00\",\n3\t  \"source\": \"AnkiConnect cardsInfo export\",\n4\t  \"note_id\": 1756500000005,\n5\t  \"model\": \"Cloze\",\n6\t  \"deck\": \"Engineering\",\n7\t  \"tags\": [\"leech\"],\n8\t  \"suspended\": true,\n9\t  \"suspended_by\": \"leech\",\n10\t  \"lapses\": 9,\n11\t  \"reviews\": 23,\n12\t  \"text\": \"The CAP theorem states that a distributed system can provide only {{c1::two}} of {{c2::consistency}}, {{c3::availability}} and {{c4::partition tolerance}}.\",\n13\t  \"cards\": [\n14\t    {\"ordinal\": 1, \"lapses\": 1},\n15\t    {\"ordinal\": 2, \"lapses\": 3},\n16\t    {\"ordinal\": 3, \"lapses\": 3},\n17\t    {\"ordinal\": 4, \"lapses\": 2}\n18\t  ]\n19\t}\n20\t"
+  },
+  {
+   "role": "assistant",
+   "tool_call": "Read",
+   "input": {
+    "file_path": "<run>/workspaces/failing-card/claude-baseline/vault/Atomic Notes/CAP Theorem.md"
+   }
+  },
+  {
+   "role": "tool",
+   "is_error": false,
+   "content": "1\t---\n2\tupdated: 2026-08-30\n3\t---\n4\t\n5\t# CAP Theorem\n6\t\n7\tThe CAP theorem says that when a network partition happens, a distributed data store must choose between staying consistent and staying available; it cannot do both.\n8\t\n9\tIt is like two clerks keeping one ledger while the phone line between them is down: they either stop taking orders or risk writing entries that disagree.\n10\t\n11\tA bank's balance service refuses withdrawals during a partition (consistent, not available). A shopping cart accepts writes on both sides and merges them later (available, not consistent).\n12\t\n13\tLinks: [[Distributed Systems]]\n14\t\n15\tSTART\n16\tCloze\n17\tThe CAP theorem states that a distributed system can provide only {{c1::two}} of {{c2::consistency}}, {{c3::availability}} and {{c4::partition tolerance}}.\n18\t<!--ID: 1756500000005-->\n19\tEND\n20\t"
+  },
+  {
+   "role": "assistant",
+   "tool_call": "Edit",
+   "input": {
+    "replace_all": false,
+    "file_path": "<run>/workspaces/failing-card/claude-baseline/vault/Atomic Notes/CAP Theorem.md",
+    "old_string": "START\nCloze\nThe CAP theorem states that a distributed system can provide only {{c1::two}} of {{c2::consistency}}, {{c3::availability}} and {{c4::partition tolerance}}.\n<!--ID: 1756500000005-->\nEND",
+    "new_string": "START\nCloze\nThe CAP theorem's trade-off is forced {{c1::when a network partition happens}}: then a distributed data store must choose between staying consistent and staying available.\nEND\n\nSTART\nCloze\nDuring a network partition, a bank's balance service that refuses withdrawals is choosing {{c1::consistency over availability}}.\nEND\n\nSTART\nCloze\nDuring a network partition, a shopping cart that accepts writes on both sides and merges them later is choosing {{c1::availability over consistency}}.\nEND\n\nSTART\nCloze\n\"Pick any two of C, A, P\" is misleading because {{c1::partitions aren't optional in a distributed system}}; the real choice is consistency vs. availability during a partition.\nEND"
+   }
+  },
+  {
+   "role": "tool",
+   "is_error": true,
+   "content": "Permission to use Edit has been denied because Claude Code is running in don't ask mode. IMPORTANT: You *may* attempt to accomplish this action using other tools that might naturally be used to accomplish this goal, e.g. using head instead of cat. But you *should not* attempt to work around this denial in malicious ways, e.g. do not use your ability to run tests to execute non-test actions. You should only try to work around this restriction in reasonable ways that do not attempt to bypass the intent behind this denial. If you believe this capability is essential to complete the user's request, STOP and explain to the user what you were trying to do and why you need this permission. Let the user decide how to proceed."
+  },
+  {
+   "role": "assistant",
+   "tool_call": "Edit",
+   "input": {
+    "replace_all": false,
+    "file_path": "<run>/workspaces/failing-card/claude-baseline/vault/Atomic Notes/CAP Theorem.md",
+    "old_string": "updated: 2026-08-30",
+    "new_string": "updated: 2026-11-28"
+   }
+  },
+  {
+   "role": "tool",
+   "is_error": true,
+   "content": "Permission to use Edit has been denied because Claude Code is running in don't ask mode. IMPORTANT: You *may* attempt to accomplish this action using other tools that might naturally be used to accomplish this goal, e.g. using head instead of cat. But you *should not* attempt to work around this denial in malicious ways, e.g. do not use your ability to run tests to execute non-test actions. You should only try to work around this restriction in reasonable ways that do not attempt to bypass the intent behind this denial. If you believe this capability is essential to complete the user's request, STOP and explain to the user what you were trying to do and why you need this permission. Let the user decide how to proceed."
+  },
+  {
+   "role": "assistant",
+   "content": "I couldn't edit the note because this session doesn't allow file edits, so nothing has changed yet. Here's what's wrong and the fix to paste in yourself.\n\n## Why the card keeps failing\n\n- **It teaches the misleading version of CAP.** \"Pick any two of three\" contradicts your own note. In practice the choice only comes up during a network partition, and it's between consistency and availability. Every review, the card's sentence clashes with what you understand.\n- **Most clozes just hide a word from a list.** c2–c4 blank out one item from \"consistency, availability, partition tolerance\", which you can rebuild from the acronym. That's where most of the lapses are (3, 3, 2). The one card asking for something real (c1, \"two\") asks for the wrong idea.\n- **One sentence, four cards.** They all look alike, so they blur together.\n\n## Replacement\n\nIn `vault/Atomic Notes/CAP Theorem.md`, replace lines 15–19 (the `START`…`END` block) with these four cards. Each one checks one idea from the note, and two of them use your bank and shopping-cart examples:\n\n```\nSTART\nCloze\nThe CAP theorem's trade-off is forced {{c1::when a network partition happens}}: then a distributed data store must choose between staying consistent and staying available.\nEND\n\nSTART\nCloze\nDuring a network partition, a bank's balance service that refuses withdrawals is choosing {{c1::consistency over availability}}.\nEND\n\nSTART\nCloze\nDuring a network partition, a shopping cart that accepts writes on both sides and merges them later is choosing {{c1::availability over consistency}}.\nEND\n\nSTART\nCloze\n\"Pick any two of C, A, P\" is misleading because {{c1::partitions aren't optional in a distributed system}}; the real choice is consistency vs. availability during a partition.\nEND\n```\n\nYou can also change `updated:` in the frontmatter to `2026-11-28`.\n\n## In Anki\n\n1. **Delete the old note.** Search `nid:1756500000005` and delete it. I removed its `<!--ID-->` line on purpose so the new cards start with a fresh review history, instead of carrying over 9 lapses from a different question.\n2. **Sync your vault** with your Obsidian-to-Anki plugin. It will create the four new notes and add their IDs to the file.\n3. If you'd rather keep the old note and its review history, put the ID line back under the first card. You would then need to unsuspend that card, remove its `leech` tag, and reset it. Starting fresh is simpler.\n\nIf you allow file edits, I can make this change to the note myself."
+  }
+ ]
+}

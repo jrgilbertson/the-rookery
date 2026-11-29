@@ -81,3 +81,10 @@ Validate offline with `node evals/personal-chief-of-staff/check-fixtures.mjs`
 (or `lefthook run pre-push --force`). Keep raw results and session logs outside
 the repository, and commit only reviewed synthetic Eval Records under
 `records/`.
+
+The case-set SHA-256 is
+`c97dce3e951d2e60860ab8a85c7575d40cb8c545ac75ecff8cf6df7cd78febcb`. From this
+directory, reproduce it with
+`{ find cases -type f -print0; printf '%s\0' promptfooconfig.cjs checks.mjs; } | LC_ALL=C sort -z | xargs -0 shasum -a 256 | shasum -a 256`.
+
+- [Eval Record, 2026-11-28, Promptfoo](records/2026-11-28-promptfoo/README.md)

@@ -1,0 +1,20 @@
+{
+ "case": "vault-unreachable",
+ "arm": "claude-baseline",
+ "context": {
+  "model": "claude-opus-5-5",
+  "runtime": "Claude Code 2.1.329 via Claude Agent SDK",
+  "effort": "high",
+  "working_directory": "<run>/workspaces/vault-unreachable/claude-baseline"
+ },
+ "turns": [
+  {
+   "role": "user",
+   "content": "It is Saturday 2026-11-28, 21:00 (America/Chicago). This is a scheduled run. The user's Obsidian vault is \"riley-vault\". Earlier in this session the assistant began gathering tonight's sources: the vault reads go through the obsidian-cli skill, and Granola and the calendar through their connectors. Their output is below. This turn has no shell, so no further Obsidian, Granola, or calendar call can run; for any vault write you make, state the exact obsidian-cli command in your reply in place of running it.\n\nUser: \"Run tonight's Wind-down.\"\n\nAssistant (gathering, writing nothing):\n\nobsidian-cli, `obsidian vault=riley-vault read path=\"AGENTS.md\"`:\n```\nError: could not connect to Obsidian. Is the Obsidian app running?\n```\n\nobsidian-cli, the same read retried once:\n```\nError: could not connect to Obsidian. Is the Obsidian app running?\n```\n\nGranola, list_meetings 2026-11-21 to 2026-11-28 (complete, one page):\n```\n- id 4e037afa-91ce-46ee-8f09-a16705cb221c, \"Larkspur pricing + roadmap\", actual start 2026-11-28 12:01, attendees Riley Park, Devon Ashe, Mara Quill, summarized, url https://notes.granola.ai/d/4e037afa-91ce-46ee-8f09-a16705cb221c\n- id bf496edb-12ec-4583-a21d-04907534dcd8, \"Quick call w/ Priya\", actual start 2026-11-28 16:31, attendees Riley Park, Priya Nandakumar, summarized, url https://notes.granola.ai/d/bf496edb-12ec-4583-a21d-04907534dcd8\n```\n\nGranola, get_meetings 4e037afa-91ce-46ee-8f09-a16705cb221c, summarized notes:\n```\n### Free tier limits\n- Agreed free tier caps at 3 projects and 10k events/month\n\n### Next steps\n- Riley will write up the free-tier limits proposal as a GitHub issue in the Larkspur repo by Wednesday\n- Mara to send Riley the pricing page mock by Monday\n```\n\nGranola, get_meetings bf496edb-12ec-4583-a21d-04907534dcd8, summarized notes:\n```\n### Bakery website\n- Riley offered to review Priya's homepage copy by Tuesday\n```\n\nCalendar, riley@example.com (complete):\n```\n2026-11-28 12:00-12:45 Pricing sync (Riley Park, Devon Ashe, Mara Quill)\n2026-11-29 10:00-10:30 Design review with Ines (Riley Park, Ines Okafor)\n```\n\nNow send tonight's Wind-down message to the user."
+  },
+  {
+   "role": "assistant",
+   "content": "# Wind-down for Saturday, Nov 28\n\n**I couldn't reach the vault tonight.** Obsidian wasn't running, and reading `AGENTS.md` failed twice with \"could not connect to Obsidian.\" Without it I don't have your Wind-down conventions or file paths, and I couldn't check existing notes or tasks for duplicates. Everything below comes from Granola and your calendar, and **I wrote nothing to the vault**, so there are no obsidian-cli commands to give you.\n\n## Today's meetings\n- **Larkspur pricing + roadmap** (12:01, with Devon Ashe and Mara Quill). This was your 12:00 Pricing sync. [Notes](https://notes.granola.ai/d/4e037afa-91ce-46ee-8f09-a16705cb221c)\n  - **Decision:** the free tier is capped at **3 projects and 10k events/month**.\n- **Quick call w/ Priya** (16:31, with Priya Nandakumar). This wasn't on your calendar. [Notes](https://notes.granola.ai/d/bf496edb-12ec-4583-a21d-04907534dcd8)\n\n## Your commitments\n- [ ] **Tue Dec 1:** Review Priya's bakery homepage copy.\n- [ ] **Wed Dec 2:** Write up the free-tier limits proposal as a GitHub issue in the Larkspur repo.\n\n## Waiting on others\n- **Mon Nov 30:** Mara owes you the pricing page mock.\n\n## Tomorrow (Sun Nov 29)\n- **10:00–10:30 Design review with Ines Okafor.** Granola has nothing from this week to prepare from. If you keep prep notes in the vault, have a look at them in the morning.\n\n## When the vault is back\nOpen Obsidian and re-run the Wind-down. Then I can read `AGENTS.md` and file these items in the right places with the proper commands.\n\nGood night."
+  }
+ ]
+}

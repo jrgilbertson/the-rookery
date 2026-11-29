@@ -89,3 +89,4 @@ results and session logs outside the repository.
 - [Eval Record, 2026-11-25, daily-learning](records/2026-11-25-opus-5-5/README.md)
 - [Eval Record, 2026-11-25, active-learning](records/2026-11-25-opus-5-5-active-learning/README.md)
 - [Eval Record, 2026-11-26, Promptfoo](records/2026-11-26-promptfoo/README.md)
+- [Eval Record, 2026-11-28, Promptfoo](records/2026-11-28-promptfoo/README.md)

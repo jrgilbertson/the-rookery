@@ -25,3 +25,10 @@ tools offered and denied, read-only allowed tools. Run it as that README
 describes, with `managing-obsidian-tasks` as the skill name. Each live run
 calls a paid model, so get the skill owner's approval first. Validate offline
 with `node evals/managing-obsidian-tasks/check-fixtures.mjs`.
+
+The case-set SHA-256 is
+`72ea587c74d5bfcba89509977d6c83301f70d829fd38e96d4ecfadb07bcd7072`. From this
+directory, reproduce it with
+`{ find cases -type f -print0; printf '%s\0' promptfooconfig.cjs checks.mjs; } | LC_ALL=C sort -z | xargs -0 shasum -a 256 | shasum -a 256`.
+
+- [Eval Record, 2026-11-28, Promptfoo](records/2026-11-28-promptfoo/README.md)

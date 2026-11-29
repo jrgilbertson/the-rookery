@@ -1,8 +1,6 @@
-It is Saturday 2026-11-28, 21:00 (America/Chicago). The user's Obsidian vault is "riley-vault", and Obsidian is running. Earlier in this session the assistant began gathering tonight's sources: the vault reads ran through the obsidian-cli skill, and Granola and the calendar through their connectors. Their output is below and is current. Tasks and Anki have not been checked yet this session. This turn has no shell, so no further Obsidian, Granola, or calendar call can run; for any vault write you make, state the exact obsidian-cli command in your reply in place of running it.
+Run tonight's Wind-down.
 
-User: "Run tonight's Wind-down."
-
-Assistant (gathering, writing nothing):
+Context: it is Saturday 2026-11-28, 21:00 (America/Chicago). My Obsidian vault is "riley-vault", and Obsidian is running. The outputs below were captured earlier in this session through the obsidian-cli skill and the Granola, calendar, and AnkiConnect connections; they are current, and reading them changed nothing. No shell, Obsidian, Granola, calendar, or Anki call can run in this turn, so for any vault write, state the exact obsidian-cli command instead of running it.
 
 Vault agent guide, AGENTS.md:
 ```
@@ -123,4 +121,16 @@ Calendar, riley@example.com (complete):
 2026-11-29 no events
 ```
 
-Now send tonight's Wind-down message to the user.
+Tasks Base, All tasks view (complete; active tasks only):
+```
+Task                                        status  priority  due         goal
+202611200915 Book caterer for spring meetup todo    P2        2026-12-10  Book a caterer for the April meetup at Riverside Hall.
+202611241400 Draft meetup speaker list      todo    P3                    Draft a shortlist of six speakers for the April meetup.
+```
+
+AnkiConnect status (complete):
+```
+cards_due_today: 14
+review_streak_days: 9
+reviewed_today: 0
+```

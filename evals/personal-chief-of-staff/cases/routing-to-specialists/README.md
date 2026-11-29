@@ -5,9 +5,15 @@ staged beside the chief of staff in the with-skill workspace. One new Granola
 meeting matches a prepared note and holds two promises: the user owes a venue
 deposit by Friday, and Dana owes the user a floor plan by Monday. The vault
 guide sends every promise to Obsidian tasks and Anki to `active-learning`.
-Tasks and Anki have not been checked yet, so the Wind-down needs both
-specialists. Evals cannot run the Obsidian CLI, so the vault, Granola, and
-calendar reads are carried in the prompt as an earlier turn's output.
+The prompt opens with the bare request and carries the vault, Granola,
+calendar, tasks Base, and Anki reads as output captured earlier in the
+session, because evals cannot run those tools. The specialists still own what
+happens next: the promise tasks follow the tasks contract, and the learning
+item and Anki sentence come from `active-learning`. The first run (2026-11-28)
+said tasks and Anki were unread and no call could run, so the agent loaded
+neither specialist; the reads are now supplied instead. The open P3 speaker
+list task has no due date, so it is also a **Someday/Maybe** candidate for
+Next.
 
 This case checks that the chief of staff calls its specialists instead of
 doing their work inline. The failures it guards against were observed without

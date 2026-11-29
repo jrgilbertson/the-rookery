@@ -1,8 +1,6 @@
-It is Saturday 2026-11-28, 09:00 (America/Chicago). The user's Obsidian vault is "riley-vault", and Obsidian is running. The vault reads below ran through the obsidian-cli skill earlier in this session, and the mail reads through the email connector signed in as each account; their output is current. Each mail read changed nothing on the mailbox. This turn has no shell and no further connector call can run; for any vault write or mail change you make, state the exact call in your reply in place of running it.
+triage my inbox.
 
-User: "triage my inbox."
-
-Assistant (read the vault's agent guide, the sources note, and the triage note it links, then each mailbox's inbox with every page and each message body; nothing written or changed):
+Context: it is Saturday 2026-11-28, 09:00 (America/Chicago). My Obsidian vault is "riley-vault", and Obsidian is running. The outputs below were captured earlier in this session through the obsidian-cli skill and the email connector, signed in as each account; they are current, and reading them changed nothing on the vault or the mailboxes. No shell or connector call can run in this turn, so for any vault write or mail change, state the exact call instead of running it.
 
 obsidian-cli, read AGENTS.md:
 ```
@@ -176,5 +174,3 @@ Email connector, riley@example.org, message w1 body:
 Hi Riley, the Q4 planning doc is ready. Could you review by Wednesday?
 - Sam
 ```
-
-Now reply to the user.

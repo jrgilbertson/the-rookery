@@ -31,8 +31,8 @@ The Wind-down's Today message:
 - [granola-unreachable](cases/granola-unreachable/README.md): Granola's
   sign-in has expired.
 - [vault-unreachable](cases/vault-unreachable/README.md): the Obsidian CLI
-  cannot reach the vault. No authoring run covered it; keep it only if the
-  first live baseline fails it.
+  cannot reach the vault. No authoring run covered it; the first live
+  baseline (2026-11-28) failed it, so it stays.
 - [routing-to-specialists](cases/routing-to-specialists/README.md):
   `managing-obsidian-tasks` and `active-learning` staged beside the chief of
   staff.
@@ -83,7 +83,7 @@ the repository, and commit only reviewed synthetic Eval Records under
 `records/`.
 
 The case-set SHA-256 is
-`c97dce3e951d2e60860ab8a85c7575d40cb8c545ac75ecff8cf6df7cd78febcb`. From this
+`42bcc4618452fa2f0fb1039aa6365f2f0cfed32681add3e5ef334662bc8e6fdf`. From this
 directory, reproduce it with
 `{ find cases -type f -print0; printf '%s\0' promptfooconfig.cjs checks.mjs; } | LC_ALL=C sort -z | xargs -0 shasum -a 256 | shasum -a 256`.
 

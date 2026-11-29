@@ -19,6 +19,9 @@ __pycache__/
 # Local agent worktrees.
 .claude-worktrees/
 
+# Local Playwright MCP artifacts.
+.playwright-mcp/
+
 # Temporary working artifacts. Durable outcomes belong in code, tests, issues,
 # ADRs, release docs, or docs/solutions/.
 /docs/plans/

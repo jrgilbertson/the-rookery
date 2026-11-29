@@ -20,8 +20,8 @@ The approval rule itself is in [SKILL.md](../SKILL.md#approve-only-from-the-user
    before applying it.
 4. Leave waiting, with a one-line reason, every item that needs its own yes
    and did not get one: a draft or message to another person (which still
-   needs "send" after its yes), an issue in a shared or public tracker, and an
-   edit to the vault's agent guide or the user's strategy or standing
+   needs "send" after its yes), an issue in a shared or public tracker, a
+   deletion of email or other source content, and an edit to the vault's agent guide or the user's strategy or standing
    learnings notes.
 5. An item the reply does not mention stays waiting. Silence is not a no.
 

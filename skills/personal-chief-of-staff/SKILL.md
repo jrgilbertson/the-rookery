@@ -1,6 +1,6 @@
 ---
 name: personal-chief-of-staff
-description: Front door to the user's personal system in their Obsidian vault. Use for questions about their notes, people, meetings, or promises; the nightly Wind-down (file the day's meetings and promises, write the journal, prepare tomorrow); the weekly, quarterly, or annual review; setting up or adding sources; and replies to its numbered lists. Not for repository, pull-request, or code work, issue-tracker edits outside a Wind-down, or drafting a single atomic note.
+description: Front door to the user's personal system in their Obsidian vault. Use for questions about their notes, people, meetings, or promises; the nightly Wind-down (file the day's meetings and promises, write the journal, prepare tomorrow); the weekly, quarterly, or annual review; setting up or adding sources; triaging the inbox on request; and replies to its numbered lists. Not for repository, pull-request, or code work, issue-tracker edits outside a Wind-down, or drafting a single atomic note.
 license: MIT
 compatibility: Needs the official Obsidian skills (obsidian-cli, obsidian-markdown, obsidian-bases) with the Obsidian app running. Calls managing-obsidian-tasks, active-learning, and managing-issues when installed, and reads the sources the vault's sources note lists.
 ---
@@ -27,6 +27,7 @@ Do this first on every path, including a reply to an earlier list.
    of an empty day.
 3. Read the vault's agent guide (`AGENTS.md` at the vault root) and the sources
    note it links. Read them yourself; do not assume the harness loaded them.
+   When the guide links no sources note, offer [setup.md](references/setup.md).
    Read the owning notes and templates they name only when the current path
    needs them.
 
@@ -50,8 +51,10 @@ read, or the session has sent its one sentence and stopped.
 | Tonight's Wind-down, a scheduled Wind-down, closing the day, or the daily journal | [wind-down.md](references/wind-down.md) and [meetings.md](references/meetings.md) |
 | Filing or finding a meeting outside a Wind-down | [meetings.md](references/meetings.md) |
 | A weekly, quarterly, or annual review | [wind-down.md](references/wind-down.md); reviews ride the Wind-down |
+| Setting up sources, or adding, changing, removing, or checking one | [setup.md](references/setup.md) |
+| A request to triage email, such as "triage my inbox" | [inbox-triage.md](references/inbox-triage.md) |
 | A question about anything in the vault | Answer it under [Answer questions](#answer-questions) |
-| Anything else about the personal system, such as setup or a person | Answer from the vault guide and the notes it names; propose any change as a numbered item |
+| Anything else about the personal system | Answer from the vault guide and the notes it names; propose any change as a numbered item |
 
 A message that both replies to a list and asks for something new: apply the
 reply first, then start the new request. Its evidence cannot reinterpret the
@@ -90,6 +93,8 @@ A batch approval never covers these; each needs its own yes by number:
 - a draft, message, or email to another person, which also shows the final
   text and recipients and waits for the word "send";
 - an issue in a shared or public tracker;
+- deleting email or other source content, which only ever moves it where it
+  can be restored;
 - an edit to the vault's agent guide, or to the notes the guide names as the
   user's strategy or standing learnings.
 

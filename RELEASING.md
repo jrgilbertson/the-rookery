@@ -14,9 +14,10 @@ rolling install source; a release records one validated historical state.
   `Unreleased` to the target version.
 - From a clean checkout at the exact candidate commit, run the complete
   Lefthook check group documented in [tests/README.md](tests/README.md).
-  Determine any Skill Eval the candidate needs through the
-  [SKILLS.md Skill Eval rules](SKILLS.md#skill-evals), and report its actual
-  coverage and unresolved revalidation.
+  Determine which Skill Evals the candidate needs through the
+  [SKILLS.md Skill Eval rules](SKILLS.md#skill-evals), and report what was
+  evaluated alongside any skill not yet revalidated for the current revision or
+  model.
 - Audit the public tree, history, hosted GitHub surfaces, licenses, attribution,
   and shipped skill behavior. Resolve every material privacy, licensing,
   security, install, or documentation blocker.
@@ -42,11 +43,11 @@ in the release pull request.
 - Enable release immutability and read back the enabled state before the target
   tag or GitHub Release exists.
 - Create an annotated semantic-version tag at the frozen commit, then publish
-  the GitHub Release from the matching changelog entry. For `v0.2.0`, the notes
-  must also identify it as the first public OSS Release Snapshot, state that
-  ordinary installs follow rolling `main`, explain the pre-`1.0.0` stability
-  boundary, and identify `v0.1.0` as a historical private-era snapshot.
-- Verify the peeled tag, release target, frozen `main` commit, and published
+  the GitHub Release from the matching changelog entry. While the repository is
+  pre-`1.0.0`, the release notes must also state that ordinary installs follow
+  rolling `main` and explain the pre-`1.0.0` stability boundary.
+- Verify the annotated tag's target commit (`git rev-parse <tag>^{commit}`),
+  the GitHub Release target, the frozen `main` commit, and the published
   release's immutable state all agree.
 
 Visibility changes, ruleset changes, merges, tags, release publication, and

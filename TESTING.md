@@ -77,13 +77,14 @@ workflow. Put repeatable checks in the consuming repository's normal test or
 workflow commands. If activation awaits approval, track the exact remaining
 action in the owning task and report the operational outcome as pending.
 
-A hook-installation investigation made this concrete. Installing hooks from a
-second worktree rewrote the first worktree's launchers. Existing tests mocked
-the installer, so they could not catch the interaction. A disposable test with
-the real installer reproduced it; a prototype with checkout-owned launchers
-preserved both checkouts' checks. The test showed why the checkouts needed
-separate launchers. An instruction to coordinate installation would have left
-the shared-state problem in place.
+A hook-installation investigation made this concrete. Installing Git hooks from
+a second worktree rewrote the first worktree's hook launcher scripts (the small
+executable scripts Git runs to invoke a checkout's checks). Existing tests
+mocked the installer, so they could not catch the interaction. A disposable
+test with the real installer reproduced it; a prototype with checkout-owned
+hook launcher scripts preserved both checkouts' checks. The test showed why the
+checkouts needed separate launchers. An instruction to coordinate installation
+would have left the shared-state problem in place.
 
 I also keep the amount of testing proportionate to the change. The
 installation problem justified a test using the real installer because a mock
@@ -132,9 +133,11 @@ Sometimes a check that appears repetitive protects a different requirement and
 should stay. The session evidence helps distinguish those cases. I put the
 lesson in the strongest suitable place so the next run benefits from it.
 
-### Review tests and CI on a schedule
+## Review tests and CI on a schedule
 
-The [Test audit automation](automations/test-audit.md) asks `ce-simplify-code`
+Outside any single run of the six steps above, recurring audits review the test
+suite and CI on a calendar schedule. The
+[Test audit automation](automations/test-audit.md) asks `ce-simplify-code`
 to review the tests, then maps high-risk behaviors to the evidence that
 protects them and reports gaps. [Optimize CI](automations/optimize-ci.md)
 asks `ce-optimize` to review continuous integration. I schedule these in Orca
@@ -201,7 +204,8 @@ only when their benefit justifies their trust and maintenance costs.
 ## Validation in this repository
 
 [`tests/README.md`](tests/README.md) documents the deterministic repository
-gate:
+gate, run with `lefthook` (the Git-hook runner configured in
+[`lefthook.yml`](lefthook.yml)):
 
 ```bash
 lefthook run pre-push --force

@@ -58,7 +58,8 @@ Then:
 4. **Tune the description** with a few requests that should trigger the skill
    and a few near misses that should not.
 5. **Check portability.** Run `checking-skill-portability`, then run one test
-   request in Codex and in any other harness or model the skill must serve.
+   request in Codex, Antigravity, and any other harness or model the skill must
+   serve.
 6. **Keep the Eval Cases.** Move the test requests and their checks to
    `evals/<skill>/`, outside the package, copied from the canonical Promptfoo
    template in [`evals/_template/`](evals/_template/README.md). They become
@@ -138,11 +139,12 @@ Eval Case.
 
 ### Canonical Promptfoo setup
 
-All Skill Evals share one Claude-only Promptfoo template in
-[`evals/_template/`](evals/_template/README.md). It runs identically on macOS
-and Linux through `anthropic:claude-agent-sdk` with `apiKeyRequired: false`,
-authenticating through the operator's signed-in Claude Code subscription with
-no API key, no Bubblewrap, and no stored login files.
+All Skill Evals (`active-learning`, `managing-issues`, `repo-captain`, and
+`reviewing-prs`) share one Claude-only Promptfoo template in
+[`evals/_template/`](evals/_template/README.md). Each suite runs identically on
+macOS and Linux through `anthropic:claude-agent-sdk` with
+`apiKeyRequired: false`, authenticating through the operator's signed-in Claude
+Code subscription with no API key, no Bubblewrap, and no stored login files.
 
 - **Tool boundaries and isolation:** Each case runs in a plain synthetic
   workspace with no Git repository and no `Bash` tool. `promptfooconfig.cjs`
@@ -157,7 +159,8 @@ no API key, no Bubblewrap, and no stored login files.
 - **Reproducible installs and isolated home:** Each suite commits
   `package-lock.json` and installs with `npm ci` in `prepare.sh`. `run.sh` runs
   inside an isolated temporary `HOME` and `CLAUDE_CONFIG_DIR` under the run
-  directory while preserving signed-in Claude Code subscription auth.
+  directory while preserving signed-in Claude Code subscription auth on Linux
+  and macOS (linking only `.credentials.json` or `$HOME/Library/Keychains`).
 - **Single-turn multi-turn cases:** Keep every Eval Case a single-turn
   Promptfoo run without a custom driver. Mid-conversation cases carry prior
   turns directly inside `cases/<id>/prompt.md` and stage prior state as plain
@@ -172,8 +175,11 @@ no API key, no Bubblewrap, and no stored login files.
 - **Offline conformance checks:** Every suite includes an offline
   `check-fixtures.mjs` that exercises `checks.mjs` write-tool denial and
   asserts the `promptfooconfig.cjs`, lockfile, and launcher invariants. The
-  repository gate (`lefthook run pre-push --force`) executes every
-  `evals/*/check-fixtures.mjs` automatically with zero model calls.
+  repository gate (`lefthook run pre-push --force`) executes
+  `tests/evals/fixtures/run-eval-checks.py`, which runs every discovered
+  `evals/*/check-fixtures.mjs`, checks `package.json` dependency parity against
+  `evals/_template/package.json`, and runs negative mutation tests across every
+  discovered suite with zero model calls.
 
 ### Eval Records
 
@@ -208,7 +214,8 @@ Raw runner output and caches stay local and never enter the repository.
 
 ## When a model changes
 
-When a new model becomes the default in either harness:
+When a new model becomes the default in any supported harness (Claude Code,
+Codex, or Antigravity):
 
 1. Read the vendor's guide for the model, such as Anthropic's
    [migration guide](https://platform.claude.com/docs/en/about-claude/models/migration-guide)
@@ -217,8 +224,8 @@ When a new model becomes the default in either harness:
    the effort level set explicitly. Compare the result with the last Eval
    Record on the previous model, which is its Baseline. This run then becomes
    the Baseline for every fix that follows.
-3. Run `/doctor prompt-audit` in Claude Code. Codex has no equivalent, so
-   review the corpus against OpenAI's guide by hand.
+3. Run `/doctor prompt-audit` in Claude Code. Codex and Antigravity have no
+   equivalent, so review the corpus against that vendor's guide by hand.
 4. Run `/skill-doctor` to see what the always-loaded skill listing costs.
 5. Fix one kind of problem at a time, rerun the Eval Cases, and keep what
    holds up.
@@ -233,13 +240,33 @@ run archive and many paid runs, so it needs approval like any batch run.
 
 ## Repository checks
 
-Run `lefthook run pre-push --force` before shipping. The gate validates package
-structure and catalog membership, repository text and links, secrets,
-deterministic tests of shipped helpers, and every Promptfoo suite's offline
-`check-fixtures.mjs` conformance tests. See [TESTING.md](TESTING.md) and
-[tests/README.md](tests/README.md) for the check commands and fixture boundaries.
-The gate never runs live Skill Evals, because tests never call a model. Skill
-Evals follow the [Skill Evals](#skill-evals) section instead.
+Run `lefthook run pre-push --force` before shipping. The `pre-push` gate in
+[`lefthook.yml`](lefthook.yml) runs five parallel checks:
+
+- `catalog` (`scripts/checks/catalog.sh`): validates package structure,
+  frontmatter rules, and `README.md` catalog membership.
+- `repository-integrity` (`scripts/checks/lint.sh`): checks path safety,
+  repository text/JSON/links (`scripts/checks/repository.py`), shell/Python/Ruby/YAML
+  syntax, and GitHub Actions workflows (`actionlint`).
+- `current-tree-secrets`: scans the working tree with `gitleaks`.
+- `fixtures` (`scripts/checks/fixtures.sh`): verifies the explicit runner roster
+  and executes all eight deterministic offline runners:
+  - `tests/changelog/fixtures/run-changelog-checks.py`
+  - `tests/evals/fixtures/run-eval-checks.py`
+  - `tests/managing-issues/fixtures/run-config-checks.py`
+  - `tests/personal-chief-of-staff/fixtures/run-sample-checks.py`
+  - `tests/repository-integrity/check_catalog.py`
+  - `tests/repository-integrity/check_repository.py`
+  - `tests/reviewing-prs/fixtures/run-template-checks.py`
+  - `tests/routing/fixtures/run-routing-checks.py`
+- `global-agents-freshness` (`scripts/sync-global-agents.sh --check`): confirms
+  `GLOBAL-AGENTS.md` matches the maintainer's local global guidance when
+  `rookery.globalAgentsSource` is configured (no-op when unset).
+
+See [TESTING.md](TESTING.md) and [tests/README.md](tests/README.md) for full
+check details and fixture boundaries. The gate never runs live Skill Evals,
+because tests never call a model. Skill Evals follow the
+[Skill Evals](#skill-evals) section instead.
 
 ## Retiring a skill
 

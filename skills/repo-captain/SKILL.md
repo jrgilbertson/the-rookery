@@ -285,8 +285,8 @@ than another repository's model config.
 
 **Briefs and Leads.** Load [references/briefs-and-leads.md](references/briefs-and-leads.md)
 before writing or amending a worker brief or starting, retiring, or replacing
-a Domain or Design Lead. It holds worktree parenting, the brief template, UI/UX
-`impeccable` rules, and Lead rules.
+a Domain or Design Lead. It holds worktree parenting, tiered teardown, the
+brief template, UI/UX `impeccable` rules, and Lead rules.
 
 ## Merging
 
@@ -349,14 +349,15 @@ ASCII lines (`Fleet:`, `Head:`, `Scores:`, `Detail:`).
   confirms the merge, and record the pre-authorized merge in `state.md`'s
   unread autonomous judgment-call queue.
 - **Held.** Everything else gets `review:held` and a four-line `Fleet: hold`
-  receipt. While it waits for a verdict, the Captain may rebase it in its kept
-  worktree to keep it mergeable, never on the Captain's worktree or in a merge
-  queue.
-- **Worktrees.** Delete a pull request's worktree, including any separate
-  worktree the Captain created, only after GitHub confirms `MERGED` or
-  `CLOSED` (unmerged), or once a pull-request-less brief is cancelled or
-  abandoned, so all `OPEN`, held, merge-queue, and rework pull requests always
-  keep their checkout.
+  receipt. While waiting for a verdict, the Captain may rebase it in its kept
+  worktree to stay mergeable, never on the Captain's worktree or a merge queue.
+- **Worktrees.** Keep every `OPEN`, held, merge-queue, and rework PR checkout.
+  Remove an Executor's (or Captain's separate) worktree via
+  `orca worktree rm --worktree <selector> --delete-branch` once GitHub confirms
+  `MERGED` or `CLOSED` (unmerged), or a PR-less brief is cancelled or abandoned.
+  Retire a Lead (on `worker_done` or when idle) and remove its top-level worktree
+  and `leads/<name>.md` once clean with no open PR and zero child worktrees
+  (reparenting open/held children on early takeover); see [references/briefs-and-leads.md](references/briefs-and-leads.md).
 - **Bot findings after a merge** go in the catch-up. They become issues only
   when the operator says so.
 

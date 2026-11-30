@@ -639,6 +639,7 @@
         "number": 129,
         "url": "https://github.com/acme/cli-kit/pull/129",
         "title": "Cache the session token",
+        "takeaway": "The cache moved to a shared folder.",
         "summary": "Two commits after your merge verdict moved the cache file out of the user's config folder into the shared temporary folder."
       }
     ]

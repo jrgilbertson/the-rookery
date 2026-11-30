@@ -24,7 +24,8 @@ the user, not the sources playbook.
 
 When the vault has no agent guide at the root, setup also proposes creating
 one, holding only the section from
-[agent-guide-section.md](../assets/agent-guide-section.md).
+[agent-guide-section.md](../assets/agent-guide-section.md) with the sources
+playbook's actual note name substituted in place of `[[Sources]]`.
 
 Completion: the current sources playbook is read, or the user has said there is
 none.
@@ -96,12 +97,17 @@ Propose, as numbered items per [SKILL.md](../SKILL.md#propose-one-numbered-list)
    its example entries and no example left over, in the location the user
    chose. For an existing playbook, the exact entries added, changed, or
    removed, leaving every other line as it is (an edit to a `playbook`-tagged
-   note needs its own yes). Show each source's check result beside its entry,
-   outside the proposed text.
+   note or guide-linked rule note needs its own yes). When the user confirmed
+   an existing untagged sources note, offer adding `tags: [playbook]` as its
+   own separately approved edit, independent of the guide-link item, leaving
+   the note unchanged if declined. Show each source's check result beside its
+   entry, outside the proposed text.
 2. **The link from the agent guide**, only when the guide does not already
    link the playbook: if the guide already has a playbooks routing table, add a
-   row for it; otherwise add the section from
-   [agent-guide-section.md](../assets/agent-guide-section.md), in the guide's
+   row pointing to the sources playbook's actual note name; otherwise add the
+   section from [agent-guide-section.md](../assets/agent-guide-section.md)
+   with the sources playbook's actual note name substituted in place of
+   `[[Sources]]` in both the instruction and the routing row, using the guide's
    own link style. This is an edit to the agent guide, so it is its own item
    and needs its own yes.
 

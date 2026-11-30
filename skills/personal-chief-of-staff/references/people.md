@@ -38,8 +38,9 @@ these holds:
 
 - the Person note already records that exact address, number, or handle;
 - a second stable identifier from a source the sources playbook lists agrees,
-  such as a read-only contacts lookup under [contacts.md](contacts.md) matching
-  the full number or full email address; or
+  such as a read-only contacts lookup under [contacts.md](contacts.md) in which
+  the matched contact also has a full number or full email address that the
+  Person note records; or
 - the user confirms the match in this conversation.
 
 An empty contacts lookup shows only that that lookup found nothing; a number

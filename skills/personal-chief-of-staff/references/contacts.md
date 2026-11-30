@@ -36,21 +36,26 @@ running the agent and relaunching it), and leave affected handles unresolved.
 
 ## Open strictly read-only
 
+- **CLI or API readers (preferred when `Reach` names one):** Use a WAL-aware
+  read-only Contacts API or CLI reader with read-only lookup verbs only. Every
+  verb that creates, edits, merges, labels, or deletes a contact stays unused.
 - **SQLite (`AddressBook-v22.abcddb` inside the matched source directory):**
-  Open strictly read-only with a WAL-aware reader using a URI-encoded `file:`
-  URI (encode spaces such as `Application%20Support`) with `mode=ro`
-  (`file:<encoded-path>?mode=ro`) and set `PRAGMA query_only = ON`. Never pass
+  Do not open the live AddressBook path directly if SQLite could create a
+  `-shm` sidecar file in the Contacts source directory (which `mode=ro` can do
+  when `-wal` exists without `-shm`). Instead, copy `AddressBook-v22.abcddb`
+  together with its companion `-wal` (and `-shm` if present) into a private
+  temporary directory outside the vault (`mktemp -d`, `chmod 700`), query the
+  temporary copy using a URI-encoded `file:` URI (`file:<encoded-path>?mode=ro`,
+  encoding spaces such as `Application%20Support`) with `PRAGMA query_only = ON`,
+  and delete the temporary directory immediately after. Never pass
   `immutable=1` on a live WAL-backed Contacts database: immutable mode ignores
   committed `-wal` updates and can silently bind a handle to a stale person.
-  Never open the database read-write, never copy it into the vault, and never
-  edit or checkpoint `-wal`, `-shm`, or journal files. If opening a live
-  WAL-backed database read-only fails without writing, treat Contacts as unread
-  and name it in the coverage sentence per [SKILL.md](../SKILL.md#fail-loudly)
-  (or use a read-only Contacts API / reader named under `Reach`). Query only
-  the contact identity tables (`ZABCDRECORD` joined to `ZABCDPHONENUMBER` and
-  `ZABCDEMAILADDRESS`).
-- **CLI or API readers:** Use read-only lookup verbs only. Every verb that
-  creates, edits, merges, labels, or deletes a contact stays unused.
+  Never open the live database read-write, never copy it into the vault, and
+  never create, edit, or checkpoint `-wal`, `-shm`, or journal files in the
+  live Contacts directory. If a no-write WAL-aware read cannot be ensured,
+  treat Contacts as unread and name it in the coverage sentence per
+  [SKILL.md](../SKILL.md#fail-loudly). Query only the contact identity tables
+  (`ZABCDRECORD` joined to `ZABCDPHONENUMBER` and `ZABCDEMAILADDRESS`).
 
 ## Match exactly and fail closed
 

@@ -38,11 +38,14 @@ these holds:
 
 - the Person note already records that exact address, number, or handle;
 - a second stable identifier from a source the sources playbook lists agrees,
-  such as a contacts entry matching the full number; or
+  such as a read-only contacts lookup under [contacts.md](contacts.md) in which
+  the matched contact also has a full number or full email address that the
+  Person note records; or
 - the user confirms the match in this conversation.
 
 An empty contacts lookup shows only that that lookup found nothing; a number
-searched in a lookup that matches only names proves nothing. Look up only the
+searched in a lookup that matches only names proves nothing. Follow
+[contacts.md](contacts.md) when reading local contacts, and look up only the
 identifier in hand. Once the user confirms a match, offer recording that
 address, number, or handle on the Person note as its own item, so the question
 does not return. Record it in the property the Person template defines for

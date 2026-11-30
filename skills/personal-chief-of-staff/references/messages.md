@@ -17,9 +17,10 @@ and sent through the channel they choose.
    means the app running the agent lacks macOS Full Disk Access. Messages is
    then not read: name the missing Full Disk Access in the coverage sentence,
    and say the user can grant access to that app and relaunch it.
-3. Missing contact names are not a failure. Raw handles still work; identity
-   needs another way to bind (see
-   [people.md](people.md#bind-each-source-identity-to-one-person)).
+3. Missing contact names are not a failure. Raw handles still work; bind
+   them through [contacts.md](contacts.md) when the sources playbook lists a
+   contacts source, or another stable identifier per
+   [people.md](people.md#bind-each-source-identity-to-one-person).
 
 Use only commands that read the local history. With `imsg` these are `chats`,
 `group`, `history`, and `search`, each with JSON output and an explicit

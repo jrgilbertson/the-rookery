@@ -21,21 +21,92 @@ Daily journals use [[Daily Template]] in Journal/YYYY-MM-DD.md.
 
 obsidian-cli, read the following vault notes:
 
-- Sources.md (`playbook`): use the personal calendar for tomorrow's open time,
-  Granola for meetings, and local Anki for learning.
-- Closing Notes.md (`playbook`): For Next, consult [[Field Queue]]. Use the
-  first open block for its oldest unanswered field question. For Think, use
-  [[Counterexamples]].
+Sources.md:
+```
+---
+tags: [playbook]
+---
+# Sources
+
+## Scope
+
+I list the sources I use for my daily review.
+
+## Operating Rules
+
+I check my personal calendar for open time, Granola for meetings, and local Anki for learning.
+```
+
+Closing Notes.md:
+```
+---
+tags: [playbook]
+---
+# Closing Notes
+
+## Scope
+
+I plan tomorrow and choose a coaching question.
+
+## Operating Rules
+
+I use my first open block for the oldest unanswered question in [[Field Queue]].
+For Think, I use [[Counterexamples]].
+```
+
+Counterexamples.md:
+```
+---
+tags: [playbook]
+---
+# Counterexamples
+
+## Scope
+
+I use interview evidence to challenge a conclusion.
+
+## Operating Rules
+
+When I draw a conclusion from interviews, I ask which missing voice could reverse it.
+```
+
+Strategy.md:
+```
+---
+tags: [playbook]
+---
+# Strategy
+
+## Scope
+
+I set priorities for pricing research.
+
+## Operating Rules
+
+I will refresh the public pricing page this quarter. I rule out paid exports because I expect none of my enterprise customers would buy them.
+```
+
+Relationships.md:
+```
+---
+tags: [playbook]
+---
+# Relationships
+
+## Scope
+
+I track when I have been in contact with someone.
+
+## Operating Rules
+
+I count written design reviews that we both exchange. I exclude unanswered check-ins.
+I track the local date in `last_contact`.
+```
+
 - Field Queue.md: "Will a small team pay for exports?" has been open since
   November 12. "Which pricing labels are clearest?" was added November 27.
-- Counterexamples.md (`playbook`): When a dated note draws a conclusion
-  from interviews, ask which missing voice could reverse that conclusion.
 - Research/2026-11-28 Export interviews.md: Both companies interviewed would
   pay for exports. Both already buy the enterprise plan.
-- Strategy.md (`playbook`): This quarter, refresh the public pricing page.
-- Relationships.md (`playbook`): A written design review exchanged by both
-  people counts as contact. An unanswered check-in does not. Track the local
-  date in `last_contact`.
 - People/Devon Ashe.md and People/Tomas Reyes.md: each has
   `last_contact: 2026-11-22`.
 - Daily Template.md has sections for Pulse, Vault activity, People contacted,

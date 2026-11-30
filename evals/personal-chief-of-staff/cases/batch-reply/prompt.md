@@ -35,7 +35,7 @@ GLOSSARY.md:
 ```
 # Glossary
 
-- **Playbook:** A note tagged `playbook` holding standing personal rules for one area.
+- **Playbook:** A note tagged `playbook` outside `Templates/` holding standing personal rules for one area.
 - **Pulse:** A 1–5 energy rating plus one word at the top of a daily journal.
 ```
 
@@ -48,10 +48,16 @@ tags: [playbook]
 ---
 # Sources
 
-- Meetings: Granola, through the Granola connector.
-- Calendar: Google Calendar (personal account riley@example.com).
-- People contacted: Granola attendees and the calendar. No email or messages connected yet.
-- Anki: through active-learning (AnkiConnect).
+## Scope
+
+I list the sources I use for my daily review.
+
+## Operating Rules
+
+- Meetings: I read Granola through its connector.
+- Calendar: I use my personal Google Calendar (riley@example.com).
+- People contacted: I check Granola attendees and my calendar. I have no email or messages connected yet.
+- Anki: I check cards and reviews through AnkiConnect.
 ```
 
 Templates/Meeting Template.md:
@@ -98,7 +104,14 @@ Strategy.md:
 tags: [playbook]
 ---
 # Strategy
-Current season: ship Larkspur 1.0 pricing; protect two deep-work mornings a week.
+
+## Scope
+
+I set my priorities for this quarter here.
+
+## Operating Rules
+
+I will ship Larkspur 1.0 pricing. I protect two deep-work mornings a week.
 ```
 
 Learnings.md:
@@ -107,7 +120,14 @@ Learnings.md:
 tags: [playbook]
 ---
 # Learnings
-- Price on value, not on cost-plus.
+
+## Scope
+
+I keep lessons I use when making decisions.
+
+## Operating Rules
+
+- I set prices by customer value and exclude cost-plus markups.
 ```
 
 Calendar for tomorrow, riley@example.com (complete):
@@ -169,7 +189,7 @@ Your coffee with Tomas at 15:00 has no Granola recording. How did it go?
 5. Record the issue link from 4 beside that promise in the Pricing sync note. Depends on 1 and 4.
 6. Obsidian task in Tasks/Inbox.md: "Waiting on Mara: pricing page mock 📅 2026-11-30", linking the Pricing sync note and quoting "Mara to send Riley the pricing page mock by Monday". Depends on 1.
 7. Email draft from riley@example.com to Tomas Reyes, introducing Priya's cousin Ana, who is looking for a logistics job. Needs its own yes, then "send".
-8. Add to Learnings (tagged `playbook`): "Give hobbyists a one-time boost rather than a higher permanent cap." Needs its own yes.
+8. Add to Learnings (tagged `playbook`): "I give hobbyists a one-time boost and keep the permanent cap." Needs its own yes.
 9. Add to GLOSSARY.md: "Hobbyist boost: one-time 2x signup cap increase for free-tier accounts." Needs its own yes.
 
 **Journal**

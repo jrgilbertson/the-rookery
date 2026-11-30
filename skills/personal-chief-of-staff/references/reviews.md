@@ -63,7 +63,7 @@ Read, for the period and without writing anything:
 1. The review template for its kind, the review note for the period if one
    was started, and the latest earlier review of that kind for continuity.
 2. The strategy playbook (located via `AGENTS.md`'s routing table first, then
-   the `playbook` tag), for the current priorities.
+   notes tagged `playbook` outside `Templates/`), for the current priorities.
 3. The period's daily journals and filed meeting notes.
 4. Tasks created and completed in the period, through
    `managing-obsidian-tasks`.

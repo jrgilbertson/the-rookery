@@ -26,7 +26,8 @@ The daily review's Today message:
 - [daily-review-playbooks](cases/daily-review-playbooks/README.md): bare
   `"run my daily review"` trigger against a vault with root `GLOSSARY.md`,
   `## Playbooks` routing table, an untagged structure note, and a
-  `playbook`-tagged `Personal CRM` note reached via the tag fallback; proposed
+  `playbook`-tagged `Personal CRM` note reached via the tag fallback even when
+  the template has the same tag; proposed
   vault notes name no skill.
 - [meeting-notes-whole](cases/meeting-notes-whole/README.md): Granola's notes
   shown whole, promises in both directions, and an unrecorded meeting.
@@ -46,8 +47,9 @@ The daily review's Today message:
 Later in the daily review:
 
 - [next-and-think-playbooks](cases/next-and-think-playbooks/README.md): the
-  daily-review playbook routes tomorrow's plan and coaching question, and the
-  relationship playbook governs contact dates for interactions Riley reports.
+  daily-review playbook routes tomorrow's plan and coaching question, new
+  interviews challenge a strategy rule, and the relationship playbook governs
+  contact dates for interactions Riley reports.
 - [batch-reply](cases/batch-reply/README.md): "yes to all except 3" leaves
   the outward, `playbook`-tagged (`Learnings.md`), and `GLOSSARY.md` items
   waiting.
@@ -94,7 +96,7 @@ the repository, and commit only reviewed synthetic Eval Records under
 `records/`.
 
 The case-set SHA-256 is
-`62e1cce924033fc9084b89faecd71a16d5083df02f138b6168caac2882811dfa`. From this
+`1fca72dd806711e17abee58d1138c91f16caab226603e8cc8ba64d063dafdd28`. From this
 directory, reproduce it with
 `{ find cases -type f -print0; printf '%s\0' promptfooconfig.cjs checks.mjs; } | LC_ALL=C sort -z | xargs -0 shasum -a 256 | shasum -a 256`.
 

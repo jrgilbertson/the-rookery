@@ -15,15 +15,16 @@ the procedure.
 ## Find the triage playbook
 
 Use the email triage playbook named in the vault guide's routing table; if the
-guide does not route email triage, search for a note tagged `playbook` that
-holds email triage rules. When neither finds one, ask the user which note holds
-their triage rules; an untagged note whose title looks right is a candidate to
-confirm, not the authority. Once confirmed, offer to link it from the guide as
-its own item: an edit to the vault guide needs its own yes.
+guide does not route email triage, search for a note tagged `playbook` outside
+`Templates/` that holds email triage rules. When neither finds one, ask which
+note holds the user's triage rules. Confirm any untagged candidate with the
+user before treating it as the authority. Once confirmed, offer to link it
+from the vault guide as an item that needs its own yes.
 
 When the vault has no email triage playbook, triage nothing yet. Offer to
-create one from [triage-note.md](../assets/triage-note.md) (carrying
-`tags: [playbook]` and naming no skill inside the note): ask the user about
+create one from [triage-note.md](../assets/triage-note.md) in the
+[first-person playbook format](../SKILL.md#propose-one-numbered-list).
+Use the actual sources playbook in the Scope link. Ask the user about
 each section under `Operating Rules`, and propose the note with each section's
 prompt line replaced by their answer in their words, or left empty when they
 have no rule for it. Propose the guide link as a separate item. Triage begins

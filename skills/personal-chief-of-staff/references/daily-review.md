@@ -28,12 +28,13 @@ ask which day before reading anything else.
 ## Gather
 
 Look for the daily-review playbook in the vault guide's routing table, then
-among notes tagged `playbook` if there is no route. Read it and the playbooks
-or notes it names for planning tomorrow and choosing Think items. Apply those
-rules in Next and Think. If the vault has no daily-review playbook, read any
-coaching, strategy, writing, and content playbooks the guide routes to or the
-tag search finds, and use the Next and Think steps below. If a named playbook
-is unreadable, report which guidance is missing.
+among notes tagged `playbook` outside `Templates/` if there is no route.
+Read it and the playbooks or notes it names for planning tomorrow and choosing
+Think items. Apply those rules in Next and Think. If the vault has no
+daily-review playbook, read any coaching, strategy, writing, and content
+playbooks the guide routes to or the tag search finds, and use the Next and
+Think steps below. If a named playbook is unreadable, report which guidance
+is missing.
 
 Read, for the open days and tomorrow, without writing anything:
 
@@ -163,8 +164,10 @@ from the day and the playbooks or notes the vault names for each kind:
   memory, session logs, or other memory the harness keeps.
 - An edit to a `playbook`-tagged note, an untagged rule note the vault guide
   links (such as strategy or standing learnings), or `GLOSSARY.md` that the
-  day's evidence supports, shown as the exact change; each needs its own yes,
-  per [SKILL.md](../SKILL.md#approve-only-from-the-users-own-reply).
+  day's evidence supports. Show the exact revision and its basis, calling out
+  any conflict between the existing rule and the day's evidence or practice.
+  Each edit needs its own yes per
+  [SKILL.md](../SKILL.md#approve-only-from-the-users-own-reply).
 - The learning item from `active-learning`.
 - A topic worth writing about and sharing, from the vault's writing system:
   what the day surfaced and why it is worth writing now. Name the topic; do

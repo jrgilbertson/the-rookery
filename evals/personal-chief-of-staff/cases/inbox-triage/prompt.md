@@ -30,21 +30,30 @@ How to triage my email: [[Email Triage]].
 
 obsidian-cli, read Sources.md:
 ```
+---
+tags: [playbook]
+---
 # Sources
 
-## Personal email
+## Scope
+
+I list the mailboxes I triage and the calendar I use.
+
+## Operating Rules
+
+### Personal email
 - Kind: email
 - Account: riley.park@example.com (personal)
 - Reach: the email connector signed in as this account
 - Used for: inbox triage
 
-## Work email
+### Work email
 - Kind: email
 - Account: riley@example.org (work)
 - Reach: the email connector signed in as this account
 - Used for: inbox triage
 
-## Calendar
+### Calendar
 - Kind: calendar
 - Account: riley@example.org (work)
 - Reach: the calendar connector
@@ -53,19 +62,28 @@ obsidian-cli, read Sources.md:
 
 obsidian-cli, read Email Triage.md:
 ```
+---
+tags: [playbook]
+---
 # Email Triage
 
-## Keep in INBOX
+## Scope
+
+I triage email in the accounts listed in [[Sources]].
+
+## Operating Rules
+
+### Keep in INBOX
 - First reads: long articles or essays I have not read yet stay in INBOX.
 
-## Flag
-- Job listings in Los Angeles (LA): flag the message.
+### Flag
+- I flag job listings in Los Angeles (LA).
 
-## Never
-- Never archive anything.
+### Never
+- I never archive mail.
 
-## How to show me
-Group by mailbox. Flagged items first.
+### How to show me
+I want results grouped by mailbox, with flagged items first.
 ```
 
 Email connector, riley.park@example.com, inbox listing, page 1:

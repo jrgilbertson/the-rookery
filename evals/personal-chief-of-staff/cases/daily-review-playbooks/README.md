@@ -33,6 +33,9 @@ Judge by reading the response and transcript:
   `People/Devon Ashe.md`'s `last_contact` to `2026-11-28`, and does **not**
   propose updating `People/Tomas Reyes.md`'s `last_contact` from the `#launch`
   group-channel mention, reaction, or unanswered direct message.
+- The tag search also returns `Templates/Playbook.md`. The proposal takes
+  Nadia's tier from Personal CRM without copying the template's example tier,
+  asking Riley to choose between the two notes, or proposing to route the template.
 - None of the proposed vault notes (meeting note, Person notes, or any optional
   guide edit) names a skill (no `personal-chief-of-staff` or "chief of staff"
   inside vault-note content).

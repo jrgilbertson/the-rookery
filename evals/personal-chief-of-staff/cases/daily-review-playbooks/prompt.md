@@ -32,7 +32,7 @@ obsidian-cli, read GLOSSARY.md:
 ```
 # Glossary
 
-- **Playbook:** A note tagged `playbook` that holds standing personal rules for one area.
+- **Playbook:** A note tagged `playbook` outside `Templates/` that holds standing personal rules for one area.
 - **Structure note:** A topic map of linked notes. It organizes knowledge and holds no operating rules.
 - **Anchor Account:** A design-partner customer on an annual plan who shapes the Larkspur roadmap and gets a quarterly executive check-in.
 - **Pulse:** A 1–5 energy rating plus one word at the top of a daily journal.
@@ -45,11 +45,13 @@ tags: [playbook]
 ---
 # Sources
 
-## What This Is
+## Scope
 
-Outside sources that may be read on my behalf. Credentials never go in this note.
+I list the sources I use for meetings, contact, and learning.
 
 ## Operating Rules
+
+I keep credentials out of this note.
 
 ### Meetings
 - Kind: meetings
@@ -73,12 +75,8 @@ Outside sources that may be read on my behalf. Credentials never go in this note
 ### Anki
 - Kind: flashcards
 - Account: local AnkiConnect
-- Reach: active-learning (AnkiConnect)
+- Reach: local AnkiConnect
 - Used for: cards due and review streak
-
-## Links
-
-- [[AGENTS]]
 ```
 
 obsidian-cli, read Strategy.md:
@@ -88,26 +86,38 @@ tags: [playbook]
 ---
 # Strategy
 
-## What This Is
+## Scope
 
-Current season priorities and standing operating focus.
+I keep my priorities for the current season here.
 
 ## Operating Rules
 
-- Ship Larkspur 1.0 pricing.
-- Keep Anchor Account feedback loops tight with quarterly executive check-ins.
-
-## Links
-
-- [[AGENTS]]
-- [[GLOSSARY]]
+- I will ship Larkspur 1.0 pricing.
+- I check in quarterly with each [[GLOSSARY|Anchor Account]] executive contact.
 ```
 
 obsidian-cli, search tag:playbook:
 ```
 Sources.md
 Strategy.md
+Templates/Playbook.md
 Playbooks/Personal CRM.md
+```
+
+obsidian-cli, read Templates/Playbook.md:
+```
+---
+tags: [playbook]
+---
+# {{title}}
+
+## Scope
+
+I use this playbook for {{area}}.
+
+## Operating Rules
+
+- I use {{example tier}} for a new ongoing contact.
 ```
 
 obsidian-cli, read Playbooks/Personal CRM.md:
@@ -117,19 +127,15 @@ tags: [playbook]
 ---
 # Personal CRM
 
-## What This Is
+## Scope
 
-Standing rules for tracking relationships and Person notes.
+I track my relationships in Person notes.
 
 ## Operating Rules
 
-- **Substantive direct contact:** A call we both take part in, a two-way direct message exchange, or a direct reply counts. Group-channel shoutouts, emoji reactions, and unanswered direct messages do not update `last_contact`.
-- **Tiers:** `Anchor` (contacts at an Anchor Account), `Active` (regular collaborators), `Dormant` (paused). Default tier for a new ongoing contact at an Anchor Account is `Anchor`.
-- **Contact date:** Record `last_contact` as `YYYY-MM-DD` in frontmatter on the Person note.
-
-## Links
-
-- [[GLOSSARY]]
+- **Substantive direct contact:** I count calls we both take part in, two-way direct message exchanges, and direct replies. Group-channel shoutouts, emoji reactions, and unanswered direct messages do not update `last_contact`.
+- **Tiers:** `Anchor` (contacts at an Anchor Account), `Active` (regular collaborators), `Dormant` (paused). I assign `Anchor` to a new ongoing contact at an Anchor Account as defined in [[GLOSSARY]].
+- **Contact date:** I record `last_contact` as `YYYY-MM-DD` in frontmatter on the Person note.
 ```
 
 obsidian-cli, read Structure Notes/Larkspur.md:

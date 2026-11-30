@@ -17,10 +17,10 @@ an agent reaches it, and what it is for, naming no skill inside the note.
 ## Find the current sources playbook
 
 Use the sources playbook named in the vault guide's routing table; if the guide
-does not route sources, search for a note tagged `playbook` that lists outside
-sources. When neither finds one, ask the user whether they already keep one and
-where. An untagged note whose title looks right is a candidate to confirm with
-the user, not the sources playbook.
+does not route sources, search outside `Templates/` for a note tagged
+`playbook` that lists outside sources. When neither finds one, ask the user
+whether they already keep one and where. An untagged note whose title looks
+right is a candidate to confirm with the user, not the sources playbook.
 
 When the vault guide is missing, setup also proposes creating
 one, holding only the section from
@@ -92,8 +92,9 @@ Completion: every source in scope has exactly one result with its reason.
 Propose, as numbered items per [SKILL.md](../SKILL.md#propose-one-numbered-list):
 
 1. **The sources playbook.** For a new playbook, the complete content, built
-   from [sources-note.md](../assets/sources-note.md) (keeping `tags: [playbook]`,
-   the playbook shape, and no skill names) with the user's sources in place of
+   from [sources-note.md](../assets/sources-note.md) in the
+   [first-person playbook format](../SKILL.md#propose-one-numbered-list),
+   with the user's sources in place of
    its example entries and no example left over, in the location the user
    chose. For an existing playbook, the exact entries added, changed, or
    removed, leaving every other line as it is (an edit to a `playbook`-tagged

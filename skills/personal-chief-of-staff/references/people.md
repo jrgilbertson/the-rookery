@@ -24,10 +24,10 @@ session's one numbered list; [applying.md](applying.md) owns the reply.
 
 Before judging any person, read the vault's relationship playbook (located
 through `AGENTS.md`'s routing table first, then by searching for notes tagged
-`playbook`) and the vault's Person template. Read tier meanings, statuses,
-cadence, and follow-up rules from the relationship playbook. Use its words
-and values, and the Person-note fields and sections the playbook and template
-specify.
+`playbook` outside `Templates/`) and the vault's Person template. Read tier
+meanings, statuses, cadence, and follow-up rules from the relationship
+playbook. Use its words and values, and the Person-note fields and sections
+the playbook and template specify.
 
 ## Bind each source identity to one person
 

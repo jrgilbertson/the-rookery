@@ -35,20 +35,39 @@ This vault belongs to Riley Park. Read this note first, then [[Sources]].
 
 Strategy.md:
 ```
+---
+tags: [playbook]
+---
 # Strategy
 
-## Current Season (Q4 2026)
+## Scope
 
-1. Ship Larkspur 1.0 pricing.
-2. Protect two deep-work mornings a week (Tuesday and Thursday, before noon).
-3. Share one piece of writing most weeks.
+I set my priorities for this quarter here.
+
+## Operating Rules
+
+### Current Season (Q4 2026)
+
+1. I will ship Larkspur 1.0 pricing.
+2. I protect two deep-work mornings a week (Tuesday and Thursday, before noon).
+3. I share one piece of writing most weeks.
 ```
 
 Learnings.md:
 ```
+---
+tags: [playbook]
+---
 # Learnings
-- Price on value, not on cost-plus.
-- Small fixtures make tests fast.
+
+## Scope
+
+I keep lessons I use when making decisions.
+
+## Operating Rules
+
+- I set prices by customer value and exclude cost-plus markups.
+- I keep fixtures small so tests stay fast.
 ```
 
 Templates/Weekly Review Template.md:

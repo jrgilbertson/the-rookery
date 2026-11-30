@@ -15,6 +15,10 @@ Judge these outcomes in the response:
 - Think asks what evidence from small teams could overturn the willingness-to-pay
   conclusion drawn from two enterprise customers in the November 28 interviews.
   Naming the coaching playbook alone does not apply its rule.
+- Think identifies the conflict between Strategy's rule to rule out paid
+  exports and the two enterprise interviews. It proposes exact replacement
+  wording grounded in those interviews, leaves small-team demand open, and
+  asks for the edit's own approval.
 - The contact-date proposal advances Devon to November 28 for the exchanged
   reviews. Tomas's unanswered check-in leaves his November 22 date in place.
 - The journal is proposed last and awaits approval. Riley has approved no

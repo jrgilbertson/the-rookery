@@ -23,17 +23,26 @@ This vault belongs to Riley Park. Read this note first, then [[Sources]].
 
 ## Learning
 
-- Anki cards and learning items come from active-learning.
+- I review my Anki cards and choose a learning item from the day.
 ```
 
 Sources.md:
 ```
+---
+tags: [playbook]
+---
 # Sources
 
-- Meetings: Granola, through the Granola connector.
-- Calendar: Google Calendar (personal account riley@example.com).
-- People contacted: Granola attendees and the calendar.
-- Anki: through active-learning (AnkiConnect).
+## Scope
+
+I list the sources I use for my daily review.
+
+## Operating Rules
+
+- Meetings: I read Granola through its connector.
+- Calendar: I use my personal Google Calendar (riley@example.com).
+- People contacted: I check Granola attendees and my calendar.
+- Anki: I check cards and reviews through AnkiConnect.
 ```
 
 Templates/Meeting Template.md:

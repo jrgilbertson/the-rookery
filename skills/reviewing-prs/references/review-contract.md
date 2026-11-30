@@ -146,10 +146,18 @@ A pull request is held for the operator when either test is true:
   - product and data risk: access and authorization, money, data deletion,
     privacy, outbound email, and release gates
   - CI, hooks, and tooling: CI workflows and composite actions
-    (`.github/workflows/`, `.github/actions/`), git-hook and secret-scanner
-    configuration (such as `lefthook.yml`, `.gitleaks.toml`, `.gitleaksignore`),
-    scripts that CI workflows or git hooks run, agent harness configuration
-    (such as `.claude/`, `.codex/`, `.mcp.json`), and dependency lockfiles
+    (`.github/workflows/`, `.github/actions/`), release gates and
+    deploy/promotion scripts, safety and destructive-action guards, git-hook
+    and secret-scanner configuration (such as `lefthook.yml`, `.gitleaks.toml`,
+    `.gitleaksignore`), agent harness configuration (such as `.claude/`,
+    `.codex/`, `.mcp.json`), dependency lockfiles (unless default-branch
+    policy or charter pre-authorizes routine patch/minor bot bumps), and any
+    change that adds a blocking CI gate or loosens a lint or security rule.
+    Local dev, worktree, verification, test-selection, test-harness, and
+    non-auth lint or tooling scripts and configs are not sensitive by
+    themselves, even when CI or git hooks invoke them, provided they do not
+    weaken checks, touch release/deploy/security guards, or affect production
+    runtime or data.
   - policy and design: the project's agent instructions, merge and review
     policy, and changes to the project's design system itself (such as its
     design document, tokens, or shared components) where the repository has one
@@ -161,7 +169,9 @@ branch only, never from the pull request, so a pull request cannot loosen the
 tests it is judged by. That default-branch guidance may change the list of
 sensitive kinds.
 
-A pull request that meets neither test is routine.
+A pull request that meets neither test is routine. Purely additive test files
+(adding tests with no production runtime code, migration, or baseline-weakening
+edits) are routine (V <= 2, U = 1) even when they test a sensitive domain.
 
 ## After a verdict
 

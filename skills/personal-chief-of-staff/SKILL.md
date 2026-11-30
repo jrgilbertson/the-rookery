@@ -25,13 +25,13 @@ Do this first on every path, including a reply to an earlier list.
 2. Check that Obsidian answers. If it does not, send one plain sentence saying
    the vault could not be reached and why, and stop: no proposals, no summary
    of an empty day.
-3. Read the vault's agent guide (`AGENTS.md` at the vault root). Read it
+3. Read the vault guide (`AGENTS.md` at the vault root). Read it
    yourself; do not assume the harness loaded it. When `AGENTS.md` links a root
    `GLOSSARY.md`, read it too so you use the vault's own vocabulary.
 4. Understand how the vault organizes rules and topics: **structure notes** are
    topic maps of linked notes, whereas **playbooks** (notes tagged `playbook`)
    hold standing personal rules for one area (such as sources, strategy,
-   relationships, email triage, or content recommendations). Locate the
+   relationships, daily review, coaching, or email triage). Locate the
    playbook for an area through `AGENTS.md`'s routing table first; if the guide
    does not route that area, search for notes tagged `playbook` second. A rule
    note linked from the guide still applies even if it does not yet carry the

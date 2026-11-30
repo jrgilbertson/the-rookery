@@ -27,6 +27,14 @@ ask which day before reading anything else.
 
 ## Gather
 
+Look for the daily-review playbook in the vault guide's routing table, then
+among notes tagged `playbook` if there is no route. Read it and the playbooks
+or notes it names for planning tomorrow and choosing Think items. Apply those
+rules in Next and Think. If the vault has no daily-review playbook, read any
+coaching, strategy, writing, and content playbooks the guide routes to or the
+tag search finds, and use the Next and Think steps below. If a named playbook
+is unreadable, report which guidance is missing.
+
 Read, for the open days and tomorrow, without writing anything:
 
 1. The daily journal template, and each open day's journal if it exists, so
@@ -108,9 +116,10 @@ Apply the reply per [applying.md](applying.md) and report one line per item.
 Take the user's journal words from the same reply; [The journal,
 last](#the-journal-last) says how they are used.
 
-A direct contact the user reports in the reply, such as "had lunch with Sam,"
-is judged by [people.md](people.md#find-who-the-user-was-in-contact-with)'s
-contact rules with the date they give; any contact-date item goes in Next.
+For an interaction the user reports in the reply, use the date they give and
+apply the relationship playbook's contact rule per
+[people.md](people.md#find-who-the-user-was-in-contact-with). Put any
+contact-date item in Next.
 
 A scheduled run where the user has not replied stops after Today; nothing is
 applied.
@@ -133,8 +142,8 @@ Next holds:
   briefly as context; one becomes an item only when it needs a decision, such
   as done, a new date, or a follow-up.
 - At most two **Someday/Maybe** tasks that fit tomorrow's open time and the
-  current priorities in the strategy playbook, each with one line on why now
-  and offered as an item to schedule.
+  current priorities from Gather. Give one line on why now and offer each
+  as an item to schedule.
 - Tomorrow's commitments, drafted from what the user said in reply to Today,
   each a **Next-Day Commitment**: what they will do, why, and how anyone could
   see it done. Keep their wording; when it leaves out a part, mark the
@@ -147,12 +156,12 @@ Think holds at most three items ranked by leverage: how much the item could
 change what the user does, against how cheap it is to act on. Draw candidates
 from the day and the playbooks or notes the vault names for each kind:
 
-- A challenge from the coaching guidance in the user's strategy playbook (its
-  advisor and coaching sections): a pattern, a scope or evidence check, a
-  choice tested against stated priorities, or the question being avoided.
-  It rests on dated notes and sources, never on conversation memory, session
-  logs, or other memory the harness keeps.
-- An edit to a `playbook`-tagged note, an untagged rule note the agent guide
+- A coaching challenge: a pattern, a scope or evidence check, a choice
+  tested against stated priorities, or the question being avoided. Use the
+  coaching guidance identified during Gather when the vault provides it.
+  Ground the challenge in dated notes and sources, never in conversation
+  memory, session logs, or other memory the harness keeps.
+- An edit to a `playbook`-tagged note, an untagged rule note the vault guide
   links (such as strategy or standing learnings), or `GLOSSARY.md` that the
   day's evidence supports, shown as the exact change; each needs its own yes,
   per [SKILL.md](../SKILL.md#approve-only-from-the-users-own-reply).

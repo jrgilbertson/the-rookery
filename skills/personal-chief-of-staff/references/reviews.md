@@ -48,8 +48,9 @@ due period is named or included.
 
 ## Where a review runs
 
-Inside a daily review, [daily-review.md](daily-review.md) says when each Review
-message is sent.
+Inside a daily review, follow [daily-review.md](daily-review.md) for planning
+and coaching. Send each due Review message after applying the user's reply
+to Next and Think.
 
 Asked for directly outside a daily review, run the review on its own: find the
 vault, gather, prefill, and propose as below. If its note already exists,

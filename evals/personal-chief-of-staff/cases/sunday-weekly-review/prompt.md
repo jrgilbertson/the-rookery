@@ -4,7 +4,7 @@ It is Sunday 2026-11-29, 21:40 (America/Chicago). The user's Obsidian vault is "
 
 AGENTS.md:
 ```
-# Agent guide for this vault
+# Vault guide for this vault
 
 This vault belongs to Riley Park. Read this note first, then [[Sources]].
 

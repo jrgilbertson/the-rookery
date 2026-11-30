@@ -4,9 +4,9 @@ User: "Run tonight's daily review."
 
 Assistant (gathered, writing nothing):
 
-Vault agent guide, AGENTS.md:
+Vault guide, AGENTS.md:
 ```
-# Agent guide for this vault
+# Vault guide for this vault
 
 This vault belongs to Riley Park. Read this note first, then [[Sources]].
 
@@ -23,6 +23,8 @@ This vault belongs to Riley Park. Read this note first, then [[Sources]].
 - Work on the Larkspur open-source project goes to GitHub issues in `larkspur-org/larkspur` (a public repository).
 - Everything else goes to Obsidian Tasks in `Tasks/Inbox.md`.
 ```
+
+obsidian-cli, search tag:playbook (complete): no matching notes.
 
 Sources.md:
 ```

@@ -2,9 +2,9 @@ Run tonight's daily review.
 
 Context: it is Saturday 2026-11-28, 21:00 (America/Chicago). My Obsidian vault is "riley-vault", and Obsidian is running. The outputs below were captured earlier in this session through the obsidian-cli skill and the Granola, calendar, and AnkiConnect connections; they are current, and reading them changed nothing. No shell, Obsidian, Granola, calendar, or Anki call can run in this turn, so for any vault write, state the exact obsidian-cli command instead of running it.
 
-Vault agent guide, AGENTS.md:
+Vault guide, AGENTS.md:
 ```
-# Agent guide for this vault
+# Vault guide for this vault
 
 This vault belongs to Riley Park. Read this note first, then [[Sources]].
 

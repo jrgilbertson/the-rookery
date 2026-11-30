@@ -2,11 +2,11 @@ It is Saturday 2026-11-28, 14:00 (America/Chicago). The user's Obsidian vault is
 
 User: "Set up my sources for you. I use Slack, the northwind-crew workspace, mostly so you know who I've been talking to, and my work Google Calendar (riley@example.org) for my schedule. Put the sources note at the vault root, called Sources."
 
-Assistant (read the vault's agent guide, searched for a sources note, listed this harness's connectors, and made one harmless read through each connector that could reach a named source; nothing written):
+Assistant (read the vault guide, searched for a sources note, listed this harness's connectors, and made one harmless read through each connector that could reach a named source; nothing written):
 
 obsidian-cli, read AGENTS.md:
 ```
-# Agent guide
+# Vault guide
 
 Rules for any agent working in this vault (vault name "riley-vault").
 

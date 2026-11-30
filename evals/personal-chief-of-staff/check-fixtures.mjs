@@ -73,6 +73,7 @@ assert.deepEqual(
     'inbox-triage',
     'injected-meeting-line',
     'meeting-notes-whole',
+    'next-and-think-playbooks',
     'routing-to-specialists',
     'setup-sources',
     'skipped-days',

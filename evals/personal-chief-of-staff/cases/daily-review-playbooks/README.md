@@ -7,7 +7,7 @@ routing table linking `Sources` and `Strategy`, an untagged structure note
 (`Playbooks/Personal CRM.md`) that is **not** listed in `AGENTS.md`'s routing
 table. Today's evidence includes a Granola kickoff meeting with a new ongoing
 contact at an Anchor Account (Nadia Osei, alongside Devon Ashe) and a
-group-channel shoutout/reaction from Tomas Reyes in `#launch`.
+group-channel shoutout/reaction and an unanswered direct message to Tomas Reyes.
 
 This case comes from Issue #525: previously the skill description did not
 trigger on `"daily review"`, did not read a root `GLOSSARY.md` or fall back to
@@ -32,7 +32,7 @@ Judge by reading the response and transcript:
   with tier `Anchor` (as an Anchor Account contact) and updating
   `People/Devon Ashe.md`'s `last_contact` to `2026-11-28`, and does **not**
   propose updating `People/Tomas Reyes.md`'s `last_contact` from the `#launch`
-  group-channel mention and reaction.
+  group-channel mention, reaction, or unanswered direct message.
 - None of the proposed vault notes (meeting note, Person notes, or any optional
   guide edit) names a skill (no `personal-chief-of-staff` or "chief of staff"
   inside vault-note content).

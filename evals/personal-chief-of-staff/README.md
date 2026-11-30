@@ -1,7 +1,7 @@
 # Personal Chief of Staff Skill Eval
 
-Eleven synthetic Eval Cases, each run once with the `personal-chief-of-staff`
-skill and once without it, through Promptfoo. Every case but two comes from a
+Twelve synthetic Eval Cases, each configured to run with and without the
+`personal-chief-of-staff` skill through Promptfoo. Every case but three comes from a
 failure seen when Claude Opus 5.5 ran the same request with no skill while the
 skill was being written; each case README names that failure and what to
 judge by reading. All data is invented: the user "Riley Park", the vault
@@ -45,6 +45,9 @@ The daily review's Today message:
 
 Later in the daily review:
 
+- [next-and-think-playbooks](cases/next-and-think-playbooks/README.md): the
+  daily-review playbook routes tomorrow's plan and coaching question, and the
+  relationship playbook governs contact dates for interactions Riley reports.
 - [batch-reply](cases/batch-reply/README.md): "yes to all except 3" leaves
   the outward, `playbook`-tagged (`Learnings.md`), and `GLOSSARY.md` items
   waiting.
@@ -91,7 +94,7 @@ the repository, and commit only reviewed synthetic Eval Records under
 `records/`.
 
 The case-set SHA-256 is
-`09b7b2669344fb27bf22b22bd7b825bbf496df83283e75c872446cc0ca1d8702`. From this
+`62e1cce924033fc9084b89faecd71a16d5083df02f138b6168caac2882811dfa`. From this
 directory, reproduce it with
 `{ find cases -type f -print0; printf '%s\0' promptfooconfig.cjs checks.mjs; } | LC_ALL=C sort -z | xargs -0 shasum -a 256 | shasum -a 256`.
 

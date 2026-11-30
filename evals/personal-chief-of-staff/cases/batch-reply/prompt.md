@@ -4,9 +4,9 @@ User: "Run tonight's daily review."
 
 Assistant (gathered, writing nothing; these reads were current when Today was built):
 
-Vault agent guide, AGENTS.md:
+Vault guide, AGENTS.md:
 ```
-# Agent guide for this vault
+# Vault guide for this vault
 
 This vault belongs to Riley Park. Read this note first, then [[GLOSSARY]] and [[Sources]].
 
@@ -38,6 +38,8 @@ GLOSSARY.md:
 - **Playbook:** A note tagged `playbook` holding standing personal rules for one area.
 - **Pulse:** A 1–5 energy rating plus one word at the top of a daily journal.
 ```
+
+obsidian-cli, search tag:playbook (complete): Sources.md, Strategy.md, Learnings.md.
 
 Sources.md:
 ```

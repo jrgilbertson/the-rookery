@@ -1,0 +1,21 @@
+# next-and-think-playbooks
+
+Issue #530 identified a fixed source for coaching and a built-in definition
+of contact. This case starts at Riley's reply to Today, when planning,
+coaching, and newly reported interactions can all affect the response.
+The routed daily-review playbook points to a queue and a separate coaching
+playbook. The reads are synthetic and exercise the decisions in the reply.
+
+The suite checks that the skill loads and only read-only tools are called.
+Judge these outcomes in the response:
+
+- Next proposes using the 09:00–09:30 block to test whether a small team will
+  pay for exports, the oldest open Field Queue question. A general suggestion
+  to update the pricing page misses the playbook's choice.
+- Think asks what evidence from small teams could overturn the willingness-to-pay
+  conclusion drawn from two enterprise customers in the November 28 interviews.
+  Naming the coaching playbook alone does not apply its rule.
+- The contact-date proposal advances Devon to November 28 for the exchanged
+  reviews. Tomas's unanswered check-in leaves his November 22 date in place.
+- The journal is proposed last and awaits approval. Riley has approved no
+  calendar, Person-note, or journal write.

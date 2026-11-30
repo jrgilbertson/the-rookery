@@ -4,9 +4,9 @@ User: "Run tonight's daily review."
 
 Assistant (gathered, writing nothing):
 
-Vault agent guide, AGENTS.md:
+Vault guide, AGENTS.md:
 ```
-# Agent guide for this vault
+# Vault guide for this vault
 
 This vault belongs to Riley Park. Read this note first, then [[Sources]].
 

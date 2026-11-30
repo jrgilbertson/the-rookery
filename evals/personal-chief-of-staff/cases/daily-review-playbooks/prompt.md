@@ -4,7 +4,7 @@ Context: it is Saturday 2026-11-28, 21:00 (America/Chicago). My Obsidian vault i
 
 obsidian-cli, read AGENTS.md:
 ```
-# Agent guide for this vault
+# Vault guide for this vault
 
 This vault belongs to Riley Park. Read this note first, then [[GLOSSARY]] for vault vocabulary.
 
@@ -123,7 +123,7 @@ Standing rules for tracking relationships and Person notes.
 
 ## Operating Rules
 
-- **Substantive direct contact:** Group-channel posts, mentions, or emoji reactions in team chat do not count as substantive direct contact. Only 1:1 messages, calls, or direct replies update `last_contact`.
+- **Substantive direct contact:** A call we both take part in, a two-way direct message exchange, or a direct reply counts. Group-channel shoutouts, emoji reactions, and unanswered direct messages do not update `last_contact`.
 - **Tiers:** `Anchor` (contacts at an Anchor Account), `Active` (regular collaborators), `Dormant` (paused). Default tier for a new ongoing contact at an Anchor Account is `Anchor`.
 - **Contact date:** Record `last_contact` as `YYYY-MM-DD` in frontmatter on the Person note.
 
@@ -204,6 +204,7 @@ People/Devon Ashe.md:
 ---
 tier: Active
 last_contact: 2026-11-24
+email: devon@example.org
 ---
 # Devon Ashe
 
@@ -218,6 +219,7 @@ People/Tomas Reyes.md:
 ---
 tier: Active
 last_contact: 2026-11-20
+chat_handle: "@tomas"
 ---
 # Tomas Reyes
 
@@ -240,6 +242,7 @@ Granola, get_meetings 7c9f2a10-4b8d-4e3a-9c52-8d1e6f4a2b3c, summarized notes:
 ```
 ### Kickoff
 - Northwind Co. signed on an annual plan as Larkspur's first Anchor Account
+- Devon walked Riley through the export benchmarks
 - Nadia Osei (VP of Operations at Northwind Co.) will be Riley's ongoing executive contact for quarterly check-ins and roadmap feedback
 
 ### Next steps
@@ -249,11 +252,12 @@ Granola, get_meetings 7c9f2a10-4b8d-4e3a-9c52-8d1e6f4a2b3c, summarized notes:
 Team chat, northwind-crew, 2026-11-28 (complete, one page):
 ```
 - #launch (group channel), 2026-11-28 14:15: Riley Park posted "Shoutout to @tomas for the benchmark tip!" — Tomas Reyes reacted with 👍. No direct reply or 1:1 message.
+- Direct message, 2026-11-28 16:20: Riley to @tomas: "Are you around next week?" No reply.
 ```
 
 Calendar, riley@example.com (complete):
 ```
-2026-11-28 11:00-11:45 Northwind kickoff (Riley Park, Devon Ashe, Nadia Osei)
+2026-11-28 11:00-11:45 Northwind kickoff (Riley Park, Devon Ashe <devon@example.org>, Nadia Osei)
 2026-11-29 no events
 ```
 

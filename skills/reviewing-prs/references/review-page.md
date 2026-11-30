@@ -295,7 +295,8 @@ say what remains unknown. Each PR links to its evidence. More than five
 five merged rows in all, the merged lists start collapsed, and any link into
 them opens them.
 
-On wide screens the left rail and the overview share the same filters. The
+Home in the top-left toolbar returns to the overview and keeps the current filters
+and verdicts. On wide screens the left rail and the overview share the same filters. The
 broken or conflicting checkbox narrows the selected group.
 
 ## The copied verdict lines

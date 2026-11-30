@@ -387,6 +387,9 @@ def check_template(text: str) -> None:
     check("box-shadow" not in text, "the template casts a shadow, which working pages forbid")
     check(text.count("aria-live") == 1, f"the page must have exactly one live region: {text.count('aria-live')}")
     check(0 <= text.find('<a class="skip" href="#page">') < text.find('class="rail"'), "the skip link to #page must come before the rail")
+    bar_start = text.split('<header class="bar" id="bar">', 1)[1].lstrip()
+    check(re.match(r'<a\b[^>]*href="#page"[^>]*>Home</a>', bar_start) is not None,
+          "the first control in the review toolbar must link Home to the round overview")
     help_panel = re.search(r'<div class="help" id="shortcut-help"[^>]*\bhidden>(.*?)</div>', text, re.S)
     check(help_panel is not None and all(f"<kbd>{key}</kbd>" in help_panel.group(1) for key in "jknmcdx")
           and all(f"<dt>{word}</dt><dd>" in help_panel.group(1) for word in ("Merge", "Request changes", "Defer", "Not applicable")),

@@ -1,1 +1,1 @@
-- Filter a review round from the sidebar and scan recent merges in a compact table with links to the full evidence.
+- Return to the overview with Home, filter a review round from the sidebar and scan recent merges in a compact table with links to the full evidence.

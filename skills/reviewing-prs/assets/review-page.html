@@ -81,6 +81,7 @@ pre .ctx { color: var(--ink-soft); }
 .bar-cue { color: var(--ink-soft); font-size: 0.78rem; }
 .short { display: none; }
 .ctl { border: 1px solid var(--control-border); background: var(--sheet); color: var(--ink); border-radius: 2px; padding: 5px 12px; font-size: 0.8rem; min-height: 36px; }
+.home { display: inline-flex; align-items: center; text-decoration: none; font-family: var(--sans); }
 .ctl:hover { background: var(--mist); }
 .ctl[aria-pressed="true"] { background: var(--chosen); border-color: var(--chosen); color: var(--on-chosen); font-weight: 650; }
 /* A control with nothing to act on stays focusable and says why when pressed. */
@@ -330,10 +331,10 @@ main { padding: 40px 0 80px; min-width: 0; }
   .read dd + dt { margin-top: 6px; }
 }
 @media (max-width: 720px) {
-  .bar { gap: 6px; }
+  .bar { gap: 4px; padding-inline: 8px; }
   .bar strong, .long { display: none; }
   .short { display: inline; }
-  .bar .copy, .ctl:not(.help-toggle) { padding-left: 10px; padding-right: 10px; }
+  .bar .copy, .ctl:not(.help-toggle) { padding-inline: 8px; }
 }
 @media (max-width: 560px) {
   .seg { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); width: 100%; }
@@ -353,15 +354,13 @@ main { padding: 40px 0 80px; min-width: 0; }
   .sit td.no::after { content: ""; order: -1; width: 8px; height: 8px; border-radius: 50%; background: var(--signal); margin-right: 7px; }
 }
 @media (max-width: 320px) {
-  html { scroll-padding-top: 12px; }
-  .bar { position: relative; }
   .scores { grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); }
 }
 </style>
 </head>
 <body>
 <a class="skip" href="#page">Skip to the round</a>
-<header class="bar" id="bar"><strong>Review Round</strong><span class="bar-note" id="bar-note"></span><a class="bar-progress" id="bar-progress" href="#verdicts"></a><span class="bar-cue" id="bar-cue"></span><button type="button" class="copy" id="bar-copy">Copy verdicts</button>
+<header class="bar" id="bar"><a class="ctl home" href="#page" aria-label="Home, round overview">Home</a><strong>Review Round</strong><span class="bar-note" id="bar-note"></span><a class="bar-progress" id="bar-progress" href="#verdicts"></a><span class="bar-cue" id="bar-cue"></span><button type="button" class="copy" id="bar-copy">Copy verdicts</button>
 <button type="button" class="ctl" id="shortcuts" aria-pressed="true"><span class="long">Keyboard shortcuts</span><span class="short">Keys</span></button>
 <button type="button" class="ctl help-toggle" id="shortcut-help-toggle" aria-expanded="false" aria-controls="shortcut-help" aria-label="Help: keyboard shortcuts, verdicts, and what the marks on this page mean">?</button>
 <div class="help" id="shortcut-help" role="region" aria-label="Help: keyboard shortcuts, verdicts, and page marks" tabindex="0" hidden>

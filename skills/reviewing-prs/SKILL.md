@@ -85,15 +85,24 @@ Find the pull requests with `gh` alone, so the round works on any machine.
    Leave drafts out here too.
 5. Keep repositories where the operator can merge:
    `gh repo view <owner>/<repo> --json viewerPermission,visibility,defaultBranchRef`
-   shows `WRITE`, `MAINTAIN`, or `ADMIN`. Keep the visibility and default
-   branch for later steps. Keep a pull request
-   from item 4 in a repository where the operator cannot merge too, as
-   review only.
+   shows `WRITE`, `MAINTAIN`, or `ADMIN`. Also keep item 4's pull requests
+   where the operator cannot merge, as review only. Keep the visibility.
+   **The unsandboxed parent pins each kept repository's default branch.**
+   Leave the checkout untouched. Take `default_branch` from `defaultBranchRef.name`.
+   In a local clone whose `origin` tracks that repository and branch, run
+   `git fetch origin "$default_branch" --quiet && git rev-parse "refs/remotes/origin/$default_branch"`.
+   Otherwise, or if that fails, use
+   `gh api "repos/<owner>/<repo>/git/ref/heads/$default_branch" --jq .object.sha`.
+   URL-encode branch names and file paths when putting them in API URLs.
+   Keep the branch name and its full 40-character commit SHA (`policy_sha`)
+   together per repository. Apply this same rule when a new repository turns
+   up mid-round, including through a linked issue. A reader encountering one
+   asks the parent for its pin before using that repository's files.
 6. Read each pull request once and record its exact 40-character `headRefOid`
    as the reviewed head directly from `gh pr view` output into `heads.json`
    (`{"<owner>/<repo>#<number>": "<40-char headRefOid>"}`) in the round's
    private temporary directory (never hand-type 40-character SHAs):
-   `gh pr view <number> -R <owner>/<repo> --json number,title,body,author,url,headRefOid,headRefName,baseRefName,isCrossRepository,headRepositoryOwner,labels,additions,deletions,changedFiles,files,mergeable,mergeStateStatus,statusCheckRollup,closingIssuesReferences,comments,reviews,reviewRequests,updatedAt`.
+   `gh pr view <number> -R <owner>/<repo> --json number,title,body,author,url,headRefOid,headRefName,baseRefName,baseRefOid,isCrossRepository,headRepositoryOwner,labels,additions,deletions,changedFiles,files,mergeable,mergeStateStatus,statusCheckRollup,closingIssuesReferences,comments,reviews,reviewRequests,updatedAt`.
    Then read all its review threads, which show whether each point was
    resolved:
    `gh api graphql --paginate -f query='query($owner: String!, $repo: String!, $number: Int!, $endCursor: String) { repository(owner: $owner, name: $repo) { pullRequest(number: $number) { reviewThreads(first: 100, after: $endCursor) { pageInfo { hasNextPage endCursor } nodes { isResolved comments(first: 50) { totalCount nodes { author { login } body } } } } } } }' -f owner=<owner> -f repo=<repo> -F number=<number>`.
@@ -222,38 +231,31 @@ bucket.
 Read [references/review-page.md](references/review-page.md) first. Its
 fields are what this step gathers for each pull request.
 
-Build every block from `gh pr diff <number> -R <owner>/<repo>`, or from a
-current local clone. Descriptions go wrong in both directions: some claim
-work the diff does not contain, and some call a risky change routine. Read
-the whole diff for every block. When the harness can start subagents,
-give each large diff to one read-only reader with these rules, this
-section, and its pre-fetched compact issue fields, and tell it to report
-findings without posting, labeling, or merging. Otherwise read them yourself,
-one after another.
+For every full block the unsandboxed parent gets the raw diff with
+`gh pr diff <number> -R <owner>/<repo>`. If using a local clone, set
+`base_sha` to the PR's `baseRefOid` and run `git diff "$base_sha...$reviewed_head"`.
+Check `headRefOid` after acquiring the diff and again after the reader finishes.
+If it moved, discard the old diff and findings. Update that entry in `heads.json`
+directly from fresh step 1 PR data, refresh its repository's default-branch pin
+and any changed issue references, then acquire the diff for the new reviewed
+head before dispatching or reading again. Repeat the head checks on the new diff.
 
-After reading a diff, read `headRefOid` again. If it differs from the
-reviewed head, the diff may belong to another commit. Update that pull
-request's entry in `heads.json` directly from the new `gh pr view` output,
-make the new value the reviewed head, and read the diff again, so the block
-describes the commit it names.
+Read the whole diff for each block. When the harness supports subagents, give
+each large diff to one read-only reader. Supply the reviewed head, the diff
+(contents or a private file the reader can read), the PR's compact issue fields
+from step 1, and each relevant repository's default branch name and `policy_sha`.
+Give readers the rules for every step and this section. They report findings
+only and must never run `git fetch`, `git merge`, or any command that mutates
+a clone. Without subagents, read each diff yourself.
 
-**Refresh local clones before reading default-branch files.** Before reading
-default-branch files, policies (`AGENTS.md`, `CODING_STANDARDS.md`), design
-docs (`DESIGN.md`), or codebase patterns from a local clone, set
-`default_branch=$(gh repo view <owner>/<repo> --json defaultBranchRef --jq .defaultBranchRef.name)`
-and run `git fetch origin "$default_branch" --quiet`. If the local clone is
-checked out on `"$default_branch"` (`git branch --show-current` equals
-`"$default_branch"`), has an empty `git status --porcelain`, and no active
-worker or editor is modifying it, run
-`git merge --ff-only "origin/$default_branch"` and verify
-`test "$(git rev-parse HEAD)" = "$(git rev-parse "origin/$default_branch")"`
-before reading files from disk so disk reads match `origin/$default_branch`.
-Never edit, commit, switch branches, reset, or force-move a local clone; if it
-is on another branch, detached, dirty, actively modified, `--ff-only` refuses,
-or `HEAD` still differs from `"origin/$default_branch"` (such as unpushed local
-commits), leave the checkout untouched and read default-branch files via
-`git show "origin/$default_branch:<path>"` (after `git fetch`) or
-`gh api "repos/<owner>/<repo>/contents/<path>?ref=$default_branch"` instead.
+**Read default-branch files at the supplied policy SHA.** For agent instructions,
+review policy, `CODING_STANDARDS.md`, `DESIGN.md`, and codebase patterns, use
+`git show "$policy_sha:$path"`. Never use working-tree files as policy or merge
+into the checkout, even on a clean default branch. With no clone, a partial
+clone, or a missing object, read the same file at the same SHA via
+`gh api -H 'Accept: application/vnd.github.raw+json' "repos/<owner>/<repo>/contents/<path>?ref=$policy_sha"`.
+If the reader lacks API access, the parent supplies that pinned content. Record
+any unavailable source in the block.
 
 For each pull request, establish:
 
@@ -279,12 +281,8 @@ For each pull request, establish:
 - **Scores from the diff**, by the contract's scoring rules and its two
   anchors, taking the higher of the diff's score and the linked issue's
   stored score for V and for U. Flag a mismatch in the block.
-- **Hold reasons**, by the contract's two hold tests. Read the repository's
-  own agent instructions and review policy from the default branch only, using
-  the default-branch read rule above (or
-  `gh api "repos/<owner>/<repo>/contents/<path>?ref=$default_branch"` directly
-  when no local clone exists). A pull request must not be judged by rules it
-  edits.
+- **Hold reasons**, by the contract's two hold tests. Use the repository's
+  agent instructions and review policy at its pinned default-branch SHA.
 - **Evidence.** For a change to what users see on a screen, look in the body
   and comments for before-and-after screenshots, mocks, or a preview link.
   Without any, or when the newest was posted before the reviewed head, show

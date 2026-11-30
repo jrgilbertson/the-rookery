@@ -116,9 +116,10 @@ Completion: the template, Base, and structure note are readable, and every Base 
 
 #### Create
 
-Draft from `assets/task-template.md`. Infer required values from the request,
-comparable tasks, and linked context; use `unknown` only when evidence remains
-insufficient.
+Draft from `assets/task-template.md`. Replace or remove every `{{...}}`
+placeholder and leave empty optional sections blank under their headings.
+Infer required values from the request, comparable tasks, and linked context.
+Use `unknown` only when evidence remains insufficient.
 
 Propose `todo` or `triage` by the task contract's status rule.
 

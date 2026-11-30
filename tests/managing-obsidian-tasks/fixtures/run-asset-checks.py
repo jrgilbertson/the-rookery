@@ -35,6 +35,14 @@ TEMPLATE_SECTIONS = (
     "Result",
     "Work log",
 )
+OPTIONAL_SECTIONS = {"Context", "Inputs", "Constraints", "Deliverables", "Result", "Work log"}
+STATUSES = {"triage", "todo", "in-progress", "waiting-for", "blocked", "done", "cancelled"}
+OLD_FILLER = (
+    "No additional context.",
+    "- None required.",
+    "vault-wide agent instructions",
+    "Source provenance is unresolved.",
+)
 
 
 def check_base(text: str) -> list[str]:
@@ -60,15 +68,41 @@ def check_template(text: str) -> list[str]:
     match = re.match(r"---\n(.*?)\n---\n", text, re.S)
     if not match:
         return ["task-template.md: missing front matter"]
-    keys = re.findall(r"^([a-z_]+):", match.group(1), re.M)
+    keys = re.findall(r"^([^\s#:][^:\n]*):", match.group(1), re.M)
     for prop in TEMPLATE_PROPERTIES:
         if keys.count(prop) != 1:
             problems.append(f"task-template.md: expected one {prop!r} property, found {keys.count(prop)}")
-    if not re.search(r"^# .+$", text[match.end():], re.M):
-        problems.append("task-template.md: missing title heading")
-    headings = re.findall(r"^## (.+)$", text, re.M)
+    if set(keys) - set(TEMPLATE_PROPERTIES):
+        problems.append("task-template.md: unexpected front matter properties")
+
+    preamble, *sections = re.split(r"^## (.+)$", text[match.end():], flags=re.M)
+    title, _, instruction = preamble.strip().partition("\n")
+    if title != "# {{Title}}":
+        problems.append("task-template.md: expected # {{Title}}")
+    if not re.fullmatch(r"\{\{[^{}]+\}\}", instruction.strip()):
+        problems.append("task-template.md: expected a {{...}} instruction block below the title")
+    for required in ("[[Tasks]]", "YYYYMMDDHHmm Descriptive task title.md"):
+        if required not in instruction:
+            problems.append(f"task-template.md: missing {required!r} in the title instruction")
+    missing = STATUSES.difference(re.findall(r"[\w-]+", instruction))
+    if missing:
+        problems.append(f"task-template.md: title instruction is missing statuses {sorted(missing)}")
+
+    headings = sections[::2]
     if headings != list(TEMPLATE_SECTIONS):
         problems.append(f"task-template.md: sections {headings} do not match {list(TEMPLATE_SECTIONS)}")
+    for heading, content in zip(headings, sections[1::2]):
+        prefix = r"- \[ \] " if heading == "Definition of done" else ""
+        if not re.fullmatch(prefix + r"\{\{[^{}\n]+\}\}", content.strip()):
+            problems.append(f"task-template.md: {heading} needs one placeholder instruction")
+        if heading in OPTIONAL_SECTIONS and "Leave blank if " not in content:
+            problems.append(f"task-template.md: {heading} must say when to leave it blank")
+
+    for filler in OLD_FILLER:
+        if filler in text:
+            problems.append(f"task-template.md: old filler {filler!r}")
+    if re.search(r"\b(?:agents?|assistants?)\b", text, re.I):
+        problems.append("task-template.md: use instructions addressed to any reader")
     return problems
 
 

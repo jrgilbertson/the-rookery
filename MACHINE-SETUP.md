@@ -176,7 +176,7 @@ in via OAuth), add the static consumer header under `[mcp_servers.posthog]` in
 ```toml
 [mcp_servers.posthog]
 url = "https://mcp.posthog.com/mcp"
-http_headers = { "x-posthog-mcp-consumer" = "plugin-learn" }
+http_headers.x-posthog-mcp-consumer = "plugin-learn"
 ```
 
 ## Antigravity MCP servers
@@ -221,7 +221,11 @@ machine matches this manifest:
 - Every listed Claude Code user plugin is enabled, with no extra enabled Claude Code user plugins (built-in `@builtin` plugins are ignored).
 - Every listed Codex plugin and Antigravity's `compound-engineering` plugin are enabled, and Antigravity's `compound-engineering` version matches Claude Code's installed version.
 - `typescript-language-server` and `pyright-langserver` are on `PATH`.
-- Every listed Claude Code, Codex, and Antigravity MCP server is registered (and enabled in Codex and Antigravity), compared by name without starting servers.
+- Every listed Claude Code, Codex, and Antigravity MCP server is registered and,
+  in Codex and Antigravity, enabled. The check reads the configuration without
+  starting servers. It exits with status 1 if a required Codex MCP server is
+  missing or disabled, or if Playwright's `--output-dir` or PostHog's
+  `x-posthog-mcp-consumer` header differs from the documented Codex settings.
 - Every listed `gh` extension (such as `github/gh-stack`) is installed.
 
 What the script leaves out:
@@ -243,6 +247,32 @@ lines = Path("MACHINE-SETUP.md").read_text().splitlines()
 
 def documented(prefix):
     return [shlex.split(line.removeprefix(prefix)) for line in lines if line.startswith(prefix)]
+
+def playwright_output_dir(args):
+    value = None
+    for i, arg in enumerate(args):
+        if arg == "--output-dir":
+            value = args[i + 1] if i + 1 < len(args) else None
+        elif arg.startswith("--output-dir="):
+            value = arg.partition("=")[2]
+    return value
+
+def codex_mcp_errors(servers):
+    enabled = {s["name"]: s["transport"] for s in servers if s["enabled"]}
+    for name, *setup in sorted(documented("codex mcp add ")):
+        if name not in enabled:
+            yield f"Missing Codex MCP server: {name}"
+        elif name == "playwright":
+            expected = playwright_output_dir(setup)
+            if not expected or playwright_output_dir(enabled[name].get("args") or []) != expected:
+                yield f"Codex MCP server {name}: expected --output-dir {expected}"
+        elif name == "posthog":
+            header = "x-posthog-mcp-consumer"
+            [[expected]] = documented(f"http_headers.{header} = ")
+            headers = enabled[name].get("http_headers") or {}
+            values = {value for key, value in headers.items() if key.lower() == header}
+            if values != {expected}:
+                yield f"Codex MCP server {name}: missing or incorrect {header} header"
 
 def agy_mcp_name(args):
     i = 0
@@ -369,14 +399,17 @@ agy_enabled_servers = (
 report("Claude Code MCP server",
        {args[1] for args in documented("claude mcp add --scope user --transport ")},
        set(claude_config.get("mcpServers", {})))
-report("Codex MCP server", {args[0] for args in documented("codex mcp add ")},
-       {server["name"] for server in codex_servers if server["enabled"]})
+codex_errors = list(codex_mcp_errors(codex_servers))
+for error in codex_errors:
+    print(error)
 report("Antigravity MCP server",
        {name for args in documented("agy mcp add ") if (name := agy_mcp_name(args))},
        agy_enabled_servers)
 report("gh extension",
        {args[0] for args in documented("gh extension install ")},
        gh_extensions)
+if codex_errors:
+    raise SystemExit(1)
 PYTHON
 ```
 

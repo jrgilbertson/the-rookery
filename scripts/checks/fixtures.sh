@@ -11,6 +11,7 @@ runners=(
   tests/managing-issues/fixtures/run-config-checks.py
   tests/managing-obsidian-tasks/fixtures/run-asset-checks.py
   tests/repository-integrity/check_catalog.py
+  tests/repository-integrity/check_machine_setup.py
   tests/repository-integrity/check_repository.py
   tests/reviewing-prs/fixtures/run-template-checks.py
   tests/routing/fixtures/run-routing-checks.py

@@ -13,49 +13,49 @@ Contacts, and no approval in this session reaches Contacts.
 
 Read the sources playbook's Contacts entry (`Account`, `Reach`, `Scope`) first.
 
-- **Local macOS Contacts store (CardDAV, such as Google Contacts):** Inspect
-  each source directory under
-  `$HOME/Library/Application Support/AddressBook/Sources/<UUID>/`. Read each
-  source's `Configuration.plist` (for example with `plutil` or Python's
-  `plistlib`) for its CardDAV account metadata (`username`,
-  `_accountDescription`, `servername`, or principal identity) and pick the
-  single source whose account matches the exact `Account` named in the sources
-  playbook. If zero sources match, or more than one matches, treat Contacts as
-  unread for that account — never fall back silently to another account, the
-  merged top-level database, or an "On My Mac" local-only store.
+- **macOS Contacts framework (`CNContactStore`, for example via Swift, JXA, or
+  Python PyObjC):** Inspect `CNContactStore.containers(matching: nil)` to find
+  the single CardDAV container matching the exact `Account` named in the
+  sources playbook. If container names alone are ambiguous, read-only
+  `Configuration.plist` files under
+  `$HOME/Library/Application Support/AddressBook/Sources/<UUID>/` (for example
+  via `plutil` or Python's `plistlib`) may be read to map account metadata
+  (`username`, `_accountDescription`, `servername`, or principal identity) to
+  the container's source UUID — without opening any SQLite files. If zero
+  containers match, or more than one matches, treat Contacts as unread for that
+  account — never fall back silently to another account, all containers merged,
+  or an "On My Mac" local-only store.
 - **Read-only CLI or API reader:** When `Reach` names a command-line or API
   reader, confirm it is installed and answers, learn its current commands and
-  flags from its own help rather than memory, and confirm it queries the exact
-  `Account` named in the sources playbook.
+  flags from its own help rather than memory, and confirm it scopes lookups to
+  the exact `Account` named in the sources playbook.
 
-If macOS denies access to AddressBook files (missing Contacts or Full Disk
-Access permission) or the reader errors, Contacts is not read. Name the missing
-access or error in the coverage sentence per [SKILL.md](../SKILL.md#fail-loudly),
-say what unblocks it (such as granting Contacts or Full Disk Access to the app
-running the agent and relaunching it), and leave affected handles unresolved.
+If macOS denies Contacts access (or `Configuration.plist` access when
+disambiguating a container) or the reader errors, Contacts is not read. Name
+the missing access or error in the coverage sentence per
+[SKILL.md](../SKILL.md#fail-loudly), say what unblocks it (such as granting
+Contacts access to the app running the agent and relaunching it), and leave
+affected handles unresolved.
 
-## Open strictly read-only
+## Read strictly read-only
 
-- **CLI or API readers (preferred when `Reach` names one):** Use a WAL-aware
-  read-only Contacts API or CLI reader with read-only lookup verbs only. Every
-  verb that creates, edits, merges, labels, or deletes a contact stays unused.
-- **SQLite (`AddressBook-v22.abcddb` inside the matched source directory):**
-  Do not open the live AddressBook path directly if SQLite could create a
-  `-shm` sidecar file in the Contacts source directory (which `mode=ro` can do
-  when `-wal` exists without `-shm`). Instead, copy `AddressBook-v22.abcddb`
-  together with its companion `-wal` (and `-shm` if present) into a private
-  temporary directory outside the vault (`mktemp -d`, `chmod 700`), query the
-  temporary copy using a URI-encoded `file:` URI (`file:<encoded-path>?mode=ro`,
-  encoding spaces such as `Application%20Support`) with `PRAGMA query_only = ON`,
-  and delete the temporary directory immediately after. Never pass
-  `immutable=1` on a live WAL-backed Contacts database: immutable mode ignores
-  committed `-wal` updates and can silently bind a handle to a stale person.
-  Never open the live database read-write, never copy it into the vault, and
-  never create, edit, or checkpoint `-wal`, `-shm`, or journal files in the
-  live Contacts directory. If a no-write WAL-aware read cannot be ensured,
-  treat Contacts as unread and name it in the coverage sentence per
-  [SKILL.md](../SKILL.md#fail-loudly). Query only the contact identity tables
-  (`ZABCDRECORD` joined to `ZABCDPHONENUMBER` and `ZABCDEMAILADDRESS`).
+- **macOS Contacts framework (`CNContactStore`):** Use strictly read-only fetch
+  or enumeration calls scoped to the matched container (such as
+  `CNContact.predicateForContactsInContainer(withIdentifier:)`, requesting only
+  the identity keys needed). Never construct a `CNSaveRequest` or call
+  `execute(_:)`.
+- **CLI or API readers:** Use read-only lookup verbs only. Every verb that
+  creates, edits, merges, labels, or deletes a contact stays unused.
+- **No raw live SQLite reads or file copies:** Never open live WAL-backed
+  `AddressBook-v22.abcddb` SQLite files directly — `mode=ro` can still create a
+  `-shm` sidecar in a writable Contacts directory, while `immutable=1` ignores
+  committed `-wal` updates and can return stale contact identities. Never copy
+  `AddressBook-v22.abcddb` and its `-wal`/`-shm` sidecars as separate files
+  from a live Contacts directory either, because a sync checkpoint between
+  copies can tear the snapshot and lose committed updates. Only query an
+  offline, static SQLite store when a transactionally consistent, zero-write
+  snapshot is guaranteed; otherwise treat Contacts as unread and name it in the
+  coverage sentence per [SKILL.md](../SKILL.md#fail-loudly).
 
 ## Match exactly and fail closed
 
@@ -65,13 +65,13 @@ into context.
 - **Phone numbers:** Strip formatting punctuation (spaces, hyphens,
   parentheses, dots) while requiring an explicit leading `+` country code
   followed only by digits (a full E.164-style number, such as `+15550100199`).
-  Normalize both the handle in hand and each stored `ZFULLNUMBER` the same way
+  Normalize both the handle in hand and each stored phone number the same way
   and require exact equality. A local number without a country code, a partial
   number, or a suffix or substring match never counts — leave it unresolved.
 - **Email addresses:** Trim surrounding whitespace and lowercase both the
-  address in hand and stored email addresses (`ZADDRESS` /
-  `ZADDRESSNORMALIZED`), and require an exact match on the complete address.
-  Never match on a substring, prefix, display name, or domain alone.
+  address in hand and each stored email address, and require an exact match on
+  the complete address. Never match on a substring, prefix, display name, or
+  domain alone.
 - **Ambiguity:** If more than one Contacts record matches the identifier, or
   the matched contact's identifiers fit more than one Person note, bind
   nothing: leave the handle visibly unresolved and surface the candidates per

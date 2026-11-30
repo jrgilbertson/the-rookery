@@ -39,11 +39,14 @@ affected handles unresolved.
 
 ## Read strictly read-only
 
-- **macOS Contacts framework (`CNContactStore`):** Use strictly read-only fetch
-  or enumeration calls scoped to the matched container (such as
-  `CNContact.predicateForContactsInContainer(withIdentifier:)`, requesting only
-  the identity keys needed). Never construct a `CNSaveRequest` or call
-  `execute(_:)`.
+- **macOS Contacts framework (`CNContactStore`):** Use a read-only
+  `CNContactFetchRequest` with `unifyResults = false` and
+  `predicate = CNContact.predicateForContactsInContainer(withIdentifier:)`,
+  requesting only the identity keys needed and enumerating with
+  `enumerateContacts(with:usingBlock:)`. Avoid unified-contact fetch APIs such
+  as `unifiedContacts(matching:keysToFetch:)`, which merge linked records from
+  other accounts into the returned fields. Never construct a `CNSaveRequest` or
+  call `execute(_:)`.
 - **CLI or API readers:** Use read-only lookup verbs only. Every verb that
   creates, edits, merges, labels, or deletes a contact stays unused.
 - **No raw live SQLite reads or file copies:** Never open live WAL-backed

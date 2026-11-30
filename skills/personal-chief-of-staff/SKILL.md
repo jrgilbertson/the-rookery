@@ -120,8 +120,8 @@ A batch approval never covers these; each needs its own yes by number:
 - a calendar change that invites, notifies, or moves other attendees;
 - deleting a vault note, email, or other source content, which only ever moves
   it where it can be restored;
-- an edit to the vault's `AGENTS.md`, `GLOSSARY.md`, or any `playbook`-tagged
-  note;
+- an edit to the vault's `AGENTS.md`, `GLOSSARY.md`, any `playbook`-tagged
+  note, or any untagged rule note the guide links;
 - an action that moves money or cannot be undone (a payment, refund,
   purchase, or production change), or that shares or publishes content with
   anyone else.

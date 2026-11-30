@@ -152,8 +152,8 @@ from the day and the playbooks or notes the vault names for each kind:
   choice tested against stated priorities, or the question being avoided.
   It rests on dated notes and sources, never on conversation memory, session
   logs, or other memory the harness keeps.
-- An edit to a `playbook`-tagged note (such as strategy or standing learnings)
-  or `GLOSSARY.md` that the day's evidence supports, shown as the exact change;
+- An edit to a playbook (such as strategy or standing learnings) or
+  `GLOSSARY.md` that the day's evidence supports, shown as the exact change;
   each needs its own yes, per
   [SKILL.md](../SKILL.md#approve-only-from-the-users-own-reply).
 - The learning item from `active-learning`.

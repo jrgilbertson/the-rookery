@@ -66,7 +66,7 @@ const caseIds = readdirSync(join(here, 'cases'), { withFileTypes: true })
   .sort();
 assert.deepEqual(
   caseIds,
-  ['daily-pass', 'digest-reply', 'failing-card', 'source-stop', 'source-terms', 'wind-down-item'],
+  ['daily-pass', 'daily-review-item', 'digest-reply', 'failing-card', 'source-stop', 'source-terms'],
   'expected the six active-learning Eval Cases',
 );
 

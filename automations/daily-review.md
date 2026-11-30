@@ -1,16 +1,16 @@
-# Wind-down
+# Daily review
 
-Start the nightly Wind-down: file the day's meetings and promises, write the
+Start the nightly daily review: file the day's meetings and promises, write the
 journal, prepare tomorrow, and offer one learning item. The run writes
 nothing until you reply and approve the exact numbered items, and the whole
 conversation stays in the scheduler's chat. The `personal-chief-of-staff`
 skill owns the procedure; this page sets the job's workspace and permissions
 and gives the prompt that starts it. The job
-[keeps no run history](README.md#the-wind-down-keeps-no-history).
+[keeps no run history](README.md#the-daily-review-keeps-no-history).
 
 - **Cadence:** Nightly, at a time you choose.
 - **Timezone:** Yours.
-- **Requires:** The installed `personal-chief-of-staff` skill, plus the official Obsidian skills (`obsidian-cli`, `obsidian-markdown`, `obsidian-bases`) with the Obsidian app running, and `managing-obsidian-tasks` and `active-learning`, which the skill calls. A folder workspace on the live vault. The connectors and CLIs your vault's sources note lists.
+- **Requires:** The installed `personal-chief-of-staff` skill, plus the official Obsidian skills (`obsidian-cli`, `obsidian-markdown`, `obsidian-bases`) with the Obsidian app running, and `managing-obsidian-tasks` and `active-learning`, which the skill calls. A folder workspace on the live vault. The connectors and CLIs your vault's sources playbook lists.
 
 ## Setup
 
@@ -19,12 +19,12 @@ Create this job once. Select Chat mode and set the nightly schedule. Choose the 
 - **Workspace:** Point the job at the live vault folder (`folder:<id>` or an existing path selector) and set its workspace mode to **existing**. Never use `current`, **new per run**, or any worktree copy, even when the vault is a Git repository: a copy holds stale notes, and approved writes land in it instead of the vault Obsidian shows.
 - **Permissions:** Keep permission prompts on. The harness confirmation is the last check before anything leaves the vault.
 - **Outward tools ask every time:** Set every tool that reaches another person or system to ask on each call: email or message send and draft, calendar invites, sharing, and issue creation.
-- **Connectors:** Choose a harness that has every connector and CLI your vault's sources note lists, signed in to the right accounts, and enable them for the job. The skill's setup walkthrough checks each one with a harmless read and writes the note when it is missing.
+- **Connectors:** Choose a harness that has every connector and CLI your vault's sources playbook lists, signed in to the right accounts, and enable them for the job. The skill's setup walkthrough checks each one with a harmless read and writes the playbook when it is missing.
 
 ## Prompt
 
 ```text
-Run tonight's wind-down with the `personal-chief-of-staff` skill. If the skill or the official Obsidian skills are missing or cannot load, report it and stop. Do not install or update skills or plugins.
+Run tonight's daily review with the `personal-chief-of-staff` skill. If the skill or the official Obsidian skills are missing or cannot load, report it and stop. Do not install or update skills or plugins.
 
 Keep the conversation here. Write nothing to any automation history repository.
 ```

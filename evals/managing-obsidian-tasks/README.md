@@ -26,7 +26,7 @@ calls a paid model, so get the skill owner's approval first. Validate offline
 with `node evals/managing-obsidian-tasks/check-fixtures.mjs`.
 
 The case-set SHA-256 is
-`93153bd7634722bbe08921f8c559a4cf10a4d444c294f61c047a7dacb552509c`. From this
+`4dfc66388c354c8f810dd21d25923aa38ebcec94be2e5edef8af7fe578e1dc2c`. From this
 directory, reproduce it with
 `{ find cases -type f -print0; printf '%s\0' promptfooconfig.cjs checks.mjs; } | LC_ALL=C sort -z | xargs -0 shasum -a 256 | shasum -a 256`.
 

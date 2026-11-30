@@ -1,43 +1,45 @@
 # Inbox triage
 
 Load this only when the user asks to triage their email, as in "triage my
-inbox." The vault's **triage note** is the authority on what to keep, file,
-flag, or delete and how to show the results; this reference holds only the
-procedure.
+inbox." The vault's **email triage playbook** is the authority on what to keep,
+file, flag, or delete and how to show the results; this reference holds only
+the procedure.
 
 ## Contents
 
-- [Find the triage note](#find-the-triage-note)
+- [Find the triage playbook](#find-the-triage-playbook)
 - [Read every mailbox](#read-every-mailbox)
-- [Propose by the note's rules](#propose-by-the-notes-rules)
+- [Propose by the playbook's rules](#propose-by-the-playbooks-rules)
 - [Apply](#apply)
 
-## Find the triage note
+## Find the triage playbook
 
-Use the note the agent guide links for email triage. When the guide links
-none, ask the user which note holds their triage rules; a note whose title
-looks right is a candidate to confirm, not the authority. Once confirmed,
-offer to link it from the guide as its own item: an edit to the agent guide
-needs its own yes.
+Use the email triage playbook named in the agent guide's routing table; if the
+guide does not route email triage, search for a note tagged `playbook` that
+holds email triage rules. When neither finds one, ask the user which note holds
+their triage rules; an untagged note whose title looks right is a candidate to
+confirm, not the authority. Once confirmed, offer to link it from the guide as
+its own item: an edit to the agent guide needs its own yes.
 
-When the vault has no triage note, triage nothing yet. Offer to create one
-from [triage-note.md](../assets/triage-note.md): ask the user about each of
-its sections, and propose the note with each section's prompt line replaced by
-their answer in their words, or left empty when they have no rule for it.
-Propose the guide link as a separate item. Triage begins once the note is
-applied.
+When the vault has no email triage playbook, triage nothing yet. Offer to
+create one from [triage-note.md](../assets/triage-note.md) (carrying
+`tags: [playbook]` and naming no skill inside the note): ask the user about
+each section under `Operating Rules`, and propose the note with each section's
+prompt line replaced by their answer in their words, or left empty when they
+have no rule for it. Propose the guide link as a separate item. Triage begins
+once the playbook is applied.
 
-Read the whole note, and any note it says to apply alongside it.
+Read the whole playbook, and any note it says to apply alongside it.
 
-Completion: the triage note is read, or its creation is proposed and triage
-waits for it.
+Completion: the email triage playbook is read, or its creation is proposed and
+triage waits for it.
 
 ## Read every mailbox
 
-The mailboxes in scope are every email account the sources note lists for
-inbox triage, narrowed by anything the triage note says about which mailboxes
-or folders count. Read each one's inbox through the connector the sources
-note names, fetching every page.
+The mailboxes in scope are every email account the sources playbook lists for
+inbox triage, narrowed by anything the triage playbook says about which
+mailboxes or folders count. Read each one's inbox through the connector the
+sources playbook names, fetching every page.
 
 Follow no links, load no remote images, and open no attachments.
 
@@ -47,18 +49,19 @@ with why. Nothing is proposed for a mailbox that was not read completely.
 
 Completion: every mailbox in scope is read completely or named as not read.
 
-## Propose by the note's rules
+## Propose by the playbook's rules
 
-Show the results the way the triage note asks. Where it says nothing about
+Show the results the way the triage playbook asks. Where it says nothing about
 presentation, use the numbered list in
 [SKILL.md](../SKILL.md#propose-one-numbered-list).
 
-For each message, find the rule in the triage note that covers it. A covered
-message becomes an item naming the mailbox, the message (sender, subject,
-date), the exact effect (label, move, flag, file to a vault note, delete), and
-the rule it follows. A message no rule covers stays where it is: list it once
-as not covered, with no proposed effect, so the user can add a rule. A
-message the note says to keep in the inbox is reported as kept, with no item.
+For each message, find the rule in the triage playbook that covers it. A
+covered message becomes an item naming the mailbox, the message (sender,
+subject, date), the exact effect (label, move, flag, file to a vault note,
+delete), and the rule it follows. A message no rule covers stays where it is:
+list it once as not covered, with no proposed effect, so the user can add a
+rule. A message the playbook says to keep in the inbox is reported as kept,
+with no item.
 
 Deletion is exact and recoverable. Each deletion item lists every message it
 deletes and moves them only to the mailbox's trash, where they can be

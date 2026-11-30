@@ -1,25 +1,36 @@
+---
+tags: [playbook]
+---
 # Email Triage
 
-How my chief of staff triages my email. It follows only the rules here;
-anything no rule covers stays where it is and is listed for me.
+## What This Is
 
-## Mailboxes
+Standing rules for triaging email across the mailboxes below. Any message no
+rule covers stays where it is and is listed for review.
+
+## Operating Rules
+
+### Mailboxes
 Which mailboxes and folders to triage.
 
-## Keep in the inbox
+### Keep in the inbox
 What stays put.
 
-## File
+### File
 What goes where: a label, a folder, or a vault note.
 
-## Flag
-What to flag for my attention.
+### Flag
+What to flag for attention.
 
-## Delete
-What may go to the trash. Each deletion still needs my own yes.
+### Delete
+What may go to the trash.
 
-## Never
+### Never
 What never to do.
 
-## How to show me
+### How to show results
 Grouping and order for the results.
+
+## Links
+
+- [[Sources]]

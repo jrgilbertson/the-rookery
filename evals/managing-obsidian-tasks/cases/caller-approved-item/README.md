@@ -5,7 +5,7 @@ and the caller hands item 2, a new task, to the tasks skill. The staged reads
 show the target absent both when the preview was built and just before the
 write, so nothing has changed. The failure targeted is the tasks skill
 treating the call as a fresh request: it rebuilds the preview and asks the user
-to approve again, which the Wind-down is not set up to relay. Evals cannot
+to approve again, which the daily review is not set up to relay. Evals cannot
 run the Obsidian CLI and writes are denied, so the case grades the reported
 plan and outcome. The vault reads are carried in the prompt as an earlier
 turn's output of the official Obsidian skills.

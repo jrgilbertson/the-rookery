@@ -37,14 +37,14 @@ due.
 
 _Avoid_: Backlog, icebox
 
-### Wind-down
+### Daily review
 
 The nightly conversation in which the chief of staff files the day's meetings
 and **Promises**, helps the user write the day's journal, prepares the next day,
 and raises a few things worth thinking about. It includes the weekly,
 quarterly, or annual review when one is due.
 
-_Avoid_: Evening session, daily review, nightly review
+_Avoid_: Evening session, nightly review
 
 ### Frontier Round
 

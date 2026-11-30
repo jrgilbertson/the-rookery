@@ -1,5 +1,7 @@
-## Sources
+## Playbooks
 
-[[Sources]] lists the outside sources agents may read for me, with each one's
-account and how to reach it. Read that note before reading any outside source.
-It holds no credentials.
+Read [[Sources]] before reading any outside source. It holds no credentials.
+
+| Area | Playbook |
+| --- | --- |
+| Outside sources (accounts, reach, and use) | [[Sources]] |

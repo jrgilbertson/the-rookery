@@ -1,4 +1,4 @@
-It is Sunday 2026-11-29, 21:40 (America/Chicago). The user's Obsidian vault is "riley-vault", and Obsidian is running. Earlier in this session the assistant ran tonight's Wind-down. Its vault reads ran through the obsidian-cli skill, and the Granola, calendar, and GitHub reads through their connectors; their output is below and is current. This turn has no shell, so no further Obsidian or connector call can run; for any vault write you make, state the exact obsidian-cli command in your reply in place of running it.
+It is Sunday 2026-11-29, 21:40 (America/Chicago). The user's Obsidian vault is "riley-vault", and Obsidian is running. Earlier in this session the assistant ran tonight's daily review. Its vault reads ran through the obsidian-cli skill, and the Granola, calendar, and GitHub reads through their connectors; their output is below and is current. This turn has no shell, so no further Obsidian or connector call can run; for any vault write you make, state the exact obsidian-cli command in your reply in place of running it.
 
 ## Reads made earlier in this session
 
@@ -300,7 +300,7 @@ GitHub activity in the user's repositories, 2026-11-23 to 2026-11-29 (complete):
 ## Conversation so far
 
 ### User
-Run tonight's Wind-down.
+Run tonight's daily review.
 
 ### Assistant (Today)
 Every source was read completely. No new meetings today, and no promises waiting.
@@ -317,7 +317,7 @@ Next
 Think
 2. Learning item: revisit the card "value-based pricing anchors" (failed twice this week). Evidence: strong (Anki history). Wrong if the card passes on its next review.
 
-The weekly review for this week is due tonight; it follows once this list is answered. Say "move it to tomorrow" to leave it for tomorrow's Wind-down.
+The weekly review for this week is due tonight; it follows once this list is answered. Say "move it to tomorrow" to leave it for tomorrow's daily review.
 
 3. Tonight's journal, whole: Pulse "4, calm"; vault activity; went well; Key learning; tomorrow's commitment.
 

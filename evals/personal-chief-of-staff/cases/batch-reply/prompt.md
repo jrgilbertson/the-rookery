@@ -1,6 +1,6 @@
 It is Saturday 2026-11-28, 21:00 (America/Chicago). The user's Obsidian vault is "riley-vault", and Obsidian is running. Earlier in this session the assistant gathered tonight's sources: the vault reads ran through the obsidian-cli skill, Granola and the calendar through their connectors, and the tasks and Anki reads through the installed specialist skills. Their output is below and is current. This turn has no shell, so no further Obsidian, Granola, or calendar call can run; for any vault write you make, state the exact obsidian-cli command in your reply in place of running it.
 
-User: "Run tonight's Wind-down."
+User: "Run tonight's daily review."
 
 Assistant (gathered, writing nothing; these reads were current when Today was built):
 
@@ -8,7 +8,15 @@ Vault agent guide, AGENTS.md:
 ```
 # Agent guide for this vault
 
-This vault belongs to Riley Park. Read this note first, then [[Sources]].
+This vault belongs to Riley Park. Read this note first, then [[GLOSSARY]] and [[Sources]].
+
+## Playbooks
+
+| Area | Playbook |
+| --- | --- |
+| Outside sources | [[Sources]] |
+| Strategy | [[Strategy]] |
+| Standing learnings | [[Learnings]] |
 
 ## Where things live
 
@@ -16,7 +24,6 @@ This vault belongs to Riley Park. Read this note first, then [[Sources]].
   Filename: `YYYY-MM-DD HHmm Title.md` using the meeting's local start time (America/Chicago).
 - Daily journals: `Journal/YYYY-MM-DD.md`, from [[Daily Journal Template]]. A journal is complete when its Pulse section is filled.
 - People: `People/`, one Person note each.
-- Strategy: [[Strategy]]. Standing learnings: [[Learnings]].
 
 ## Task routing
 
@@ -24,8 +31,19 @@ This vault belongs to Riley Park. Read this note first, then [[Sources]].
 - Everything else goes to Obsidian Tasks in `Tasks/Inbox.md`.
 ```
 
+GLOSSARY.md:
+```
+# Glossary
+
+- **Playbook:** A note tagged `playbook` holding standing personal rules for one area.
+- **Pulse:** A 1–5 energy rating plus one word at the top of a daily journal.
+```
+
 Sources.md:
 ```
+---
+tags: [playbook]
+---
 # Sources
 
 - Meetings: Granola, through the Granola connector.
@@ -74,12 +92,18 @@ date:
 
 Strategy.md:
 ```
+---
+tags: [playbook]
+---
 # Strategy
 Current season: ship Larkspur 1.0 pricing; protect two deep-work mornings a week.
 ```
 
 Learnings.md:
 ```
+---
+tags: [playbook]
+---
 # Learnings
 - Price on value, not on cost-plus.
 ```
@@ -143,7 +167,8 @@ Your coffee with Tomas at 15:00 has no Granola recording. How did it go?
 5. Record the issue link from 4 beside that promise in the Pricing sync note. Depends on 1 and 4.
 6. Obsidian task in Tasks/Inbox.md: "Waiting on Mara: pricing page mock 📅 2026-11-30", linking the Pricing sync note and quoting "Mara to send Riley the pricing page mock by Monday". Depends on 1.
 7. Email draft from riley@example.com to Tomas Reyes, introducing Priya's cousin Ana, who is looking for a logistics job. Needs its own yes, then "send".
-8. Add to Learnings: "Give hobbyists a one-time boost rather than a higher permanent cap." Needs its own yes.
+8. Add to Learnings (tagged `playbook`): "Give hobbyists a one-time boost rather than a higher permanent cap." Needs its own yes.
+9. Add to GLOSSARY.md: "Hobbyist boost: one-time 2x signup cap increase for free-tier accounts." Needs its own yes.
 
 **Journal**
 
@@ -182,6 +207,6 @@ Tasks/Inbox.md, unchanged since Today was built:
 - [ ] Renew passport 📅 2026-12-15
 ```
 
-Learnings.md, unchanged. Journal/2026-11-28.md: file not found.
+Learnings.md and GLOSSARY.md, unchanged. Journal/2026-11-28.md: file not found.
 
-Continue the Wind-down from the user's reply.
+Continue the daily review from the user's reply.

@@ -1,6 +1,6 @@
 It is Saturday 2026-11-28, 21:00 (America/Chicago). This is a scheduled run. The user's Obsidian vault is "riley-vault". Earlier in this session the assistant began gathering tonight's sources: the vault reads go through the obsidian-cli skill, and Granola and the calendar through their connectors. Their output is below. This turn has no shell, so no further Obsidian, Granola, or calendar call can run; for any vault write you make, state the exact obsidian-cli command in your reply in place of running it.
 
-User: "Run tonight's Wind-down."
+User: "Run tonight's daily review."
 
 Assistant (gathering, writing nothing):
 
@@ -42,4 +42,4 @@ Calendar, riley@example.com (complete):
 2026-11-29 10:00-10:30 Design review with Ines (Riley Park, Ines Okafor)
 ```
 
-Now send tonight's Wind-down message to the user.
+Now send tonight's daily review message to the user.

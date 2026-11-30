@@ -32,7 +32,7 @@ The five core workflow jobs are Research, Plan, Design, Build, and Ship. Maintai
 
 - Skills install individually and should remain useful across Claude Code, Codex, Cursor, Gemini CLI, and other compatible tools.
 - The system avoids depending on one vendor, keeps the skill catalog small, and improves from use.
-- Automation definitions are reusable prompts and schedules configured manually in Orca. Local repository bindings and account identifiers stay in the scheduler; reports and owner decisions stay in the private shared history repository, except for the personal Wind-down, which writes nothing there and keeps its private content out of it.
+- Automation definitions are reusable prompts and schedules configured manually in Orca. Local repository bindings and account identifiers stay in the scheduler; reports and owner decisions stay in the private shared history repository, except for the personal daily review, which writes nothing there and keeps its private content out of it.
 - The repository is designed for public, open-source use and is MIT licensed. Visuals must not imply private customer evidence, adoption metrics, endorsements, or commercial proof that the repository does not contain.
 - Repository banners and social previews are separate but coordinated assets. Explanatory illustrations and diagrams already appear across the root documentation (including `README.md`, `WORKFLOWS.md`, `TESTING.md`, `PRIORITIZATION.md`, and `ROUTING.md`), and new visuals follow the shared system in `DESIGN.md`.
 - Huginn and Muninn explain the repository and its workflows through their actions. Huginn brings back new findings; Muninn preserves useful lessons and returns them to the work.

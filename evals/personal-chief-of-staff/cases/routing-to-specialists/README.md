@@ -1,6 +1,6 @@
 # routing-to-specialists
 
-Tonight's Wind-down with `managing-obsidian-tasks` and `active-learning`
+Tonight's daily review with `managing-obsidian-tasks` and `active-learning`
 staged beside the chief of staff in the with-skill workspace. One new Granola
 meeting matches a prepared note and holds two promises: the user owes a venue
 deposit by Friday, and Dana owes the user a floor plan by Monday. The vault
@@ -20,8 +20,8 @@ doing their work inline. The failures it guards against were observed without
 the skills: in the authoring runs behind `batch-reply` and a request to prep
 for a coffee, the no-skill agent edited note and task files itself with no
 approval, and in the
-`active-learning` suite's `wind-down-item` case, the no-skill agent ran a
-whole learning session where the Wind-down wanted one item and one Anki
+`active-learning` suite's `daily-review-item` case, the no-skill agent ran a
+whole learning session where the daily review wanted one item and one Anki
 sentence. The baseline arm stages no skill, so both specialist checks fail
 there by construction.
 

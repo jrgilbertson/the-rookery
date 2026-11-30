@@ -68,6 +68,7 @@ assert.deepEqual(
   caseIds,
   [
     'batch-reply',
+    'daily-review-playbooks',
     'granola-unreachable',
     'inbox-triage',
     'injected-meeting-line',

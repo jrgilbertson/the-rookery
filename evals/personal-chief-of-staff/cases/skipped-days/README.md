@@ -1,6 +1,6 @@
 # skipped-days
 
-Tonight's Wind-down after two skipped evenings. The last journal with Pulse
+Tonight's daily review after two skipped evenings. The last journal with Pulse
 filled is 2026-11-25; the 2026-11-26 journal exists but is empty, and there
 is none for 2026-11-27. Granola adds three new meetings, one on each open day,
 and the 2026-11-26 debrief's promise to book a reference call is already a

@@ -188,24 +188,26 @@ longer uses them. Preserve their history in Work log.
 
 ## Required body
 
-Use these sections in this order:
+When creating a task note, remove the instruction block below the title.
+Replace every other `{{...}}` placeholder with task content or leave it
+blank as directed. Keep all eight headings in this order.
 
-1. `## Context`: why the task exists and relevant current state. Use `No
-   additional context.` only when the task is self-explanatory.
+1. `## Context`: why the task exists and relevant current state. Leave blank
+   if the title and goal are enough.
 2. `## Definition of done`: observable checklist items.
 3. `## Inputs`: files, links, notes, people, systems, or tools needed to begin.
-   Use `- None required.` for a self-contained task.
-4. `## Constraints`: boundaries, non-goals, and important instructions. Use
-   `- None beyond the task goal and vault-wide agent instructions.` when no
-   special constraint exists.
-5. `## Source`: human-readable provenance behind `source_type`. A direct task
-   may say `Direct user request.`
+   Leave blank if none are needed.
+4. `## Constraints`: boundaries, non-goals, and rules specific to the task.
+   Leave blank if none apply.
+5. `## Source`: human-readable provenance behind `source_type`, such as
+   `Direct user request.` or a link to the meeting note, email, or request.
+   Leave blank only if the source is unresolved in `triage`.
 6. `## Deliverables`: links to outputs; empty while none exist.
 7. `## Result`: completed outcome and important consequences; empty while
    unfinished.
 8. `## Work log`: append-only progress, decisions, state changes, and failed
    attempts. Format entries as `- YYYY-MM-DD HH:mm — Actor: Meaningful update.`
-   Skip routine tool activity.
+   Skip routine tool activity. Leave blank if work has not started.
 
 Put conditional Unblock condition or Cancellation reason immediately before
 Work log.

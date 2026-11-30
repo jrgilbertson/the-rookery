@@ -36,6 +36,12 @@ playbooks the guide routes to or the tag search finds, and use the Next and
 Think steps below. If a named playbook is unreadable, report which guidance
 is missing.
 
+Use the priorities the daily-review playbook supplies or points to. If it
+gives none, look for current priorities in the vault's strategy playbook.
+In either case, read the standing rules relevant to the day's evidence
+(including strategy or standing learnings) before proposing a revision in
+Think. Use the guide and tag lookup above to find them.
+
 Read, for the open days and tomorrow, without writing anything:
 
 1. The daily journal template, and each open day's journal if it exists, so

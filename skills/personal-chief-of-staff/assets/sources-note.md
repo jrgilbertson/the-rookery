@@ -23,6 +23,14 @@ note.
 - Reach: the email connector signed in as this account
 - Used for: inbox triage; people I was in contact with
 
+### Personal contacts
+
+- Kind: contacts
+- Account: riley.example@example.com (Google Contacts via macOS Contacts CardDAV)
+- Reach: read-only lookup against this account's local macOS Contacts store
+- Used for: binding phone numbers and email addresses to Person notes
+- Scope: read-only; this CardDAV account only
+
 ### Work calendar
 
 - Kind: calendar

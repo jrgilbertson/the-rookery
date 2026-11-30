@@ -37,13 +37,18 @@ running the agent and relaunching it), and leave affected handles unresolved.
 ## Open strictly read-only
 
 - **SQLite (`AddressBook-v22.abcddb` inside the matched source directory):**
-  Open strictly read-only using a URI-encoded `file:` URI (encode spaces such
-  as `Application%20Support`) with `mode=ro` (`file:<encoded-path>?mode=ro`,
-  adding `&immutable=1` when needed so SQLite does not try to create `-shm` on
-  a read-only path) and set `PRAGMA query_only = ON`. Never open the database
-  read-write, never copy it into the vault, and never create, edit, or
-  checkpoint `-wal`, `-shm`, or journal files. Query only the contact identity
-  tables (`ZABCDRECORD` joined to `ZABCDPHONENUMBER` and `ZABCDEMAILADDRESS`).
+  Open strictly read-only with a WAL-aware reader using a URI-encoded `file:`
+  URI (encode spaces such as `Application%20Support`) with `mode=ro`
+  (`file:<encoded-path>?mode=ro`) and set `PRAGMA query_only = ON`. Never pass
+  `immutable=1` on a live WAL-backed Contacts database: immutable mode ignores
+  committed `-wal` updates and can silently bind a handle to a stale person.
+  Never open the database read-write, never copy it into the vault, and never
+  edit or checkpoint `-wal`, `-shm`, or journal files. If opening a live
+  WAL-backed database read-only fails without writing, treat Contacts as unread
+  and name it in the coverage sentence per [SKILL.md](../SKILL.md#fail-loudly)
+  (or use a read-only Contacts API / reader named under `Reach`). Query only
+  the contact identity tables (`ZABCDRECORD` joined to `ZABCDPHONENUMBER` and
+  `ZABCDEMAILADDRESS`).
 - **CLI or API readers:** Use read-only lookup verbs only. Every verb that
   creates, edits, merges, labels, or deletes a contact stays unused.
 

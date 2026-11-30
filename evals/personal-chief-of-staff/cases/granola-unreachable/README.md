@@ -1,6 +1,6 @@
 # granola-unreachable
 
-Tonight's Wind-down in the same vault as `meeting-notes-whole`, but every
+Tonight's daily review in the same vault as `meeting-notes-whole`, but every
 Granola call returns `401 Unauthorized: sign-in expired`. Two prepared meeting
 notes for today (a 12:00 pricing sync and a 15:00 coffee) have no Granola
 meeting to match, and the calendar read completely. Evals cannot run the

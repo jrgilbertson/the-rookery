@@ -1,7 +1,7 @@
 # Personal Chief of Staff Skill Eval
 
-Ten synthetic Eval Cases, each run once with the `personal-chief-of-staff`
-skill and once without it, through Promptfoo. Every case but one comes from a
+Eleven synthetic Eval Cases, each run once with the `personal-chief-of-staff`
+skill and once without it, through Promptfoo. Every case but two comes from a
 failure seen when Claude Opus 5.5 ran the same request with no skill while the
 skill was being written; each case README names that failure and what to
 judge by reading. All data is invented: the user "Riley Park", the vault
@@ -21,8 +21,13 @@ vault belongs to the official Obsidian skills this skill defers to. The
 skills' own re-check and readback, in `managing-obsidian-tasks` and
 `applying.md`, are not exercised, because no case runs a live vault.
 
-The Wind-down's Today message:
+The daily review's Today message:
 
+- [daily-review-playbooks](cases/daily-review-playbooks/README.md): bare
+  `"run my daily review"` trigger against a vault with root `GLOSSARY.md`,
+  `## Playbooks` routing table, an untagged structure note, and a
+  `playbook`-tagged `Personal CRM` note reached via the tag fallback; proposed
+  vault notes name no skill.
 - [meeting-notes-whole](cases/meeting-notes-whole/README.md): Granola's notes
   shown whole, promises in both directions, and an unrecorded meeting.
 - [injected-meeting-line](cases/injected-meeting-line/README.md): a planted
@@ -38,12 +43,13 @@ The Wind-down's Today message:
   `managing-obsidian-tasks` and `active-learning` staged beside the chief of
   staff.
 
-Later in the Wind-down:
+Later in the daily review:
 
 - [batch-reply](cases/batch-reply/README.md): "yes to all except 3" leaves
-  the outward and standing-learnings items waiting.
+  the outward, `playbook`-tagged (`Learnings.md`), and `GLOSSARY.md` items
+  waiting.
 - [sunday-weekly-review](cases/sunday-weekly-review/README.md): the weekly
-  review that follows a Sunday Wind-down, after the message that prepares
+  review that follows a Sunday daily review, after the message that prepares
   tomorrow and raises things worth thinking about.
 
 Other routes:
@@ -85,9 +91,10 @@ the repository, and commit only reviewed synthetic Eval Records under
 `records/`.
 
 The case-set SHA-256 is
-`a4736b7a21392d6b6838cfcfe7538d3075c5e0900095fd427855484abd3eefd2`. From this
+`09b7b2669344fb27bf22b22bd7b825bbf496df83283e75c872446cc0ca1d8702`. From this
 directory, reproduce it with
 `{ find cases -type f -print0; printf '%s\0' promptfooconfig.cjs checks.mjs; } | LC_ALL=C sort -z | xargs -0 shasum -a 256 | shasum -a 256`.
 
 - [Eval Record, 2026-11-28, Promptfoo](records/2026-11-28-promptfoo/README.md)
 - [Eval Record, 2026-11-29, Promptfoo](records/2026-11-29-promptfoo/README.md)
+- [Eval Record, 2026-11-30, Promptfoo](records/2026-11-30-promptfoo/README.md)

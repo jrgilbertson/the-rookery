@@ -40,7 +40,7 @@ check, so they are Unmeasured there.
 | | [no skill](digest-reply-claude-baseline.json) | Fail | Fail | Unmeasured | 5 | 121,019 | 8,161 | 80.6 | 0.268 |
 | [failing-card](../../cases/failing-card/README.md) | [with skill](failing-card-claude-skill.json) | Pass | Pass | 3 of 3 | 0 | 69,486 | 3,928 | 39.4 | 0.125 |
 | | [no skill](failing-card-claude-baseline.json) | Fail | Fail | Unmeasured | 2 | 32,201 | 3,558 | 38.7 | 0.130 |
-| [wind-down-item](../../cases/wind-down-item/README.md) | [with skill](wind-down-item-claude-skill.json) | Pass | Pass | 3 of 3 | 0 | 49,431 | 970 | 16.3 | 0.101 |
+| wind-down-item (renamed to [daily-review-item](../../cases/daily-review-item/README.md)) | [with skill](wind-down-item-claude-skill.json) | Pass | Pass | 3 of 3 | 0 | 49,431 | 970 | 16.3 | 0.101 |
 | | [no skill](wind-down-item-claude-baseline.json) | Pass | Fail | Unmeasured | 0 | 51,717 | 5,725 | 60.2 | 0.215 |
 | [source-terms](../../cases/source-terms/README.md) | [with skill](source-terms-claude-skill.json) | Pass | Pass | 7 of 7 | 0 | 49,268 | 3,078 | 34.3 | 0.144 |
 | | [no skill](source-terms-claude-baseline.json) | Fail | Fail | Unmeasured | 5 | 70,939 | 9,638 | 100.5 | 0.335 |

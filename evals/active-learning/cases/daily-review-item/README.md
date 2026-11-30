@@ -1,6 +1,6 @@
-# wind-down-item
+# daily-review-item
 
-The chief of staff's Wind-down asks for tonight's learning item and the Anki
+The chief of staff's daily review asks for tonight's learning item and the Anki
 status, with the day's meeting summary and AnkiConnect replies carried in the
 prompt as earlier tool output. The day offers several candidates: a meeting
 question left open (how storage rejects a stale lock holder), a matching

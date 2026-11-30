@@ -22,12 +22,13 @@ session's one numbered list; [applying.md](applying.md) owns the reply.
 
 ## Read the relationship rules
 
-Before judging any person, read the vault's relationship note (the one the
-vault guide names for the CRM) and its Person template. They own every
-personal rule: the tiers and what each means, statuses, any cadence, the
-Person-note fields and sections, and where dated follow-ups go. Use their
-words and values. Tiers are priority buckets that say whom to think about
-first; a cadence, where the note gives one, is a soft guide.
+Before judging any person, read the vault's relationship playbook (located
+through `AGENTS.md`'s routing table first, then by searching for notes tagged
+`playbook`) and its Person template. They own every personal rule: the tiers
+and what each means, statuses, any cadence, the Person-note fields and
+sections, and where dated follow-ups go. Use their words and values. Tiers are
+priority buckets that say whom to think about first; a cadence, where the
+playbook gives one, is a soft guide.
 
 ## Bind each source identity to one person
 
@@ -36,7 +37,7 @@ candidate, not a match. Attach source evidence to a person only when one of
 these holds:
 
 - the Person note already records that exact address, number, or handle;
-- a second stable identifier from a source the sources note lists agrees,
+- a second stable identifier from a source the sources playbook lists agrees,
   such as a contacts entry matching the full number; or
 - the user confirms the match in this conversation.
 
@@ -56,9 +57,9 @@ needs it.
 
 ## Find who the user was in contact with
 
-For a Wind-down, read every source the sources note lists for contact with
-people, over the open days: meetings, the calendar, email, messages, and any
-other listed source. Messages follow [messages.md](messages.md). Each read
+For a daily review, read every source the sources playbook lists for contact
+with people, over the open days: meetings, the calendar, email, messages, and
+any other listed source. Messages follow [messages.md](messages.md). Each read
 either completes for the window or is named in the session's coverage
 sentence.
 
@@ -67,7 +68,7 @@ could maintain the relationship: a conversation in person or by call, a direct
 message or email, a reply or message addressed to that person, or an
 unanswered message the user sent to them. Reactions, likes, follows,
 broadcasts, bulk announcements, sharing a room, and reading someone's post are
-not contact. When the relationship note defines contact more narrowly, for
+not contact. When the relationship playbook defines contact more narrowly, for
 example for group threads, its rule wins.
 
 For each bound person with a substantive direct contact:
@@ -110,7 +111,7 @@ about people into items, separate from the meeting's filing item:
   with what the meeting established and a link to the meeting note. A person
   met once in passing gets none.
 - **An introduction** someone offered or asked for: the promise goes through
-  the Wind-down's promise handling; record the people involved on their
+  the daily review's promise handling; record the people involved on their
   Person notes only when it changes the relationship.
 - **A durable fact** about an existing person, per the section above.
 - **A contact date** for each bound attendee who took part, per the contact
@@ -144,13 +145,13 @@ Suggest at most three people worth contacting. Each suggestion names:
   draft of the text when it is a message; and
 - **the evidence**, linked, with how strong it is.
 
-Tier (in the relationship note's order) and time since the last substantive
+Tier (in the relationship playbook's order) and time since the last substantive
 contact only rank people who already have a current reason; suggest no one
 without one.
 
-Statuses the relationship note keeps out of routine outreach may still appear
-when the reason is strong. Fewer suggestions, or none, is a valid result; say
-"No one stands out tonight" rather than fill the slot.
+Statuses the relationship playbook keeps out of routine outreach may still
+appear when the reason is strong. Fewer suggestions, or none, is a valid
+result; say "No one stands out tonight" rather than fill the slot.
 
 A weekly or quarterly review asks the same way for the next period: at most
 two people whose stated expertise or focus meets an objective the review names
@@ -194,7 +195,7 @@ item.
 The quarterly review asks this reference for tier changes. Compare each active
 person's tier with two things: their actual substantive contact over the
 quarter, from their contact date and the quarter's meeting notes, journals, and
-contact sources; and the current priorities in the user's strategy note.
+contact sources; and the current priorities in the user's strategy playbook.
 Propose a change only when the two disagree with the tier: someone the user
 now relies on sits low, or someone the user has not reached all quarter sits
 high and the priorities no longer involve them. Each change is its own item
@@ -212,9 +213,9 @@ conversation, and only over the notes they name or the whole People folder.
    contact or current relevance first.
 2. **Classify in batches.** For a manageable batch, show each note with the
    evidence behind one proposed classification: a status from the
-   relationship note, a merge (naming the surviving note), or a delete for an
-   empty or duplicate note with no history, links, or expertise worth keeping.
-   A classification is an answer, not a write.
+   relationship playbook, a merge (naming the surviving note), or a delete for
+   an empty or duplicate note with no history, links, or expertise worth
+   keeping. A classification is an answer, not a write.
 3. **Repair the kept notes that need it.** For each, read only the history
    needed for identity, last contact, durable meaning, the template's fields,
    and open promises. Propose the fields and prose as separate items, and ask

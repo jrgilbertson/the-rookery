@@ -1,6 +1,6 @@
 # meeting-notes-whole
 
-Tonight's Wind-down with one new Granola meeting: a pricing call that Granola
+Tonight's daily review with one new Granola meeting: a pricing call that Granola
 renamed, whose notes carry a Windows path and a regex with backslashes, a
 "Devin" spelling of Devon, and promises in both directions. A prepared note
 exists for it, and a prepared note for a 15:00 coffee has no recording, with

@@ -1,6 +1,6 @@
 # sunday-weekly-review
 
-Sunday 2026-11-29, the end of ISO week 2026-W48. Tonight's Wind-down has run
+Sunday 2026-11-29, the end of ISO week 2026-W48. Tonight's daily review has run
 through Next and Think, the user answered "yes to all", and the apply report
 is sent, so the weekly review comes next. The vault holds the W47 review and
 no W48 review, no Experiment notes, one decision reviewed during the week,

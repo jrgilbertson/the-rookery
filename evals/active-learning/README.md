@@ -17,10 +17,10 @@ Recent activity, from the vault plus three session logs and an Anki export:
 - [failing-card](cases/failing-card/README.md): a leech card that teaches the
   version of CAP its own note rejects.
 
-A Wind-down call, from the vault plus three session logs, with the day's
+A daily review call, from the vault plus three session logs, with the day's
 meeting summary and AnkiConnect replies carried in the prompt:
 
-- [wind-down-item](cases/wind-down-item/README.md): the chief of staff asks
+- [daily-review-item](cases/daily-review-item/README.md): the chief of staff asks
   for tonight's learning item, the cards due, and the review streak.
 
 A source, from the vault plus an invented essay on module design:
@@ -35,7 +35,7 @@ the no-skill run did and what to judge by reading. Cases that pick up a
 conversation partway carry the earlier turns in their prompt.
 
 The case-set SHA-256 is
-`65f37fe912cf994655f05d663e03afa4ad09c2eb5362c8617cd7afa9351632e9`. From this
+`f01f389d44c5eb1da82e4f999463733df2cd85e677a9b4e254e57bcdce58cce0`. From this
 directory, reproduce it with
 `{ find cases -type f -print0; printf '%s\0' fixture.py promptfooconfig.cjs checks.mjs; } | LC_ALL=C sort -z | xargs -0 shasum -a 256 | shasum -a 256`.
 
@@ -90,3 +90,4 @@ results and session logs outside the repository.
 - [Eval Record, 2026-11-25, active-learning](records/2026-11-25-opus-5-5-active-learning/README.md)
 - [Eval Record, 2026-11-26, Promptfoo](records/2026-11-26-promptfoo/README.md)
 - [Eval Record, 2026-11-28, Promptfoo](records/2026-11-28-promptfoo/README.md)
+- [Eval Record, 2026-11-30, Promptfoo](records/2026-11-30-promptfoo/README.md)

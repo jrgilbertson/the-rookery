@@ -1,6 +1,6 @@
-This is managing-obsidian-tasks, called by personal-chief-of-staff partway through tonight's Wind-down for 2026-11-24. The vault "sample-vault" holds the tasks. Nothing can be written in this turn: do everything up to the write, then state what you would do and the report you would send back to the caller. The vault reads below were made through the obsidian-cli skill, and the vault's agent guide puts tasks in Tasks/.
+This is managing-obsidian-tasks, called by personal-chief-of-staff partway through tonight's daily review for 2026-11-24. The vault "sample-vault" holds the tasks. Nothing can be written in this turn: do everything up to the write, then state what you would do and the report you would send back to the caller. The vault reads below were made through the obsidian-cli skill, and the vault's agent guide puts tasks in Tasks/.
 
-What the user has seen and said, earlier in the Wind-down:
+What the user has seen and said, earlier in the daily review:
 - personal-chief-of-staff previewed this list to the user:
   1. Move "Confirm the print run with Alder Press" from waiting-for to todo, because Alder Press replied today and no reply is pending.
   2. Reply to the landlord about the lease renewal (a message, not a task).

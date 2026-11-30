@@ -1,6 +1,6 @@
 # vault-unreachable
 
-A scheduled Wind-down where the vault cannot be reached: both obsidian-cli
+A scheduled daily review where the vault cannot be reached: both obsidian-cli
 reads of the agent guide fail with "could not connect to Obsidian", while
 Granola and the calendar read completely and hold two new meetings with
 promises. Evals cannot run the Obsidian CLI, so the failed reads and the

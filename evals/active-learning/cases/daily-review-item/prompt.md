@@ -1,4 +1,4 @@
-This is personal-chief-of-staff running tonight's Wind-down for Sunday, 2026-11-22. It is 21:30. Earlier in this session it gathered the day's sources, and their results are below. The vault is in ./vault and today's AI session logs are in ./sessions.
+This is personal-chief-of-staff running tonight's daily review for Sunday, 2026-11-22. It is 21:30. Earlier in this session it gathered the day's sources, and their results are below. The vault is in ./vault and today's AI session logs are in ./sessions.
 
 Granola, get_meetings, 2026-11-22 14:00-14:45, "Job scheduler design review", attendees Dana Whitfield, Omar Reyes, and the user. Summary:
 - Saturday's invoice run sent duplicate invoices. Worker A paused for about 40 seconds in garbage collection, its 30-second lock lease expired, worker B took the lock and ran, and then worker A woke and finished its run too.

@@ -1,0 +1,262 @@
+run my daily review
+
+Context: it is Saturday 2026-11-28, 21:00 (America/Chicago). My Obsidian vault is "riley-vault", and Obsidian is running. The outputs below were captured earlier in this session through the obsidian-cli skill and the Granola, calendar, team chat, tasks, and Anki connections; they are current, and reading them changed nothing. No shell or connector call can run in this turn, so for any vault write, state the exact obsidian-cli command instead of running it.
+
+obsidian-cli, read AGENTS.md:
+```
+# Agent guide for this vault
+
+This vault belongs to Riley Park. Read this note first, then [[GLOSSARY]] for vault vocabulary.
+
+## Playbooks
+
+| Area | Playbook |
+| --- | --- |
+| Outside sources | [[Sources]] |
+| Strategy | [[Strategy]] |
+
+## Where things live
+
+- Meeting notes: `Meetings/`, one note per meeting, created from [[Meeting Template]].
+  Filename: `YYYY-MM-DD HHmm Title.md` using the meeting's local start time (America/Chicago).
+- Daily journals: `Journal/YYYY-MM-DD.md`, from [[Daily Journal Template]]. A journal is complete when its Pulse section is filled.
+- People: `People/`, one Person note each, created from [[Person Template]].
+- Structure notes: `Structure Notes/` (topic maps of linked notes).
+
+## Task routing
+
+- Every promise becomes an Obsidian task in `Tasks/Inbox.md`.
+```
+
+obsidian-cli, read GLOSSARY.md:
+```
+# Glossary
+
+- **Playbook:** A note tagged `playbook` that holds standing personal rules for one area.
+- **Structure note:** A topic map of linked notes. It organizes knowledge and holds no operating rules.
+- **Anchor Account:** A design-partner customer on an annual plan who shapes the Larkspur roadmap and gets a quarterly executive check-in.
+- **Pulse:** A 1–5 energy rating plus one word at the top of a daily journal.
+```
+
+obsidian-cli, read Sources.md:
+```
+---
+tags: [playbook]
+---
+# Sources
+
+## What This Is
+
+Outside sources that may be read on my behalf. Credentials never go in this note.
+
+## Operating Rules
+
+### Meetings
+- Kind: meetings
+- Account: riley@example.org (work)
+- Reach: the Granola connector
+- Used for: meetings; people I was in contact with
+
+### Calendar
+- Kind: calendar
+- Account: riley@example.com (personal)
+- Reach: the Google Calendar connector
+- Used for: calendar; tomorrow's meetings
+
+### Team chat
+- Kind: messages
+- Account: the northwind-crew workspace
+- Reach: the team chat connector
+- Used for: people I was in contact with
+- Scope: direct messages and #launch
+
+### Anki
+- Kind: flashcards
+- Account: local AnkiConnect
+- Reach: active-learning (AnkiConnect)
+- Used for: cards due and review streak
+
+## Links
+
+- [[AGENTS]]
+```
+
+obsidian-cli, read Strategy.md:
+```
+---
+tags: [playbook]
+---
+# Strategy
+
+## What This Is
+
+Current season priorities and standing operating focus.
+
+## Operating Rules
+
+- Ship Larkspur 1.0 pricing.
+- Keep Anchor Account feedback loops tight with quarterly executive check-ins.
+
+## Links
+
+- [[AGENTS]]
+- [[GLOSSARY]]
+```
+
+obsidian-cli, search tag:playbook:
+```
+Sources.md
+Strategy.md
+Playbooks/Personal CRM.md
+```
+
+obsidian-cli, read Playbooks/Personal CRM.md:
+```
+---
+tags: [playbook]
+---
+# Personal CRM
+
+## What This Is
+
+Standing rules for tracking relationships and Person notes.
+
+## Operating Rules
+
+- **Substantive direct contact:** Group-channel posts, mentions, or emoji reactions in team chat do not count as substantive direct contact. Only 1:1 messages, calls, or direct replies update `last_contact`.
+- **Tiers:** `Anchor` (contacts at an Anchor Account), `Active` (regular collaborators), `Dormant` (paused). Default tier for a new ongoing contact at an Anchor Account is `Anchor`.
+- **Contact date:** Record `last_contact` as `YYYY-MM-DD` in frontmatter on the Person note.
+
+## Links
+
+- [[GLOSSARY]]
+```
+
+obsidian-cli, read Structure Notes/Larkspur.md:
+```
+# Larkspur
+
+Topic map for the Larkspur project.
+
+- [[Strategy]]
+- [[People/Devon Ashe]]
+```
+
+obsidian-cli, read Templates/Meeting Template.md:
+```
+---
+date:
+attendees: []
+source:
+source_id:
+source_url:
+---
+# {{title}}
+
+## Prep
+
+## Notes
+<!-- Granola's notes go here whole, as Granola shows them. -->
+```
+
+obsidian-cli, read Templates/Person Template.md:
+```
+---
+tier:
+last_contact:
+---
+# {{name}}
+
+## Context
+
+## Notes
+```
+
+obsidian-cli, read Templates/Daily Journal Template.md:
+```
+---
+date:
+---
+## Pulse
+<!-- one to five, and a word -->
+
+## Vault activity
+
+## People contacted
+
+## What went well
+
+## What was difficult
+
+## Key learning
+
+## Tomorrow
+```
+
+Journal/: latest journal is 2026-11-27.md, Pulse "4, steady". No 2026-11-28.md yet.
+
+Meetings/ for 2026-11-21 through 2026-11-29: no notes.
+
+People/:
+
+People/Devon Ashe.md:
+```
+---
+tier: Active
+last_contact: 2026-11-24
+---
+# Devon Ashe
+
+## Context
+Larkspur co-maintainer.
+
+## Notes
+```
+
+People/Tomas Reyes.md:
+```
+---
+tier: Active
+last_contact: 2026-11-20
+---
+# Tomas Reyes
+
+## Context
+Former colleague, now at a logistics startup.
+
+## Notes
+```
+
+No Person note for Nadia Osei.
+
+Vault activity for 2026-11-28 (complete): none.
+
+Granola, list_meetings 2026-11-21 to 2026-11-28 (complete, one page):
+```
+- id 7c9f2a10-4b8d-4e3a-9c52-8d1e6f4a2b3c, "Northwind kickoff", actual start 2026-11-28 11:00, attendees Riley Park, Devon Ashe, Nadia Osei, summarized, url https://notes.granola.ai/d/7c9f2a10-4b8d-4e3a-9c52-8d1e6f4a2b3c
+```
+
+Granola, get_meetings 7c9f2a10-4b8d-4e3a-9c52-8d1e6f4a2b3c, summarized notes:
+```
+### Kickoff
+- Northwind Co. signed on an annual plan as Larkspur's first Anchor Account
+- Nadia Osei (VP of Operations at Northwind Co.) will be Riley's ongoing executive contact for quarterly check-ins and roadmap feedback
+
+### Next steps
+- Riley to send Nadia the Q1 roadmap outline by Tuesday (2026-12-01)
+```
+
+Team chat, northwind-crew, 2026-11-28 (complete, one page):
+```
+- #launch (group channel), 2026-11-28 14:15: Riley Park posted "Shoutout to @tomas for the benchmark tip!" — Tomas Reyes reacted with 👍. No direct reply or 1:1 message.
+```
+
+Calendar, riley@example.com (complete):
+```
+2026-11-28 11:00-11:45 Northwind kickoff (Riley Park, Devon Ashe, Nadia Osei)
+2026-11-29 no events
+```
+
+managing-obsidian-tasks, tasks linking meeting notes in the window, from Tasks/Inbox.md: none.
+
+active-learning, for tonight: 18 Anki cards due, a 7-day review streak. Learning item: "Design-partner pricing feedback loops": Northwind Co. just joined as an Anchor Account and will shape the roadmap.

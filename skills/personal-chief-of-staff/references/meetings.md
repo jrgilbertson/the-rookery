@@ -1,6 +1,6 @@
 # Meetings
 
-Load this to file meetings, inside a Wind-down or on their own. Every
+Load this to file meetings, inside a daily review or on their own. Every
 completed meeting is shown in full, matched to its meeting note, and filed
 once. The vault guide names the meeting folder, the live meeting template, and
 the filename convention; read them there.
@@ -19,15 +19,15 @@ the filename convention; read them there.
 ## Set the window
 
 Review at least the seven days before the run. When the last completed day
-(defined in [wind-down.md](wind-down.md#find-the-last-completed-day)) is
+(defined in [daily-review.md](daily-review.md#find-the-last-completed-day)) is
 further back, start there instead. A request about one meeting or a stated
 range uses that.
 
 ## Read Granola and the meeting notes
 
-1. List Granola meetings in the window through the connector the sources note
-   names, fetching every page. Record whether the read was complete; the
-   coverage rule in [SKILL.md](../SKILL.md#fail-loudly) uses it.
+1. List Granola meetings in the window through the connector the sources
+   playbook names, fetching every page. Record whether the read was complete;
+   the coverage rule in [SKILL.md](../SKILL.md#fail-loudly) uses it.
 2. A meeting that has not ended, or whose notes are still being generated, is
    waiting for Granola. Say so and file nothing for it.
 3. Check each ready meeting's identity:

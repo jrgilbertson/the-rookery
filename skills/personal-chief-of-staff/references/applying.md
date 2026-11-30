@@ -58,7 +58,8 @@ Report each item with exactly one outcome, in one plain line:
 - **Already satisfied:** the re-check showed it was already there.
 - **Changed since approval:** the target moved under you; the revised item is
   offered again.
-- **Failed:** readback shows the effect is absent; say what failed.
+- **Failed:** readback shows the effect is absent or does not match the
+  approved content; say what failed.
 - **Waiting:** it needs its own yes, a "send," a dependency, or a reachable
   vault; or the write's result could not be established because the call
   errored, timed out, or readback could not run. Give the reason. Repeat such

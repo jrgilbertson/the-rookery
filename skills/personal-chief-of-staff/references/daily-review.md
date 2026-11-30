@@ -1,9 +1,9 @@
-# Wind-down
+# Daily review
 
-Load this for the nightly Wind-down, scheduled or asked for. The Wind-down is
-two messages, plus one Review message per due review. **Today** files the day
-and asks for the journal. After Today's approvals apply, **Next and Think**
-prepares tomorrow and ends with the journal.
+Load this for the nightly daily review, scheduled or asked for. The daily
+review is two messages, plus one Review message per due review. **Today** files
+the day and asks for the journal. After Today's approvals apply, **Next and
+Think** prepares tomorrow and ends with the journal.
 
 ## Contents
 
@@ -133,8 +133,8 @@ Next holds:
   briefly as context; one becomes an item only when it needs a decision, such
   as done, a new date, or a follow-up.
 - At most two **Someday/Maybe** tasks that fit tomorrow's open time and the
-  current priorities in the strategy note, each with one line on why now and
-  offered as an item to schedule.
+  current priorities in the strategy playbook, each with one line on why now
+  and offered as an item to schedule.
 - Tomorrow's commitments, drafted from what the user said in reply to Today,
   each a **Next-Day Commitment**: what they will do, why, and how anyone could
   see it done. Keep their wording; when it leaves out a part, mark the
@@ -145,20 +145,22 @@ Next holds:
 
 Think holds at most three items ranked by leverage: how much the item could
 change what the user does, against how cheap it is to act on. Draw candidates
-from the day and the notes the vault names for each kind:
+from the day and the playbooks or notes the vault names for each kind:
 
-- A challenge from the coaching guidance in the user's strategy note (its
+- A challenge from the coaching guidance in the user's strategy playbook (its
   advisor and coaching sections): a pattern, a scope or evidence check, a
   choice tested against stated priorities, or the question being avoided.
   It rests on dated notes and sources, never on conversation memory, session
   logs, or other memory the harness keeps.
-- An edit to the strategy or standing-learnings note that the day's evidence
-  supports, shown as the exact change.
+- An edit to a `playbook`-tagged note, an untagged rule note the agent guide
+  links (such as strategy or standing learnings), or `GLOSSARY.md` that the
+  day's evidence supports, shown as the exact change; each needs its own yes,
+  per [SKILL.md](../SKILL.md#approve-only-from-the-users-own-reply).
 - The learning item from `active-learning`.
 - A topic worth writing about and sharing, from the vault's writing system:
   what the day surfaced and why it is worth writing now. Name the topic; do
   not draft.
-- A content recommendation, by the vault's content-recommendations note.
+- A content recommendation, by the vault's content-recommendations playbook.
 
 Each item says how strong its evidence is (what it rests on and how likely it
 is wrong) and what would prove it wrong. An item that proposes testing
@@ -168,7 +170,7 @@ are better than weak ones.
 
 When a review is due, say so in one plain sentence after Think's items: which
 review, that it follows once this list is answered, and that "move it to
-tomorrow" leaves it for tomorrow's Wind-down.
+tomorrow" leaves it for tomorrow's daily review.
 
 ### The journal, last
 

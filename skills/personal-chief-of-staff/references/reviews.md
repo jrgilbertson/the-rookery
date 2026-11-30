@@ -1,8 +1,8 @@
 # Reviews
 
 Load this when a weekly, quarterly, or annual review is due inside a
-Wind-down, or when the user asks for one. A review arrives prefilled from the
-period's evidence, so the user only decides. The vault owns every review
+daily review, or when the user asks for one. A review arrives prefilled from
+the period's evidence, so the user only decides. The vault owns every review
 template, folder, filename, and property, and the Experiment and Decision
 templates; read them there. [applying.md](applying.md) owns each reply.
 
@@ -22,7 +22,7 @@ templates; read them there. [applying.md](applying.md) owns each reply.
 - A **period** is a week, a quarter, or a year, bounded the way the vault's
   review templates or guide name them. Where the vault does not say when a
   week starts, ask.
-- A period closes with its last day, so the Wind-down that closes that day
+- A period closes with its last day, so the daily review that closes that day
   closes the period.
 - A period's **due day**: for a week, its last day; for a quarter or a year,
   the last day of the first week that ends after the period ends.
@@ -31,12 +31,12 @@ templates; read them there. [applying.md](applying.md) owns each reply.
   holds no review note for that period. Once the next period of the kind
   closes, the newer review replaces it; skipped periods are not backfilled.
 
-The first Wind-down on or after the due day includes the review, and every
-later Wind-down includes it until its note exists or the next period replaces
-it. "Move it to tomorrow" or a reply that leaves the review unanswered writes
-nothing; tomorrow's Wind-down finds the same review due and includes it once.
-To skip a period for good, the user approves a review note for it that says
-only that it was skipped.
+The first daily review on or after the due day includes the review, and every
+later daily review includes it until its note exists or the next period
+replaces it. "Move it to tomorrow" or a reply that leaves the review
+unanswered writes nothing; tomorrow's daily review finds the same review due
+and includes it once. To skip a period for good, the user approves a review
+note for it that says only that it was skipped.
 
 A quarter's or a year's due day is also a week's due day, so a weekly, a
 quarterly, and an annual review can fall due together. Each is its own review,
@@ -48,10 +48,10 @@ due period is named or included.
 
 ## Where a review runs
 
-Inside a Wind-down, [wind-down.md](wind-down.md) says when each Review
+Inside a daily review, [daily-review.md](daily-review.md) says when each Review
 message is sent.
 
-Asked for directly outside a Wind-down, run the review on its own: find the
+Asked for directly outside a daily review, run the review on its own: find the
 vault, gather, prefill, and propose as below. If its note already exists,
 offer changes to that note instead of a second note.
 
@@ -61,13 +61,14 @@ Read, for the period and without writing anything:
 
 1. The review template for its kind, the review note for the period if one
    was started, and the latest earlier review of that kind for continuity.
-2. The strategy note the vault guide names, for the current priorities.
+2. The strategy playbook (located via `AGENTS.md`'s routing table first, then
+   the `playbook` tag), for the current priorities.
 3. The period's daily journals and filed meeting notes.
 4. Tasks created and completed in the period, through
    `managing-obsidian-tasks`.
 5. The calendar for the period.
-6. For a week, every source the sources note lists, scanned for the week's
-   activity, including code activity from any code source the sources note
+6. For a week, every source the sources playbook lists, scanned for the week's
+   activity, including code activity from any code source the sources playbook
    lists. For a quarter or a year, the period's own weekly or quarterly
    reviews stand in for that scan; read a source only to settle a question
    they leave open.
@@ -137,12 +138,13 @@ shows and nothing else:
 - promises turned into tasks;
 - decisions and experiments reviewed;
 - pieces of writing shared;
-- edits to the strategy and standing learnings notes.
+- edits to playbooks (including strategy and standing learnings).
 
 Then at most three small improvement proposals for the vault guide, a
-template, or the skills, each tied to a signal or to something that happened
-this week. Accepting one creates a task through `managing-obsidian-tasks`; the
-change itself is made later, under its own approval.
+playbook, a template, or the skills, each tied to a signal or to something that
+happened this week. Accepting one creates a task through
+`managing-obsidian-tasks`; the change itself is made later, under its own
+approval.
 
 ## Quarterly
 
@@ -156,7 +158,7 @@ On top of the template's sections, the quarterly holds:
   unresolved.
 - **CRM tier rebalance.** Follow
   [people.md](people.md#quarterly-tier-rebalance) to propose tier changes from
-  the quarter's actual contact and the strategy note's current priorities.
+  the quarter's actual contact and the strategy playbook's current priorities.
   Each change to a Person note is its own item.
 - **People for next quarter.** Suggest people relevant to an objective named
   for the coming quarter, per [people.md](people.md#people-worth-contacting).
@@ -165,8 +167,9 @@ On top of the template's sections, the quarterly holds:
 
 On top of the annual template's sections, propose:
 
-- a rewrite of the strategy note, shown whole, as its own item; it needs its
-  own yes, per [SKILL.md](../SKILL.md#approve-only-from-the-users-own-reply);
+- a rewrite of the strategy playbook, shown whole, as its own item; it needs
+  its own yes, per
+  [SKILL.md](../SKILL.md#approve-only-from-the-users-own-reply);
 - a theme for the next year, in a short phrase with the evidence behind it,
   for the user to accept, change, or replace.
 

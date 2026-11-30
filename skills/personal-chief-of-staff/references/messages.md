@@ -1,7 +1,7 @@
 # Messages
 
 Load this before reading the user's local message history (Apple Messages on
-their Mac) for evidence of direct contact. The sources note's entry for
+their Mac) for evidence of direct contact. The sources playbook's entry for
 Messages names the reader under Reach and the account under Account; this file
 holds how to read it safely. It reads only: no approval in this session
 reaches Messages, and anything the user wants to say to someone is a draft
@@ -28,7 +28,7 @@ chat, or reaches the network, and stays unused here.
 
 ## Read a window
 
-For a Wind-down's open days:
+For a daily review's open days:
 
 1. **List the chats** active in the window, with a limit. If the list comes
    back exactly at the limit, raise it or page until it does not; otherwise

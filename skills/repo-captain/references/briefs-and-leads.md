@@ -56,7 +56,8 @@ Every brief carries:
 - the instruction to keep local service and database stacks running through
   `ce-babysit-pr` (until initial review and CI settle, rather than tearing
   them down before `gh pr create`), tear them down right before sending
-  `worker_done`, keep the worktree, and never push to a held pull request
+  `worker_done`, keep the worktree, and never push to a held pull request.
+  Only the Captain applies `review:held`.
 
 ## UI/UX briefs
 

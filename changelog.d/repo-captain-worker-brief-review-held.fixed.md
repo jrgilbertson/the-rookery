@@ -1,0 +1,1 @@
+- `repo-captain` worker briefs now state that only the Captain applies `review:held`.

@@ -11,6 +11,8 @@ Beam 1.0,Beam 1.0,Reflection,current,
 Reflection Beam,Beam 1.0,,,"Same model; the sources differ only in spacing, hyphens, or a maker prefix."
 DeepSeek V4.1 Flash,DeepSeek V4.1 Flash,DeepSeek,current,
 DeepSeek V4.1 Flash 1017,DeepSeek V4.1 Flash,,,The 1017 build is the release the other sources test.
+DeepSeek-V4.1-Flash (1017),DeepSeek V4.1 Flash,,,Design Arena names the same 1017 build with hyphens.
+ERNIE 5.5 Flash Preview,ERNIE 5.5 Flash Preview,Baidu,current,Artificial Analysis dates the release 2026-11-23.
 GLM-5.3,GLM-5.3,Zhipu,current,
 GLM 5.3,GLM-5.3,,,"Same model; the sources differ only in spacing, hyphens, or a maker prefix."
 GLM-5.3-Flash,GLM-5.3-Flash,Zhipu,current,
@@ -41,6 +43,9 @@ Wonder,Muse Wonder,,,Vals links it to meta_muse-wonder.
 Muse Wonder Full,Muse Wonder Full,Meta,current,AA and Vals list it apart from Muse Wonder.
 Wonder Full,Muse Wonder Full,,,Vals links it to meta_muse-wonder-full.
 Muse Wonder 1.0,Muse Wonder 1.0,Meta,current,"FrontierCode's and 21st.dev's name. No source says whether it is Muse Wonder or Muse Wonder Full, so it stays separate."
+Mi:dm K 3.0 Pro,Mi:dm K 3.0 Pro,Korea Telecom,current,Artificial Analysis dates the release 2026-11-29.
+Quasar 1.2 358B,Quasar 1.2 358B,Multiverse Computing,current,Artificial Analysis identifies it as a release based on GLM-5.3.
+Step 5,Step 5,StepFun,current,Artificial Analysis dates the release 2026-11-30 and lists Step 5 Preview separately.
 Fable 5.1,Fable 5.1,Anthropic,superseded,Replaced by Fable 5.2.
 Opus 5,Opus 5,Anthropic,superseded,Replaced by Opus 5.5.
 Opus 4.8,Opus 4.8,Anthropic,superseded,Replaced by Opus 5.5.

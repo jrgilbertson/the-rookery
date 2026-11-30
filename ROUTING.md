@@ -22,13 +22,13 @@ Draft or edit prose that people will read, such as documentation, posts, and mes
 
 ## Model recommendations
 
-**Last reviewed: 2026-11-25**
+**Last reviewed: 2026-11-30**
 
-![Recommendations reviewed 2026-11-25. Captain: Gemini 4 Neon (gemini-4-neon) at high, then Claude Fable 5.2 (claude-fable-5-2) at medium, then GPT-6.2 Astra (gpt-6.2-astra) at high. Executor: Claude Opus 5.5 (claude-opus-5-5) at high, marked as my judgment, then Gemini 4 Neon (gemini-4-neon) at high, marked as my judgment, then GPT-6.2 Sol (gpt-6.2-sol) at medium. Design/taste: Claude Fable 5.2 (claude-fable-5-2) at medium, then GPT-6.2 Astra (gpt-6.2-astra) at high, then Gemini 4 Neon (gemini-4-neon) at high. Writing: Claude Fable 5.2 (claude-fable-5-2) at medium, then Gemini 4 Neon (gemini-4-neon) at high, then GPT-6.2 Astra (gpt-6.2-astra) at high.](docs/assets/routing-table.svg)
+![Recommendations reviewed 2026-11-30. For Captain, Gemini 4 Neon (gemini-4-neon) at high, then Claude Fable 5.2 (claude-fable-5-2) at medium, then GPT-6.2 Astra (gpt-6.2-astra) at high. For Executor, Gemini 4 Neon (gemini-4-neon) at high and Claude Opus 5.5 (claude-opus-5-5) at high are my first and second picks by judgment, followed by GPT-6.2 Sol (gpt-6.2-sol) at medium. For Design/taste, Claude Fable 5.2 (claude-fable-5-2) at medium, then GPT-6.2 Astra (gpt-6.2-astra) at high, then Gemini 4 Neon (gemini-4-neon) at high by judgment. For Writing, Claude Fable 5.2 (claude-fable-5-2) at medium, then Gemini 4 Neon (gemini-4-neon) at high, then GPT-6.2 Astra (gpt-6.2-astra) at high.](docs/assets/routing-table.svg)
 
 Each row names one model from each of three providers, best first, with its effort setting, so take the first one you can run. The same picks, with model ids for tools and agents, are in [`recommendations.csv`](docs/routing/recommendations.csv), and the figure is drawn from that file.
 
-A pick marked \* is my judgment over the method, and the reasons below say why and what would change my mind. This review has two marks, both on the Executor row, and both change only the order: the models and efforts there follow the method.
+A pick marked \* is my judgment over the method. This review has three marks. Two reorder the Executor row, and one changes Google's Design/taste pick. The role notes explain what would change my mind.
 
 Claude plans that include Fable let it use up to half of the weekly limit, which the other Claude models share, according to Claude's [help center](https://support.claude.com/en/articles/15424964-claude-fable-models-on-your-plan). When that half runs out, use `claude-opus-5-5` at high in Fable's place.
 
@@ -40,7 +40,7 @@ If you only need a model for the task in front of you, stop here; the rest of th
 
 ### What each model gains as you raise its effort
 
-![One chart of combined quality against relative cost per task for eight models from four providers, each drawn as a line joining its efforts from lowest to highest. On data read 2026-11-25, Gemini 4 Neon at high scores about 55 at 1.2 times the cost of a typical charted setting, and Gemini 4 Carbon at high about 58 at 1.9 times. Fable 5.2 at high scores about 60 at 2.6 times. GPT-6.2 Astra's best value is high, about 54 at 0.9 times. GPT-6.2 Sol reaches about 49 at medium for a fifth of a typical setting's cost. Gemini 4 Carbon's line doubles back because its low effort costs more than its medium. A soft ring in the line's own color marks each model's best-value effort.](docs/assets/routing-base.svg)
+![One chart of combined quality against relative cost per task for eight models from four providers, each drawn as a line joining its efforts from lowest to highest. On data read 2026-11-30, Gemini 4 Neon at high scores 55.2 at 1.23 times the cost of a typical charted setting, and Gemini 4 Carbon at high scores 58.1 at 1.84 times. Fable 5.2 at medium scores 54.8 at 1.19 times. GPT-6.2 Astra at high scores 53.9 at 0.87 times. GPT-6.2 Sol scores 49.0 at medium for a fifth of a typical setting's cost. Gemini 4 Carbon's line doubles back because its low effort costs more than its medium. A ring in the line's own color marks each model's best-value effort.](docs/assets/routing-base.svg)
 
 The chart puts five benchmark suites on one scale, so every model shares the same axes. Color names the provider, a dash tells one provider's models apart, and each marker's shape names the effort, as the key above the chart shows. The chart covers coding and general work, and it shows the current models from the four providers, whether or not I can run them today.
 
@@ -48,7 +48,7 @@ A soft ring in the line's own color marks each model's best-value effort, the la
 
 ### Where the frontier sits among the top models
 
-![One chart of combined quality against relative cost for the 15 highest-scoring current models that at least two of the five suites scored, on the same scale as the chart above. On data read 2026-11-25, the frontier runs from Haiku 5.5 at low, medium, and high, through GPT-6.2 Sol at every effort, GPT-6.2 Astra at high and xhigh, Fable 5.2 at medium, Gemini 4 Neon at high, GPT-6.2 Astra at max, and Gemini 4 Carbon at medium and high, to Fable 5.2 at high, xhigh, and max. Opus 5.5 and Sonnet 5.5 sit below it at every effort. Colored lines are the models this page routes, gray dotted lines are the rest, an outlined marker sits on the frontier, and a bold name has at least one setting on it.](docs/assets/routing-frontier.svg)
+![One chart of combined quality against relative cost for the 15 highest-scoring current models that at least two of the five suites scored, on the same scale as the chart above. On data read 2026-11-30, the frontier runs from Haiku 5.5 at low, medium, and high, through GPT-6.2 Sol at every tested effort, GPT-6.2 Astra at high and xhigh, Fable 5.2 at medium, Gemini 4 Neon at high, GPT-6.2 Astra at max, and Gemini 4 Carbon at medium and high, to Fable 5.2 at high, xhigh, and max. Opus 5.5 and Sonnet 5.5 sit below it at every effort. The routed models have colored lines, and the other models have gray dotted lines. Outlined markers identify frontier settings, and bold names identify models with at least one.](docs/assets/routing-frontier.svg)
 
 This chart widens the view beyond the four providers to every maker the suites score, so a cheaper or stronger model elsewhere shows up. A setting is on the [Pareto Frontier](GLOSSARY.md#pareto-frontier) when it scores higher than every cheaper setting among the models shown. It shows the 15 highest-scoring models that at least two suites scored, and leaves out releases a newer one in the same family replaces. Near-free models far below these, such as GPT-6 Luna at low, would otherwise join the frontier at its cheap end.
 
@@ -59,51 +59,55 @@ This chart widens the view beyond the four providers to every maker the suites s
 | Model | Best value | Combined quality | Relative cost | Suites |
 |---|---|---|---|---|
 | GPT-6.2 Sol | medium | 49.0 | 0.20 | 3 of 5 |
-| GPT-6.2 Astra | high | 53.9 | 0.88 | 4 of 5 |
-| Gemini 4 Carbon | high | 58.1 | 1.85 | 4 of 5 |
+| GPT-6.2 Astra | high | 53.9 | 0.87 | 4 of 5 |
+| Gemini 4 Carbon | high | 58.1 | 1.84 | 4 of 5 |
 | Gemini 4 Neon | high | 55.2 | 1.23 | 4 of 5 |
-| Fable 5.2 | medium | 54.8 | 1.20 | 4 of 5 |
+| Fable 5.2 | medium | 54.8 | 1.19 | 4 of 5 |
 | Gemini 4 Hydrogen | high | 51.5 | 0.79 | 3 of 5 |
 | Opus 5.5 | high | 52.6 | 1.26 | 5 of 5 |
 | Grok 4.7 | medium | 46.2 | 1.66 | 3 of 5 |
 
 #### Captain
 
-The row starts from each vendor's flagship and goes by quality. Gemini 4 Neon at high gives Google's slot a better sibling: it beats Carbon at high on the suites that tested both, 59.9 to 58.1, for about two thirds of the cost. By quality the row reads Neon (55.2), Fable 5.2 at medium (54.8), then GPT-6.2 Astra at high (53.9). AA-Briefcase, the closest measure of leading work, puts Neon at high (1631) and Fable at medium (1623) within each other's intervals of about 10 points, and Astra at high lower (1570), so it agrees with the order.
+The row starts from each vendor's flagship and goes by quality. Gemini 4 Neon at high takes Google's slot. On the three base suites that tested both, it scores 59.9 to Carbon high's 58.1 for about 70% of the cost. By combined quality the row reads Neon (55.2), Fable 5.2 at medium (54.8), then GPT-6.2 Astra at high (53.9). AA-Briefcase, the closest measure of leading work, puts Neon high (1631) and Fable medium (1623) within each other's 95% intervals and puts Astra high (1569) lower.
 
 Revisit when a suite measures plan quality and downstream success for these releases with the same Executor.
 
 #### Executor
 
-The row starts from each vendor's everyday model and follows the price order. Neon takes Google's slot: at medium it beats Hydrogen at high on the suites that tested both, 53.5 to 51.5, for about 85% of the cost, and it is listed at its best-value effort, high. Fable 5.2 scores higher than Opus for less, but Anthropic rations it, so Opus keeps Anthropic's slot.
+The row starts from each vendor's everyday model and follows the price order. Neon takes Google's slot. At medium it scores 53.5 to Hydrogen high's 51.5 on the test settings they share, for about 86% of the cost. The row lists Neon at its best-value effort, high. Fable 5.2 scores higher than Opus for less. Anthropic rations Fable, so Opus keeps the slot.
 
-Two adjustments, both to the order:
+The method orders the three picks as Sol medium, Neon high, then Opus high. I use the same settings in a different order.
 
-- **Opus 5.5 moves to first \*.** The method puts Sol first, then Neon, then Opus. Opus is the worker I rely on day to day, and the coding suites split: VulcanBench puts Opus at high above Sol at medium (91.1 against 88.9), and FrontierCode puts it below (36.3 against 38.3). This reverses if a suite tests Opus at high beside Sol and Neon at medium and Opus falls behind, or if my own sessions stop bearing it out.
-- **Gemini 4 Neon at high moves to second \*.** It scores 6.2 points more than Sol at medium (55.2 against 49.0) at about six times the API cost. On subscriptions that gap is smaller, and the quality is worth it. This reverses if the Coding Agent Index or Terminal-Bench by effort tests Neon at high beside Sol at medium and Sol matches or beats it, or if my own sessions stop bearing it out.
+- **Gemini 4 Neon high moves from second to first \*.** My recent daily sessions bear out using it as my primary Executor. Its combined quality is 55.2, ahead of Opus high at 52.6 and Sol medium at 49.0. I'd reverse the move if the Coding Agent Index or Terminal-Bench by effort tests these settings together and a lower pick matches or beats Neon, or if Neon stops earning first place in my sessions.
+- **Opus 5.5 high moves from third to second \*.** I still put it ahead of Sol medium based on my sessions. The coding suites split. VulcanBench puts Opus high ahead of Sol medium (91.1 to 88.9), while FrontierCode gives Sol the lead (38.3 to 36.3). I'd reverse the move if the Coding Agent Index or Terminal-Bench by effort tests Opus high beside Sol medium and Sol matches or beats it, or if my sessions stop bearing it out.
 
-Revisit when the Coding Agent Index tests Opus 5.5 at high, or when Terminal-Bench by effort adds Sol or Neon.
+Revisit when the Coding Agent Index adds Opus or Neon at high, or when Terminal-Bench by effort adds Sol or Neon. The Coding Agent Index still tests Opus at max and Neon at xhigh, and the Terminal-Bench effort chart still lacks both Sol and Neon.
 
 #### Design/taste
 
 Four sources score this row, weighted equally, and each provider's best-scoring model takes its slot. Each source is standardized over the current models it lists, where 50 is their average and 10 points is one standard deviation, and a model's score is the mean of its source scores. That mean isn't rescaled, so its spread can be narrower than 10 points per standard deviation.
 
+Arena WebDev and Frontier Design use the figures from the November 25 review because Cloudflare blocked the November 30 reads.
+
 | Model | Arena WebDev | Design Arena | 21st.dev Design System Bench | Frontier Design | Score |
 |---|---|---|---|---|---|
-| Fable 5.2 | 1822 | 1377 | 85.2 | 1710 | 60.6 |
-| Opus 5.5 | 1820 | 1454 | 73.7 | 1684 | 58.4 |
-| GPT-6.2 Astra | 1761 | 1322 | not listed | 1755 | 54.1 |
-| GPT-6.2 Sol | 1755 | 1292 | not listed | 1631 | 49.8 |
-| Gemini 4 Neon | 1765 | 1339 | not listed | 1430 | 49.7 |
-| Gemini 4 Carbon | 1769 | 1316 | 82.9 | 1337 | 49.7 |
+| Fable 5.2 | 1822 | 1377 | 85.2 | 1710 | 60.7 |
+| Opus 5.5 | 1820 | 1455 | 73.7 | 1684 | 58.5 |
+| GPT-6.2 Astra | 1761 | 1325 | not listed | 1755 | 54.3 |
+| Gemini 4 Carbon | 1769 | 1320 | 82.9 | 1337 | 49.9 |
+| GPT-6.2 Sol | 1755 | 1288 | not listed | 1631 | 49.7 |
+| Gemini 4 Neon | 1765 | 1321 | not listed | 1430 | 48.7 |
 
-The margins are small: Astra leads Sol by 4 points, and Neon and Carbon are tied to one decimal, with Neon ahead by 0.03. Neon's Design Arena score fell from 1392 to 1339 on 2026-11-25 as its comparisons grew from 212 to 340, so Google's slot could pass to Carbon on the next read. WebDev tested Fable at xhigh and Astra at max, so raise the effort when a design calls for more.
+Neon's Design Arena score fell from 1339 to 1321 as its comparisons grew from 340 to 1,270. Carbon reached 1320 on 1,259 comparisons. WebDev tested Fable at xhigh and Astra at max, so raise the effort when a design calls for more.
 
-Revisit when Design System Bench lists the GPT-6.2 models or Neon, or when Frontier Design's GPT-6.2 and Neon entries reach several hundred votes.
+- **Gemini 4 Neon high keeps Google's slot over Gemini 4 Carbon high \*.** The method picks Carbon at 49.9 to Neon's 48.7. Design Arena has them one point apart, and on the three sources they share Neon scores 48.7 to Carbon's 47.3. Carbon takes the lead when its Design System Bench score counts, and that board has yet to list Neon. I prefer Neon in my own UX sessions. I'll switch if Design System Bench adds Neon and Carbon still leads by a meaningful margin, or if my sessions stop bearing out the pick.
+
+Revisit when Design System Bench lists the GPT-6.2 models or Neon, when Frontier Design's GPT-6.2 and Neon entries reach several hundred votes, or when a fresh Arena WebDev or Frontier Design read materially changes the scores.
 
 #### Writing
 
-Two sources score this row, weighted equally. Arena counts once, through creative writing.
+Two sources score this row, weighted equally. Arena counts once, through creative writing. It uses the figures from the November 25 review because Cloudflare blocked the November 30 read.
 
 | Model | Arena creative writing | Lechmazur score | Score |
 |---|---|---|---|
@@ -116,7 +120,7 @@ Two sources score this row, weighted equally. Arena counts once, through creativ
 
 Neon leads Astra by 1.4, and Neon's score rests on Arena alone. No benchmark scores current models on non-fiction such as documentation or reports, so this row rests on creative writing.
 
-Revisit when Lechmazur lists Neon, when Surge AI's Hemingway-bench lists current models, or when EQ-Bench Creative Writing lists Fable 5.2, the GPT-6.2 models, and Neon.
+Revisit when Lechmazur lists Neon, when a fresh Arena Creative Writing read changes the order, when Surge AI's Hemingway-bench lists current models, or when EQ-Bench Creative Writing lists Fable 5.2, the GPT-6.2 models, and Neon.
 
 ## Choose effort and tools
 
@@ -183,7 +187,7 @@ Sources name some models and efforts differently. [`models.csv`](docs/routing/mo
 | Model | Maker | Other names the sources use |
 |---|---|---|
 | Beam 1.0 | Reflection | Reflection Beam |
-| DeepSeek V4.1 Flash | DeepSeek | DeepSeek V4.1 Flash 1017 |
+| DeepSeek V4.1 Flash | DeepSeek | DeepSeek V4.1 Flash 1017, DeepSeek-V4.1-Flash (1017) |
 | GLM-5.2 | Zhipu | GLM 5.2 |
 | GLM-5.3 | Zhipu | GLM 5.3 |
 | GLM-5.3-Flash | Zhipu | GLM 5.3 Flash |
@@ -206,7 +210,7 @@ Sources name some models and efforts differently. [`models.csv`](docs/routing/mo
 | low | low (every base suite) |
 | medium | medium (every base suite) |
 | high | high (every base suite) |
-| xhigh | xhigh (FrontierCode, AA (Xhigh), Vals, Arena (xHigh)); extra-high (VulcanBench); extra high (CursorBench) |
+| xhigh | xhigh (FrontierCode, AA (Xhigh), Vals, Arena (xHigh)); extra-high (VulcanBench); extra high (CursorBench); extra (Google Antigravity model selector) |
 | max | max (every base suite) |
 
 ### How I compare

@@ -284,10 +284,19 @@ say; the page then shows "Nothing to report."
   without an orange seal and gives them no notice at the top, so orange stays
   on `without` and `changedAfter`.
 
-The page gives each `changedAfter` row its own notice at the top. It does the
-same for `without` up to five rows; past five, one notice gives the count and
-links to the merged section. With more than five merged rows in all, the
-merged lists start collapsed, and any link into them opens them.
+The merge audit table spans the page above the overview. For each
+`changedAfter` or `without` row, put the concrete change and its consequence
+in plain language in `summary` or `reason`. When that evidence needs commit
+IDs, scores, or a receipt, keep those in the full entry and supply a short
+`takeaway` for the table. For example, “A conflict fix kept both tests. The
+recorded scores exceeded the routine limit.” When the evidence is missing,
+say what remains unknown. Each PR links to its evidence. More than five
+`without` entries share one count and link to the merged section. With more than
+five merged rows in all, the merged lists start collapsed, and any link into
+them opens them.
+
+On wide screens the left rail and the overview share the same filters. The
+broken or conflicting checkbox narrows the selected group.
 
 ## The copied verdict lines
 

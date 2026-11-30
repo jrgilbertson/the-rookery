@@ -184,8 +184,11 @@ const snap = () => {
     headings: all.filter((n) => n.tagName === "h1").map((n) => n.textContent),
     alerts: all.filter((n) => n.attributes.role === "alert").map((n) => n.textContent),
     lede: one(fixed.page, "lede")?.textContent ?? "",
-    notices: (one(fixed.page, "notices")?.children ?? []).map((li) => ({
-      text: li.textContent, sealed: within(li, "seal").length > 0, href: walk(li).find((n) => n.tagName === "a")?.href ?? null })),
+    auditHeaders: walk(one(fixed.page, "audit")).filter((n) => n.tagName === "th" && n.attributes.scope === "col").map(seen),
+    railTab: walk(fixed.rail).find((n) => n.dataset.filter && n.attributes["aria-pressed"] === "true")?.dataset.filter,
+    railBroken: walk(fixed.rail).find((n) => n.id === "rail-filter-broken")?.checked,
+    notices: (one(fixed.page, "audit-rows")?.children ?? []).map((li) => ({
+      text: li.children.map(seen).join(" "), sealed: within(li, "seal").length > 0, href: walk(li).find((n) => n.tagName === "a")?.href ?? null })),
     groups: all.filter((n) => n.tagName === "section" && has(n, "over")).map((section) => ({
       cls: section.className, hold: has(section, "hold"), hidden: section.hidden,
       heading: walk(section).find((n) => n.tagName === "h2")?.textContent ?? "",
@@ -281,9 +284,9 @@ const run = async () => {
     if (what === "verdict") await walk(article(a)).find((n) => n.tagName === "button" && n.dataset.verdict === b).fire("click");
     if (what === "notes") { const input = one(article(a), "notes"); input.value = b; await input.fire("input"); }
     if (what === "copy") await (a === "bar" ? fixed["bar-copy"] : one(walk(fixed.page).find((n) => n.id === "verdicts"), "copy")).fire("click");
-    if (what === "tab") await walk(fixed.page).find((n) => n.tagName === "button" && n.dataset.filter === a).fire("click");
-    if (what === "broken") { const boxNode = walk(fixed.page).find((n) => n.id === "filter-broken"); boxNode.checked = a; await boxNode.fire("change"); }
-    if (what === "jump") await walk(one(fixed.page, "notices")).filter((n) => n.tagName === "a")[a].fire("click");
+    if (what === "tab") await walk(b === "rail" ? fixed.rail : fixed.page).find((n) => n.tagName === "button" && n.dataset.filter === a).fire("click");
+    if (what === "broken") { const boxNode = walk(b === "rail" ? fixed.rail : fixed.page).find((n) => n.type === "checkbox" && n.id.endsWith("filter-broken")); boxNode.checked = a; await boxNode.fire("change"); }
+    if (what === "jump") await walk(one(fixed.page, "audit-rows")).filter((n) => n.tagName === "a")[a].fire("click");
     if (what === "span") article(a).rect = { top: 0, bottom: 500 };
     if (what === "rect") article(a).rect = { top: b, bottom: c };
     if (what === "scroll") for (const handler of window.listeners?.scroll ?? []) handler({});
@@ -592,9 +595,12 @@ def check_rendered(page: str, scratch: Path, original: dict) -> None:
           f"with no verdict chosen the copy buttons must read as unavailable and the box must say why: {rendered['bar']['copyDisabled']}, {rendered['box']['placeholder']!r}")
     check(chosen["bar"]["copyDisabled"] == "false" and chosen["box"]["copyDisabled"] == "false", "a chosen verdict must make the copy buttons available")
     check(rendered["bar"]["hidden"] == ["shortcut-help"], f"a round with pull requests shows every bar control, with the help closed: {rendered['bar']['hidden']}")
+    check(rendered["auditHeaders"] == ["Pull request", "Review status", "What happened"], "merge audit needs labelled columns")
+    check(any("The cache moved to a shared folder." in n["text"] for n in rendered["notices"]), "show the authored takeaway in the audit")
+    check("Two commits after" not in str(rendered["notices"]), "keep the full receipt below the audit")
     # A small round stays legible: each merge has its own notice and the merged lists are open.
     notices = [n["text"] for n in rendered["notices"]]
-    check(any("#412 merged without you" in n for n in notices) and any("#129 changed after your verdict" in n for n in notices),
+    check(any("#412 No matching approval" in n for n in notices) and any("#129 Changed after approval" in n for n in notices),
           f"a small round must keep one notice per merged pull request: {notices}")
     drawer = (rendered["merged"] or {}).get("drawer") or {}
     check(drawer.get("open") is True, "a small round must show its merged lists open")
@@ -846,8 +852,8 @@ def check_large_round(original: dict, scratch: Path) -> None:
         ["verdict", "Risky change 1", "changes"],       # 3
         ["copy", "bar"],                                # 4
         ["notes", "Risky change 1", "plain"],           # 5 an edit after copying
-        ["tab", "bots"],                                # 6
-        ["broken", True],                               # 7
+        ["tab", "bots", "rail"],                        # 6
+        ["broken", True, "rail"],                       # 7
         ["tab", "flight"],                              # 8 nothing in flight is broken
         ["broken", False],                              # 9
         ["key", "m"],                                   # 10 no card spans the reading line
@@ -981,7 +987,7 @@ def check_large_round(original: dict, scratch: Path) -> None:
     # Bounded notices, the drawer, and the three merged lists.
     check(len(first["notices"]) == 3, f"52 merges without the operator must collapse to one notice beside the two changed ones: {len(first['notices'])}")
     summary = first["notices"][-1]
-    check(summary["text"].startswith("52 pull requests merged without you") and summary["href"] == "#merged" and summary["sealed"],
+    check(summary["text"].startswith("52 pull requests No matching approval") and summary["href"] == "#merged" and summary["sealed"],
           f"the summary notice must count the merges and link to #merged: {summary}")
     check(all(n["href"].startswith("#changed-") for n in first["notices"][:2]), "each changed-after-verdict pull request keeps its own notice")
     check(first["order"].index("verdicts") < first["order"].index("merged") < first["order"].index("in-progress"),
@@ -1025,6 +1031,8 @@ def check_large_round(original: dict, scratch: Path) -> None:
           f"copying plain notes must not mention quotes: {steps[15]['box']['status']!r}")
 
     # Filters.
+    check(steps[6]["railTab"] == "bots" and steps[8]["railTab"] == "flight", "both tab groups must stay in sync")
+    check(steps[7]["railBroken"] and steps[7]["filters"]["broken"]["checked"] and not steps[9]["railBroken"], "both checkboxes must stay in sync")
     tabs = {t["key"]: t for t in first["filters"]["tabs"]}
     check(list(tabs) == ["all", "ready", "bots", "flight"], f"filter tabs: {list(tabs)}")
     counts = {

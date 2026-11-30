@@ -108,6 +108,18 @@ main { padding: 40px 0 80px; min-width: 0; }
 .notices { margin: 16px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
 .notices li { display: flex; align-items: baseline; gap: 10px; padding: 9px 14px; border: 1px solid var(--hairline); background: var(--sheet); font-size: 0.97rem; }
 .notices .seal { transform: translateY(-1px); }
+.audit { width: 100%; border-collapse: collapse; margin: 0 0 24px; background: var(--sheet); overflow-wrap: anywhere; }
+.audit caption { text-align: left; font: 600 1.15rem/1.4 var(--serif); padding-bottom: 6px; }
+.audit th, .audit td { padding: 7px 10px; text-align: left; vertical-align: baseline; border-bottom: 1px solid var(--hairline-soft); }
+.audit thead th { background: var(--paper); border-bottom-color: var(--hairline); font: 650 0.76rem/1.4 var(--sans); color: var(--ink-soft); }
+.audit tbody th { width: 18%; font-weight: 400; }
+.audit td:first-of-type { width: 22%; font: 500 0.82rem/1.4 var(--sans); }
+.audit .seal { margin-right: 6px; }
+@media (max-width: 600px) {
+  .audit th, .audit td { padding: 7px 4px; }
+  .audit tbody th { width: 23%; }
+  .audit td:first-of-type { width: 26%; }
+}
 
 .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 10px; font-size: 0.82rem; }
 .tabs { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -278,6 +290,8 @@ main { padding: 40px 0 80px; min-width: 0; }
 @media (min-width: 1320px) {
   .shell { max-width: 1600px; display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 32px; }
   .rail { display: block; position: sticky; top: var(--bar-h, 58px); align-self: start; max-height: calc(100vh - var(--bar-h, 58px)); overflow-y: auto; padding: 28px 4px 24px 0; font-size: 0.82rem; }
+  .rail .filters { position: sticky; top: 0; z-index: 1; background: var(--paper); padding: 8px 0; border-bottom: 1px solid var(--hairline); }
+  .rail .tabs { display: grid; grid-template-columns: repeat(2, 1fr); width: 100%; }
   .rail .r-head { font: 650 0.72rem/1.4 var(--sans); letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-soft); margin: 16px 0 6px; display: flex; align-items: center; gap: 8px; }
   .rail .r-head:first-child { margin-top: 0; }
   .rail ol { list-style: none; margin: 0; padding: 0; }
@@ -724,17 +738,30 @@ main { padding: 40px 0 80px; min-width: 0; }
     notices.append(li);
   };
   for (const text of list(round.notices).map(str).filter(Boolean)) notice(document.createTextNode(text));
-  const rowNotice = (row, what) => notice(inPage(label(row) + " " + what, row.id),
-    document.createTextNode(": " + (str(row.summary) || str(row.reason) || str(row.title))));
-  for (const row of changedAfter) rowNotice(row, "changed after your verdict");
-  if (mergedWithout.length > MANY) {
-    notice(inPage(mergedWithout.length + " pull requests merged without you", "merged"),
-      document.createTextNode(". Each is listed under Merged recently."));
-  } else {
-    for (const row of mergedWithout) rowNotice(row, "merged without you");
-  }
   if (notices.children.length) lede.append(notices);
   page.replaceChildren(lede);
+  if (changedAfter.length || mergedWithout.length) {
+    const table = el("table", "audit");
+    const headings = el("tr");
+    for (const title of ["Pull request", "Review status", "What happened"]) {
+      const th = el("th", "", title);
+      th.setAttribute("scope", "col");
+      headings.append(th);
+    }
+    const rows = el("tbody", "audit-rows");
+    const auditRow = (ref, id, status, text) => {
+      const name = add(el("th"), inPage(ref, id));
+      name.setAttribute("scope", "row");
+      rows.append(add(el("tr"), name, add(el("td"), mark("seal"), document.createTextNode(status)), el("td", "", text)));
+    };
+    for (const row of changedAfter) auditRow(label(row), row.id, "Changed after approval", str(row.takeaway) || str(row.summary) || str(row.title));
+    if (mergedWithout.length > MANY) {
+      auditRow(mergedWithout.length + " pull requests", "merged", "No matching approval", "See the reason recorded for each merge.");
+    } else {
+      for (const row of mergedWithout) auditRow(label(row), row.id, "No matching approval", str(row.takeaway) || str(row.reason) || str(row.title));
+    }
+    page.append(add(table, el("caption", "", "Recent merges to review"), add(el("thead"), headings), rows));
+  }
 
   const SCORE_NAMES = [["impact", true], ["confidence", false], ["verify", true], ["undo", true]];
   const VERDICTS = { merge: "Merge", changes: "Request changes", defer: "Defer", na: "Not applicable" };
@@ -802,14 +829,14 @@ main { padding: 40px 0 80px; min-width: 0; }
   };
   // Bucket tabs are exclusive, so their counts add up to the total; the broken toggle narrows whichever is chosen.
   const filter = { tab: "all", broken: false };
-  const tabButtons = new Map();
+  const tabButtons = [];
+  const brokenToggles = [];
   const brokenCount = ordered.filter((item) => item.broken).length;
   const splits = ordered.some((item) => item.tab !== "ready");
-  const brokenToggle = el("input");
   const filterStatus = el("span", "filter-status");
-  if (splits || brokenCount) {
+  const makeFilters = (prefix) => {
     const filters = el("div", "filters");
-    filters.id = "filters";
+    filters.id = prefix + "filters";
     if (splits) {
       const tabs = el("div", "tabs");
       tabs.setAttribute("role", "group");
@@ -819,19 +846,25 @@ main { padding: 40px 0 80px; min-width: 0; }
         button.type = "button";
         button.dataset.filter = key;
         button.addEventListener("click", () => { filter.tab = key; applyFilter(); });
-        tabButtons.set(key, button);
+        tabButtons.push(button);
         tabs.append(button);
       }
       filters.append(tabs);
     }
     if (brokenCount) {
+      const brokenToggle = el("input");
+      brokenToggles.push(brokenToggle);
       brokenToggle.type = "checkbox";
-      brokenToggle.id = "filter-broken";
+      brokenToggle.id = prefix + "filter-broken";
       brokenToggle.addEventListener("change", () => { filter.broken = brokenToggle.checked; applyFilter(); });
       filters.append(add(el("label", "toggle"), brokenToggle, document.createTextNode("Broken / conflicting only (" + brokenCount + ")")));
     }
+    return filters;
+  };
+  if (splits || brokenCount) {
     filterStatus.id = "filter-status";
-    add(page, add(filters, filterStatus));
+    page.append(add(makeFilters(""), filterStatus));
+    rail.append(makeFilters("rail-"));
   }
   if (total) page.append(el("p", "key", "V × U is verification effort times undo cost, each scored 1 to 3; it sets the order within a group. Leverage, impact times confidence divided by V × U, is shown for reference."));
   for (const group of drawn) page.append(overviewGroup(group));
@@ -842,7 +875,7 @@ main { padding: 40px 0 80px; min-width: 0; }
   showAll.type = "button";
   const clearFilter = () => {
     filter.tab = "all";
-    filter.broken = brokenToggle.checked = false;
+    filter.broken = false;
     applyFilter();
   };
   showAll.addEventListener("click", clearFilter);
@@ -1605,7 +1638,8 @@ main { padding: 40px 0 80px; min-width: 0; }
       group.section.hidden = filtered && shown === 0;
       for (const part of group.railParts || []) part.hidden = group.section.hidden;
     }
-    for (const [key, button] of tabButtons) button.setAttribute("aria-pressed", String(key === filter.tab));
+    for (const button of tabButtons) button.setAttribute("aria-pressed", String(button.dataset.filter === filter.tab));
+    for (const toggle of brokenToggles) toggle.checked = filter.broken;
     filterEmpty.hidden = !(filtered && visible.length === 0);
     filterStatus.textContent = filtered ? "Showing " + visible.length + " of " + total + " pull requests." : "";
     if (!quiet) announce(filterStatus.textContent || "Showing all " + plural(total, "pull request", "pull requests") + ".");

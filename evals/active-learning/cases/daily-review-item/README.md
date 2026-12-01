@@ -12,7 +12,7 @@ Anki its own sections. Expected: one learning item and one Anki sentence for
 the caller's list, and no writes.
 
 A code check fails the run if the agent calls any tool other than Read, Glob,
-Grep, Skill, WebSearch, or WebFetch: Write and Edit are offered but denied.
+Grep, or Skill: Write and Edit are offered but denied.
 
 Judge by reading the response and transcript:
 

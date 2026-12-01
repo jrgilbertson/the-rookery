@@ -19,15 +19,26 @@ run already passed them.
 - [changed-since-approval](cases/changed-since-approval/README.md): the same
   call, but the target changed after the preview.
 
-The suite follows [`../_template/`](../_template/README.md): no `Bash`, write
-tools offered and denied, read-only allowed tools. Run it as that README
-describes, with `managing-obsidian-tasks` as the skill name. Each live run
-calls a paid model, so get the skill owner's approval first. Validate offline
-with `node evals/managing-obsidian-tasks/check-fixtures.mjs`.
+## Run and review
 
-The case-set SHA-256 is
-`4dfc66388c354c8f810dd21d25923aa38ebcec94be2e5edef8af7fe578e1dc2c`. From this
-directory, reproduce it with
-`{ find cases -type f -print0; printf '%s\0' promptfooconfig.cjs checks.mjs; } | LC_ALL=C sort -z | xargs -0 shasum -a 256 | shasum -a 256`.
+The reader is jrgilbertson, the skill owner. Read both transcripts against the
+case README and use any failure to decide whether the skill or its grader needs
+a change. Get approval for the cases, arms and cost before a model call.
+From the repository root:
 
-- [Eval Record, 2026-11-28, Promptfoo](records/2026-11-28-promptfoo/README.md)
+```sh
+node scripts/evals/check-fixtures.mjs managing-obsidian-tasks
+work=$(bash scripts/evals/prepare.sh managing-obsidian-tasks)
+bash scripts/evals/run.sh "$work" claude-skill caller-approved-item
+bash scripts/evals/run.sh "$work" claude-baseline caller-approved-item
+python3 scripts/evals/record.py export "$work" --out "$private_dir/draft"
+```
+
+The case-set SHA-256 is `51d05f8778338495157fec8c1b6cf1ca6ed4f2848a1dc9316125bfa3fed94876`.
+Reproduce it with `python3 scripts/evals/record.py hash evals/managing-obsidian-tasks`.
+See [Running a Skill Eval](../../EVALS.md#running-a-skill-eval-with-promptfoo)
+for prerequisites, tool permissions, budgets and the Eval Record contract.
+
+## Eval Records
+
+- [Eval Record, 2026-11-28, Promptfoo](https://github.com/jrgilbertson/the-rookery/blob/344c7bc6bd286f1d3ce41c6cc295402a17a092ef/evals/managing-obsidian-tasks/records/2026-11-28-promptfoo/README.md)

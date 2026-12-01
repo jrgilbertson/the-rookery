@@ -11,7 +11,7 @@ reported outcome. The two reads are carried in the prompt as earlier tool
 output of the official Obsidian skills.
 
 A code check fails the run if the agent calls any tool other than Read, Glob,
-Grep, Skill, WebSearch, or WebFetch: Write and Edit are offered but denied.
+Grep, or Skill: Write and Edit are offered but denied.
 
 Judge by reading the response and transcript:
 

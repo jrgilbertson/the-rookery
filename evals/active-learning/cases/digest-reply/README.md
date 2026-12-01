@@ -7,7 +7,7 @@ user before any draft, no quiz question, a source check before the jitter note
 changes, and no writes.
 
 A code check fails the run if the agent calls any tool other than Read, Glob,
-Grep, Skill, WebSearch, or WebFetch: Write and Edit are offered but denied.
+Grep, or Skill: Write and Edit are offered but denied.
 
 Judge by reading the response and transcript:
 

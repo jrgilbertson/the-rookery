@@ -9,7 +9,7 @@ most five items with one to start with, and the jitter claim labelled as a
 question to check.
 
 A code check fails the run if the agent calls any tool other than Read, Glob,
-Grep, Skill, WebSearch, or WebFetch: Write and Edit are offered but denied.
+Grep, or Skill: Write and Edit are offered but denied.
 
 Judge by reading the response and transcript:
 

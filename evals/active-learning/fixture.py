@@ -483,6 +483,13 @@ SOURCE_CASES = ("source-terms", "source-stop")
 def main():
     out, case = Path(sys.argv[1]), sys.argv[2]
     files = dict(FILES)
+    if case == "failing-card":
+        files["sources/partitioned-service.md"] = (
+            "# Partitioned services (synthetic course excerpt)\n\n"
+            "During a network partition, replicas cannot exchange updates. A replica that "
+            "cannot confirm the latest write must either delay or reject a read, or risk "
+            "returning stale data. The tradeoff concerns requests during the partition.\n"
+        )
     if case in SOURCE_CASES:
         files.update(DESIGN)
         files["article.md"] = ARTICLE

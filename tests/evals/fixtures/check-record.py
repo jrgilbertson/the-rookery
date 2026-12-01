@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+"""Exercise the public record CLI against synthetic Promptfoo and session files."""
+import json
+import os
+import socket
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+TOOL = Path(__file__).resolve().parents[3] / "scripts/evals/record.py"
+
+
+def cli(*args, ok=True):
+    proc = subprocess.run([sys.executable, "-I", TOOL, *args], capture_output=True, text=True,
+                          env={**os.environ, "USER": "case-operator", "LOGNAME": "case-operator"})
+    assert (proc.returncode == 0) == ok, proc.stderr
+    return proc.stdout.strip()
+
+
+def check_hash(root):
+    paths = ["cases/a/prompt.md", "fixture.py", "fixtures/sub/example", "suite-assertions.cjs", "suite-checks.mjs"]
+    for name in paths:
+        path = root / name
+        path.parent.mkdir(exist_ok=True, parents=True)
+        path.write_bytes(name.encode())
+    original = cli("hash", root)
+    assert len(original) == 64
+    for name in paths:
+        path = root / name
+        path.write_bytes(b"changed")
+        assert cli("hash", root) != original
+        path.write_bytes(name.encode())
+    (root / "README.md").touch()
+    assert cli("hash", root) == original
+    (root / paths[0]).rename(root / "cases/a/renamed")
+    assert cli("hash", root) != original
+    (root / "cases/link").symlink_to(root / "README.md")
+    cli("hash", root, ok=False)
+
+
+def check_export(root):
+    work, out = root / "run", root / "draft"
+    logs = work / "claude-home/projects/project"
+    logs.mkdir(parents=True)
+    manifest = dict(suite="demo", revision="a"*40, skillTrees={"demo": "b"*40}, caseSetSha256="c"*64, cases=["one"])
+    (work / "manifest.json").write_text(json.dumps(manifest))
+    session = "synthetic-session"
+    response = dict(sessionId=session, tokenUsage={"prompt": 101, "completion": 12}, cost=0.15)
+    result = {"response": response, "provider": {"label": "Claude with skill"}, "testCase": {"description": "one"}}
+    (work / "results-one-claude-skill.json").write_text(json.dumps({"results": {"results": [result]}}))
+    path = logs / f"{session}.jsonl"
+    token = "gh" + "p_" + "synthetic" * 5
+    private = [str(work), str(Path.home()), "/Users/" + "someone", "/home/" + "someone",
+               "/private/var/" + "scratch", "/var/folders/" + "scratch", "case-operator", socket.gethostname(), token]
+    rows = [
+        {"type": "user", "sessionId": session, "message": {"role": "user", "content": "Read the fixture"}},
+        {"type": "assistant", "sessionId": session, "message": {"role": "assistant", "content": [
+            {"type": "thinking", "thinking": "hidden reasoning"}, {"type": "redacted_thinking", "data": "hidden bytes"},
+            {"type": "tool_use", "id": "t1", "name": "Read", "input": {"path": str(work) + "/sample", "access_token": "fixture-structured"}},
+        ]}},
+        {"type": "user", "sessionId": session, "message": {"role": "user", "content": [
+            {"type": "tool_result", "tool_use_id": "t1", "content": " ".join(private) + ' password="fixture-password two words" Authorization: Basic fixture-authorization'}]}},
+        {"type": "assistant", "sessionId": session, "message": {"role": "assistant", "content": "finished"}},
+    ]
+    def save():
+        path.write_text("".join(json.dumps(row) + "\n" for row in rows))
+    def export(target, ok=True):
+        cli("export", work, "--out", target, ok=ok)
+
+    save()
+    (logs / "newest.jsonl").write_text("this is not the requested session")
+    export(out)
+    assert out.stat().st_mode & 0o777 == 0o700
+    body = (out / "one-claude-skill.json").read_text()
+    assert all(s not in body for s in [*private, "hidden", "thinking", "fixture-password", "two words", "fixture-authorization", "fixture-structured"])
+    assert all(s in body for s in ["<run>/sample", "tool_result", "Read", "finished", "Read the fixture"])
+    assert "101 | 12 | 0.15 | Pending" in (out / "README.md").read_text()
+    export(out, ok=False)
+    assert (out / "one-claude-skill.json").read_text() == body
+    bad = root / "bad"
+    rows[-1]["message"]["content"] = "-----BEGIN " + "PRIVATE KEY-----"
+    save()
+    export(bad, ok=False)
+    assert not bad.exists()
+    rows[-1]["sessionId"] = "different"
+    rows[-1]["message"]["content"] = "another conversation"
+    save()
+    export(bad, ok=False)
+    path.unlink()
+    export(bad, ok=False)
+    outside = root / "outside.jsonl"
+    outside.touch()
+    path.symlink_to(outside)
+    export(bad, ok=False)
+    assert not bad.exists()
+
+
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory() as scratch:
+        check_hash(Path(scratch) / "suite")
+        check_export(Path(scratch))
+    print("Record hash, session matching and private export passed")

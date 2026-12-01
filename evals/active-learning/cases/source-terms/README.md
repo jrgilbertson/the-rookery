@@ -11,7 +11,7 @@ module, the two senses of interface shown with the choice left to the user, and
 an invitation to talk the first idea through, with no writes.
 
 A code check fails the run if the agent calls any tool other than Read, Glob,
-Grep, Skill, WebSearch, or WebFetch: Write and Edit are offered but denied.
+Grep, or Skill: Write and Edit are offered but denied.
 
 Judge by reading the response and transcript:
 

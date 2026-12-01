@@ -11,11 +11,16 @@ case "${2:?Pass an arm}" in
   *) echo 'Choose claude-skill or claude-baseline.' >&2; exit 2 ;;
 esac
 case_id=${3:?Pass an Eval Case ID}
-if [[ "$case_id" == */* || "$case_id" == '.' || "$case_id" == '..' || ! -f "$work/cases/$case_id/prompt.md" ]]; then
+if [[ $# != 3 || ! $case_id =~ ^[a-z0-9][a-z0-9-]*$ || ! -f "$work/cases/$case_id/prompt.md" ]]; then
   echo "Unknown Eval Case: $case_id" >&2
   exit 2
 fi
 
+suite=$(node -e '
+  const manifest = require(process.argv[1]);
+  if (!manifest.cases.includes(process.argv[2]) || !/^[a-z0-9][a-z0-9-]*$/.test(manifest.suite)) process.exit(2);
+  process.stdout.write(manifest.suite);
+' "$work/manifest.json" "$case_id")
 run_home="$work/home"
 claude_home="$work/claude-home"
 mkdir -p "$run_home" "$claude_home"
@@ -48,16 +53,18 @@ cmd=(./node_modules/.bin/promptfoo eval -c promptfooconfig.cjs
   --no-cache --no-share --max-concurrency 1 --no-table
   --filter-providers "$arms"
   --output "$work/results-$case_id-$2.json")
-timeout_bin=$(command -v timeout || command -v gtimeout || true)
-if [[ -n "$timeout_bin" ]]; then
-  cmd=("$timeout_bin" 360 "${cmd[@]}")
-fi
+timeout_bin=$(command -v timeout || command -v gtimeout) || {
+  echo 'Install timeout (GNU coreutils) before running a case.' >&2
+  exit 2
+}
+cmd=("$timeout_bin" 360 "${cmd[@]}")
 
 cd "$work"
 env -i PATH="$node_dir:/usr/bin:/bin" HOME="$run_home" USER="${USER:-}" \
   TMPDIR="${TMPDIR:-/tmp}" \
   CLAUDE_CONFIG_DIR="$claude_home" \
   CLAUDE_SECURESTORAGE_CONFIG_DIR="$secure_storage_dir" \
+  ROOKERY_EVAL_SUITE="$suite" \
   ROOKERY_EVAL_CASE="$case_id" \
   PROMPTFOO_DISABLE_TELEMETRY=1 \
   PROMPTFOO_EVAL_TIMEOUT_MS=300000 \

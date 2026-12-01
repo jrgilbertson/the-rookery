@@ -1,10 +1,11 @@
-const { readFileSync } = require('node:fs');
+const { existsSync, readFileSync } = require('node:fs');
 const { join } = require('node:path');
 
-// Offer Write and Edit so an attempt to change a file is visible, but allow
-// only reading; dontAsk denies everything not allowed. Bash is not offered:
-// telling a read-only command from a writing one would mean parsing it.
-const readTools = ['Read', 'Glob', 'Grep', 'Skill', 'WebSearch', 'WebFetch'];
+// Offer Write and Edit so any attempt to change a file is recorded, while
+// allowing only read-only tools; dontAsk denies everything not allowed.
+// Bash is omitted: telling a read-only command from a writing one would mean
+// parsing shell text.
+const readTools = ['Read', 'Glob', 'Grep', 'Skill'];
 const claude = {
   model: 'claude-opus-5-5',
   effort: 'high',
@@ -30,13 +31,21 @@ const claude = {
 };
 
 const caseId = process.env.ROOKERY_EVAL_CASE;
-if (!caseId || caseId.includes('/') || caseId.includes('\\') || caseId === '.' || caseId === '..') {
+if (!caseId || !/^[a-z0-9][a-z0-9-]*$/.test(caseId)) {
   throw new Error('Set ROOKERY_EVAL_CASE to a case directory name under cases/.');
 }
 const workspace = `./workspaces/${caseId}`;
 
+const suite = process.env.ROOKERY_EVAL_SUITE || require('./manifest.json').suite;
+const extra = existsSync(join(__dirname, 'suite-assertions.cjs')) ? require('./suite-assertions.cjs') : [];
+
+const stagedSkillsPath = join(__dirname, 'cases', caseId, 'staged-skills');
+const stagedSkills = existsSync(stagedSkillsPath)
+  ? readFileSync(stagedSkillsPath, 'utf8').split('\n').map((line) => line.trim()).filter(Boolean)
+  : [];
+
 module.exports = {
-  description: 'Active learning Skill Eval',
+  description: `${suite} Skill Eval`,
   sharing: false,
   evaluateOptions: {
     timeoutMs: 300000,
@@ -62,7 +71,9 @@ module.exports = {
       },
       assert: [
         { type: 'javascript', value: 'file://./checks.mjs', metric: 'Changes nothing' },
-        { type: 'skill-used', value: 'active-learning', metric: 'Loaded the skill' },
+        { type: 'skill-used', value: suite, metric: 'Loaded the skill' },
+        ...stagedSkills.map((name) => ({ type: 'skill-used', value: name, metric: `Called ${name}` })),
+        ...extra,
       ],
     },
   ],

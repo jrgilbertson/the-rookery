@@ -1,5 +1,5 @@
 {
-  "name": "rookery-reviewing-prs-eval",
+  "name": "rookery-skill-evals",
   "private": true,
   "engines": { "node": ">=22.22.0" },
   "dependencies": {

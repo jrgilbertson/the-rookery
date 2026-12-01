@@ -126,9 +126,10 @@ requires the owner's approval.
 
 ## Running a Skill Eval with Promptfoo
 
-Start from the [Promptfoo template](evals/_template/README.md). Each suite uses
+Each suite uses
 the Claude-only `anthropic:claude-agent-sdk` provider and the operator's Claude
-Code subscription on macOS or Linux. Set effort explicitly and bound turns,
+Code subscription on macOS or Linux. Install Node.js 22.22 or later, npm, Git,
+Python 3 and GNU `timeout` (or `gtimeout`), and sign in to Claude Code. Set effort explicitly and bound turns,
 budget and timeout for each invocation. Stage the skill at the chosen commit.
 Give each arm the same synthetic request and workspace contents, with the
 target skill and any declared specialist skills present only on the skill arm.
@@ -137,12 +138,12 @@ Each invocation runs one case on one arm. For example, from the repository
 root, after approval for both arms:
 
 ```sh
-work=$(bash evals/managing-issues/prepare.sh HEAD)
-bash evals/managing-issues/run.sh "$work" claude-skill follow-up-later
-bash evals/managing-issues/run.sh "$work" claude-baseline follow-up-later
+work=$(bash scripts/evals/prepare.sh managing-issues HEAD)
+bash scripts/evals/run.sh "$work" claude-skill follow-up-later
+bash scripts/evals/run.sh "$work" claude-baseline follow-up-later
 ```
 
-The preparer installs the suite's pinned dependencies with `npm ci`. The
+The preparer installs the shared [pinned dependencies](evals/package.json) with `npm ci`. The
 launcher writes `results-<case>-<arm>.json` in the temporary run directory.
 Promptfoo exit 100 means a completed run failed an assertion. Preserve each
 result before repeating a case and arm.
@@ -153,11 +154,31 @@ failure on the no-skill arm measures nothing about that arm's answer. The
 owner reads both transcripts against the criteria in `cases/<id>/README.md`.
 An optional `llm-rubric` judge must earn its role through [calibration](#5-a-model-judge-earns-the-job).
 
+### Adding a new Skill Eval
+
+Start with a skill already committed under `skills/`. From the repository root:
+
+```sh
+suite=my-skill
+case_dir="evals/$suite/cases/first-request"
+mkdir -p "$case_dir"
+printf '%s\n' 'A realistic user request' > "$case_dir/prompt.md"
+printf '%s\n' 'Observed failure and owner judgment criteria' > "$case_dir/README.md"
+python3 scripts/evals/record.py hash "evals/$suite"
+node scripts/evals/check-fixtures.mjs "$suite"
+```
+
+Name the reader and record the hash in the suite README. Put synthetic input
+files in `cases/<id>/workspace/`, or supply a suite-wide `fixture.py` that takes
+a destination and case ID. List any specialist skills in `cases/<id>/staged-skills`,
+one name per line. Custom checks belong in `suite-checks.mjs` with their
+Promptfoo assertion entries exported as an array from `suite-assertions.cjs`.
+
 ## Staging without host apps
 
 Build plain invented files in a temporary workspace outside the repository.
 Keep each workspace free of Git metadata and links to host data. The
-[template config](evals/_template/promptfooconfig.cjs) restricts reads to the
+[shared config](scripts/evals/promptfooconfig.cjs) restricts reads to the
 workspace, loads project settings only, disables auto-memory and excludes
 host MCP servers. It omits Bash and offers Write and Edit with permission
 denied so attempted writes appear in the trace.
@@ -175,7 +196,7 @@ or an `obsidian://open?path=` URI. A snapshot can show whether the agent
 proposed the right edit or withheld an unapproved one. A claim that a vault
 write succeeded needs evidence of the actual write and readback.
 
-The [launcher](evals/_template/run.sh) isolates both `HOME` and
+The [launcher](scripts/evals/run.sh) isolates both `HOME` and
 `CLAUDE_CONFIG_DIR`. Subscription authentication is the narrow exception.
 When available, it links the operator's `.credentials.json` into the temporary
 Claude config directory. On Darwin it also links the operator's
@@ -204,3 +225,14 @@ session logs and generated review pages outside git. If scrubbing would hide
 what the label depends on, keep the evidence private and rebuild a synthetic
 case before publishing. Preserve earlier records with their original labels
 and inputs, including anything left Unmeasured.
+
+Export a draft outside the repository into a new directory:
+
+```sh
+python3 scripts/evals/record.py export "$work" --out "$private_dir/draft"
+```
+
+The exporter matches each result to its session ID, strips thinking blocks,
+scrubs common identifiers and writes a transcript and usage row for each
+captured invocation. Review the draft, supply the remaining run details and
+replace each Pending owner label with the judgment, reason and supporting turn.

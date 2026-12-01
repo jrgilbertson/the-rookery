@@ -35,7 +35,7 @@ lefthook run pre-push --force
 ```
 
 The gate tests the shipped review page template and runs the offline
-`evals/reviewing-prs/check-fixtures.mjs` conformance suite through
+`node scripts/evals/check-fixtures.mjs reviewing-prs` conformance suite through
 [`tests/evals/fixtures/run-eval-checks.py`](../evals/README.md). It does not
 show that an agent obeys the skill, and nothing here runs a model.
 

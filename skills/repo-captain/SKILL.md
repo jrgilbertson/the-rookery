@@ -257,9 +257,6 @@ that overlaps. Separate fragment files such as `changelog.d/*.md` never
 collide, and append-only files never reserve. A leaf stacked on a held pull
 request does not conflict with that pull request's own files.
 
-**One migration at a time.** At most one pull request that adds a database
-migration is queued or merging at once.
-
 **Start order versus merge order.** A prerequisite blocks starting a leaf
 only when they share files or migrations, or the leaf needs an API, type,
 schema, or component the prerequisite adds. Any other prerequisite, tracker
@@ -327,17 +324,28 @@ still running. Static diagram or image plates do not require `impeccable audit`;
 verify them via before-and-after renders instead. Judge each ready pull request
 from its raw diff against the default branch, by the contract's scores and hold
 tests, with policy read from the default branch.
-Before any merge, record the pull request and the head it merges at in
-`state.md`. Post every `Fleet:` receipt in the contract's exact four plain
-ASCII lines (`Fleet:`, `Head:`, `Scores:`, `Detail:`).
+
+**Merge or enqueue.** Record the pull request and judged head in `state.md`,
+then run `gh pr merge <pr> --match-head-commit <judged-head>` so GitHub refuses
+a moved head. On a direct-merge repository, add its merge flag (`--squash`,
+`--merge`, or `--rebase`) and merge one pull request at a time. On a
+merge-queue repository, enqueue every ready pull request at once. Serialize one
+behind a queued entry only when both add a database migration (at most one is
+queued or merging at once, while those without one share the queue), or when it
+has a hard dependency on that entry (a stacked parent or merge-order
+prerequisite) or a known textual merge conflict with it. Edits to different
+lines of a shared file or ledger still pipeline for the queue to verify or
+eject. While its pre-merge record stands, each wake re-enqueues an ejected pull
+request at an unchanged head, even if its receipt spent a verdict, and judges a
+new head again. Post each `Fleet:` receipt in the contract's exact four plain
+ASCII lines (`Fleet:`, `Head:`, `Scores:`, `Detail:`) as you merge or enqueue.
+Apply the post-merge `review:*` label, removing `review:held`, only once GitHub
+confirms `MERGED`, never while queued.
 
 - **Routine.** A pull request for an issue in approved scope that meets
   neither hold test merges under the charter's Merge Approval once its body
-  shows evidence beside each Verification item of its issue. Merge with
-  `gh pr merge --match-head-commit <judged-head>` so GitHub refuses a moved
-  head. Merge one pull request at a time. Then post a four-line
-  `Fleet: auto-merge` receipt, and add `review:auto-merged` (removing
-  `review:held` if present) once GitHub confirms the merge.
+  shows evidence beside each Verification item of its issue, with a
+  `Fleet: auto-merge` receipt and then `review:auto-merged`.
 - **Captain-authored.** A pull request whose `Author:` role is `repo-captain`
   is never routine. Author it in a separate worktree (never the Captain's),
   hold it, and merge only on a verdict.
@@ -345,11 +353,8 @@ ASCII lines (`Fleet:`, `Head:`, `Scores:`, `Detail:`).
   changes` is never routine, whatever its diff scores. It stays held until a
   later merge verdict.
 - **Pre-authorized.** A held change that a charter per-issue pre-authorization
-  covers merges like a routine one: post a four-line `Fleet: auto-merge`
-  receipt naming the pre-authorization in `Detail:`, apply
-  `review:auto-merged` (removing `review:held` if present) once GitHub
-  confirms the merge, and record the pre-authorized merge in `state.md`'s
-  unread autonomous judgment-call queue.
+  covers merges like a routine one, naming the pre-authorization in `Detail:`
+  and recording the merge in `state.md`'s unread autonomous judgment-call queue.
 - **Held.** Everything else gets `review:held` and a four-line `Fleet: hold`
   receipt. While waiting for a verdict, the Captain may rebase it in its kept
   worktree to stay mergeable, never on the Captain's worktree or a merge queue.
@@ -372,14 +377,10 @@ head, so a restart or a later wake never acts on it twice.
 - **Merge.** Compare the reviewed head with the current head using
   `git merge-base` and `git range-diff`, then apply the contract's
   after-verdict rule:
-  - When the change since review is routine, merge pinned to the current head.
-    If that head differs from the reviewed one, post a four-line
-    `Fleet: verdict-delta` receipt naming the reviewed head and what changed,
-    with the delta's scores.
-  - On a merge-queue repository, enqueue it instead. Re-enqueue an ejected pull
-    request at an unchanged head, and judge a new head again.
-  - Swap `review:held` for `review:human-merged` once GitHub confirms the
-    merge.
+  - When the change since review is routine, merge or enqueue at the current
+    head under [Merging](#merging), labeled `review:human-merged`. If that head
+    differs from the reviewed one, post a four-line `Fleet: verdict-delta`
+    receipt naming the reviewed head and what changed, with the delta's scores.
   - When the change since review is not routine, post a new four-line
     `Fleet: hold` receipt at the current head and a decision that says what
     changed.

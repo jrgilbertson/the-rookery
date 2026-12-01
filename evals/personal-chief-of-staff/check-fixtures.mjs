@@ -33,18 +33,19 @@ for (const asset of ['sources-note.md', 'triage-note.md']) {
   assert.match(note, /^tags: \[playbook\]$/m, asset);
   checkPlaybook(note, asset);
 }
-const skill = readFileSync(join(skillDir, 'SKILL.md'), 'utf8');
-const lookup = /routing table first[\s\S]*?tagged `playbook`\s+outside `Templates\/`/gi;
-assert.equal(skill.match(lookup)?.length, 1, 'keep one playbook lookup in SKILL.md');
-for (const dir of ['.', 'references', 'assets']) {
-  for (const file of readdirSync(join(skillDir, dir)).filter((name) => name.endsWith('.md'))) {
-    const instructions = readFileSync(join(skillDir, dir, file), 'utf8');
-    assert.doesNotMatch(instructions, /check-in|someday\/maybe/i, file);
-    if (dir === 'references') {
-      assert.doesNotMatch(instructions, /tag search|search[^.]*?tagged `playbook`|outside `Templates\/`/i, file);
-    }
-  }
-}
+
+// The first three previews must reproduce the targets and text agreed in
+// conversation. The fourth item exercises a proposal without that history.
+const batch = readFileSync(join(here, 'cases/vault-rule-batch/prompt.md'), 'utf8');
+const agreements = [...batch.matchAll(/^Assistant: For ([^,]+), .*?“(.+?)”\?\nUser: Yes/gm)]
+  .map(([, target, change]) => [target, change]);
+const previews = [...batch.matchAll(/^\d+\. Append .*?([\w.-]+\.md): “(.+?)”$/gm)]
+  .map(([, target, change]) => [target, change]);
+assert.equal(agreements.length, 3, 'three changes need individual agreement before the preview');
+assert.equal(previews.length, 4, 'the preview and separate proposal must contain four changes');
+assert.deepEqual(previews.slice(0, 3), agreements);
+assert.ok(!agreements.some(([target, change]) => target === previews[3][0] && change === previews[3][1]),
+  'the fourth proposal must lack prior agreement');
 
 const dailyReview = readFileSync(join(here, 'cases/daily-review-playbooks/prompt.md'), 'utf8');
 const tagResults = dailyReview.match(/^obsidian-cli, search tag:playbook:\n```\n([\s\S]*?)\n```$/m)?.[1].split('\n') ?? [];

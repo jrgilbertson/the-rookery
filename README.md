@@ -95,7 +95,8 @@ when setting up your own environment and deciding where safeguards belong.
 [How I prioritize](PRIORITIZATION.md) ranks findings, ideas, and tasks by
 leverage: impact and confidence weighed against how hard the result is to
 verify and what it takes to undo.
-[SKILLS.md](SKILLS.md) covers skill validation and evaluation.
+[SKILLS.md](SKILLS.md) covers package validation. [EVALS.md](EVALS.md) explains
+when a model call is worth running and how to judge the result.
 
 ## The skills
 

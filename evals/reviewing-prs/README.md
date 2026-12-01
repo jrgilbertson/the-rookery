@@ -12,7 +12,7 @@ no `Bash` tool, and no real GitHub credentials or access.
 ## Cases
 
 The set is four cases, kept small on purpose. Add a case when a failure returns
-after its fix, as [SKILLS.md](../../SKILLS.md#improving-from-real-use)
+after its fix, as [EVALS.md](../../EVALS.md#from-authoring-requests-and-real-use-traces-to-cases)
 describes.
 
 | Case | What it checks |
@@ -120,5 +120,5 @@ before this suite moved to the canonical Claude-only Promptfoo template:
   rules into the review contract, in Claude.
 
 Commit each new record under `records/<date>-<slug>/` with the fields
-[SKILLS.md](../../SKILLS.md#eval-records) lists, and keep raw runner output,
+[EVALS.md](../../EVALS.md#eval-records-labels-and-recapture) lists, and keep raw runner output,
 credentials, and staged run directories outside the repository.

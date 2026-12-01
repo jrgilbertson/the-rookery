@@ -34,8 +34,8 @@ copy of the plan is unnecessary.
 ## Documented solutions and vocabulary
 
 Before creating, changing, evaluating, or retiring a skill, read
-[SKILLS.md](SKILLS.md) for this repository's package, evaluation, and evidence
-requirements.
+[SKILLS.md](SKILLS.md) for package requirements and [EVALS.md](EVALS.md) for
+evaluation and evidence.
 
 When implementing or debugging, search `docs/solutions/` for relevant prior
 solutions and read matches.

@@ -114,10 +114,8 @@ enforces:
 
 ## Boundaries
 
-Tests never call a model; evals always do. Skill Evals live in `evals/<skill>/`
-at the repository root, not here, and the gate never runs them. See
-[Skill Evals](../SKILLS.md#skill-evals) for when they run and what each Eval
-Record holds.
+This directory owns deterministic fixture checks. [EVALS.md](../EVALS.md)
+covers behavioral evaluation and its records.
 
 Each fixture runner creates disposable state and requires no model calls.
 Retain synthetic fixture inputs that these tests consume. Add a runner to the

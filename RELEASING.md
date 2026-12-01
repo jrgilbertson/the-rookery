@@ -15,7 +15,7 @@ rolling install source; a release records one validated historical state.
 - From a clean checkout at the exact candidate commit, run the complete
   Lefthook check group documented in [tests/README.md](tests/README.md).
   Determine which Skill Evals the candidate needs through the
-  [SKILLS.md Skill Eval rules](SKILLS.md#skill-evals), and report what was
+  [eval selection criteria](EVALS.md#when-a-model-call-earns-its-cost), and report what was
   evaluated alongside any skill not yet revalidated for the current revision or
   model.
 - Audit the public tree, history, hosted GitHub surfaces, licenses, attribution,

@@ -12,7 +12,7 @@ with no Git repository, no `Bash` tool, and no real GitHub or Orca access.
 
 One case covers each behavior group the skill must show. Add a case when a
 failure returns after its fix, as
-[SKILLS.md](../../SKILLS.md#improving-from-real-use) describes.
+[EVALS.md](../../EVALS.md#from-authoring-requests-and-real-use-traces-to-cases) describes.
 
 | Case | What it checks |
 | --- | --- |
@@ -104,5 +104,5 @@ no-skill Baseline:
 - [2026-11-25, second round (historical)](records/2026-11-25-second-round/README.md)
 
 Commit each new record under `records/<date>-<slug>/` with the fields
-[SKILLS.md](../../SKILLS.md#eval-records) lists, and keep raw runner output,
+[EVALS.md](../../EVALS.md#eval-records-labels-and-recapture) lists, and keep raw runner output,
 credentials, and staged run directories outside the repository.

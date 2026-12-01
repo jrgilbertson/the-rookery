@@ -211,17 +211,9 @@ gate, run with `lefthook` (the Git-hook runner configured in
 lefthook run pre-push --force
 ```
 
-Tests never call a model; evals always do. The gate runs only tests, so it
-spends nothing on model calls.
-
-[`SKILLS.md`](SKILLS.md) owns skill-validation policy. Package, helper,
-repository, and installation checks establish their specific contracts; they
-do not prove a skill's behavioral quality. A [Skill Eval](SKILLS.md#skill-evals)
-does that, and it runs when a skill is created or revised and when a model
-changes, never on every pull request. Follow the
-[evidence rules](SKILLS.md#evidence-rules) to commit synthetic Eval Records in
-`evals/<skill>/` and keep real-use traces, private session evidence, and
-generated review artifacts outside this public repository.
+The gate checks packages, helpers and repository structure.
+Use [SKILLS.md](SKILLS.md) for package validation and [EVALS.md](EVALS.md)
+when you need evidence about an agent's behavior.
 
 [`RELEASING.md`](RELEASING.md) owns release-snapshot qualification. Ordinary
 installs follow rolling `main`; snapshots are historical checkpoints.

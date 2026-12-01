@@ -62,6 +62,22 @@ drafting, creating, or updating an issue's content or scores. It owns the four
 and storage rules, `urgent` handling, named priority or estimate conflicts,
 and the fixed assignee selection order.
 
+In every draft and every create or update preview, put these four bullets
+immediately below each issue's title, outside its tracker body. Use the same
+labels and order for follow-ups and for each issue in a batch.
+
+```markdown
+- Impact: <score> — <reason>
+- Confidence: <score> — <reason>
+- Verification effort: <score> — <reason>
+- Undo cost: <score> — <reason>
+```
+
+Give the proposed or retained score as a single digit from 1 to 3 and a
+short reason on the same line. When a score is a `best guess`, say so in
+its reason. For an unresolved score, use `unresolved — non-writable` in
+place of the digit and name the blocking field or label in the reason.
+
 Analyze the four scores, relevant labels, readiness, and project for every
 issue from the request and evidence instead of applying defaults. Recommend
 the best-fitting open project among the ones you discover. When none fits, say
@@ -157,10 +173,11 @@ none of them, and name the field or label that blocks them. Note that
 rerunning setup restores the mapping, and wait for the operator to ask before
 starting setup.
 
-Every create or update preview shows each issue's four scores and priority,
-plus old and new values for every priority or estimate the batch changes. A
-create preview also shows each new issue's project and assignee and each new
-leaf's estimate. If project, assignee, or leaf estimate is empty without a
+In every create or update preview, use the four score lines from step 1
+under each issue's title. Show its priority and the old and new values for
+every priority or estimate the batch changes. A create preview also shows
+each new issue's project and assignee and each new leaf's estimate.
+If project, assignee, or leaf estimate is empty without a
 stated reason, or the project is empty when the config requires one, the
 create is not executable (an unresolved score is a stated reason for an empty
 estimate). Settle the field under step 1 first.

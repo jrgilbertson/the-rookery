@@ -16,11 +16,17 @@ if [[ $# != 3 || ! $case_id =~ ^[a-z0-9][a-z0-9-]*$ || ! -f "$work/cases/$case_i
   exit 2
 fi
 
+tools=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+digest=$(python3 -I "$tools/record.py" hash "$work")
 suite=$(node -e '
   const manifest = require(process.argv[1]);
+  if (manifest.caseSetSha256 !== process.argv[3]) {
+    console.error("Staged inputs differ from the prepared case-set digest. Prepare a new run.");
+    process.exit(2);
+  }
   if (!manifest.cases.includes(process.argv[2]) || !/^[a-z0-9][a-z0-9-]*$/.test(manifest.suite)) process.exit(2);
   process.stdout.write(manifest.suite);
-' "$work/manifest.json" "$case_id")
+' "$work/manifest.json" "$case_id" "$digest")
 run_home="$work/home"
 claude_home="$work/claude-home"
 mkdir -p "$run_home" "$claude_home"

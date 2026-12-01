@@ -139,6 +139,8 @@ def export(work, out):
     require(suite in trees and all(SLUG.fullmatch(k) and re.fullmatch(r"[0-9a-f]{40}", v) for k, v in trees.items())
             and re.fullmatch(r"[0-9a-f]{40}", manifest["revision"])
             and re.fullmatch(r"[0-9a-f]{64}", manifest["caseSetSha256"]), "Invalid manifest digests")
+    require(case_hash(work) == manifest["caseSetSha256"],
+            "Staged inputs differ from the prepared case-set digest. Prepare a new run.")
     repo = Path(__file__).resolve().parents[2]
     require(not out.is_relative_to(repo) and not out.is_relative_to(work), "Choose a private destination outside the repository and run")
     scrub = scrubber(work)

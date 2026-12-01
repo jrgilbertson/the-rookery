@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Run the offline gate, then prove it detects regressions in the shipped tools."""
+import json
 import os
 import shutil
 import subprocess
@@ -17,6 +18,39 @@ def run(repo, *args, ok=True, env=None):
     result = subprocess.run(args, cwd=repo, capture_output=True, text=True, timeout=90, env=env)
     assert (result.returncode == 0) == ok, f"{args}: {result.stdout}\n{result.stderr}"
     return result.stdout.strip()
+
+
+def check_edited_prompt(repo, work, env):
+    case = "caller-approved-item"
+    stub = work / "node_modules/.bin/promptfoo"
+    stub.parent.mkdir(parents=True)
+    stub.write_text("#!/bin/sh\ntouch promptfoo-started\n")
+    stub.chmod(0o700)
+    marker = work / "promptfoo-started"
+    env = {**env, "HOME": str(work.parent / "caller"), "CLAUDE_CONFIG_DIR": str(work.parent / "caller/.claude")}
+    launch = ["bash", str(TOOLS / "run.sh"), str(work), "claude-skill", case]
+    run(repo, *launch, env=env)
+    assert marker.exists()
+    marker.unlink()
+
+    row = {
+        "provider": {"label": "Claude with skill"},
+        "testCase": {"description": case},
+        "response": {"error": "synthetic startup failure"},
+    }
+    (work / f"results-{case}-claude-skill.json").write_text(json.dumps({"results": {"results": [row]}}))
+    export = [sys.executable, "-I", str(TOOLS / "record.py"), "export", str(work), "--out"]
+    run(repo, *export, str(work.parent / "original-draft"), env=env)
+
+    (work / "cases" / case / "prompt.md").write_text("Changed after preparation.\n")
+    changed_draft = work.parent / "changed-draft"
+    attempts = [subprocess.run(command, cwd=repo, env=env, text=True, capture_output=True, timeout=10)
+                for command in (launch, [*export, str(changed_draft)])]
+    assert all(p.returncode != 0 and "case-set digest" in p.stderr.lower() for p in attempts), [
+        (p.args, p.returncode, p.stderr) for p in attempts
+    ]
+    assert not marker.exists(), "Promptfoo ran with changed inputs"
+    assert not changed_draft.exists(), "Export stamped a changed prompt with the original digest"
 
 
 def mutation_checks(repo):
@@ -80,6 +114,7 @@ def mutation_checks(repo):
                       run(repo, "git", "rev-parse", "HEAD"), env=env))
     for arm in ["claude-skill", "claude-baseline"]:
         assert (target / "workspaces/caller-approved-item" / arm / ".sample").read_bytes() == b"before approval"
+    check_edited_prompt(repo, target, env)
     (static / ".claude").mkdir()
     run(repo, "bash", str(TOOLS / "prepare.sh"), "managing-obsidian-tasks", ok=False, env=env)
 

@@ -145,6 +145,8 @@ bash scripts/evals/run.sh "$work" claude-baseline follow-up-later
 
 The preparer installs the shared [pinned dependencies](evals/package.json) with `npm ci`. The
 launcher writes `results-<case>-<arm>.json` in the temporary run directory.
+Both launch and export recompute the case-set SHA-256 from the staged inputs.
+If you edit those inputs, prepare a fresh run before collecting evidence.
 Promptfoo exit 100 means a completed run failed an assertion. Preserve each
 result before repeating a case and arm.
 

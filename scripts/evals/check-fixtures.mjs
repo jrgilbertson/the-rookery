@@ -16,7 +16,10 @@ const readTools = ['Read', 'Glob', 'Grep', 'Skill'];
 const load = path => JSON.parse(readFileSync(path, 'utf8'));
 const dependencies = { '@anthropic-ai/claude-agent-sdk': '0.3.329', promptfoo: '0.126.0' };
 const lock = load(join(evals, 'package-lock.json'));
-assert.deepEqual(load(join(evals, 'package.json')).dependencies, dependencies);
+const pkg = load(join(evals, 'package.json'));
+assert.equal(lock.name, pkg.name);
+assert.equal(lock.packages[''].name, pkg.name);
+assert.deepEqual(pkg.dependencies, dependencies);
 assert.deepEqual(lock.packages[''].dependencies, dependencies);
 for (const [name, version] of Object.entries(dependencies)) assert.equal(lock.packages['node_modules/' + name].version, version);
 

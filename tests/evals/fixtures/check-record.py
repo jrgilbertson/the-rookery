@@ -43,7 +43,10 @@ def check_export(root):
     work, out = root / "run", root / "draft"
     logs = work / "claude-home/projects/project"
     logs.mkdir(parents=True)
-    manifest = dict(suite="demo", revision="a"*40, skillTrees={"demo": "b"*40}, caseSetSha256="c"*64, cases=["one"])
+    case_dir = work / "cases/one"
+    case_dir.mkdir(parents=True)
+    (case_dir / "prompt.md").write_text("Read the fixture")
+    manifest = dict(suite="demo", revision="a"*40, skillTrees={"demo": "b"*40}, caseSetSha256=cli("hash", work), cases=["one"])
     (work / "manifest.json").write_text(json.dumps(manifest))
     session = "synthetic-session"
     response = dict(sessionId=session, tokenUsage={"prompt": 101, "completion": 12}, cost=0.15)

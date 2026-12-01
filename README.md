@@ -22,6 +22,7 @@ Pick the document that fits what you want to do:
 
 - **Follow the end-to-end process:** [WORKFLOWS.md](WORKFLOWS.md) walks through the five delivery jobs (Research through Ship) and the two feedback loops (Maintain and Learn).
 - **Choose a model and effort level:** [ROUTING.md](ROUTING.md) compares current models by role across coding, design, and writing.
+- **Set up agent safeguards and tests:** [TESTING.md](TESTING.md) explains how permissions, end-to-end tests, and independent checks protect work while giving agents room to run.
 - **Rank findings, ideas, and tasks:** [PRIORITIZATION.md](PRIORITIZATION.md) explains the leverage formula used to order work.
 - **Look up project terms:** [GLOSSARY.md](GLOSSARY.md) defines the repository's shared vocabulary.
 - **Read the shared agent habits:** [GLOBAL-AGENTS.md](GLOBAL-AGENTS.md) is the published copy of the global instructions loaded before each repository's own `AGENTS.md`.
@@ -63,9 +64,8 @@ codex plugin add compound-engineering@compound-engineering-plugin
 npx impeccable install --global
 ```
 
-These packages use the [Agent Skills](https://agentskills.io) format supported
-by tools including Claude Code, Codex, Cursor, Antigravity, and Gemini CLI.
-Installation and runtime behavior remain harness-specific. Add `-g` to install
+Installation and runtime behavior remain harness-specific across tools that
+support the [Agent Skills](https://agentskills.io) format. Add `-g` to install
 once for your whole machine instead of per project. Run `npx skills update` to
 get the latest changes to your installed skills.
 
@@ -73,13 +73,13 @@ get the latest changes to your installed skills.
 [Release Snapshots](GLOSSARY.md#release-snapshot) are immutable historical
 checkpoints with release notes; they are not install pins.
 
-[Machine setup](MACHINE-SETUP.md) is my full personal machine manifest (all
-three harnesses, ~80 skills, plugins, MCP servers, and a drift-check script).
-Treat it as a reference, not a prerequisite.
+[Machine setup](MACHINE-SETUP.md) is my full personal machine manifest (Claude
+Code, Codex, and Antigravity, plus ~80 skills, plugins, MCP servers, and a
+drift-check script). Treat it as a reference, not a prerequisite.
 
 ## The workflows
 
-Everything here fits into five core jobs, Research through Ship, plus two feedback loops: Maintain and Learn. The walkthroughs in [WORKFLOWS.md](WORKFLOWS.md) are how I run that loop. The skills in this catalog plug into it and work in other editors and harnesses too.
+Everything here fits into five core jobs, Research through Ship, plus two feedback loops: Maintain and Learn. The walkthroughs in [WORKFLOWS.md](WORKFLOWS.md) show how I run that system, and the skills in this catalog plug into it across compatible editors and harnesses.
 
 - [**Research**](WORKFLOWS.md#research). Gather current evidence, test it against opposing views, and collect what you need to plan.
 - [**Plan**](WORKFLOWS.md#plan). Write what to build, the limits execution must respect, and how you will check that it is done.
@@ -89,51 +89,45 @@ Everything here fits into five core jobs, Research through Ship, plus two feedba
 - [**Maintain**](WORKFLOWS.md#maintain). Turn recurring mistakes into tests, lint rules, skills, or written guidance.
 - [**Learn**](WORKFLOWS.md#learn). Connect new knowledge to existing notes and turn unanswered questions into the next Research pass.
 
-[Testing with agents](TESTING.md) explains how I give agents room to work while
-permissions, end-to-end tests, and independent checks protect the result. Use it
-when setting up your own environment and deciding where safeguards belong.
-[How I prioritize](PRIORITIZATION.md) ranks findings, ideas, and tasks by
-leverage: impact and confidence weighed against how hard the result is to
-verify and what it takes to undo.
-[SKILLS.md](SKILLS.md) covers package validation. [EVALS.md](EVALS.md) explains
-when a model call is worth running and how to judge the result.
-
 ## The skills
 
 ### Personal & learning
 
-- [active-learning](skills/active-learning/SKILL.md). A learning coach that talks each idea through with you, checks it against the source, and has `atomic-note` write the notes and cards you approve. Point it at your recent activity, an article you just read, a topic, one concept, or a flashcard that keeps failing.
-- [managing-obsidian-tasks](skills/managing-obsidian-tasks/SKILL.md). Keep your tasks as Obsidian notes with a fixed set of properties, a Base view per status, and a Work log, and find, update, wait, block, or close them. A new task is written only after you approve its preview; a direct update applies without one. Use it when you say task or todo and want it kept in your vault rather than in a tracker.
-- [personal-chief-of-staff](skills/personal-chief-of-staff/SKILL.md). The front door to your personal system in Obsidian. It runs the nightly daily review (files the day's meetings whole from Granola, turns promises into tasks, helps write your journal, prepares tomorrow, and suggests people worth contacting with a reason), adds the weekly, quarterly, and annual reviews when they are due, answers questions about your notes, and triages your inbox when you ask. Your rules live in your vault, and nothing is written until you approve the exact item.
+- [active-learning](skills/active-learning/SKILL.md). Talk ideas through against primary sources and turn what you approve into notes and flashcards (using `atomic-note` when installed). Point it at recent activity, an article you just read, a topic, one concept, or a flashcard that keeps failing.
+- [managing-obsidian-tasks](skills/managing-obsidian-tasks/SKILL.md). Manage personal tasks as Obsidian notes and Base views, from capture to close. Use it when you want personal todos tracked in your vault rather than in a GitHub or Linear issue tracker.
+- [personal-chief-of-staff](skills/personal-chief-of-staff/SKILL.md). Run your personal system in Obsidian, covering daily and periodic reviews, meetings and promises, vault questions, and inbox triage. Use it to close out the day, prep for people, or work across your personal notes and sources.
 
 ### Research
 
-- [storm-research](skills/storm-research/SKILL.md). Research a hard question through independent perspectives and produce a source-backed briefing that preserves disagreements and blind spots. Reach for it when a decision, investment, or long-form deliverable needs evidence from several perspectives.
+- [storm-research](skills/storm-research/SKILL.md). Research a hard question through independent perspectives and produce a source-backed briefing that preserves disagreements and blind spots. Reach for it when a decision, investment, or long-form deliverable needs evidence from more than one angle.
 
 ### Engineering & review
 
 - [checking-skill-portability](skills/checking-skill-portability/SKILL.md). Check that a skill package works the same in any harness and with any agent that supports the [Agent Skills](https://agentskills.io) specification. Use it before sharing a skill written with Claude Code's or Codex's own `skill-creator`, or when moving a skill between agents.
 - [managing-issues](skills/managing-issues/SKILL.md). Manage GitHub or Linear issues and their native parent and blocker relationships through the repository's canonical tracker. Use it to read, draft, create, or update a single issue or multi-issue graph, and to assess readiness, dependencies, or completion.
-- [repo-captain](skills/repo-captain/SKILL.md). Run one Captain per repository in Orca while you plan with it. It sends work to Executors directly or through Domain Leads such as a Design Lead, keeps overlapping files and migrations in order, and keeps your issues current as work ships. It merges only routine pull requests, holds the rest for your Review Round verdicts and carries them out, never blocks on you, and interrupts only when something reached a public repository or one of its merges went wrong. It works whether you are at the keyboard or away.
-- [reviewing-prs](skills/reviewing-prs/SKILL.md). Review the open pull requests across your repositories, and the ones that ask for your review, in one sitting. It reads each raw diff instead of the description, calls out stored names and missing screenshots, shows the round on one local page that puts the riskiest pull requests first and shows what each one changes for a user, and records your merge, request-changes, defer, or not-applicable verdict at the exact commit you reviewed. It never merges: the agent working on each pull request acts on your verdict.
+- [repo-captain](skills/repo-captain/SKILL.md). Run one persistent Orca agent per repository to coordinate concurrent workers, keep overlapping work and issues in order, and merge routine pull requests while holding the rest for your review. Use it when a repository has several issues or epics moving in parallel rather than a single pull request.
+- [reviewing-prs](skills/reviewing-prs/SKILL.md). Gather open pull requests across your repositories into one local review page built from raw diffs, ranked by risk, and post your verdicts back to GitHub. Use it when you want to review a batch of open or held pull requests in one sitting and let each pull request's agent act on your call.
+
+See [SKILLS.md](SKILLS.md) for package validation rules and [EVALS.md](EVALS.md) for when to run Skill Evals and how to judge the results.
 
 ## The automations
 
 I run recurring reviews in Orca to find improvements in my development work and
-support daily personal learning.
+to run my personal daily review. Codebase audits recommend changes for approval
+rather than editing code on their own.
 The [automation catalog](automations/README.md) contains copyable prompts,
 schedules, prerequisites, and setup instructions. Configure these jobs in Orca
 separately from installing skills.
 
 - [Sessions audit](automations/sessions-audit.md). Use `ce-retro` to review recent AI sessions on a primary host and an optional paired host for improvements to the coding environment, check both hosts for operational drift, and get one combined list.
-- [Daily review](automations/daily-review.md). Run the `personal-chief-of-staff` daily review each night in the vault: file the day's meetings and promises, help write the journal, prepare tomorrow, and include the weekly, quarterly, and annual reviews on their Sundays. It writes nothing to shared run history.
-- [Analytics gap audit](automations/analytics-gap-audit.md). Find shipped user actions without analytics and tracked events that never arrive, and recommend fixes for approval.
+- [Daily review](automations/daily-review.md). Run the `personal-chief-of-staff` daily review each night in the vault to file the day's meetings and promises, help write the journal, prepare tomorrow, and include weekly, quarterly, and annual reviews when due.
+- [Analytics gap audit](automations/analytics-gap-audit.md). Find shipped user actions without analytics and tracked events that never arrive, and recommend fixes.
 - [Design system audit](automations/design-system-audit.md). Review every page against the design contract and recommend fixes for drift and recurring design problems.
-- [Improve audit](automations/improve-audit.md). Use shadcn's `improve` to survey the whole codebase and recommend improvements for approval.
-- [State-machine correctness audit](automations/state-machine-audit.md). Assess application lifecycles under retries and concurrency, and recommend fixes for approval.
+- [Improve audit](automations/improve-audit.md). Use shadcn's `improve` to survey the whole codebase and recommend improvements.
+- [State-machine correctness audit](automations/state-machine-audit.md). Assess application lifecycles under retries and concurrency, and recommend fixes.
 - [Test audit](automations/test-audit.md). Review the tests, find gaps in what they protect, and recommend improvements.
-- [Optimize CI](automations/optimize-ci.md). Measure hosted pull-request runner minutes and local Verify suite times to spot serial checks, weak caching, and duplicate work, then recommend fixes for approval.
-- [Weekly codebase design](automations/weekly-codebase-design.md). Survey frequently changed areas and older modules with `improve-codebase-architecture` to find shallow abstractions and design debt worth deepening, then recommend candidates for approval.
+- [Optimize CI](automations/optimize-ci.md). Measure hosted pull-request runner minutes and local verification times to spot serial checks, weak caching, and duplicate work, and recommend fixes.
+- [Weekly codebase design](automations/weekly-codebase-design.md). Survey frequently changed areas and older modules with `improve-codebase-architecture` to find shallow abstractions and design debt worth deepening, and recommend candidates.
 - [Agent entropy audit](automations/agent-entropy-audit.md). Find duplicated truth, dead code, stale guidance, and weakened guardrails, and recommend cleanups, mechanical checks, and standards updates.
 
 ## My other projects
@@ -143,14 +137,14 @@ separately from installing skills.
 
 ## Standing on
 
-This system builds on work by people who share theirs. Use them directly.
+This system builds on work by people who share theirs. Use their tools directly.
 
 - [Compound Engineering](https://github.com/EveryInc/compound-engineering-plugin) by Trevin Chow ([@trevin](https://x.com/trevin)) and Kieran Klaassen ([@kieranklaassen](https://x.com/kieranklaassen)). Plans, implements, reviews, and documents the development work.
 - [Matt Pocock's skills](https://github.com/mattpocock/skills) by Matt Pocock. The targeted grilling and issue-planning patterns that shaped `managing-issues`, plus [`writing-for-agents`](https://github.com/mattpocock/skills/tree/main/skills/productivity/writing-for-agents) for documents that an agent consumes.
 - [humanize](https://github.com/harshaneel/humanize) by Harshaneel Gokhale. Its `ai-check` skill flags AI-sounding writing.
 - [Impeccable](https://github.com/pbakaus/impeccable) by Paul Bakaus ([@pbakaus](https://x.com/pbakaus)). Shapes design direction, critiques interfaces, and keeps design systems coherent.
 - [last30days](https://github.com/mvanhorn/last30days-skill) by Matt Van Horn ([@mvanhorn](https://x.com/mvanhorn)). Recent-signal research across Reddit, X, YouTube, HN, and the web.
-- [Orca](https://github.com/stablyai/orca) by Jinjing Liang ([@JinjingLiang](https://x.com/JinjingLiang)). The agentic IDE I use to run this workflow across several harnesses. The skills also work in VS Code, Claude Cowork, Codex, and other compatible tools.
+- [Orca](https://github.com/stablyai/orca) by Jinjing Liang ([@JinjingLiang](https://x.com/JinjingLiang)). The agentic IDE I use to run this workflow across several harnesses. The skills also work directly in Claude Code, Codex, Cursor, Antigravity, Gemini CLI, and other compatible tools.
 
 ## Contributing
 

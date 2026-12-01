@@ -254,6 +254,21 @@ record of work status.
 
 ## Shipping and verification
 
+### Safeguard
+
+Anything that keeps a corrected mistake from coming back. A **check** and an
+**instruction** are both safeguards.
+
+### Check
+
+A safeguard that runs automatically and fails on its own: a type, a lint rule,
+or a test. Git hooks and CI are where checks run, not checks themselves.
+
+### Instruction
+
+A safeguard the agent has to read and follow: a path-scoped rule, a skill, or
+prose. Instructions differ in when they load, not in how they are enforced.
+
 ### Install Probe
 
 A quick check, run once per agent tool, that an exact skill revision installs

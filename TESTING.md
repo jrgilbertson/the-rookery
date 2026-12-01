@@ -47,7 +47,7 @@ failure, then verify the fix through the same path.
 
 Give people and agents the same repository-owned commands. Native test
 runners, Git hooks, and CI should work across harnesses without depending on
-an AI lifecycle hook. Keep checkpoints cheap enough that agents use them
+an agent hook. Keep checkpoints cheap enough that agents use them
 regularly.
 
 Use those repository-owned commands as completion evidence. They may refresh
@@ -96,7 +96,7 @@ the relevant limits without creating more work than the change needs.
 
 Local feedback helps the agent correct its work. Required CI checks establish
 whether the change meets the project's merge requirements independently of the
-agent's report. Git hooks can be bypassed, so the checks required before merge
+agent's report. Git hooks can be skipped, so the checks required before merge
 also need to run in CI.
 
 Make failures visible. Record the failing command, revision, and relevant
@@ -130,8 +130,10 @@ environment based on the session evidence.
 
 Sometimes the useful change is to remove a rule or a redundant check.
 Sometimes a check that appears repetitive protects a different requirement and
-should stay. The session evidence helps distinguish those cases. I put the
-lesson in the strongest suitable place so the next run benefits from it.
+should stay. The session evidence helps distinguish those cases. I keep the
+lesson on the lowest layer of the
+[prevention pyramid](#where-safeguards-belong) that can hold it, so the next
+run benefits from it.
 
 ## Review tests and CI on a schedule
 
@@ -150,33 +152,29 @@ prompts, schedules, and setup instructions.
 
 ## Where safeguards belong
 
-![Muninn brakes to land with an engraved field note that carries a learned check for the testing layer of an exploded environment, above permissions and sandboxing and beneath path-scoped rules, skills, and prose instructions](docs/assets/testing-safeguards.webp)
+![The prevention pyramid: code design is the wide base, then permissions and sandbox, then checks, with instructions at the narrow top. Muninn flies in beside the checks layer carrying a learned check.](docs/assets/testing-safeguards.webp)
 
-The [Maintain durability ladder](WORKFLOWS.md#maintain) describes the homes
-for repository learning. First fix the underlying cause within the agreed
-scope, then choose a safeguard for the corrected behavior. For agent testing
-and governance, I use the strongest suitable way to enforce that behavior:
+First fix the underlying cause. Then keep the mistake from coming back with
+the prevention pyramid. Start at the bottom, and move up only when a layer
+cannot hold what you need:
 
-**Permissions/sandbox → hooks/CI/tests → path-scoped rule → skill → prose instruction**
-
-| Home | What it does | Its limit |
+| Layer, from the bottom | What it does | Its limit |
 | --- | --- | --- |
-| Permissions and sandboxing | Restrict available actions and access. | They do not establish that permitted work is correct. |
-| Hooks, CI, and tests | Check supported actions, artifacts, and delivery requirements. | They establish only the contracts and paths they exercise; local hooks can be bypassed. |
-| Path-scoped rules | Put relevant constraints where the agent encounters affected work. | The agent still has to follow them. |
-| Skills | Supply durable domain knowledge or a recurring procedure. | They guide judgment rather than mechanically enforcing it. |
-| Prose instructions | State expectations that have no stronger suitable home. | They depend on being read and followed. |
+| Code design | Changes the code so the mistake cannot be written: one way to do a thing, a clearer API, types that rule out bad values. | Needs a product-code change and its owner, and covers only the mistakes the design rules out. |
+| Permissions and sandbox | Limit what the agent can access or do, including agent hooks that can block an action before it runs. | Cannot tell whether permitted work is correct. |
+| Checks | Types and lint rules read the code without running it; tests run it and check what it does. Git hooks and CI decide when checks run. | Catch only what they check. Local Git hooks can be skipped, so checks required before merge also run in CI. |
+| Instructions | Tell the agent what to do. Path-scoped rules load when work touches a path, skills load for a matching task, and prose loads always or only when someone finds it. | The agent still has to read and follow them. |
 
-Start at the left of the ladder and move right when that option cannot express
-the behavior you need. Permissions control what the agent can access or
-change; they cannot decide whether a permitted change is correct. Tests can
-check a result, but they cannot cover a path they never exercise. Rules and
-skills help the agent make decisions where those stronger controls do not fit.
+The base is the widest layer because most prevention belongs there, and it is
+the strongest. A bug you can reproduce usually becomes a test, and a
+convention becomes a lint rule. Lessons that fit no lower layer become
+instructions, which is often the right choice for something you cannot
+automate yet.
 
-An architecture decision record can preserve why a safeguard exists, but it
-does not enforce the safeguard. Keep each rule in the place that owns it
-rather than copying it into every layer. Explain what that mechanism checks
-and what it leaves to the agent or the operator.
+Decision records and solution notes explain why a safeguard exists, but they
+do not enforce it, so they are not layers. Keep each rule in the one place
+that owns it, and say what that place checks and what it leaves to the agent
+or the operator.
 
 ## Start small; optimize when needed
 
@@ -200,20 +198,3 @@ which outputs they produce. Check that changed inputs invalidate the result
 and that generated outputs are restored. Keep a fresh-run option, and never
 let an old cache success override an unresolved failure. Add shared caches
 only when their benefit justifies their trust and maintenance costs.
-
-## Validation in this repository
-
-[`tests/README.md`](tests/README.md) documents the deterministic repository
-gate, run with `lefthook` (the Git-hook runner configured in
-[`lefthook.yml`](lefthook.yml)):
-
-```bash
-lefthook run pre-push --force
-```
-
-The gate checks packages, helpers and repository structure.
-Use [SKILLS.md](SKILLS.md) for package validation and [EVALS.md](EVALS.md)
-when you need evidence about an agent's behavior.
-
-[`RELEASING.md`](RELEASING.md) owns release-snapshot qualification. Ordinary
-installs follow rolling `main`; snapshots are historical checkpoints.

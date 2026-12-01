@@ -234,5 +234,6 @@ python3 scripts/evals/record.py export "$work" --out "$private_dir/draft"
 
 The exporter matches each result to its session ID, strips thinking blocks,
 scrubs common identifiers and writes a transcript and usage row for each
-captured invocation. Review the draft, supply the remaining run details and
+captured invocation. A startup error before a Claude session exists gets an
+Unmeasured row without a transcript. Review the draft, supply the remaining run details and
 replace each Pending owner label with the judgment, reason and supporting turn.

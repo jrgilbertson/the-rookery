@@ -150,16 +150,23 @@ def export(work, out):
         result, = json.loads(regular(work, file).read_text())["results"]["results"]
         require(result["testCase"]["description"] == case and result["provider"]["label"] == ARMS[arm],
                 "Result does not match its case and arm")
-        response = result["response"]
-        session = response["sessionId"]
-        require(session not in sessions, "Same session used for multiple results")
-        sessions.add(session)
-        name = f"{case}-{arm}.json"
-        documents[name] = json.dumps(dict(case=case, arm=arm, turns=transcript(work, session, scrub)),
-                                     indent=2, ensure_ascii=False) + "\n"
+        response = result.get("response", {})
+        # Promptfoo's ResultFailureReason.ERROR is 2; assertion failures are 1.
+        failed = bool(response.get("error")) or result.get("failureReason") == 2
+        session = response.get("sessionId")
+        label = case
+        if session is None:
+            require(failed, "Missing session ID on completed invocation")
+        else:
+            require(session not in sessions, "Same session used for multiple results")
+            sessions.add(session)
+            name = f"{case}-{arm}.json"
+            documents[name] = json.dumps(dict(case=case, arm=arm, turns=transcript(work, session, scrub)),
+                                         indent=2, ensure_ascii=False) + "\n"
+            label = f"[{case}]({name})"
         tokens = response.get("tokenUsage", {})
-        status = "Harness error" if response.get("error") else "Completed"
-        rows.append(f"| [{case}]({name}) | {arm} | {status} | {usage(tokens.get('prompt'))} | "
+        status = "Unmeasured (harness error)" if failed else "Completed"
+        rows.append(f"| {label} | {arm} | {status} | {usage(tokens.get('prompt'))} | "
                     f"{usage(tokens.get('completion'))} | {usage(response.get('cost'))} | Pending |")
     require(rows, "No Promptfoo results")
     documents["README.md"] = "\n".join([

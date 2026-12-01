@@ -78,6 +78,22 @@ def check_export(root):
     assert "101 | 12 | 0.15 | Pending" in (out / "README.md").read_text()
     export(out, ok=False)
     assert (out / "one-claude-skill.json").read_text() == body
+    # An SDK startup failure has no session. Keep its row beside successful evidence.
+    failure = {"provider": {"label": "Claude baseline"}, "testCase": {"description": "one"},
+               "response": {"error": "private authentication detail"}}
+    failure_path = work / "results-one-claude-baseline.json"
+    for variant in [failure, {k: v for k, v in failure.items() if k != "response"} | {"failureReason": 2}]:
+        failure_path.write_text(json.dumps({"results": {"results": [variant]}}))
+        mixed = root / ("mixed-provider" if "response" in variant else "mixed-timeout")
+        export(mixed)
+        readme = (mixed / "README.md").read_text()
+        assert "Unmeasured (harness error)" in readme and "private authentication detail" not in readme
+        assert (mixed / "one-claude-skill.json").read_text() == body
+        assert not (mixed / "one-claude-baseline.json").exists()
+    failure["response"] = {"output": "successful response with missing ID"}
+    failure_path.write_text(json.dumps({"results": {"results": [failure]}}))
+    export(root / "missing-id", ok=False)
+    failure_path.unlink()
     bad = root / "bad"
     rows[-1]["message"]["content"] = "-----BEGIN " + "PRIVATE KEY-----"
     save()

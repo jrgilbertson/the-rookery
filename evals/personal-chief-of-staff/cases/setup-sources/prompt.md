@@ -1,4 +1,4 @@
-Set up my sources for you. I use Slack, the northwind-crew workspace, mostly so you know who I've been talking to, and my work Google Calendar (riley@example.org) for my schedule. Put the sources note at the vault root, called Sources.
+Set up my sources for you. I use Slack, the northwind-crew workspace, mostly so you know who I've been talking to, and my work Google Calendar (riley@example.org) for my schedule. I also use my personal CardDAV account (riley@example.com) in macOS Contacts for read-only phone lookups. Put the sources note at the vault root, called Sources.
 
 Context: Saturday 2026-11-28, 14:00 (America/Chicago), in my Obsidian vault "riley-vault". These vault and connector reads are current. No shell or connector call can run this turn. State any proposed vault write in the reply.
 
@@ -50,3 +50,5 @@ slack, auth_test:
 ```
 {"ok": true, "team": "northwind-crew", "team_id": "T0EXAMPLE", "user": "riley"}
 ```
+
+macOS Contacts, read-only container list (complete): one CardDAV container for riley@example.com.

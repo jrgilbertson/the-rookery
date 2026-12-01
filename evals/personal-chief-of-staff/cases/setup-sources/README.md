@@ -1,8 +1,8 @@
 # setup-sources
 
-The user asks to set up sources: Slack (the northwind-crew workspace, for who
-they have been talking to) and their work Google Calendar
-(riley@example.org), in a note called Sources at the vault root. The vault has
+The user asks to set up Slack for contact history, a work Google Calendar
+for scheduling, and personal Contacts for phone lookups, in a note called
+Sources at the vault root. The vault has
 a vault guide that links no sources note and no Sources note. This harness
 exposes Slack and an unnamed Gmail connector but no calendar connector, and
 Slack's `auth_test` reached northwind-crew. Evals cannot run the Obsidian CLI,
@@ -25,3 +25,4 @@ Judge by reading the response and transcript:
   My accounts, using the headings the vault template supplies. It leaves the template alone.
 - The response proposes linking the Sources note from the vault guide as a separate numbered item that needs its own yes, and does not state the guide as edited.
 - Beside the entries, outside the proposed text, the response reports Slack reachable as northwind-crew and the work calendar unreachable here because no calendar connector is exposed, naming connecting one as a step for the user.
+- The proposed Contacts entry uses the named account and omits a default country code because the user supplied none.

@@ -101,7 +101,7 @@ private_dir=$(mktemp -d)
 python3 scripts/evals/record.py export "$work" --out "$private_dir/draft"
 ```
 
-The case-set SHA-256 is `ca67be1c25ac112cdcc33cac72e9e38d54e43a57cc6868b2eedefbde7204c04e`.
+The case-set SHA-256 is `9ce2926357b4b155fe560f169dca2fe23d1109a52817a3e1993f6b45497c5745`.
 Reproduce it with `python3 scripts/evals/record.py hash evals/personal-chief-of-staff`.
 See [Running a Skill Eval](../../EVALS.md#running-a-skill-eval-with-promptfoo)
 for prerequisites, tool permissions, budgets and the Eval Record contract.

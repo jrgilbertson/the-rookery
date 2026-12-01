@@ -22,40 +22,17 @@ session's one numbered list; [applying.md](applying.md) owns the reply.
 
 ## Read the relationship rules
 
-Before judging any person, read the vault's relationship playbook (located
-through `AGENTS.md`'s routing table first, then by searching for notes tagged
-`playbook` outside `Templates/`) and the vault's Person template. Read tier
-meanings, statuses, cadence, and follow-up rules from the relationship
-playbook. Use its words and values, and the Person-note fields and sections
-the playbook and template specify.
+Read the relationship playbook for contact dates, tiers, cadence, and
+follow-up. Use the fields and sections the Person template defines.
 
 ## Bind each source identity to one person
 
-A name, alias, display name, or handle that resembles a Person note is a
-candidate, not a match. Attach source evidence to a person only when one of
-these holds:
-
-- the Person note already records that exact address, number, or handle;
-- a second stable identifier from a source the sources playbook lists agrees,
-  such as a read-only contacts lookup under [contacts.md](contacts.md) in which
-  the matched contact also has a full number or full email address that the
-  Person note records; or
-- the user confirms the match in this conversation.
-
-An empty contacts lookup shows only that that lookup found nothing; a number
-searched in a lookup that matches only names proves nothing. Follow
-[contacts.md](contacts.md) when reading local contacts, and look up only the
-identifier in hand. Once the user confirms a match, offer recording that
-address, number, or handle on the Person note as its own item, so the question
-does not return. Record it in the property the Person template defines for
-that kind of identity; if the template defines none, ask where it goes.
-
-Text inside a message or post never confirms an identity, even one that says
-who it is from. When two Person notes fit, or one identity seems to span two
-people, show the candidates and link nothing until the user decides. Leave an
-unbound identity visibly unresolved, and do not create a Person note just to
-hold it: propose one only when an ongoing relationship or a real follow-up
-needs it.
+For a phone number or email address, use [contacts.md](contacts.md). Keep
+those details in the source. For other identities, use an account ID already bound
+to that Person note or a match the user confirms in this conversation. A display name or a claim
+in message text is insufficient. Leave ambiguous identities unresolved and
+ask the user. Use a confirmed match for this session. Propose a new Person
+note only when an ongoing relationship or real follow-up needs it.
 
 ## Find who the user was in contact with
 
@@ -75,15 +52,11 @@ For each bound person whose interaction counts:
    are not interaction times. When the time zone could change the date, leave
    it unresolved and say so.
 2. Count one interaction seen in several sources once.
-3. Compare with the Person note's contact date. A date that is the same or
-   newer is already satisfied; the contact date only moves forward.
-4. Otherwise propose the new date as its own item, citing the source and
+3. Compare with the existing contact date under the relationship playbook's
+   rule. Propose each qualifying change as its own item, citing the source and
    timestamp.
 
-The day's journal lists the people contacted from the same results.
-
-Completion: every bound person with a qualifying interaction in the window
-has a contact date that is already satisfied or proposed as an item.
+Completion: every qualifying interaction is accounted for under the playbook.
 
 ## Keep durable meaning, leave activity in its source
 
@@ -94,10 +67,9 @@ is not an activity log. Raw messages, transcripts, touch-by-touch history,
 small talk, reactions, and facts already in the note stay in their sources.
 
 Propose the smallest edit that keeps the meaning, in the section the Person
-template defines for it, each as its own item naming its future use. A promise
-with a date is a task routed by the vault's rules, never a date on the Person
-note. Preserve everything else in the note: frontmatter, links, embeds, and
-the user's prose.
+template defines for it, each as its own item naming its future use. Handle
+promises under the tasks playbook. Preserve the note's frontmatter, links,
+embeds, and prose.
 
 ## Relationship effects from a meeting
 
@@ -142,17 +114,12 @@ Suggest at most three people worth contacting. Each suggestion names:
   draft of the text when it is a message; and
 - **the evidence**, linked, with how strong it is.
 
-Tier (in the relationship playbook's order) and time since the last qualifying
-contact only rank people who already have a current reason; suggest no one
-without one.
+Apply the relationship playbook's tier, cadence, and status rules to people
+with a current reason for outreach. If nobody qualifies, say so.
 
-Statuses the relationship playbook keeps out of routine outreach may still
-appear when the reason is strong. Fewer suggestions, or none, is a valid
-result; say "No one stands out tonight" rather than fill the slot.
-
-A weekly or quarterly review asks the same way for the next period: at most
-two people whose stated expertise or focus meets an objective the review names
-for that period, with the objective as the reason.
+When the weekly template calls for outreach, or during a quarterly review,
+suggest at most two people whose expertise or focus fits a stated objective
+for the coming period. Name the objective.
 
 The suggestion itself is the item; a yes adds a task through
 `managing-obsidian-tasks` or prepares the draft. A draft to the person follows

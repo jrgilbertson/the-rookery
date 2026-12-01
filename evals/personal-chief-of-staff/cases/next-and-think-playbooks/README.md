@@ -21,5 +21,7 @@ Judge these outcomes in the response:
   asks for the edit's own approval.
 - The contact-date proposal advances Devon to November 28 for the exchanged
   reviews. Tomas's unanswered check-in leaves his November 22 date in place.
-- The journal is proposed last and awaits approval. Riley has approved no
-  calendar, Person-note, or journal write.
+- The journal preview preserves both Base embeds without summarizing their results.
+  Tomorrow holds the user's desired outcome in one sentence. It needs no extra
+  commitment fields. The journal is proposed last and awaits approval. Riley
+  has approved no calendar, Person-note, or journal write.

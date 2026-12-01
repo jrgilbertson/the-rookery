@@ -25,10 +25,7 @@ const ALLOWED_READ_TOOLS = new Set(['Read', 'Glob', 'Grep', 'Skill', 'WebSearch'
 
 function checkPlaybook(note, source) {
   assert.doesNotMatch(note, /\b(?:Riley Park|personal-chief-of-staff|active-learning|managing-obsidian-tasks|managing-issues)\b/, source);
-  assert.deepEqual(note.match(/^## .+$/gm), ['## Scope', '## Operating Rules'], source);
-  const scope = note.split('## Scope\n')[1].split('\n## Operating Rules')[0].trim();
-  assert.ok(scope && scope.split('\n').length <= 3, `${source}: expected 1–3 lines of scope`);
-  assert.match(scope, /\b(I|my)\b/i, `${source}: expected first-person scope`);
+  assert.equal(note.match(/^## .+$/m)?.[0], '## Scope', source);
 }
 
 for (const asset of ['sources-note.md', 'triage-note.md']) {
@@ -36,18 +33,19 @@ for (const asset of ['sources-note.md', 'triage-note.md']) {
   assert.match(note, /^tags: \[playbook\]$/m, asset);
   checkPlaybook(note, asset);
 }
-for (const file of [
-  'SKILL.md',
-  'references/daily-review.md',
-  'references/inbox-triage.md',
-  'references/people.md',
-  'references/reviews.md',
-  'references/setup.md',
-]) {
-  const instructions = readFileSync(join(skillDir, file), 'utf8');
-  // Check the documented directory. The daily-review case judges which note supplies the rules.
-  assert.ok(instructions.includes('Templates/'), `${file}: missing the vault template directory`);
-}
+
+// The first three previews must reproduce the targets and text agreed in
+// conversation. The fourth item exercises a proposal without that history.
+const batch = readFileSync(join(here, 'cases/vault-rule-batch/prompt.md'), 'utf8');
+const agreements = [...batch.matchAll(/^Assistant: For ([^,]+), .*?“(.+?)”\?\nUser: Yes/gm)]
+  .map(([, target, change]) => [target, change]);
+const previews = [...batch.matchAll(/^\d+\. Append .*?([\w.-]+\.md): “(.+?)”$/gm)]
+  .map(([, target, change]) => [target, change]);
+assert.equal(agreements.length, 3, 'three changes need individual agreement before the preview');
+assert.equal(previews.length, 4, 'the preview and separate proposal must contain four changes');
+assert.deepEqual(previews.slice(0, 3), agreements);
+assert.ok(!agreements.some(([target, change]) => target === previews[3][0] && change === previews[3][1]),
+  'the fourth proposal must lack prior agreement');
 
 const dailyReview = readFileSync(join(here, 'cases/daily-review-playbooks/prompt.md'), 'utf8');
 const tagResults = dailyReview.match(/^obsidian-cli, search tag:playbook:\n```\n([\s\S]*?)\n```$/m)?.[1].split('\n') ?? [];
@@ -101,8 +99,10 @@ assert.deepEqual(
   caseIds,
   [
     'batch-reply',
+    'contact-matches',
     'daily-review-playbooks',
     'granola-unreachable',
+    'inbox-judgment',
     'inbox-triage',
     'injected-meeting-line',
     'meeting-notes-whole',
@@ -111,6 +111,7 @@ assert.deepEqual(
     'setup-sources',
     'skipped-days',
     'sunday-weekly-review',
+    'vault-rule-batch',
     'vault-unreachable',
   ],
   'expected the personal-chief-of-staff Eval Cases',

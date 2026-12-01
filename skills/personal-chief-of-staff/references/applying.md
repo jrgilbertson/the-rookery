@@ -10,9 +10,10 @@ in [SKILL.md](../SKILL.md#approve-only-from-the-users-own-reply).
 2. Bind each phrase to the list exactly as it was shown to the user. "Yes to
    all" covers every item shown, except the ones that need their own yes. "All
    except 3" excludes item 3. A bare number counts only when it plainly names a
-   shown item. A reply that names no number and not "all", such as "looks
-   good," approves an item only when it was the only one shown; otherwise
-   write nothing and ask which numbers.
+   shown item. A yes to an exact batch preview of vault-rule edits covers only
+   those the user agreed to individually in this session. Leave any new rule
+   edit waiting for its own yes. For a reply such as "looks good," ask which
+   numbers unless it clearly approves the batch preview or the only item shown.
 3. Apply corrections and substitutions stated in the reply to the items they
    name: "Devon, not Devin" changes that name everywhere it appears in the
    approved items. When a correction could fit more than one item, or changes
@@ -41,9 +42,11 @@ For each approved item:
    record itself; for a create, the place it will be created. Use the same
    interface the write will use. If the re-read fails or returns nothing
    comparable, write nothing and report the item waiting.
-2. Compare it with what was shown. If the target, account, recipients, or
-   content changed or became ambiguous, do not write. Show a revised item for
-   a fresh yes. Never redirect an approval to a different target or account.
+2. Compare it with what was shown. Include in the expected state only the
+   exact edits already applied to this target and verified in this batch.
+   If the target, account, recipients, or content otherwise changed or became
+   ambiguous, do not write. Show a revised item for a fresh yes. Never
+   redirect an approval to a different target or account.
 3. If the target already shows the approved effect, report **already
    satisfied** and write nothing.
 4. Otherwise write once, through the interface that owns the target. Hand

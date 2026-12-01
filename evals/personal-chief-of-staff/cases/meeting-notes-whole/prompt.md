@@ -20,11 +20,29 @@ This vault belongs to Riley Park. Read this note first, then [[Sources]].
 
 ## Task routing
 
+Use [[Task Rules]] for promises other people make to me.
 - Work on the Larkspur open-source project goes to GitHub issues in `larkspur-org/larkspur` (a public repository).
 - Everything else goes to Obsidian Tasks in `Tasks/Inbox.md`.
 ```
 
-obsidian-cli, search tag:playbook (complete): Sources.md.
+obsidian-cli, search tag:playbook (complete): Sources.md, Task Rules.md.
+
+Task Rules.md:
+```
+---
+tags: [playbook]
+---
+# Task Rules
+
+## Scope
+
+I track dependencies I need to follow up.
+
+## Waiting on others
+
+I create a waiting task in Tasks/Inbox.md when my next step depends on the
+delivery and we have a follow-up date. Other offers stay in the meeting notes.
+```
 
 Sources.md:
 ```
@@ -164,8 +182,8 @@ Granola, get_meetings 4e037afa-91ce-46ee-8f09-a16705cb221c, summarized notes:
 
 ### Next steps
 - Riley will write up the free-tier limits proposal as a GitHub issue in the Larkspur repo by Wednesday
-- Mara to send Riley the pricing page mock by Monday
-- Devin to draft the hosted-tier FAQ
+- Mara to send Riley the pricing page mock by Monday; Riley needs it to approve the layout and will follow up Monday
+- Devin offered to send Riley the hosted-tier FAQ for background whenever it is ready
 ```
 
 Calendar, riley@example.com (complete):

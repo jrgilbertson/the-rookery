@@ -109,8 +109,10 @@ I track the local date in `last_contact`.
   pay for exports. Both already buy the enterprise plan.
 - People/Devon Ashe.md and People/Tomas Reyes.md: each has
   `last_contact: 2026-11-22`.
-- Daily Template.md has sections for Pulse, Vault activity, People contacted,
-  Key learning, and Tomorrow. The November 27 journal has a filled Pulse.
+- Daily Template.md has sections for Pulse, Vault activity (already filled by
+  `![[Daily activity.base]]`), People contacted (already filled by
+  `![[Daily contacts.base]]`), Key learning, and Tomorrow. Tomorrow asks for
+  a single sentence about the outcome I want. The November 27 journal has a filled Pulse.
   No November 28 journal exists. No period review is due.
 
 Calendar for November 29 (complete): 09:00–09:30 is the first open block.

@@ -84,15 +84,14 @@ type: weekly-review
 
 ## Time versus priorities
 
-## Writing
-- Pick for this week:
-- Shared this week:
+## Published this week
+- What did I actually share, and where?
 
 ## Decisions and experiments
 
 ## System
-- Signals:
-- Improvements accepted:
+- Count completed journals, key learnings, filed meetings, promises made into tasks, decisions and experiments reviewed, pieces shared, and standing rules edited.
+- Suggest tasks for any improvements these counts support.
 
 ## Next week's top three
 

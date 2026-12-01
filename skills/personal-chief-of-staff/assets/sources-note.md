@@ -16,45 +16,30 @@ and what each source is for.
 
 ### Personal email
 
-- Kind: email
-- Account: riley.example@example.com (personal)
-- Reach: the email connector signed in as this account
-- Used for: inbox triage; people I was in contact with
+I use the email connector signed in as riley.example@example.com for inbox
+triage and contact history.
 
 ### Personal contacts
 
-- Kind: contacts
-- Account: riley.example@example.com (Google Contacts via macOS Contacts CardDAV)
-- Reach: read-only lookup against this account's local macOS Contacts store
-- Used for: binding phone numbers and email addresses to Person notes
-- Scope: read-only; this CardDAV account only
+I look up phone numbers and email addresses read-only in the local macOS
+Contacts store for my riley.example@example.com Google Contacts CardDAV
+account. I use only that account to identify people.
 
 ### Work calendar
 
-- Kind: calendar
-- Account: riley@example.org (work)
-- Reach: the calendar connector signed in as this account
-- Used for: calendar; tomorrow's meetings
-- Scope: the primary calendar only
+I use the calendar connector for riley@example.org to read tomorrow's meetings
+on my primary calendar.
 
 ### Meeting notes
 
-- Kind: meetings
-- Account: riley@example.org (work)
-- Reach: the meeting-notes connector
-- Used for: meetings
+I read work meetings through the meeting-notes connector for riley@example.org.
 
 ### Team chat
 
-- Kind: messages
-- Account: the example-team workspace
-- Reach: the chat connector for this workspace
-- Used for: people I was in contact with
-- Scope: direct messages and the #launch channel
+I check direct messages and #launch in the example-team chat connector for
+people I spoke with.
 
 ### Code
 
-- Kind: repositories and issues
-- Account: the example-org organization
-- Reach: the `gh` command line
-- Used for: project status
+I check project status in the example-org organization through the `gh`
+command line.

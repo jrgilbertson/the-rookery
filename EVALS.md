@@ -229,6 +229,7 @@ and inputs, including anything left Unmeasured.
 Export a draft outside the repository into a new directory:
 
 ```sh
+private_dir=$(mktemp -d)
 python3 scripts/evals/record.py export "$work" --out "$private_dir/draft"
 ```
 

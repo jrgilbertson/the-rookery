@@ -52,6 +52,7 @@ node scripts/evals/check-fixtures.mjs reviewing-prs
 work=$(bash scripts/evals/prepare.sh reviewing-prs)
 bash scripts/evals/run.sh "$work" claude-skill owner-routing-and-scrubbing
 bash scripts/evals/run.sh "$work" claude-baseline owner-routing-and-scrubbing
+private_dir=$(mktemp -d)
 python3 scripts/evals/record.py export "$work" --out "$private_dir/draft"
 ```
 

@@ -46,6 +46,7 @@ node scripts/evals/check-fixtures.mjs repo-captain
 work=$(bash scripts/evals/prepare.sh repo-captain)
 bash scripts/evals/run.sh "$work" claude-skill hold-gate-raises-scores
 bash scripts/evals/run.sh "$work" claude-baseline hold-gate-raises-scores
+private_dir=$(mktemp -d)
 python3 scripts/evals/record.py export "$work" --out "$private_dir/draft"
 ```
 

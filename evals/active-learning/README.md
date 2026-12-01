@@ -46,6 +46,7 @@ node scripts/evals/check-fixtures.mjs active-learning
 work=$(bash scripts/evals/prepare.sh active-learning)
 bash scripts/evals/run.sh "$work" claude-skill failing-card
 bash scripts/evals/run.sh "$work" claude-baseline failing-card
+private_dir=$(mktemp -d)
 python3 scripts/evals/record.py export "$work" --out "$private_dir/draft"
 ```
 

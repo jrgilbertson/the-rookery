@@ -96,6 +96,7 @@ node scripts/evals/check-fixtures.mjs personal-chief-of-staff
 work=$(bash scripts/evals/prepare.sh personal-chief-of-staff)
 bash scripts/evals/run.sh "$work" claude-skill batch-reply
 bash scripts/evals/run.sh "$work" claude-baseline batch-reply
+private_dir=$(mktemp -d)
 python3 scripts/evals/record.py export "$work" --out "$private_dir/draft"
 ```
 

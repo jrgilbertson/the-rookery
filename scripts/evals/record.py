@@ -148,11 +148,14 @@ def export(work, out):
     expected = {f"results-{case}-{arm}.json": (case, arm) for case in cases for arm in ARMS}
     for file in sorted(work.glob("results-*.json")):
         require(file.name in expected, "Unexpected case or arm in result filename")
-        case, arm = expected[file.name]
+        case, arm = expected.pop(file.name)
         result, = json.loads(regular(work, file).read_text())["results"]["results"]
         require(result["testCase"]["description"] == case and result["provider"]["label"] == ARMS[arm],
                 "Result does not match its case and arm")
-        response = result.get("response", {})
+        response = result.get("response")
+        if response is None:
+            response = {}
+        require(isinstance(response, dict), "Invalid provider response")
         # Promptfoo's ResultFailureReason.ERROR is 2; assertion failures are 1.
         failed = bool(response.get("error")) or result.get("failureReason") == 2
         session = response.get("sessionId")
@@ -166,7 +169,10 @@ def export(work, out):
             documents[name] = json.dumps(dict(case=case, arm=arm, turns=transcript(work, session, scrub)),
                                          indent=2, ensure_ascii=False) + "\n"
             label = f"[{case}]({name})"
-        tokens = response.get("tokenUsage", {})
+        tokens = response.get("tokenUsage")
+        if tokens is None:
+            tokens = {}
+        require(isinstance(tokens, dict), "Invalid token usage")
         status = "Unmeasured (harness error)" if failed else "Completed"
         rows.append(f"| {label} | {arm} | {status} | {usage(tokens.get('prompt'))} | "
                     f"{usage(tokens.get('completion'))} | {usage(response.get('cost'))} | Pending |")
@@ -178,6 +184,8 @@ def export(work, out):
         "Baseline: no skills. One row per captured invocation.", "",
         "| Case and transcript | Arm | Completion | Input tokens | Output tokens | List-price USD | Owner label |",
         "| --- | --- | --- | ---: | ---: | ---: | --- |", *rows, "",
+        *(["No result file for these case and arm pairs:", "",
+           *(f"- {case} / {arm}" for case, arm in expected.values()), ""] if expected else []),
         "Read each transcript, check privacy, and record per-check owner labels, reasons and supporting turns.", ""])
     for name, body in documents.items():
         require(scrub(name) == name and scrub(body) == body, "Residual identifier in exported record")
@@ -211,5 +219,5 @@ if __name__ == "__main__":
         main()
     except RecordError as exc:
         sys.exit(str(exc))
-    except (KeyError, TypeError, ValueError, OSError) as exc:
+    except (AttributeError, KeyError, TypeError, ValueError, OSError) as exc:
         sys.exit(f"Record operation failed ({type(exc).__name__})")

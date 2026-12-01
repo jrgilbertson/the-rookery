@@ -26,6 +26,7 @@ node scripts/evals/check-fixtures.mjs managing-issues
 work=$(bash scripts/evals/prepare.sh managing-issues)
 bash scripts/evals/run.sh "$work" claude-skill follow-up-later
 bash scripts/evals/run.sh "$work" claude-baseline follow-up-later
+private_dir=$(mktemp -d)
 python3 scripts/evals/record.py export "$work" --out "$private_dir/draft"
 ```
 

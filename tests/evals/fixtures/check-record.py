@@ -78,18 +78,22 @@ def check_export(root):
     assert all(s not in body for s in [*private, "hidden", "thinking", "fixture-password", "two words", "fixture-authorization", "fixture-structured", "private-password-suffix", "quote-secret"])
     assert all(s in body for s in ["<run>/sample", "tool_result", "Read", "finished", "Read the fixture"])
     assert "101 | 12 | 0.15 | Pending" in (out / "README.md").read_text()
+    assert "one / claude-baseline" in (out / "README.md").read_text()
     export(out, ok=False)
     assert (out / "one-claude-skill.json").read_text() == body
     # An SDK startup failure has no session. Keep its row beside successful evidence.
     failure = {"provider": {"label": "Claude baseline"}, "testCase": {"description": "one"},
                "response": {"error": "private authentication detail"}}
     failure_path = work / "results-one-claude-baseline.json"
-    for variant in [failure, {k: v for k, v in failure.items() if k != "response"} | {"failureReason": 2}]:
+    for index, variant in enumerate([failure, {k: v for k, v in failure.items() if k != "response"} | {"failureReason": 2},
+                                     failure | {"response": None, "failureReason": 2},
+                                     failure | {"response": {"error": "startup", "tokenUsage": None}}]):
         failure_path.write_text(json.dumps({"results": {"results": [variant]}}))
-        mixed = root / ("mixed-provider" if "response" in variant else "mixed-timeout")
+        mixed = root / f"mixed-{index}"
         export(mixed)
         readme = (mixed / "README.md").read_text()
         assert "Unmeasured (harness error)" in readme and "private authentication detail" not in readme
+        assert "Unreported" in readme and "one / claude-baseline" not in readme
         assert (mixed / "one-claude-skill.json").read_text() == body
         assert not (mixed / "one-claude-baseline.json").exists()
     failure["response"] = {"output": "successful response with missing ID"}

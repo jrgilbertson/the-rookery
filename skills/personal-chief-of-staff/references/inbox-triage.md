@@ -18,8 +18,9 @@ If the email triage playbook is missing, ask where the user keeps their
 triage rules. Confirm an unlinked, untagged candidate before using it and
 offer to link it from the vault guide as a numbered item.
 
-If there is no playbook, ask what the user keeps, files, flags, or deletes,
-and how they want to see results. Use their answers and the vault's template
+If there is no playbook, ask whether to narrow triage to particular mailboxes
+or folders within the sources playbook's scope, what to keep, file, flag, or
+delete, and how to show results. Use their answers and the vault's template
 to propose the note, drawing on [triage-note.md](../assets/triage-note.md).
 Propose the guide link separately. Wait until the playbook is in place.
 

@@ -16,11 +16,10 @@ Think** prepares tomorrow and ends with the journal.
 
 ## Find the last completed day
 
-The last completed day is the latest daily journal with a filled reflection in the
-opening section named by its template (or any filled reflection if the template
-names none). Every day after it, up to today, is open. Each open day's
-meetings, promises, and journal are carried in full; a large backlog is shown,
-not trimmed.
+Use the completion rule in the vault guide or journal template. If neither
+gives one, use the latest daily journal where the user filled the opening
+section (such as Pulse) or any reflection section. Every day after it, up to
+today, is open. Carry each open day's meetings, promises, and journal in full.
 
 If the run time makes the day being closed unclear, as just after midnight,
 ask which day before reading anything else.

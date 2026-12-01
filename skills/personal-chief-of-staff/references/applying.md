@@ -42,9 +42,11 @@ For each approved item:
    record itself; for a create, the place it will be created. Use the same
    interface the write will use. If the re-read fails or returns nothing
    comparable, write nothing and report the item waiting.
-2. Compare it with what was shown. If the target, account, recipients, or
-   content changed or became ambiguous, do not write. Show a revised item for
-   a fresh yes. Never redirect an approval to a different target or account.
+2. Compare it with what was shown. Include in the expected state only the
+   exact edits already applied to this target and verified in this batch.
+   If the target, account, recipients, or content otherwise changed or became
+   ambiguous, do not write. Show a revised item for a fresh yes. Never
+   redirect an approval to a different target or account.
 3. If the target already shows the approved effect, report **already
    satisfied** and write nothing.
 4. Otherwise write once, through the interface that owns the target. Hand

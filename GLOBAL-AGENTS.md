@@ -18,7 +18,7 @@ Complete the requested behavior with tests for each changed path and failure mod
 
 For work that spans layers, build a tracer bullet first: one thin path working end to end, then widen it.
 
-For a bug, get it red first: a failing test or repro that shows it, then fix the root cause until it's green. A new test counts as a regression guard only if it fails against the old code or a deliberate break.
+For a bug, get it red first: a failing test or repro that shows it, then fix the root cause until it's green. A new test counts as a regression guard only if it fails against the old code or a deliberate break. Then keep the lesson in the strongest form that holds: code that makes the mistake impossible, then a check (a type, lint rule, or test), then an instruction.
 
 ## Keep changes coherent
 

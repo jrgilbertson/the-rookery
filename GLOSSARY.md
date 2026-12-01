@@ -312,18 +312,15 @@ no label allows a merge.
 
 ## Evaluation
 
-Tests never call a model; evals always do.
+See [EVALS.md](EVALS.md) for evaluation methods and evidence.
 
 ### Product Eval
 
-An eval of an application's AI feature. It can judge a single reply or a whole
-conversation, such as a live voice practice session. The Rookery ships no AI
-feature, so it has no Product Evals.
+An evaluation of an application's AI feature across one or more turns.
 
 ### Skill Eval
 
-An eval of a coding agent doing a task with a skill loaded. Each run is a
-multi-step agent run, not a single answer.
+An evaluation of an agent using a skill to carry out a task.
 
 ### Eval Case
 
@@ -336,19 +333,15 @@ a person or a model.
 
 ### Eval Record
 
-A saved run of Eval Cases with their Eval Labels, committed to the
-repository.
+The evidence from a run of Eval Cases, including their transcripts and labels.
 
 ### Baseline
 
-The run a result is compared against: a run with no skill, with the previous
-version of the skill, or with the previous model.
+The reference run against which another run is judged.
 
 ### Unmeasured
 
-An eval result that was not collected or cannot be trusted, kept apart from
-both pass and fail. An Unmeasured result never counts toward a pass rate, and
-an earlier run is never relabeled later to fill the gap.
+A result for which the available evidence supports neither a pass nor a fail.
 
 ## Research synthesis
 

@@ -14,5 +14,6 @@ Skills here follow the [Agent Skills](https://agentskills.io) format used by
 Claude Code, Codex, Antigravity, and other compatible harnesses. Installation
 and runtime behavior remain harness-specific.
 
-The current catalog lives in the [README](../README.md#the-skills); packaging
-and evaluation rules live in [SKILLS.md](../SKILLS.md).
+Find the current catalog in the [README](../README.md#the-skills), package
+conventions in [SKILLS.md](../SKILLS.md), and evaluation guidance in
+[EVALS.md](../EVALS.md).

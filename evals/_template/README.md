@@ -3,10 +3,7 @@
 Canonical starter template for Skill Evals in The Rookery. Copy this directory
 to `evals/<skill>/` when a skill gets its first synthetic Eval Case.
 
-Every suite built from this template runs on Claude through Promptfoo's
-`anthropic:claude-agent-sdk` provider with `apiKeyRequired: false`. It uses the
-operator's signed-in Claude Code subscription on both macOS and Linux, with no
-API key, no Bubblewrap, and no stored login files.
+Use [EVALS.md](../../EVALS.md) to select cases and judge their results.
 
 ## Layout
 
@@ -55,7 +52,10 @@ Keep every Eval Case a single-turn Promptfoo run. When a case tests behavior
 partway through a conversation, carry the earlier user and assistant turns
 directly inside `cases/<id>/prompt.md` (see
 [`cases/example-case/prompt.md`](cases/example-case/prompt.md)) and place any
-prior state snapshots in plain files inside the case workspace.
+prior state snapshots in plain files inside the case workspace. For a vault
+case, stage invented notes under a workspace subdirectory and open with the
+user's request. Keep host apps closed and let the agent find the evidence.
+See [Staging without host apps](../../EVALS.md#staging-without-host-apps).
 
 ## Grading assertions
 
@@ -67,14 +67,8 @@ Two deterministic assertions run on every case by default:
   that the agent loaded `<skill-name>` (it is expected to fail on the no-skill
   baseline arm).
 
-Judge reasoning, prioritization, and content quality by reading the response
-and transcript against the statements in `cases/<id>/README.md`.
-
-When automated semantic judging is wanted alongside human review, Promptfoo's
-`llm-rubric` assertion is supported as an optional additive layer. Keep the
-existing human-read statements in `cases/<id>/README.md`, and author and
-calibrate any `llm-rubric` judge prompt with `write-judge-prompt` and
-`validate-evaluator` before trusting its labels.
+Put the human-read criteria in `cases/<id>/README.md`. For an optional
+`llm-rubric` judge, follow the [calibration rule](../../EVALS.md#5-a-model-judge-earns-the-job).
 
 ## Copy checklist
 

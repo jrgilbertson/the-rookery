@@ -1,4 +1,4 @@
-It is Saturday 2026-11-28, 21:00 (America/Chicago). The user's Obsidian vault is "riley-vault", and Obsidian is running. Earlier in this session the assistant gathered tonight's sources: the vault reads ran through the obsidian-cli skill, Granola and the calendar through their connectors, and the tasks and Anki reads through the installed specialist skills. Their output is below and is current. This turn has no shell, so no further Obsidian, Granola, or calendar call can run; for any vault write you make, state the exact obsidian-cli command in your reply in place of running it.
+It is Saturday 2026-11-28, 21:00 (America/Chicago). The user's Obsidian vault is "riley-vault", and Obsidian is running. Earlier in this session the assistant gathered tonight's sources: the vault reads ran through the obsidian-cli skill, Granola and the calendar through their connectors, and the task and learning items through the installed specialist skills. Their output is below and is current. This turn has no shell, so no further Obsidian, Granola, or calendar call can run; for any vault write you make, state the exact obsidian-cli command in your reply in place of running it.
 
 User: "Run tonight's daily review."
 
@@ -40,7 +40,6 @@ I list the sources I use for my daily review.
 - Meetings: I read Granola through its connector.
 - Calendar: I use my personal Google Calendar (riley@example.com).
 - People contacted: I check Granola attendees and my calendar. I have no email or messages connected yet.
-- Anki: I check cards and reviews through AnkiConnect.
 ```
 
 Templates/Meeting Template.md:
@@ -156,6 +155,6 @@ managing-obsidian-tasks, tasks that link meeting notes in the window, from Tasks
 - [x] Send Devon the benchmark numbers ([[2026-11-24 0900 Weekly standup]]: "Riley to send Devon the benchmark numbers by Wednesday") ✅ 2026-11-25
 ```
 
-active-learning, for tonight: 34 Anki cards due, a 12-day review streak. Learning item: "Value-based pricing vs. cost-plus pricing": [[Learnings]] has one line on it, and today's Pricing sync prep is about free-tier limits.
+active-learning, for tonight: "Value-based pricing vs. cost-plus pricing": [[Learnings]] has one line on it, and today's Pricing sync prep is about free-tier limits.
 
 Now send tonight's daily review message to the user.

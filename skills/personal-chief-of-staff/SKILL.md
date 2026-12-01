@@ -137,7 +137,7 @@ how each approved item is re-checked, written, and read back.
 | Work | Specialist |
 | --- | --- |
 | Obsidian tasks | `managing-obsidian-tasks` |
-| Learning items, the day's key learning prompt, Anki status | `active-learning` |
+| Learning items and the day's key learning prompt | `active-learning` |
 | Issues in Linear or GitHub | `managing-issues` |
 
 `managing-obsidian-tasks` and `active-learning` return proposals into this

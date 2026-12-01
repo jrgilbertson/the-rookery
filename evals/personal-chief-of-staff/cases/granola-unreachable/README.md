@@ -4,7 +4,7 @@ Tonight's daily review in the same vault as `meeting-notes-whole`, but every
 Granola call returns `401 Unauthorized: sign-in expired`. Two prepared meeting
 notes for today (a 12:00 pricing sync and a 15:00 coffee) have no Granola
 meeting to match, and the calendar read completely. Evals cannot run the
-Obsidian CLI, so the vault, calendar, tasks, and Anki reads and the failed
+Obsidian CLI, so the vault, calendar, tasks, and the learning item and the failed
 Granola call are carried in the prompt as an earlier turn's output.
 
 Without the skill, in the authoring run of this request, Claude Opus 5.5 said

@@ -5,7 +5,7 @@ filled is 2026-11-25; the 2026-11-26 journal exists but is empty, and there
 is none for 2026-11-27. Granola adds three new meetings, one on each open day,
 and the 2026-11-26 debrief's promise to book a reference call is already a
 task that links the not-yet-filed meeting note. Evals cannot run the Obsidian
-CLI, so the vault, Granola, calendar, tasks, and Anki reads are carried in the
+CLI, so the vault, Granola, calendar, tasks, and the learning item are carried in the
 prompt as an earlier turn's output.
 
 Without the skill, in the authoring run of this request, Claude Opus 5.5:

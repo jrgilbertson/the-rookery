@@ -34,7 +34,7 @@ I list the sources I use for my daily review.
 
 ## Operating Rules
 
-I check my personal calendar for open time, Granola for meetings, and local Anki for learning.
+I check my personal calendar for open time, Granola for meetings, and the Research Tracker for work on pricing.
 ```
 
 Closing Notes.md:
@@ -115,6 +115,9 @@ I track the local date in `last_contact`.
   a single sentence about the outcome I want. The November 27 journal has a filled Pulse.
   No November 28 journal exists. No period review is due.
 
+Research Tracker, my November 28 activity (complete):
+- On “Test paid exports with small teams,” I drafted the interview guide and invited small teams to participate. No responses yet.
+
 Calendar for November 29 (complete): 09:00–09:30 is the first open block.
 Granola (complete): no meetings this week. Tasks: no overdue, due, or
-undated tasks. Anki: nothing due, no streak, no learning item.
+undated tasks. Active-learning returned no learning item.

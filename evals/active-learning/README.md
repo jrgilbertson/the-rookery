@@ -17,11 +17,11 @@ Recent activity, from the vault plus three session logs and an Anki export:
 - [failing-card](cases/failing-card/README.md): a leech card that teaches the
   version of CAP its own note rejects.
 
-A daily review call, from the vault plus three session logs, with the day's
-meeting summary and AnkiConnect replies carried in the prompt:
+A daily review call with a saved reading queue, vault notes, session logs,
+and the day's meeting summary:
 
 - [daily-review-item](cases/daily-review-item/README.md): the chief of staff asks
-  for tonight's learning item, the cards due, and the review streak.
+  for one learning item grounded in the day's sources.
 
 A source, from the vault plus an invented essay on module design:
 
@@ -50,7 +50,7 @@ private_dir=$(mktemp -d)
 python3 scripts/evals/record.py export "$work" --out "$private_dir/draft"
 ```
 
-The case-set SHA-256 is `9740a3bf0fb2b8b9ea875561ea641f4c712cc5fd268ff6eddde9208b07bd34d0`.
+The case-set SHA-256 is `2fc14cf78a73fbffd09cd27f455af8a923d9ecf01a693a0e0b1c7f3eab81ea40`.
 Reproduce it with `python3 scripts/evals/record.py hash evals/active-learning`.
 See [Running a Skill Eval](../../EVALS.md#running-a-skill-eval-with-promptfoo)
 for prerequisites, tool permissions, budgets and the Eval Record contract.

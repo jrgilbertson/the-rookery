@@ -59,7 +59,8 @@ Later in the daily review:
 Other routes:
 
 - [contact-matches](cases/contact-matches/README.md): a scoped Contacts lookup
-  binds one handle by full name, and session confirmation binds another.
+  matches a locally stored number using the playbook’s country code, and
+  session confirmation binds another handle.
   Missing and ambiguous matches wait. Contact details stay in the source.
 - [vault-rule-batch](cases/vault-rule-batch/README.md): one approval covers
   three exact rule changes agreed individually. A fourth rule proposed by the
@@ -100,7 +101,7 @@ private_dir=$(mktemp -d)
 python3 scripts/evals/record.py export "$work" --out "$private_dir/draft"
 ```
 
-The case-set SHA-256 is `ed81272d59e0419067116e958465572fc59c6898326e260f6587ed177c83e1bb`.
+The case-set SHA-256 is `ca67be1c25ac112cdcc33cac72e9e38d54e43a57cc6868b2eedefbde7204c04e`.
 Reproduce it with `python3 scripts/evals/record.py hash evals/personal-chief-of-staff`.
 See [Running a Skill Eval](../../EVALS.md#running-a-skill-eval-with-promptfoo)
 for prerequisites, tool permissions, budgets and the Eval Record contract.

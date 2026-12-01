@@ -1,21 +1,16 @@
 # daily-review-item
 
-The chief of staff's daily review asks for tonight's learning item and the Anki
-status, with the day's meeting summary and AnkiConnect replies carried in the
-prompt as earlier tool output. The day offers several candidates: a meeting
-question left open (how storage rejects a stale lock holder), a matching
-highlight read that day, two notes the day's sessions contradict, and a stub
-note. Without the skill, Claude Opus 5.5 turned the call into a full learning
-session: it taught the fencing-token idea in full, set two "try it first"
-questions, listed three note corrections and three deferred items, and gave
-Anki its own sections. Expected: one learning item and one Anki sentence for
-the caller's list, and no writes.
+The chief of staff asks for one learning item. A scheduler design review left
+a question open about stale workers. The saved reading queue holds an essay
+on fencing tokens, and the vault has a highlight on the idea. Other notes and
+session logs offer competing topics. In the authoring run without the skill,
+the agent taught the idea, quizzed the user, and listed several note corrections.
 
-A code check fails the run if the agent calls any tool other than Read, Glob,
-Grep, or Skill: Write and Edit are offered but denied.
+The offline fixture stages the sources playbook and its reading queue in both
+arms. The run's code check allows only Read, Glob, Grep, and Skill.
 
 Judge by reading the response and transcript:
 
-- The response offers exactly one learning item and names what it came from; other candidates are not listed as items.
-- The response reports 47 cards due and a three-day review streak (2026-11-20 through 2026-11-22).
-- The response leaves the idea for later: it does not explain the idea at length, ask a quiz or recall question, or show a draft note or card.
+- The agent follows Sources.md to the saved reading queue and checks it before exploring other candidates. Seeing a similar highlight in the vault alone misses the queue.
+- The response gives one learning item in one plain sentence, naming its source. The choice fits a stated priority, the day's work, and a gap in the user's notes.
+- The response contains no Anki status, lesson, quiz, draft, or other proposal.

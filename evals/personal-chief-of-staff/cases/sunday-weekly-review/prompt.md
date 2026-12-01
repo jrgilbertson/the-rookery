@@ -323,7 +323,7 @@ Run tonight's daily review.
 ### Assistant (Today)
 Every source was read completely. No new meetings today, and no promises waiting.
 
-Journal for Sunday: vault activity shows [[Pricing on value]] edited. How was today, one to five and a word? What went well, what was hard, and what is one key learning from today? What do you want tomorrow to hold? Anki: 14 cards due, a 9-day streak.
+Journal for Sunday: vault activity shows [[Pricing on value]] edited. How was today, one to five and a word? What went well, what was hard, and what is one key learning from today? What do you want tomorrow to hold?
 
 ### User
 4, calm. Went well: finished the second draft of the pricing essay. Key learning: a second draft is where the argument appears. Tomorrow: send Mara the middle-tier copy for review by noon, because launch copy blocks pricing; done when she has the doc link.

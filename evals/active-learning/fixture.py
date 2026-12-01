@@ -473,8 +473,7 @@ CASES = {
     "failing-card": ["digest.md"],
     "source-terms": NOT_VAULT,
     "source-stop": NOT_VAULT,
-    # The daily review stages the day's meeting and Anki reads in its prompt, and
-    # it has not written today's journal yet.
+    # The daily review stages the meeting in its prompt, before today's journal exists.
     "daily-review-item": ["digest.md", "anki/status.json", "anki/suspended-card.json", "vault/Journal/2026-11-22.md"],
 }
 SOURCE_CASES = ("source-terms", "source-stop")
@@ -483,6 +482,25 @@ SOURCE_CASES = ("source-terms", "source-stop")
 def main():
     out, case = Path(sys.argv[1]), sys.argv[2]
     files = dict(FILES)
+    if case == "daily-review-item":
+        files["vault/Sources.md"] = """---
+tags: [playbook]
+---
+# Sources
+
+## Scope
+
+I list the sources for my daily review.
+
+## Operating Rules
+
+I keep my saved reading queue in `reading/queue.md` at the workspace root.
+"""
+        files["reading/queue.md"] = """# Saved reading
+
+- Rejecting stale writes with fencing tokens — saved after Sunday's scheduler review.
+- Naming build artifacts — saved for the next tooling cleanup.
+"""
     if case == "failing-card":
         files["sources/partitioned-service.md"] = (
             "# Partitioned services (synthetic course excerpt)\n\n"

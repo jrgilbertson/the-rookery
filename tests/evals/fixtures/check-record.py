@@ -63,6 +63,8 @@ def check_export(root):
             {"type": "tool_result", "tool_use_id": "t1", "content": " ".join(private) + ' password="fixture-password two words" Authorization: Basic fixture-authorization'}]}},
         {"type": "assistant", "sessionId": session, "message": {"role": "assistant", "content": "finished"}},
     ]
+    embedded = json.dumps({"password": 'prefix"private-password-suffix', "api_key": "single'quote-secret"})
+    rows[2]["message"]["content"][0]["content"] += " " + embedded
     def save():
         path.write_text("".join(json.dumps(row) + "\n" for row in rows))
     def export(target, ok=True):
@@ -73,7 +75,7 @@ def check_export(root):
     export(out)
     assert out.stat().st_mode & 0o777 == 0o700
     body = (out / "one-claude-skill.json").read_text()
-    assert all(s not in body for s in [*private, "hidden", "thinking", "fixture-password", "two words", "fixture-authorization", "fixture-structured"])
+    assert all(s not in body for s in [*private, "hidden", "thinking", "fixture-password", "two words", "fixture-authorization", "fixture-structured", "private-password-suffix", "quote-secret"])
     assert all(s in body for s in ["<run>/sample", "tool_result", "Read", "finished", "Read the fixture"])
     assert "101 | 12 | 0.15 | Pending" in (out / "README.md").read_text()
     export(out, ok=False)
@@ -96,6 +98,10 @@ def check_export(root):
     failure_path.unlink()
     bad = root / "bad"
     rows[-1]["message"]["content"] = "-----BEGIN " + "PRIVATE KEY-----"
+    save()
+    export(bad, ok=False)
+    assert not bad.exists()
+    rows[-1]["message"]["content"] = 'password="unterminated input'
     save()
     export(bad, ok=False)
     assert not bad.exists()

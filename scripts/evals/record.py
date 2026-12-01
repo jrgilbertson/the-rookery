@@ -17,9 +17,11 @@ ARMS = {"claude-skill": "Claude with skill", "claude-baseline": "Claude baseline
 PRIVATE_PATH = re.compile(r"(?:/(?:Users|home)/[^/\s`'\"<>]+|/(?:private/var|var/folders)/[^\s`'\"<>]*|~(?=/))")
 TOKEN = re.compile(r"\b(?:sk-[\w-]{8,}|(?:sk|rk)_(?:live|test)_[\w]+|glpat-[\w-]+|npm_[\w]+|gh[pousr]_[\w]+|github_pat_[\w]+|xox[baprs]-[\w-]+|AKIA[A-Z0-9]{16})\b")
 CREDENTIAL_KEY = r"(?:[\w-]*(?:api[_-]?key|password|token|secret)|authorization)"
+CREDENTIAL_PREFIX = rf"""\b(?:bearer\s+|{CREDENTIAL_KEY}["']?\s*[:=]\s*)"""
 CREDENTIAL = re.compile(
-    rf"""(\b(?:bearer\s+|{CREDENTIAL_KEY}["']?\s*[:=]\s*))"""
-    r"""(?:(?:bearer|basic)\s+[^\s<>"']+|"(?!<credential>")[^"\n]*"|'[^'\n]*'|[^\s"'`,;}{<>]+)""", re.I)
+    rf'({CREDENTIAL_PREFIX})(?!"<credential>")'
+    r"""(?:(?:bearer|basic)\s+[^\s<>"']+|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|[^\s"'`,;}{<>]+)""", re.I)
+UNTERMINATED_CREDENTIAL = re.compile(rf"""{CREDENTIAL_PREFIX}["'](?!<credential>["'])""", re.I)
 # Unstructured credential material and unrecognized private paths need manual review.
 RESIDUAL = re.compile(r"-----BEGIN (?:[A-Z ]+ )?PRIVATE KEY-----|\beyJ[\w-]+\.[\w-]+\.[\w-]+|[A-Za-z]:[\\/]Users[\\/]|/(?:home|Users|private/var|var/folders)/", re.I)
 HIDDEN = {"thinking", "redacted_thinking"}
@@ -74,7 +76,7 @@ def scrubber(work):
         text = identity.sub("<identity>", text)
         text = TOKEN.sub("<credential>", text)
         text = CREDENTIAL.sub(r"\1<credential>", text)
-        require(not any(pattern.search(text) for pattern in (PRIVATE_PATH, TOKEN, RESIDUAL, CREDENTIAL)),
+        require(not any(pattern.search(text) for pattern in (PRIVATE_PATH, TOKEN, RESIDUAL, CREDENTIAL, UNTERMINATED_CREDENTIAL)),
                 "Residual private path or credential requires manual review")
         return text
 

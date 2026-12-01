@@ -25,6 +25,8 @@ I look up phone numbers and email addresses read-only in the local macOS
 Contacts store for my riley.example@example.com Google Contacts CardDAV
 account. I use only that account to identify people.
 
+For this example account, my default country code is +1 (US).
+
 ### Work calendar
 
 I use the calendar connector for riley@example.org to read tomorrow's meetings

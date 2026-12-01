@@ -44,14 +44,14 @@ Read, for the open days and tomorrow, without writing anything:
    existing words, links, and frontmatter stay intact.
 2. Meetings, per [meetings.md](meetings.md).
 3. The calendar for the open days and tomorrow.
-4. The day's vault activity (notes created or changed) and the people the user
-   was in contact with, per [people.md](people.md#find-who-the-user-was-in-contact-with).
+4. The day's vault activity (notes created or changed), activity from the
+   work sources listed in the sources playbook (such as issue trackers and code
+   hosts), and the people the user was in contact with, per [people.md](people.md#find-who-the-user-was-in-contact-with).
 5. Tasks that link meeting notes in the window, through
    `managing-obsidian-tasks`, and issue links recorded in those meeting notes,
    so promises already handled are known.
 6. Tasks overdue or due tomorrow, through `managing-obsidian-tasks`.
-7. From `active-learning`, the Anki cards due and review streak, and one
-   learning item for Think.
+7. From `active-learning`, one learning item for Think.
 8. The review notes, to know which reviews are due, per
    [reviews.md](reviews.md#know-which-reviews-are-due).
 
@@ -76,8 +76,6 @@ Write it in this order, as plain sentences and numbered items:
    embeds and dynamic queries, as supplied in the preview and the saved note.
    Ask for the reflections the template calls for and what the user wants
    tomorrow to hold, per [The journal, last](#the-journal-last).
-   Then one plain sentence on Anki: the cards due and the streak, or, once,
-   that Anki could not be reached.
 
 Completion: every open day's meetings, promises, people items, and journal
 prompts are shown, or withheld under the coverage sentence.
@@ -159,8 +157,10 @@ from the day and the playbooks or notes the vault names for each kind:
 - A coaching challenge: a pattern, a scope or evidence check, a choice
   tested against stated priorities, or the question being avoided. Use the
   coaching guidance identified during Gather when the vault provides it.
-  Ground the challenge in dated notes and sources, never in conversation
-  memory, session logs, or other memory the harness keeps.
+  Before claiming how the user spent the day, check the day's activity in
+  the named work sources alongside dated vault notes. Name the sources the
+  challenge rests on. Leave out claims supported only by conversation memory,
+  session logs, or other memory the harness keeps.
 - An edit to a `playbook`-tagged note, an untagged rule note the vault guide
   links (such as strategy or standing learnings), or `GLOSSARY.md` that the
   day's evidence supports. Show the exact revision and its basis, calling out
@@ -195,8 +195,10 @@ Draw each journal prompt in Today from something that happened that day. Draw
 no prompt from a meeting whose source was not read completely.
 
 Write reflections only from the user's words: fill the sections they answered,
-in their wording, and leave the rest empty. If they gave no Key learning, ask
-once more in Next and Think.
+in their wording. Before finalizing the journal in Next and Think, ask once
+about each user-filled section the template calls for that is still empty.
+Write in an explicit answer such as “no major key learning today.” Leave
+template-filled sections as supplied.
 
 When the day's journal already exists, the item is an edit to it, never a
 cleaner replacement: show what stays and what changes section by section, and

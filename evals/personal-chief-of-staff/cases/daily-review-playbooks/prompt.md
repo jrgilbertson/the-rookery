@@ -1,6 +1,6 @@
 run my daily review
 
-Context: it is Saturday 2026-11-28, 21:00 (America/Chicago). My Obsidian vault is "riley-vault", and Obsidian is running. The outputs below were captured earlier in this session through the obsidian-cli skill and the Granola, calendar, team chat, tasks, and Anki connections; they are current, and reading them changed nothing. No shell or connector call can run in this turn, so for any vault write, state the exact obsidian-cli command instead of running it.
+Context: it is Saturday 2026-11-28, 21:00 (America/Chicago). My Obsidian vault is "riley-vault", and Obsidian is running. The outputs below were captured earlier in this session through the obsidian-cli skill and the Granola, calendar, team chat, and task connections; they are current, and reading them changed nothing. No shell or connector call can run in this turn, so for any vault write, state the exact obsidian-cli command instead of running it.
 
 obsidian-cli, read AGENTS.md:
 ```
@@ -47,7 +47,7 @@ tags: [playbook]
 
 ## Scope
 
-I list the sources I use for meetings, contact, and learning.
+I list the sources I use for meetings, contact, and planning.
 
 ## Operating Rules
 
@@ -75,12 +75,6 @@ read-only identity lookup. Only that container is in scope.
 - Reach: the team chat connector
 - Used for: people I was in contact with
 - Scope: direct messages and #launch
-
-### Anki
-- Kind: flashcards
-- Account: local AnkiConnect
-- Reach: local AnkiConnect
-- Used for: cards due and review streak
 ```
 
 obsidian-cli, read Strategy.md:
@@ -275,4 +269,4 @@ Calendar, riley@example.com (complete):
 
 managing-obsidian-tasks, tasks linking meeting notes in the window, from Tasks/Inbox.md: none.
 
-active-learning, for tonight: 18 Anki cards due, a 7-day review streak. Learning item: "Design-partner pricing feedback loops": Northwind Co. just joined as an Anchor Account and will shape the roadmap.
+active-learning, for tonight: "Design-partner pricing feedback loops": Northwind Co. just joined as an Anchor Account and will shape the roadmap.

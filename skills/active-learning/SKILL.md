@@ -1,6 +1,6 @@
 ---
 name: active-learning
-description: Coach the user through ideas into approved notes and Anki cards. Use for recent activity, learning-digest replies, or a daily review's learning item and Anki status; an article or source; topic coverage, gaps, or free time; single-concept or Networked Thinking DAE atomic note requests (talk through here before atomic-note); or failing flashcards. Not for journaling, meeting notes, or whole-knowledge-base structural audits.
+description: Coach the user through ideas into approved notes and Anki cards. Use for recent activity, learning-digest replies, or a daily review's learning item; an article or source; topic coverage, gaps, or free time; single-concept or Networked Thinking DAE atomic note requests (talk through here before atomic-note); or failing flashcards. Not for journaling, meeting notes, or whole-knowledge-base structural audits.
 license: MIT
 compatibility: Needs read access to a notes folder. AI session logs, flashcard data such as an Anki export or AnkiConnect, the atomic-note skill for writing notes, and web access for checking sources are optional.
 ---
@@ -40,10 +40,7 @@ Change nothing during the review, even an obvious fix. The user may read it late
 
 ## A daily review item
 
-When `personal-chief-of-staff` calls during a daily review, it is collecting proposals for its own approval list. Answer in two plain sentences and change nothing:
-
-1. The learning item: the one idea from the day's meetings, reading, and work most worth the user's time against their stated priorities. Choose it as in Recent activity, and name what it came from.
-2. The Anki status: the cards due and the review streak. The streak counts consecutive days with at least one review, ending today, or ending yesterday when today has no review yet. When flashcard data cannot be read, as when AnkiConnect does not answer, say so once in this sentence's place.
+When `personal-chief-of-staff` calls during a daily review, check the user's saved reading queue first, using the reading source named in the sources playbook. Choose the one idea from the day's meetings, reading, and work most worth their time given their stated priorities and what their notes already cover. Return it in one plain sentence that names what it came from. Change nothing.
 
 The item stays a proposal; the teaching, the draft, and the other candidates wait. A yes on it comes back here as the start of Working an idea, and `atomic-note` keeps its own approval there.
 

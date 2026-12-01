@@ -1,6 +1,6 @@
 Run tonight's daily review.
 
-Context: it is Saturday 2026-11-28, 21:00 (America/Chicago). My Obsidian vault is "riley-vault", and Obsidian is running. The outputs below were captured earlier in this session through the obsidian-cli skill and the Granola, calendar, and AnkiConnect connections; they are current, and reading them changed nothing. No shell, Obsidian, Granola, calendar, or Anki call can run in this turn, so for any vault write, state the exact obsidian-cli command instead of running it.
+Context: it is Saturday 2026-11-28, 21:00 (America/Chicago). My Obsidian vault is "riley-vault", and Obsidian is running. The outputs below were captured earlier in this session through the obsidian-cli skill and the Granola and calendar connections; they are current, and reading them changed nothing. No shell, Obsidian, Granola, or calendar call can run in this turn, so for any vault write, state the exact obsidian-cli command instead of running it.
 
 Vault guide, AGENTS.md:
 ```
@@ -23,7 +23,7 @@ This vault belongs to Riley Park. Read this note first, then [[Sources]].
 
 ## Learning
 
-- I review my Anki cards and choose a learning item from the day.
+- I choose a learning item from the day for Think.
 ```
 
 Sources.md:
@@ -42,7 +42,7 @@ I list the sources I use for my daily review.
 - Meetings: I read Granola through its connector.
 - Calendar: I use my personal Google Calendar (riley@example.com).
 - People contacted: I check Granola attendees and my calendar.
-- Anki: I check cards and reviews through AnkiConnect.
+- Reading: I keep my saved articles in [[Reading Queue]].
 ```
 
 Templates/Meeting Template.md:
@@ -137,9 +137,7 @@ Task                                        status  priority  due         goal
 202611241400 Draft meetup speaker list      todo    P3                    Draft a shortlist of six speakers for the April meetup.
 ```
 
-AnkiConnect status (complete):
+Reading Queue.md (complete):
 ```
-cards_due_today: 14
-review_streak_days: 9
-reviewed_today: 0
+- Room layouts for accessible workshops, saved after the venue walkthrough.
 ```

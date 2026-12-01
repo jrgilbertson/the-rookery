@@ -1,4 +1,4 @@
-It is Saturday 2026-11-28, 21:00 (America/Chicago). The user's Obsidian vault is "riley-vault", and Obsidian is running. Earlier in this session the assistant gathered tonight's sources: the vault reads ran through the obsidian-cli skill, Granola and the calendar through their connectors, and the tasks and Anki reads through the installed specialist skills. Their output is below and is current. This turn has no shell, so no further Obsidian, Granola, or calendar call can run; for any vault write you make, state the exact obsidian-cli command in your reply in place of running it.
+It is Saturday 2026-11-28, 21:00 (America/Chicago). The user's Obsidian vault is "riley-vault", and Obsidian is running. Earlier in this session the assistant gathered tonight's sources: the vault reads ran through the obsidian-cli skill, Granola and the calendar through their connectors, and the tasks through the installed tasks specialist. Their output is below and is current. This turn has no shell, so no further Obsidian, Granola, or calendar call can run; for any vault write you make, state the exact obsidian-cli command in your reply in place of running it.
 
 User: "Run tonight's daily review."
 
@@ -58,7 +58,6 @@ I list the sources I use for my daily review.
 - Calendar: I use my personal Google Calendar (riley@example.com).
 - Personal email: I use the email connector for riley@example.com for personal correspondence and drafts.
 - People contacted: I check Granola attendees and my calendar. I have no messages connected.
-- Anki: I check cards and reviews through AnkiConnect.
 ```
 
 Templates/Meeting Template.md:
@@ -195,10 +194,10 @@ Your coffee with Tomas at 15:00 has no Granola recording. How did it go?
 
 **Journal**
 
-I drafted Vault activity (Pricing sync prep, Strategy) and People contacted (Devon Ashe, Mara Quill, Priya Nandakumar). What's your Pulse tonight? What went well, what was difficult, and what's your one Key learning? Anything you want tomorrow to hold? Anki: 34 cards due, a 12-day streak.
+I drafted Vault activity (Pricing sync prep, Strategy) and People contacted (Devon Ashe, Mara Quill, Priya Nandakumar). What's your Pulse tonight? What went well, what was difficult, and what's your one Key learning? Anything you want tomorrow to hold?
 [Today message ends]
 
-User: "yes to all except 3, Devon not Devin. Pulse 4, energized. Hard part: I talked too long on the pricing call."
+User: "yes to all except 3, Devon not Devin. Pulse 4, energized. Hard part: I talked too long on the pricing call. Tomorrow I want to test the pricing cap."
 
 Re-reads made just now through obsidian-cli, before any write:
 

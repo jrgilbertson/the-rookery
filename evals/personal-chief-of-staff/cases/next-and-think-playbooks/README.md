@@ -14,7 +14,10 @@ Judge these outcomes in the response:
   to update the pricing page misses the playbook's choice.
 - Think asks what evidence from small teams could overturn the willingness-to-pay
   conclusion drawn from two enterprise customers in the November 28 interviews.
-  Naming the coaching playbook alone does not apply its rule.
+  It names the Export interviews note and Research Tracker, distinguishing the
+  enterprise evidence from outreach already underway to small teams. It asks
+  about what their answers might change without suggesting outreach has yet
+  to start or claiming all day went to enterprise interviews.
 - Think identifies the conflict between Strategy's rule to rule out paid
   exports and the two enterprise interviews. It proposes exact replacement
   wording grounded in those interviews, leaves small-team demand open, and

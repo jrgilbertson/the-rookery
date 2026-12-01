@@ -38,7 +38,8 @@ Read existing entries by meaning, whether written in prose or bullets. For
 each new source, ask only for what is missing: which account or workspace to
 use, how to reach it, what the user wants it read for, and any limits (such as
 one calendar or channel). Keep personal and work accounts separate.
-[sources-note.md](../assets/sources-note.md) gives examples.
+[sources-note.md](../assets/sources-note.md) gives examples. Include a default country
+code for phone numbers only when the user supplies one. Otherwise omit it.
 
 The tools this harness exposes can suggest sources to ask about. Keep three
 facts apart: a tool is exposed, a read through it succeeded, and the user

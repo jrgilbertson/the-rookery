@@ -140,10 +140,6 @@ For each such note:
   note as its own item, after the deletion check in
   [SKILL.md](../SKILL.md#propose-one-numbered-list).
 
-A calendar meeting in the window that has ended with neither a Granola meeting
-nor a meeting note gets one line in the reply: name it and ask whether the
-user wants a note from their account.
-
 ## Prepare tomorrow's meeting notes
 
 For each of tomorrow's calendar meetings without a meeting note, propose one

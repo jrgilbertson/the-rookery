@@ -5,47 +5,53 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Editable source for the prevention pyramid plate: code design at the base, then permissions and sandbox, checks, and instructions, with Muninn delivering a learned check to the checks layer.">
 <title>Testing strategy · prevention pyramid</title>
-<style>*{box-sizing:border-box}body{margin:0;background:#F6F7FA;color:#042458;font-family:Baskerville,'Libre Baskerville','Baskerville Old Face',Georgia,serif}.frame{width:100%;overflow-x:auto;min-width:0}svg{display:block;width:100%;height:auto;min-width:1120px}svg text{font-family:Baskerville,'Libre Baskerville','Baskerville Old Face',Georgia,serif;fill:#042458}.title{font-family:Didot,'Bodoni 72','Bodoni MT',Georgia,serif;font-size:40px}.node{font-size:20px;font-weight:600}.sub{font-size:15px;fill:#47577A}.signal{fill:#963E12}@media print{.frame{overflow:visible}svg{min-width:0}}</style>
+<style>
+body { margin: 0; background: #F6F7FA; }
+svg { display: block; width: 100%; height: auto; }
+text { font-family: Baskerville, 'Libre Baskerville', Georgia, serif; fill: #042458; }
+.title { font-family: Didot, 'Bodoni 72', Georgia, serif; font-size: 54px; }
+.node { font-size: 28px; font-weight: 600; }
+.sub { font-size: 19px; fill: #47577A; }
+polygon { stroke: #042458; stroke-width: 1.4; stroke-linejoin: round; }
+</style>
 </head>
 <body>
-<!-- Raven artwork is the separate plate muninn-descending-delivery.png, linked from the <image> below. Export testing-safeguards.webp losslessly from this page at 2240 × 1600. -->
+<!-- Raven artwork is the separate plate muninn-descending-delivery.png, linked from the <image> below. Export testing-safeguards.webp losslessly from this page at 2240 × 1300. -->
 <main class="frame">
-<svg width="1120" height="800" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 800" role="img" aria-labelledby="testing-safeguards-title testing-safeguards-desc">
+<svg width="1120" height="650" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 650" role="img" aria-labelledby="testing-safeguards-title testing-safeguards-desc">
 <title id="testing-safeguards-title">The prevention pyramid</title>
 <desc id="testing-safeguards-desc">Four layers from the bottom: code design, permissions and sandbox, checks, and instructions. Start at the bottom and move up only when a layer cannot hold the lesson. Muninn flies in beside the checks layer with a learned check.</desc>
-<rect width="1120" height="800" fill="#F6F7FA"/><rect x=".5" y=".5" width="1119" height="799" fill="none" stroke="#47577A" stroke-opacity=".32"/>
-<text x="48" y="72" class="title">The prevention pyramid</text>
-<text x="48" y="108" class="sub">Start at the bottom. Move up only when a layer can’t hold the lesson.</text>
+<rect width="1120" height="650" fill="#F6F7FA"/><rect x=".5" y=".5" width="1119" height="649" fill="none" stroke="#47577A" stroke-opacity=".32"/>
+<text x="48" y="126" class="title">The prevention<tspan x="48" dy="58">pyramid</tspan></text>
+<text x="50" y="246" class="sub">Start at the bottom. Move up only<tspan x="50" dy="26">when a layer can’t hold the lesson.</tspan></text>
 
-<!-- Layers: apex (440,200), base y=700, half-width 300 at the base; 8px gaps between layers. -->
-<g data-part="code-design">
-<polygon points="140,700 740,700 692,620 188,620" fill="#DEE2EC" stroke="#042458" stroke-width="1.4"/>
-<line x1="716" y1="660" x2="788" y2="660" stroke="#47577A" stroke-width=".8" stroke-dasharray="3 3"/>
-<text x="800" y="655" class="node">Code design</text>
-<text x="800" y="678" class="sub">Make the mistake impossible to write.</text>
+<!-- The four pieces follow one slope, widening toward the foundation. -->
+<g data-part="code-design" text-anchor="middle">
+  <polygon points="455,430 965,430 1070,584 350,584" fill="#DEE2EC"/>
+  <text x="710" y="507" class="node">Code design</text>
+  <text x="710" y="540" class="sub">Make the mistake impossible to write.</text>
 </g>
-<g data-part="permissions">
-<polygon points="193,612 687,612 639,532 241,532" fill="#F6F7FA" stroke="#042458" stroke-width="1.4"/>
-<line x1="663" y1="572" x2="788" y2="572" stroke="#47577A" stroke-width=".8" stroke-dasharray="3 3"/>
-<text x="800" y="567" class="node">Permissions + sandbox</text>
-<text x="800" y="590" class="sub">Block what the agent shouldn’t do.</text>
+<g data-part="permissions" text-anchor="middle">
+  <polygon points="557,280 863,280 960,422 460,422" fill="#E8EBF2"/>
+  <text x="710" y="350" class="node">Permissions + sandbox</text>
+  <text x="710" y="383" class="sub">Block what the agent shouldn’t do.</text>
 </g>
-<g data-part="checks" data-focal="true">
-<polygon points="246,524 634,524 586,444 294,444" fill="#F0EBE5" stroke="#042458" stroke-width="1.4"/>
-<line x1="610" y1="484" x2="788" y2="484" stroke="#DC6C36" stroke-width="1"/>
-<circle cx="610" cy="484" r="2.5" fill="#DC6C36"/>
-<text x="800" y="479" class="node signal">Checks</text>
-<text x="800" y="502" class="sub">Types, lint rules, and tests catch it.</text>
+<g data-part="checks" text-anchor="middle">
+  <polygon points="650,142 770,142 858,272 562,272" fill="#F0F2F6"/>
+  <text x="710" y="203" class="node">Checks</text>
+  <text x="710" y="232" class="sub">Types, lint rules, and<tspan x="710" dy="22">tests catch it.</tspan></text>
 </g>
 <g data-part="instructions">
-<polygon points="299,436 581,436 440,201" fill="#F6F7FA" stroke="#042458" stroke-width="1.4"/>
-<line x1="548" y1="380" x2="788" y2="380" stroke="#47577A" stroke-width=".8" stroke-dasharray="3 3"/>
-<text x="800" y="375" class="node">Instructions</text>
-<text x="800" y="398" class="sub">Tell the agent; it has to follow them.</text>
+  <polygon points="710,54 765,134 655,134" fill="#F6F7FA"/>
+  <line x1="747" y1="108" x2="802" y2="108" stroke="#47577A"/>
+  <text x="818" y="105" class="node">Instructions</text>
+  <text x="818" y="133" class="sub">The agent has to read<tspan x="818" dy="22">and follow them.</tspan></text>
 </g>
 
-<image x="20" y="300" width="250" height="250" href="muninn-descending-delivery.png" aria-hidden="true"/>
-<text x="48" y="756" class="sub">The base is widest because most prevention belongs there. These layers support the whole run; they are not steps in a sequence.</text>
+<image x="420" y="12" width="250" height="250" href="muninn-descending-delivery.png" aria-hidden="true"/>
+<line x1="50" y1="445" x2="108" y2="445" stroke="#47577A"/>
+<text x="50" y="480" class="sub">The base is widest because most<tspan x="50" dy="25">prevention belongs there.</tspan></text>
+<text x="50" y="549" class="sub">All four layers support the whole run.</text>
 </svg>
 </main>
 </body>

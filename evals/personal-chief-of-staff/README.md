@@ -103,3 +103,4 @@ directory, reproduce it with
 - [Eval Record, 2026-11-28, Promptfoo](records/2026-11-28-promptfoo/README.md)
 - [Eval Record, 2026-11-29, Promptfoo](records/2026-11-29-promptfoo/README.md)
 - [Eval Record, 2026-11-30, Promptfoo](records/2026-11-30-promptfoo/README.md)
+- [Eval Record, 2026-11-30, Promptfoo playbook rules](records/2026-11-30-promptfoo-playbook-rules/README.md)

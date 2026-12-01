@@ -2,7 +2,7 @@
 name: repo-captain
 description: "Run one persistent Captain or team lead for a repo in Orca. Start, resume, or check a multi-epic fleet, order overlapping files or migrations, merge routine PRs, pull forward ready issues, carry out verdicts, or report what needs the operator. Not for one plan or PR (ce-work), cross-repo reviews (reviewing-prs), or issue edits alone (managing-issues)."
 license: MIT
-compatibility: "Requires Orca CLI (github.com/stablyai/orca), git, authenticated gh, a session-owned wake timer, managing-issues, gh-stack (github.com/github/gh-stack), and Compound Engineering's lfg, ce-plan, ce-babysit-pr, and ce-resolve-pr-feedback (github.com/EveryInc/compound-engineering-plugin). Optional: reviewing-prs; impeccable (github.com/pbakaus/impeccable) for UI."
+compatibility: "Requires Orca CLI (github.com/stablyai/orca), git, authenticated gh, a session-owned wake timer, managing-issues, gh-stack (github.com/github/gh-stack), and Compound Engineering's lfg, ce-plan, ce-work, ce-code-review, ce-test-browser, ce-commit-push-pr, ce-babysit-pr, and ce-resolve-pr-feedback (github.com/EveryInc/compound-engineering-plugin). Optional: reviewing-prs; impeccable (github.com/pbakaus/impeccable) for UI."
 ---
 
 # Repo Captain
@@ -105,7 +105,8 @@ hold only what those sources cannot show.
   - **Active wake-timer ID** (for native daemon timers): updated on change,
     cleared when the timer stops, never modified on stand-down.
   - **In-flight briefs and amendments** (recording the dispatched worker's
-    branch/worktree or Orca dispatch ID for provenance): cleared once the pull
+    branch/worktree or Orca dispatch ID for provenance, and the prerequisite
+    pull request a parked build waits on): cleared once the pull
     request is `MERGED` or `CLOSED`, or the brief is cancelled or abandoned
     without a pull request, and its worktree is removed.
   - **Pre-merge records** (pull request number and judged head SHA recorded
@@ -161,14 +162,11 @@ Run these steps in order every time:
    stop only this session's own timer without modifying `state.md` or
    `wake.pid`, then stop here.
 2. **Reread live facts.** List workers, Domain Leads, and their liveness with
-   `orca orchestration worker-list`. Whenever `origin/<default-branch>` advances
-   (on wake or after confirming a merge), if `git status --porcelain` is empty
-   and no read-only worker runs in the Captain's worktree, fast-forward it with
-   `git fetch origin <default-branch> --quiet && git merge --ff-only origin/<default-branch>`;
-   if dirty or `--ff-only` refuses, leave it untouched and surface it in
-   catch-up. List open and recently merged pull requests (labels, heads,
-   checks, receipts, verdict comments) and read the canonical tracker through
-   `managing-issues`, which resolves it from `.agents/managing-issues.json`.
+   `orca orchestration worker-list`. Fast-forward the Captain's worktree as
+   [Rules for every step](#rules-for-every-step) says. List open and recently
+   merged pull requests (labels, heads, checks, receipts, verdict comments) and
+   read the canonical tracker through `managing-issues`, which resolves it from
+   `.agents/managing-issues.json`.
 3. **Read the charter and state.** With no charter, nothing is approved yet:
    read `AGENTS.md`, ask the operator for scope and Merge Approval, and say
    that routine pull-forward will be on once approved unless they say to stop.
@@ -180,8 +178,9 @@ Run these steps in order every time:
    worker exists or the start cannot be matched cleanly, do not retry; adopt
    the existing worker or surface the unresolved start in the catch-up. For
    each active in-flight brief:
-   - retry a worker that `exited` with no pull request from its stored brief
-     with `--retry-of`, and never route around a `circuit_broken` chain;
+   - retry a worker that `exited` with no pull request or parked build from
+     its stored brief with `--retry-of`, and never route around a
+     `circuit_broken` chain;
    - leave a worker that exited with a pull request to [Merging](#merging);
    - leave a worker or Domain Lead that reads `unverifiable` or `lost` without
      a second worker, keep its files reserved, and include it in the catch-up.
@@ -189,16 +188,17 @@ Run these steps in order every time:
 6. **Merge routine pull requests** ([Merging](#merging)) and update the tracker
    for every pull request you judged or merged ([Tracker](#tracker)).
 7. **Dispatch** within approved scope ([Plan and dispatch](#plan-and-dispatch)),
-   or pull forward when scope is done ([Pull-forward](#pull-forward)). Load
+   or pull forward when scope is done ([Pull-forward](#pull-forward)). First
+   ask: what approved work shares no files with active or parked work and has
+   no start-order blocker? Start all of it now, parking any leaf that waits
+   only on merge order. Load
    [references/briefs-and-leads.md](references/briefs-and-leads.md) before
    writing or amending a brief or starting, retiring, or replacing a Domain or
    Design Lead.
 8. **Post new decisions and alerts**, under
    [Operator attention](#operator-attention).
 9. **Keep the wake timer running** while any count in [Wake timer](#wake-timer)
-   is nonzero, checking and deduplicating live timers before arming one;
-   otherwise stop it. Load [references/wake-timer.md](references/wake-timer.md)
-   to inspect, deduplicate, arm, or stop the timer.
+   is nonzero, deduplicating live timers before arming one; otherwise stop it.
 
 A wake that finds nothing new to act on replies in one line, saying so and
 that its wake timer is running. Save the full picture for the catch-up. A wake
@@ -250,8 +250,8 @@ not left as one-line notes. Do not commit the plan. A uniform backlog of
 independent leaves goes straight to `lfg`, one leaf per Executor.
 
 **Check overlap before every dispatch.** Compare the leaf's expected files
-with the files of every active brief and the diff of every open pull request
-from a branch in this repository, whoever opened it. A fork's pull request
+with the files of every active or parked brief and the diff of every open
+pull request from a branch in this repository, whoever opened it. A fork's pull request
 reserves nothing, since the Captain never acts on forks. Serialize any leaf
 that overlaps. Separate fragment files such as `changelog.d/*.md` never
 collide, and append-only files never reserve. A leaf stacked on a held pull
@@ -259,6 +259,13 @@ request does not conflict with that pull request's own files.
 
 **One migration at a time.** At most one pull request that adds a database
 migration is queued or merging at once.
+
+**Start order versus merge order.** A prerequisite blocks starting a leaf
+only when they share files or migrations, or the leaf needs an API, type,
+schema, or component the prerequisite adds. Any other prerequisite, tracker
+`blocks` link included, orders merging only: start the leaf now as a parked
+build, and release its finish when the prerequisite merges, under
+[references/briefs-and-leads.md](references/briefs-and-leads.md).
 
 **When direction changes**, amend the brief. If the amendment invalidates
 what a working Executor is building, stop it with `worker-stop` and start it
@@ -282,11 +289,6 @@ report it and keep working here.
 **Pick a model for each dispatch** from what the current host offers and name
 it in the brief. Use only the current repository and host configuration rather
 than another repository's model config.
-
-**Briefs and Leads.** Load [references/briefs-and-leads.md](references/briefs-and-leads.md)
-before writing or amending a worker brief or starting, retiring, or replacing
-a Domain or Design Lead. It holds worktree parenting, tiered teardown, the
-brief template, UI/UX `impeccable` rules, and Lead rules.
 
 ## Merging
 
@@ -351,13 +353,9 @@ ASCII lines (`Fleet:`, `Head:`, `Scores:`, `Detail:`).
 - **Held.** Everything else gets `review:held` and a four-line `Fleet: hold`
   receipt. While waiting for a verdict, the Captain may rebase it in its kept
   worktree to stay mergeable, never on the Captain's worktree or a merge queue.
-- **Worktrees.** Keep every `OPEN`, held, merge-queue, and rework PR checkout.
-  Remove an Executor's (or Captain's separate) worktree via
-  `orca worktree rm --worktree <selector> --delete-branch` once GitHub confirms
-  `MERGED` or `CLOSED` (unmerged), or a PR-less brief is cancelled or abandoned.
-  Retire a Lead (on `worker_done` or when idle) and remove its top-level worktree
-  and `leads/<name>.md` once clean with no open PR and zero child worktrees
-  (reparenting open/held children on early takeover); see [references/briefs-and-leads.md](references/briefs-and-leads.md).
+- **Worktrees.** Keep every `OPEN`, held, merge-queue, rework, and parked
+  checkout. Remove Executor worktrees and retire Leads by the tiered teardown
+  in [references/briefs-and-leads.md](references/briefs-and-leads.md).
 - **Bot findings after a merge** go in the catch-up. They become issues only
   when the operator says so.
 
@@ -396,8 +394,10 @@ head, so a restart or a later wake never acts on it twice.
 When approved scope runs dry, and the charter does not say to stop, take
 `ready` leaves from anywhere in the canonical tracker:
 
-- only leaves whose blockers are satisfied and whose stored scores predict a
-  routine merge (no sensitive kind and V × U below 3)
+- only leaves whose start-order blockers are satisfied (a merge-order-only
+  blocker parks the leaf, under [Plan and dispatch](#plan-and-dispatch)) and
+  whose stored scores predict a routine merge (no sensitive kind and V × U
+  below 3)
 - only issues assigned to the operator, whoever opened them; any other issue
   joins scope only through the operator's recorded words
 - highest Leverage first
@@ -491,7 +491,7 @@ fleet and a second Captain that stood down.
 
 Check about every 30 minutes while any of these counts is nonzero:
 
-- active workers or Domain Leads
+- active workers, Domain Leads, or parked builds
 - pull requests queued to merge, or merged and still awaiting default-branch
   CI on their merge commit
 - held pull requests the Captain owns

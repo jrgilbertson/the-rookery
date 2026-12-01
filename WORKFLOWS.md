@@ -232,9 +232,10 @@ Impeccable handles design maintenance. `impeccable extract` finds patterns used 
 First address the cause in the design or implementation. Removing duplicated
 state, for example, can eliminate a synchronization failure instead of leaving
 every caller responsible for avoiding it. Then keep the lesson with the
-[safeguard ladder](TESTING.md#where-safeguards-belong): code design, then
-permissions and sandbox, then checks, then instructions. The ladder chooses a
-safeguard; it does not limit the scope of a justified root-cause fix.
+[prevention pyramid](TESTING.md#where-safeguards-belong), starting at the
+bottom: code design, then permissions and sandbox, then checks, then
+instructions. The pyramid chooses a safeguard; it does not limit the scope of
+a justified root-cause fix.
 
 When a lesson belongs in a skill, Claude Code's `anthropic-skills:skill-creator` writes or revises the package, and [`checking-skill-portability`](skills/checking-skill-portability/SKILL.md) checks the package for anything tied to one harness or one machine before it ships. That check reads the package; when a skill must behave the same in several harnesses, run it once in each. Use a skill when a recurring gap needs a reusable procedure rather than a one-time instruction. [`SKILLS.md`](SKILLS.md) covers skill authoring and model changes. [`EVALS.md`](EVALS.md) covers Skill Evals and their evidence.
 
@@ -242,7 +243,7 @@ This matters with agents because they produce code quickly and do not reliably r
 
 Before moving to Learn:
 
-- **The lesson is in the repository.** It has been saved on the strongest rung of the safeguard ladder that can hold it.
+- **The lesson is in the repository.** It has been saved on the lowest layer of the prevention pyramid that can hold it.
 
 ## Learn
 

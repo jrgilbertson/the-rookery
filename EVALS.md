@@ -6,7 +6,7 @@ Tests never call a model. Evals always do. Start with the strongest safeguard
 that can decide the question. A schema check can reject an invalid score. A
 fixture can replay a saved response to show whether the grader recognizes a
 valid score in a blockquoted draft. Neither needs another model call. See the
-[safeguard ladder](TESTING.md#where-safeguards-belong).
+[prevention pyramid](TESTING.md#where-safeguards-belong).
 
 Use an eval to find out which decision a model makes. For example, when a task
 changes after the user approves it, does the agent stop and report the change?

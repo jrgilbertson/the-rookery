@@ -117,7 +117,7 @@ comes back pass or fail, and it can check its own work and keep going
 ([Anthropic's agent guidance](https://code.claude.com/docs/en/best-practices)
 makes the same point). Good tests and CI do that for every later change
 ([Testing with agents](TESTING.md)). The
-[safeguard ladder](TESTING.md#where-safeguards-belong) follows the same idea:
+[prevention pyramid](TESTING.md#where-safeguards-belong) follows the same idea:
 prefer a safeguard that works without anyone remembering it, and fall back to
 an instruction only when nothing stronger fits.
 

@@ -131,8 +131,9 @@ environment based on the session evidence.
 Sometimes the useful change is to remove a rule or a redundant check.
 Sometimes a check that appears repetitive protects a different requirement and
 should stay. The session evidence helps distinguish those cases. I keep the
-lesson in the [strongest safeguard that fits](#where-safeguards-belong) so the
-next run benefits from it.
+lesson on the lowest layer of the
+[prevention pyramid](#where-safeguards-belong) that can hold it, so the next
+run benefits from it.
 
 ## Review tests and CI on a schedule
 
@@ -151,29 +152,29 @@ prompts, schedules, and setup instructions.
 
 ## Where safeguards belong
 
-![Muninn brakes to land with an engraved field note for the checks layer of an exploded environment, which rests on code design and permissions and sits beneath instructions](docs/assets/testing-safeguards.webp)
+![The prevention pyramid: code design is the wide base, then permissions and sandbox, then checks, with instructions at the narrow top. Muninn flies in beside the checks layer carrying a learned check.](docs/assets/testing-safeguards.webp)
 
 First fix the underlying cause. Then keep the mistake from coming back with
-the strongest safeguard that fits. Start at the top and move down only when a
-rung cannot express what you need:
+the prevention pyramid. Start at the bottom, and move up only when a layer
+cannot hold what you need:
 
-**Code design → permissions and sandbox → checks → instructions**
-
-| Rung | What it does | Its limit |
+| Layer, from the bottom | What it does | Its limit |
 | --- | --- | --- |
 | Code design | Changes the code so the mistake cannot be written: one way to do a thing, a clearer API, types that rule out bad values. | Needs a product-code change and its owner, and covers only the mistakes the design rules out. |
 | Permissions and sandbox | Limit what the agent can access or do, including agent hooks that can block an action before it runs. | Cannot tell whether permitted work is correct. |
 | Checks | Types and lint rules read the code without running it; tests run it and check what it does. Git hooks and CI decide when checks run. | Catch only what they check. Local Git hooks can be skipped, so checks required before merge also run in CI. |
 | Instructions | Tell the agent what to do. Path-scoped rules load when work touches a path, skills load for a matching task, and prose loads always or only when someone finds it. | The agent still has to read and follow them. |
 
-A bug you can reproduce usually becomes a test, and a convention becomes a lint
-rule. Lessons that fit no stronger rung become instructions, which is often
-the right choice for something you cannot automate yet.
+The base is the widest layer because most prevention belongs there, and it is
+the strongest. A bug you can reproduce usually becomes a test, and a
+convention becomes a lint rule. Lessons that fit no lower layer become
+instructions, which is often the right choice for something you cannot
+automate yet.
 
 Decision records and solution notes explain why a safeguard exists, but they
-do not enforce it, so they are not rungs. Keep each rule in the one place that
-owns it, and say what that place checks and what it leaves to the agent or
-the operator.
+do not enforce it, so they are not layers. Keep each rule in the one place
+that owns it, and say what that place checks and what it leaves to the agent
+or the operator.
 
 ## Start small; optimize when needed
 

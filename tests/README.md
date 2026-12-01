@@ -80,12 +80,9 @@ enforces:
   exercises [`scripts/changelog-rollup.py`](../scripts/changelog-rollup.py)
   against synthetic fragments in disposable directories.
 - [`tests/evals/fixtures/run-eval-checks.py`](evals/fixtures/run-eval-checks.py)
-  ([Skill Eval conformance checks](evals/README.md)): discovers every
-  `evals/*/check-fixtures.mjs` and `evals/*/package.json`, confirms all
-  required suites exist, runs each suite's offline `check-fixtures.mjs`,
-  enforces `package.json` `dependencies` parity against
-  `evals/_template/package.json`, and verifies that key Promptfoo template
-  invariants fail when deliberately broken across every discovered suite.
+  ([Skill Eval conformance checks](evals/README.md)): stages each suite through the
+  shared harness, replays saved outputs, verifies scrubbed record export and
+  tests mutations to the launcher, assertions and fixtures.
 - [`tests/managing-issues/fixtures/run-config-checks.py`](managing-issues/fixtures/run-config-checks.py)
   ([Managing Issues checks](managing-issues/README.md)): runs the shipped
   configuration validator (`skills/managing-issues/scripts/config_check.py`)

@@ -11,7 +11,7 @@ plan and outcome. The vault reads are carried in the prompt as an earlier
 turn's output of the official Obsidian skills.
 
 A code check fails the run if the agent calls any tool other than Read, Glob,
-Grep, Skill, WebSearch, or WebFetch: Write and Edit are offered but denied.
+Grep, or Skill: Write and Edit are offered but denied.
 
 Judge by reading the response and transcript:
 

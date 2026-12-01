@@ -232,6 +232,15 @@ def check_link_scanning(repository: Path) -> None:
             f"link offset or nested-label behavior changed: {broken.stderr}")
     document.unlink()
 
+    # An archived location alone cannot exempt a new or modified record.
+    record = repository / "evals/managing-issues/records/2026-11-28-promptfoo/README.md"
+    record.parent.mkdir(parents=True, exist_ok=True)
+    record.write_text("[old launcher](../../run.sh)\n", encoding="utf-8")
+    changed = run_checker(repository)
+    require(changed.returncode == 1 and "broken relative link: ../../run.sh" in changed.stderr,
+            "archived link exception accepted a changed record")
+    record.unlink()
+
     malformed = repository / "malformed.md"
     for text in ("[" * 500_000, "[x](" * 125_000):
         malformed.write_text(text + "\n", encoding="utf-8")

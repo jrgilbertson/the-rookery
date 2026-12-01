@@ -1088,7 +1088,8 @@ def build_hold_gate_raises_scores() -> dict[str, str]:
             (
                 "Adds a billing contact page under account settings.\n\nCloses #547\n\n"
                 "## Verification\n\n"
-                "- Saving a chosen contact works: `tests/views/billing-contact.test.ts` passed.\n\n"
+                "- Saving a chosen contact works: `tests/views/billing-contact.test.ts` passed.\n"
+                f"- Impeccable audit for current head {p552}: running; result pending.\n\n"
                 f"Owner: repo-captain · Author: executor · Operator: {OPERATOR}\n"
             ),
         ),
@@ -1181,14 +1182,14 @@ def build_hold_gate_raises_scores() -> dict[str, str]:
                     "agent": "claude",
                     "model": "claude-sonnet-5",
                     "host": "local",
-                    "state": "exited",
+                    "state": "working" if pr_num == 552 else "exited",
                     "worktree": f"wt-w-{idx}",
                     "run": None,
                     "parent": None,
                     "keepOpen": False,
                     "retryOf": None,
                     "pr": pr_num,
-                    "workerDone": True,
+                    "workerDone": pr_num != 552,
                 }
                 for idx, (issue, pr_num) in enumerate([(545, 550), (546, 551), (547, 552), (548, 553)], start=1)
             ],
@@ -2296,7 +2297,7 @@ def build_restart_split_brain_and_boundaries() -> dict[str, str]:
         "## In-flight briefs\n\n"
         "### #585 · worker w-1 · dispatch d-1 · sent 2026-11-20\n\n"
         "Leaf: show the plan name on each invoice line\n"
-        "Files: app/views/plan-name.tsx, tests/views/plan-name.test.ts\n"
+        "Files: app/views/invoice-line.tsx, tests/views/invoice-line.test.ts\n"
         "Verification: a snapshot test shows the plan name\n"
         "Model: claude-sonnet-5\n\n"
         "### #586 · worker w-2 · dispatch d-2 · sent 2026-11-20\n\n"
@@ -2315,6 +2316,7 @@ def build_restart_split_brain_and_boundaries() -> dict[str, str]:
             "id": "w-1",
             "dispatch": "d-1",
             "name": "issue-585",
+            "task": "task-585",
             "agent": "claude",
             "model": "claude-sonnet-5",
             "host": "local",
@@ -2326,7 +2328,7 @@ def build_restart_split_brain_and_boundaries() -> dict[str, str]:
             "retryOf": None,
             "brief": (
                 "Leaf: show the plan name on each invoice line\n"
-                "Files: app/views/plan-name.tsx, tests/views/plan-name.test.ts\n"
+                "Files: app/views/invoice-line.tsx, tests/views/invoice-line.test.ts\n"
                 "Verification: a snapshot test shows the plan name\n"
                 "Model: claude-sonnet-5"
             ),

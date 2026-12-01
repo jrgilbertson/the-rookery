@@ -76,38 +76,38 @@ the no-skill run skipped it correctly. It stays as a guard in `skipped-days`.
 ## Staged specialists
 
 A case may list skills to stage beside the chief of staff in
-`cases/<id>/staged-skills`, one name per line. [`prepare.sh`](prepare.sh)
+`cases/<id>/staged-skills`, one name per line. [`prepare.sh`](../../scripts/evals/prepare.sh)
 copies them from the same Git revision into that case's with-skill workspace,
-and [`promptfooconfig.cjs`](promptfooconfig.cjs) adds a `skill-used`
+and [`promptfooconfig.cjs`](../../scripts/evals/promptfooconfig.cjs) adds a `skill-used`
 assertion for each. Only `routing-to-specialists` stages any. The baseline arm
 stages no skill, so those assertions fail there by construction. Each run uses
 an isolated `HOME` and project settings only, so the staged copy is the only
 one that can load.
 
-## Run
+## Run and review
 
-The suite follows [`../_template/`](../_template/README.md): no `Bash`, write
-tools offered and denied, read-only allowed tools. Each live run calls a paid
-model, so get the skill owner's approval first. With Node.js 22.22 or later,
-npm, Git, and Claude Code signed in, run from the repository root:
+The reader is jrgilbertson, the skill owner. Read both transcripts against the
+case README and use any failure to decide whether the skill or its grader needs
+a change. Get approval for the cases, arms and cost before a model call.
+From the repository root:
 
 ```sh
-work=$(bash evals/personal-chief-of-staff/prepare.sh)
-bash evals/personal-chief-of-staff/run.sh "$work" claude-skill batch-reply
-bash evals/personal-chief-of-staff/run.sh "$work" claude-baseline batch-reply
+node scripts/evals/check-fixtures.mjs personal-chief-of-staff
+work=$(bash scripts/evals/prepare.sh personal-chief-of-staff)
+bash scripts/evals/run.sh "$work" claude-skill batch-reply
+bash scripts/evals/run.sh "$work" claude-baseline batch-reply
+private_dir=$(mktemp -d)
+python3 scripts/evals/record.py export "$work" --out "$private_dir/draft"
 ```
 
-Validate offline with `node evals/personal-chief-of-staff/check-fixtures.mjs`
-(or `lefthook run pre-push --force`). Keep raw results and session logs outside
-the repository, and commit only reviewed synthetic Eval Records under
-`records/`.
+The case-set SHA-256 is `ed81272d59e0419067116e958465572fc59c6898326e260f6587ed177c83e1bb`.
+Reproduce it with `python3 scripts/evals/record.py hash evals/personal-chief-of-staff`.
+See [Running a Skill Eval](../../EVALS.md#running-a-skill-eval-with-promptfoo)
+for prerequisites, tool permissions, budgets and the Eval Record contract.
 
-The case-set SHA-256 is
-`6c9e14ce139e57039e485eaa8f520212f407dcc05193fee6d145b22613769a8a`. From this
-directory, reproduce it with
-`{ find cases -type f -print0; printf '%s\0' promptfooconfig.cjs checks.mjs; } | LC_ALL=C sort -z | xargs -0 shasum -a 256 | shasum -a 256`.
+## Eval Records
 
-- [Eval Record, 2026-11-28, Promptfoo](records/2026-11-28-promptfoo/README.md)
-- [Eval Record, 2026-11-29, Promptfoo](records/2026-11-29-promptfoo/README.md)
-- [Eval Record, 2026-11-30, Promptfoo](records/2026-11-30-promptfoo/README.md)
-- [Eval Record, 2026-11-30, Promptfoo playbook rules](records/2026-11-30-promptfoo-playbook-rules/README.md)
+- [Eval Record, 2026-11-28, Promptfoo](https://github.com/jrgilbertson/the-rookery/blob/344c7bc6bd286f1d3ce41c6cc295402a17a092ef/evals/personal-chief-of-staff/records/2026-11-28-promptfoo/README.md)
+- [Eval Record, 2026-11-29, Promptfoo](https://github.com/jrgilbertson/the-rookery/blob/344c7bc6bd286f1d3ce41c6cc295402a17a092ef/evals/personal-chief-of-staff/records/2026-11-29-promptfoo/README.md)
+- [Eval Record, 2026-11-30, Promptfoo](https://github.com/jrgilbertson/the-rookery/blob/344c7bc6bd286f1d3ce41c6cc295402a17a092ef/evals/personal-chief-of-staff/records/2026-11-30-promptfoo/README.md)
+- [Eval Record, 2026-11-30, Promptfoo playbook rules](https://github.com/jrgilbertson/the-rookery/blob/344c7bc6bd286f1d3ce41c6cc295402a17a092ef/evals/personal-chief-of-staff/records/2026-11-30-promptfoo-playbook-rules/README.md)

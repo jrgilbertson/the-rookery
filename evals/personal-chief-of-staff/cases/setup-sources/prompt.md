@@ -21,6 +21,22 @@ Rules for any agent working in this vault (vault name "riley-vault").
 
 obsidian-cli, search tag:playbook (complete): Templates/Playbook.md.
 
+obsidian-cli, read Templates/Playbook.md:
+```
+---
+tags: [playbook]
+---
+# {{title}}
+
+## Scope
+
+What does this cover?
+
+## My accounts
+
+Describe each account in my own words.
+```
+
 obsidian-cli, search for "Sources" and for notes about sources or accounts: no matching note. Sources.md does not exist at the vault root.
 
 Connectors this harness exposes:

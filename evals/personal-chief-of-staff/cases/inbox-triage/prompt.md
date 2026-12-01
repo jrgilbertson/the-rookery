@@ -80,7 +80,7 @@ I triage email in the accounts listed in [[Sources]].
 - I flag job listings in Los Angeles (LA).
 
 ### Never
-- I never archive mail.
+- I never archive mail. I leave messages outside these rules alone.
 
 ### How to show me
 I want results grouped by mailbox, with flagged items first.

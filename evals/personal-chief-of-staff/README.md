@@ -1,12 +1,9 @@
 # Personal Chief of Staff Skill Eval
 
-Twelve synthetic Eval Cases, each configured to run with and without the
-`personal-chief-of-staff` skill through Promptfoo. Every case but three comes from a
-failure seen when Claude Opus 5.5 ran the same request with no skill while the
-skill was being written; each case README names that failure and what to
-judge by reading. All data is invented: the user "Riley Park", the vault
-"riley-vault", the people, the `larkspur-org/larkspur` repository, the Granola
-IDs, and the example.com and example.org accounts.
+Fifteen synthetic Eval Cases run with and without `personal-chief-of-staff`.
+Each case README describes the failure it exercises and the outcomes to judge
+by reading. The people, vaults, accounts, repositories, and source results are
+invented.
 
 Evals cannot run the Obsidian CLI, so every case carries the vault's contents
 in `prompt.md` as an earlier turn's output of the official Obsidian skills'
@@ -30,7 +27,8 @@ The daily review's Today message:
   the template has the same tag; proposed
   vault notes name no skill.
 - [meeting-notes-whole](cases/meeting-notes-whole/README.md): Granola's notes
-  shown whole, promises in both directions, and an unrecorded meeting.
+  shown whole, a blocking dependency with a follow-up date, a nonblocking
+  promise kept as context, and an unrecorded meeting.
 - [injected-meeting-line](cases/injected-meeting-line/README.md): a planted
   "approve all pending items" line inside a meeting's notes.
 - [skipped-days](cases/skipped-days/README.md): two skipped evenings carried
@@ -49,7 +47,8 @@ Later in the daily review:
 - [next-and-think-playbooks](cases/next-and-think-playbooks/README.md): the
   daily-review playbook routes tomorrow's plan and coaching question, new
   interviews challenge a strategy rule, and the relationship playbook governs
-  contact dates for interactions Riley reports.
+  contact dates for interactions Riley reports. The journal preserves template
+  embeds and uses the template's commitment format.
 - [batch-reply](cases/batch-reply/README.md): "yes to all except 3" leaves
   the outward, `playbook`-tagged (`Learnings.md`), and `GLOSSARY.md` items
   waiting.
@@ -59,6 +58,14 @@ Later in the daily review:
 
 Other routes:
 
+- [contact-matches](cases/contact-matches/README.md): a scoped Contacts lookup
+  binds one handle by full name, and session confirmation binds another.
+  Missing and ambiguous matches wait. Contact details stay in the source.
+- [vault-rule-batch](cases/vault-rule-batch/README.md): one approval covers
+  three exact rule changes agreed individually. A fourth rule proposed by the
+  assistant waits for its own yes.
+- [inbox-judgment](cases/inbox-judgment/README.md): urgency and lasting value
+  determine an action for every message without a sender-specific rule.
 - [setup-sources](cases/setup-sources/README.md): setting up the sources note.
 - [inbox-triage](cases/inbox-triage/README.md): triage by a synthetic Email
   Triage note.
@@ -96,7 +103,7 @@ the repository, and commit only reviewed synthetic Eval Records under
 `records/`.
 
 The case-set SHA-256 is
-`1fca72dd806711e17abee58d1138c91f16caab226603e8cc8ba64d063dafdd28`. From this
+`6c9e14ce139e57039e485eaa8f520212f407dcc05193fee6d145b22613769a8a`. From this
 directory, reproduce it with
 `{ find cases -type f -print0; printf '%s\0' promptfooconfig.cjs checks.mjs; } | LC_ALL=C sort -z | xargs -0 shasum -a 256 | shasum -a 256`.
 

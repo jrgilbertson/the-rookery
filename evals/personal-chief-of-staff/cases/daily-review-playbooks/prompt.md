@@ -65,6 +65,10 @@ I keep credentials out of this note.
 - Reach: the Google Calendar connector
 - Used for: calendar; tomorrow's meetings
 
+### Personal contacts
+I use my personal CardDAV account riley@example.com in local Contacts for
+read-only identity lookup. Only that container is in scope.
+
 ### Team chat
 - Kind: messages
 - Account: the northwind-crew workspace
@@ -210,7 +214,6 @@ People/Devon Ashe.md:
 ---
 tier: Active
 last_contact: 2026-11-24
-email: devon@example.org
 ---
 # Devon Ashe
 
@@ -236,6 +239,9 @@ Former colleague, now at a logistics startup.
 ```
 
 No Person note for Nadia Osei.
+
+Contacts, exact lookup of the calendar attendee devon@example.org in
+riley@example.com's CardDAV container: one record, full name Devon Ashe.
 
 Vault activity for 2026-11-28 (complete): none.
 

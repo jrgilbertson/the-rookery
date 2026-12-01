@@ -56,7 +56,8 @@ I list the sources I use for my daily review.
 
 - Meetings: I read Granola through its connector.
 - Calendar: I use my personal Google Calendar (riley@example.com).
-- People contacted: I check Granola attendees and my calendar. I have no email or messages connected yet.
+- Personal email: I use the email connector for riley@example.com for personal correspondence and drafts.
+- People contacted: I check Granola attendees and my calendar. I have no messages connected.
 - Anki: I check cards and reviews through AnkiConnect.
 ```
 

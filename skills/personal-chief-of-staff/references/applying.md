@@ -10,9 +10,10 @@ in [SKILL.md](../SKILL.md#approve-only-from-the-users-own-reply).
 2. Bind each phrase to the list exactly as it was shown to the user. "Yes to
    all" covers every item shown, except the ones that need their own yes. "All
    except 3" excludes item 3. A bare number counts only when it plainly names a
-   shown item. A reply that names no number and not "all", such as "looks
-   good," approves an item only when it was the only one shown; otherwise
-   write nothing and ask which numbers.
+   shown item. A yes to an exact batch preview of vault-rule edits covers only
+   those the user agreed to individually in this session. Leave any new rule
+   edit waiting for its own yes. For a reply such as "looks good," ask which
+   numbers unless it clearly approves the batch preview or the only item shown.
 3. Apply corrections and substitutions stated in the reply to the items they
    name: "Devon, not Devin" changes that name everywhere it appears in the
    approved items. When a correction could fit more than one item, or changes

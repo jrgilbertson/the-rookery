@@ -5,29 +5,26 @@ tags: [playbook]
 
 ## Scope
 
-I use these rules to triage mail from the accounts I list in [[Sources]].
+I use these criteria to decide what to do with incoming mail.
 
 ## Operating Rules
 
-I leave messages my rules do not cover in place and review them separately.
+### Keep
 
-### Mailboxes
-Which of my mailboxes and folders I want triaged.
+What deserves to stay in my inbox?
 
-### Keep in the inbox
-What I keep in my inbox.
+### File or act
 
-### File
-What I file and which label, folder, or vault note I use.
+What needs a task, a reply, or a place where I can find it later?
 
 ### Flag
-What I flag for attention.
+
+What needs my attention soon?
 
 ### Delete
-What I move to the trash.
 
-### Never
-What I never want done.
+What has no remaining value and can go to trash?
 
 ### How to show results
-How I want results grouped and ordered.
+
+How do I want decisions grouped and ordered?

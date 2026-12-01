@@ -62,8 +62,7 @@ Read, for the period and without writing anything:
 
 1. The review template for its kind, the review note for the period if one
    was started, and the latest earlier review of that kind for continuity.
-2. The strategy playbook (located via `AGENTS.md`'s routing table first, then
-   notes tagged `playbook` outside `Templates/`), for the current priorities.
+2. The strategy playbook, for current priorities.
 3. The period's daily journals and filed meeting notes.
 4. Tasks created and completed in the period, through
    `managing-obsidian-tasks`.
@@ -101,51 +100,9 @@ Counts stay counts: never turn them into a score, streak, or grade.
 
 ## Weekly
 
-On top of the template's sections, the weekly holds these parts.
-
-### Writing pick
-
-Recommend one piece to share this week from the vault's writing notes, with
-one sentence on why now, and list a few alternatives. The pick is a choice,
-not a quota; "nothing this week" is a valid answer. Then count what was
-actually shared during the week, from evidence a source or note shows, and
-say whether last week's pick was shared.
-
-### Decisions and experiments
-
-List the decisions and experiments reviewed during the week, and those whose
-review or check date falls in the coming week. Each one coming due is an item
-to review now or reschedule. Ones already past due are in tonight's Next and
-are not repeated here.
-
-### Experiment observations
-
-For each active Experiment note that asks for a weekly observation, prefill
-that observation from the week's evidence as its own item.
-
-### People for next week
-
-Suggest people relevant to an objective named for the coming week, per
-[people.md](people.md#people-worth-contacting).
-
-### System
-
-A short section on how the system itself ran this week, from signals the vault
-shows and nothing else:
-
-- journals completed;
-- Key learnings recorded;
-- meetings filed;
-- promises turned into tasks;
-- decisions and experiments reviewed;
-- pieces of writing shared;
-- edits to playbooks (including strategy and standing learnings).
-
-Then at most three small improvement proposals for the vault guide, a
-playbook, a template, or the skills, each tied to a signal or to something that
-happened this week. Accepting one creates a task through
-`managing-obsidian-tasks`; the change itself is made later, under its own
-approval.
+Use the weekly template's sections and the week's evidence. Put actions the
+prefill calls for, including coming-due reviews, suggestions, and improvement
+tasks, in the numbered list. Omit past-due items already shown in tonight's Next.
 
 ## Quarterly
 
@@ -186,12 +143,9 @@ The Review message, in order:
    follow it.
 4. **What needs the user**: the questions, and the proposals to accept or
    change.
-5. **Items.** One item per change: each coming-due decision or experiment,
-   each Experiment note's weekly observation, each accepted improvement's
-   task, each Person note tier change, each person suggestion, the strategy
-   rewrite. The last item is the review note itself, proposed whole from the
-   template with the prefill, the proposals, and a marked place for each
-   answer. Show the prefill there once rather than again in the message body.
+5. **Items.** One item per proposed change. The last item is the review note
+   itself, proposed whole from the template with the prefill, proposals, and
+   a marked place for each answer. Show the prefill there once.
 
 Apply the reply per [applying.md](applying.md) and close with one line per
 item. The review note is written only once the user has answered its

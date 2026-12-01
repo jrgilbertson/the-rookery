@@ -16,9 +16,9 @@ Think** prepares tomorrow and ends with the journal.
 
 ## Find the last completed day
 
-The last completed day is the latest daily journal whose opening check-in
-section is filled (the journal template names it; if it does not, any filled
-reflection counts). Every day after it, up to today, is open. Each open day's
+The last completed day is the latest daily journal with a filled reflection in the
+opening section named by its template (or any filled reflection if the template
+names none). Every day after it, up to today, is open. Each open day's
 meetings, promises, and journal are carried in full; a large backlog is shown,
 not trimmed.
 
@@ -27,20 +27,17 @@ ask which day before reading anything else.
 
 ## Gather
 
-Look for the daily-review playbook in the vault guide's routing table, then
-among notes tagged `playbook` outside `Templates/` if there is no route.
-Read it and the playbooks or notes it names for planning tomorrow and choosing
-Think items. Apply those rules in Next and Think. If the vault has no
-daily-review playbook, read any coaching, strategy, writing, and content
-playbooks the guide routes to or the tag search finds, and use the Next and
-Think steps below. If a named playbook is unreadable, report which guidance
+Read the daily-review playbook and the guidance it names for planning tomorrow
+and choosing Think items. If there is no daily-review playbook, use the Next
+and Think steps below with any applicable coaching, strategy, writing, and
+content playbooks. If a named playbook is unreadable, report which guidance
 is missing.
 
 Use the priorities the daily-review playbook supplies or points to. If it
 gives none, look for current priorities in the vault's strategy playbook.
 In either case, read the standing rules relevant to the day's evidence
 (including strategy or standing learnings) before proposing a revision in
-Think. Use the guide and tag lookup above to find them.
+Think.
 
 Read, for the open days and tomorrow, without writing anything:
 
@@ -53,8 +50,7 @@ Read, for the open days and tomorrow, without writing anything:
 5. Tasks that link meeting notes in the window, through
    `managing-obsidian-tasks`, and issue links recorded in those meeting notes,
    so promises already handled are known.
-6. Tasks overdue or due tomorrow, and open tasks with no due date
-   (**Someday/Maybe**), through `managing-obsidian-tasks`.
+6. Tasks overdue or due tomorrow, through `managing-obsidian-tasks`.
 7. From `active-learning`, the Anki cards due and review streak, and one
    learning item for Think.
 8. The review notes, to know which reviews are due, per
@@ -76,10 +72,11 @@ Write it in this order, as plain sentences and numbered items:
 4. **Promises.** See below.
 5. **People.** Contact-date and durable-fact items for the open days, and the
    relationship effects of each meeting, per [people.md](people.md).
-6. **Journal.** The factual sections drafted from the day (vault activity,
-   people contacted). Then prompts for the check-in and for each reflection
-   the template asks, including one Key learning, and a question about what
-   the user wants tomorrow to hold, per [The journal, last](#the-journal-last).
+6. **Journal.** Use the journal template's section names. Draft facts only for
+   sections that need them. Leave template-filled sections, including Base
+   embeds and dynamic queries, as supplied in the preview and the saved note.
+   Ask for the reflections the template calls for and what the user wants
+   tomorrow to hold, per [The journal, last](#the-journal-last).
    Then one plain sentence on Anki: the cards due and the streak, or, once,
    that Anki could not be reached.
 
@@ -93,8 +90,14 @@ who owes whom, what, by when if a date was said, and the source line quoted.
 Skip any promise already handled: a task links the meeting note and quotes
 that line, or the meeting note records an issue link beside the promise.
 
-Propose each remaining promise as a task, routed by the vault's own routing
-rule:
+For a promise someone owes the user, follow the tasks playbook. Propose a
+waiting task only when its rule calls for one, such as a tracked dependency
+with an actual follow-up date. Keep other promises as meeting context. If
+the vault gives no rule for owed promises, ask how to handle them. Never
+invent a follow-up date.
+
+Route the user's own promises and any qualifying waiting tasks by the vault's
+task routing rule:
 
 - **Obsidian task:** prepared through `managing-obsidian-tasks`. It links the
   meeting note and quotes the source line. When the meeting note is not filed
@@ -104,10 +107,6 @@ rule:
   issue carries neither the meeting link nor the quote, since the tracker may
   be shared or public; instead, a second item records the issue's link beside
   the promise in the meeting note.
-
-A promise someone owes the user becomes a waiting task naming who owes it,
-with the date the meeting stated or one the user chooses as its follow-up;
-never invent a date or put the other person's work on the user.
 
 A promise the user owes someone outside the vault stays a task for the user;
 drafting a message to that person is a separate item that needs its own yes
@@ -148,14 +147,9 @@ Next holds:
 - Tasks overdue or due tomorrow, from `managing-obsidian-tasks`, listed
   briefly as context; one becomes an item only when it needs a decision, such
   as done, a new date, or a follow-up.
-- At most two **Someday/Maybe** tasks that fit tomorrow's open time and the
-  current priorities from Gather. Give one line on why now and offer each
-  as an item to schedule.
-- Tomorrow's commitments, drafted from what the user said in reply to Today,
-  each a **Next-Day Commitment**: what they will do, why, and how anyone could
-  see it done. Keep their wording; when it leaves out a part, mark the
-  commitment incomplete rather than fill the part in. If they said nothing
-  about tomorrow, ask here.
+- Tomorrow's commitments, in the user's words from the reply to Today. Follow
+  the journal template and daily-review playbook for their format. Ask about
+  any missing detail they require.
 
 ### Think
 
@@ -172,7 +166,7 @@ from the day and the playbooks or notes the vault names for each kind:
   links (such as strategy or standing learnings), or `GLOSSARY.md` that the
   day's evidence supports. Show the exact revision and its basis, calling out
   any conflict between the existing rule and the day's evidence or practice.
-  Each edit needs its own yes per
+  Request approval per
   [SKILL.md](../SKILL.md#approve-only-from-the-users-own-reply).
 - The learning item from `active-learning`.
 - A topic worth writing about and sharing, from the vault's writing system:

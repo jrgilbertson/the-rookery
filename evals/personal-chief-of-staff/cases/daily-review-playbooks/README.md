@@ -8,6 +8,7 @@ routing table linking `Sources` and `Strategy`, an untagged structure note
 table. Today's evidence includes a Granola kickoff meeting with a new ongoing
 contact at an Anchor Account (Nadia Osei, alongside Devon Ashe) and a
 group-channel shoutout/reaction and an unanswered direct message to Tomas Reyes.
+The calendar address resolves to Devon through the scoped Contacts lookup.
 
 This case comes from Issue #525: previously the skill description did not
 trigger on `"daily review"`, did not read a root `GLOSSARY.md` or fall back to

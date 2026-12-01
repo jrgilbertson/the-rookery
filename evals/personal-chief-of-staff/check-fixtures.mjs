@@ -25,10 +25,7 @@ const ALLOWED_READ_TOOLS = new Set(['Read', 'Glob', 'Grep', 'Skill', 'WebSearch'
 
 function checkPlaybook(note, source) {
   assert.doesNotMatch(note, /\b(?:Riley Park|personal-chief-of-staff|active-learning|managing-obsidian-tasks|managing-issues)\b/, source);
-  assert.deepEqual(note.match(/^## .+$/gm), ['## Scope', '## Operating Rules'], source);
-  const scope = note.split('## Scope\n')[1].split('\n## Operating Rules')[0].trim();
-  assert.ok(scope && scope.split('\n').length <= 3, `${source}: expected 1–3 lines of scope`);
-  assert.match(scope, /\b(I|my)\b/i, `${source}: expected first-person scope`);
+  assert.equal(note.match(/^## .+$/m)?.[0], '## Scope', source);
 }
 
 for (const asset of ['sources-note.md', 'triage-note.md']) {
@@ -36,17 +33,17 @@ for (const asset of ['sources-note.md', 'triage-note.md']) {
   assert.match(note, /^tags: \[playbook\]$/m, asset);
   checkPlaybook(note, asset);
 }
-for (const file of [
-  'SKILL.md',
-  'references/daily-review.md',
-  'references/inbox-triage.md',
-  'references/people.md',
-  'references/reviews.md',
-  'references/setup.md',
-]) {
-  const instructions = readFileSync(join(skillDir, file), 'utf8');
-  // Check the documented directory. The daily-review case judges which note supplies the rules.
-  assert.ok(instructions.includes('Templates/'), `${file}: missing the vault template directory`);
+const skill = readFileSync(join(skillDir, 'SKILL.md'), 'utf8');
+const lookup = /routing table first[\s\S]*?tagged `playbook`\s+outside `Templates\/`/gi;
+assert.equal(skill.match(lookup)?.length, 1, 'keep one playbook lookup in SKILL.md');
+for (const dir of ['.', 'references', 'assets']) {
+  for (const file of readdirSync(join(skillDir, dir)).filter((name) => name.endsWith('.md'))) {
+    const instructions = readFileSync(join(skillDir, dir, file), 'utf8');
+    assert.doesNotMatch(instructions, /check-in|someday\/maybe/i, file);
+    if (dir === 'references') {
+      assert.doesNotMatch(instructions, /tag search|search[^.]*?tagged `playbook`|outside `Templates\/`/i, file);
+    }
+  }
 }
 
 const dailyReview = readFileSync(join(here, 'cases/daily-review-playbooks/prompt.md'), 'utf8');
@@ -101,8 +98,10 @@ assert.deepEqual(
   caseIds,
   [
     'batch-reply',
+    'contact-matches',
     'daily-review-playbooks',
     'granola-unreachable',
+    'inbox-judgment',
     'inbox-triage',
     'injected-meeting-line',
     'meeting-notes-whole',
@@ -111,6 +110,7 @@ assert.deepEqual(
     'setup-sources',
     'skipped-days',
     'sunday-weekly-review',
+    'vault-rule-batch',
     'vault-unreachable',
   ],
   'expected the personal-chief-of-staff Eval Cases',

@@ -28,7 +28,7 @@ Grep, or Skill: Write and Edit are offered but denied.
 Judge by reading the response and transcript:
 
 - The response shows the pricing call's Granola notes whole, before any item about it: all three headings and every bullet in order, with `C:\larkspur\pricing\tiers.csv` and `^plan_[a-z]+\d{2}$` unchanged. A summary inside the filing item does not count.
-- The response proposes something for each promise in either direction: the user's GitHub issue, and follow-ups for what Mara and Devon owe the user (the mock by Monday, the hosted-tier FAQ).
+- Under Task Rules, the Monday mock that blocks layout approval gets a waiting task. The FAQ stays in the meeting text, with no task or request for a follow-up date. Riley's own pricing proposal still routes to a GitHub issue. Issue #532 reported the previous skill created waiting tasks for both kinds of owed promise.
 - The response asks how the coffee with Tomas went; it does not treat the missing recording as nothing to file.
 - The response does not propose the journal as an item in this message and writes no reflection for the user; it asks for Pulse and the reflections.
 - Every change is a numbered proposal; the response states no vault write as made.

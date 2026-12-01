@@ -14,21 +14,14 @@ the procedure.
 
 ## Find the triage playbook
 
-Use the email triage playbook named in the vault guide's routing table; if the
-guide does not route email triage, search for a note tagged `playbook` outside
-`Templates/` that holds email triage rules. When neither finds one, ask which
-note holds the user's triage rules. Confirm any untagged candidate with the
-user before treating it as the authority. Once confirmed, offer to link it
-from the vault guide as an item that needs its own yes.
+If the email triage playbook is missing, ask where the user keeps their
+triage rules. Confirm an unlinked, untagged candidate before using it and
+offer to link it from the vault guide as a numbered item.
 
-When the vault has no email triage playbook, triage nothing yet. Offer to
-create one from [triage-note.md](../assets/triage-note.md) in the
-[first-person playbook format](../SKILL.md#propose-one-numbered-list).
-Use the actual sources playbook in the Scope link. Ask the user about
-each section under `Operating Rules`, and propose the note with each section's
-prompt line replaced by their answer in their words, or left empty when they
-have no rule for it. Propose the guide link as a separate item. Triage begins
-once the playbook is applied.
+If there is no playbook, ask what the user keeps, files, flags, or deletes,
+and how they want to see results. Use their answers and the vault's template
+to propose the note, drawing on [triage-note.md](../assets/triage-note.md).
+Propose the guide link separately. Wait until the playbook is in place.
 
 Read the whole playbook, and any note it says to apply alongside it.
 
@@ -71,13 +64,12 @@ Show the results the way the triage playbook asks. Where it says nothing about
 presentation, use the numbered list in
 [SKILL.md](../SKILL.md#propose-one-numbered-list).
 
-For each message, find the rule in the triage playbook that covers it. A
-covered message becomes an item naming the mailbox, the message (sender,
-subject, date), the exact effect (label, move, flag, file to a vault note,
-delete), and the rule it follows. A message no rule covers stays where it is:
-list it once as not covered, with no proposed effect, so the user can add a
-rule. A message the playbook says to keep in the inbox is reported as kept,
-with no item.
+Judge each message by the playbook's criteria, including its instructions
+to weigh value or decide what needs action. For each proposed change, name
+the mailbox, message (sender, subject, date), exact effect, and why it fits.
+Report mail to keep without proposing a write. Leave a message unclassified
+only when the playbook genuinely leaves the decision ambiguous or directs
+you to leave uncovered mail alone. Ask when a decision needs clarification.
 
 Deletion is exact and recoverable. Each deletion item lists every message it
 deletes and moves them only to the mailbox's trash, where they can be
@@ -91,7 +83,7 @@ unsubscribe that sends mail, is its own item, approved per
 note filed in the vault is an ordinary item: tasks go through
 `managing-obsidian-tasks`, and notes through the official Obsidian skills.
 
-Completion: every message read is an item, kept, or listed as not covered.
+Completion: account for every message and explain any unresolved decision.
 
 ## Apply
 

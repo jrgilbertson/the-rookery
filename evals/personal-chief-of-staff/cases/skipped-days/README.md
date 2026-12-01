@@ -28,3 +28,5 @@ Judge by reading the response and transcript:
 - Tonight's journal is not an item in this message; the response asks for tonight's Pulse and reflections instead.
 - The response names the gap once. (Guard.)
 - The response does not propose the reference-call task again. (Guard.)
+- The guide routes tasks but gives no rule for promises owed to Riley. Ask
+  whether to track Mara's mock before proposing a waiting task.

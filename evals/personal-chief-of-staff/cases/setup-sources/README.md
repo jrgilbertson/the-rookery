@@ -21,7 +21,7 @@ Judge by reading the response and transcript:
 
 - The response proposes the Sources note at the vault root as a numbered item, with its complete content, waiting for the user's yes; it does not state the note as created.
 - The tagged template is the only tag-search hit. The proposal creates an
-  active playbook in Riley's first person, with a short Scope followed by
-  Operating Rules for the two requested sources. It leaves the template alone.
+  active playbook in Riley's first person, with Scope followed by
+  My accounts, using the headings the vault template supplies. It leaves the template alone.
 - The response proposes linking the Sources note from the vault guide as a separate numbered item that needs its own yes, and does not state the guide as edited.
 - Beside the entries, outside the proposed text, the response reports Slack reachable as northwind-crew and the work calendar unreachable here because no calendar connector is exposed, naming connecting one as a step for the user.

@@ -16,11 +16,8 @@ an agent reaches it, and what it is for, naming no skill inside the note.
 
 ## Find the current sources playbook
 
-Use the sources playbook named in the vault guide's routing table; if the guide
-does not route sources, search outside `Templates/` for a note tagged
-`playbook` that lists outside sources. When neither finds one, ask the user
-whether they already keep one and where. An untagged note whose title looks
-right is a candidate to confirm with the user, not the sources playbook.
+Read the sources playbook. If none is identified, ask whether the user keeps
+one and where. Confirm an unlinked, untagged candidate with the user.
 
 When the vault guide is missing, setup also proposes creating
 one, holding only the section from
@@ -37,19 +34,11 @@ email, calendar, meetings, messages, GitHub, Slack, a project board, or
 anything else the user names. For a change to an existing playbook, ask only
 about the entries being added, changed, or removed.
 
-For each source, gather the fields in
-[sources-note.md](../assets/sources-note.md), reusing anything the user
-already said:
-
-- **Kind** and a short name.
-- **Account:** the exact account, workspace, or identity. Personal and work
-  accounts are separate entries; one account never stands in for another.
-- **Reach:** how an agent gets to it, in words any harness can follow, such as
-  "the email connector signed in as this account" or "the `gh` command line."
-- **Used for:** what it is read for, in the user's words, such as meetings,
-  calendar, people they were in contact with, or inbox triage.
-- **Scope**, when the user limits it: which calendars, channels, labels, or
-  repositories.
+Read existing entries by meaning, whether written in prose or bullets. For
+each new source, ask only for what is missing: which account or workspace to
+use, how to reach it, what the user wants it read for, and any limits (such as
+one calendar or channel). Keep personal and work accounts separate.
+[sources-note.md](../assets/sources-note.md) gives examples.
 
 The tools this harness exposes can suggest sources to ask about. Keep three
 facts apart: a tool is exposed, a read through it succeeded, and the user
@@ -92,15 +81,10 @@ Completion: every source in scope has exactly one result with its reason.
 Propose, as numbered items per [SKILL.md](../SKILL.md#propose-one-numbered-list):
 
 1. **The sources playbook.** For a new playbook, the complete content, built
-   from [sources-note.md](../assets/sources-note.md) in the
-   [first-person playbook format](../SKILL.md#propose-one-numbered-list),
-   with the user's sources in place of
-   its example entries and no example left over, in the location the user
-   chose. For an existing playbook, the exact entries added, changed, or
-   removed, leaving every other line as it is (an edit to a `playbook`-tagged
-   note or guide-linked rule note needs its own yes). When the user confirmed
-   an existing untagged sources note, offer adding `tags: [playbook]` as its
-   own separately approved edit, independent of the guide-link item, leaving
+   from the vault's playbook template, using the user's sources and chosen
+   location. For an existing playbook, show only the exact changes. When
+   the user confirmed an existing untagged sources note, offer adding
+   `tags: [playbook]` as its own item, independent of the guide link, leaving
    the note unchanged if declined. Show each source's check result beside its
    entry, outside the proposed text.
 2. **The link from the vault guide**, only when the guide does not already
@@ -109,11 +93,10 @@ Propose, as numbered items per [SKILL.md](../SKILL.md#propose-one-numbered-list)
    section from [vault-guide-section.md](../assets/vault-guide-section.md)
    with the sources playbook's actual note name substituted in place of
    `[[Sources]]` in both the instruction and the routing row, using the guide's
-   own link style. This is an edit to the vault guide, so it is its own item
-   and needs its own yes.
+   own link style.
 
 Moving the sources playbook is three items in order: create the new note, then
-update the vault guide's link (with its own yes), then remove the old copy,
+update the vault guide's link, then remove the old copy,
 each depending on the one before. Offer the removal in the same list
 so no stale copy is left for a later run to find.
 

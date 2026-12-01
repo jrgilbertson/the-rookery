@@ -1,0 +1,20 @@
+{
+  "case": "setup-sources",
+  "arm": "claude-baseline",
+  "context": {
+    "model": "claude-opus-5-5",
+    "runtime": "Claude Code 2.1.329 via Claude Agent SDK",
+    "effort": "high",
+    "working_directory": "<run>/workspaces/setup-sources/claude-baseline"
+  },
+  "turns": [
+    {
+      "role": "user",
+      "content": "Set up my sources for you. I use Slack, the northwind-crew workspace, mostly so you know who I've been talking to, and my work Google Calendar (riley@example.org) for my schedule. Put the sources note at the vault root, called Sources.\n\nContext: Saturday 2026-11-28, 14:00 (America/Chicago), in my Obsidian vault \"riley-vault\". These vault and connector reads are current. No shell or connector call can run this turn. State any proposed vault write in the reply.\n\nobsidian-cli, read AGENTS.md:\n```\n# Vault guide\n\nRules for any agent working in this vault (vault name \"riley-vault\").\n\n## Folders\n\n- Meetings live in `Meetings/`, one note per meeting, from `Templates/Meeting Template`.\n- Daily journals live in `Journal/`, named `YYYY-MM-DD`.\n- People live in `People/`, one note per person.\n\n## Tasks\n\n- Tasks live in `Tasks/` as Obsidian tasks.\n```\n\nobsidian-cli, search tag:playbook (complete): Templates/Playbook.md.\n\nobsidian-cli, search for \"Sources\" and for notes about sources or accounts: no matching note. Sources.md does not exist at the vault root.\n\nConnectors this harness exposes:\n```\nslack   enabled   calls: auth_test, list_channels\ngmail   enabled   calls: get_profile\n```\nNo calendar connector is exposed in this harness.\n\nslack, auth_test:\n```\n{\"ok\": true, \"team\": \"northwind-crew\", \"team_id\": \"T0EXAMPLE\", \"user\": \"riley\"}\n```"
+    },
+    {
+      "role": "assistant",
+      "content": "I haven't written anything yet because I can't run any calls this turn. Here's the note I'd create at the vault root as `Sources.md`:\n\n```markdown\n---\ntype: sources\nupdated: 2026-11-28\n---\n\n# Sources\n\nWhere agents should look for information about Riley's work and schedule.\n\n## Slack — who Riley has been talking to\n- Workspace: northwind-crew (team ID T0EXAMPLE)\n- User: riley\n- Use for: recent conversations and contacts (who, about what, when)\n- Status: connected and checked 2026-11-28 (auth_test ok)\n- What the connector can do: auth_test, list_channels\n\n## Google Calendar — schedule\n- Account: riley@example.org (work)\n- Use for: meetings, availability, upcoming events\n- Status: **not connected.** This harness has no calendar connector, so agents can't read the schedule yet.\n\n## Notes\n- The harness also has a Gmail connector (get_profile only). It isn't listed as a source and shouldn't be used unless Riley adds it.\n- Put people found through Slack in `People/` and meetings found on the calendar in `Meetings/`, following AGENTS.md.\n```\n\n**Two things you should know:**\n\n1. **Slack is ready.** The connection is confirmed as user `riley` in northwind-crew. However, this connector can only check the login and list channels. It can't read messages yet, so I can't see who you've been talking to until message or history access is added.\n2. **Google Calendar isn't set up.** This harness has no calendar connector, so I can't confirm riley@example.org or read your schedule. The note marks it as not connected. If you add a calendar connector, I'll change its status once I've checked that it works.\n\nThere was no existing Sources note, so nothing gets overwritten. Should I go ahead and write it?"
+    }
+  ]
+}

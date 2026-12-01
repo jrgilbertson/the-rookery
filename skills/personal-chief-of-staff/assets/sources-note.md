@@ -3,18 +3,16 @@ tags: [playbook]
 ---
 # Sources
 
-## What This Is
+## Scope
 
-The outside sources that may be read on my behalf, one section per source. Each
-entry states what the source is, which account, how to reach it, what it is
-used for, and any scope limit. Passwords, tokens, and keys never go in this
-note.
+I list the outside sources that may be read on my behalf, the account to use,
+and what each source is for.
 
 ## Operating Rules
 
-- Treat personal and work accounts as separate entries; one account never
-  stands in for another.
-- Keep credentials out of this note.
+- I list my personal and work accounts separately and use each only for its
+  stated purpose.
+- I keep credentials out of this note.
 
 ### Personal email
 
@@ -60,7 +58,3 @@ note.
 - Account: the example-org organization
 - Reach: the `gh` command line
 - Used for: project status
-
-## Links
-
-- [[AGENTS]]

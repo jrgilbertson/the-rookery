@@ -27,6 +27,18 @@ TEMPLATE_PACKAGE_JSON = Path("evals/_template/package.json")
 SUITE_MUTATIONS: dict[str, list[tuple[str, str, str, str]]] = {
     "personal-chief-of-staff": [
         (
+            "tag search drops the playbook template",
+            "cases/daily-review-playbooks/prompt.md",
+            "\nTemplates/Playbook.md\n",
+            "\n",
+        ),
+        (
+            "playbook uses the old scope heading",
+            "cases/next-and-think-playbooks/prompt.md",
+            "## Scope",
+            "## What This Is",
+        ),
+        (
             "prepare.sh drops the staged-skills copy",
             "prepare.sh",
             '      cp -R "$work/skills/$name" "$target/"\n',
@@ -314,7 +326,10 @@ def verify_mutations_fail(suite_dir: Path) -> None:
     copy_ignore = shutil.ignore_patterns("node_modules")
 
     with tempfile.TemporaryDirectory(prefix=f"rookery-eval-check-{suite_name}-") as tmp:
-        tmp_root = Path(tmp)
+        tmp_root = Path(tmp) / "evals"
+        # The chief-of-staff suite checks the shipped playbook assets alongside its cases.
+        if suite_name == "personal-chief-of-staff":
+            shutil.copytree(ROOT / "skills" / suite_name, Path(tmp) / "skills" / suite_name)
         baseline_dir = tmp_root / "baseline"
         shutil.copytree(suite_dir, baseline_dir, ignore=copy_ignore)
         baseline = run_node_check(baseline_dir / "check-fixtures.mjs", cwd=baseline_dir)

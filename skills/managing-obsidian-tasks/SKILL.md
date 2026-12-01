@@ -45,7 +45,7 @@ a caller run, report **changed since approval** to the caller.
 
 ## Task locations
 
-The vault says where tasks live. Read its agent guide (the instruction file at
+The vault says where tasks live. Read the vault guide (the instruction file at
 the vault root) and its Tasks structure note for the tasks folder, the Base,
 the structure note, and the task template. Use those locations everywhere this
 skill and `references/task-contract.md` say `Tasks/`, the Base, the structure

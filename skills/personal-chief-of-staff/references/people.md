@@ -24,11 +24,10 @@ session's one numbered list; [applying.md](applying.md) owns the reply.
 
 Before judging any person, read the vault's relationship playbook (located
 through `AGENTS.md`'s routing table first, then by searching for notes tagged
-`playbook`) and its Person template. They own every personal rule: the tiers
-and what each means, statuses, any cadence, the Person-note fields and
-sections, and where dated follow-ups go. Use their words and values. Tiers are
-priority buckets that say whom to think about first; a cadence, where the
-playbook gives one, is a soft guide.
+`playbook` outside `Templates/`) and the vault's Person template. Read tier
+meanings, statuses, cadence, and follow-up rules from the relationship
+playbook. Use its words and values, and the Person-note fields and sections
+the playbook and template specify.
 
 ## Bind each source identity to one person
 
@@ -66,15 +65,10 @@ any other listed source. Messages follow [messages.md](messages.md). Each read
 either completes for the window or is named in the session's coverage
 sentence.
 
-A **substantive direct contact** is an exchange, or a directed attempt, that
-could maintain the relationship: a conversation in person or by call, a direct
-message or email, a reply or message addressed to that person, or an
-unanswered message the user sent to them. Reactions, likes, follows,
-broadcasts, bulk announcements, sharing a room, and reading someone's post are
-not contact. When the relationship playbook defines contact more narrowly, for
-example for group threads, its rule wins.
+Use the relationship playbook's definition of contact. If it is silent on
+whether an interaction counts, ask the user before proposing a contact date.
 
-For each bound person with a substantive direct contact:
+For each bound person whose interaction counts:
 
 1. Take the local calendar date of the interaction's own timestamp, converted
    to the user's time zone. Query time, import time, and note-modified time
@@ -88,7 +82,7 @@ For each bound person with a substantive direct contact:
 
 The day's journal lists the people contacted from the same results.
 
-Completion: every bound person with a substantive direct contact in the window
+Completion: every bound person with a qualifying interaction in the window
 has a contact date that is already satisfied or proposed as an item.
 
 ## Keep durable meaning, leave activity in its source
@@ -117,8 +111,8 @@ about people into items, separate from the meeting's filing item:
   the daily review's promise handling; record the people involved on their
   Person notes only when it changes the relationship.
 - **A durable fact** about an existing person, per the section above.
-- **A contact date** for each bound attendee who took part, per the contact
-  rules above.
+- **A contact date** for each bound attendee whose interaction meets the
+  relationship playbook's contact rule, per the steps above.
 
 An item for a Person note that does not exist yet depends on the item that
 creates it.
@@ -148,7 +142,7 @@ Suggest at most three people worth contacting. Each suggestion names:
   draft of the text when it is a message; and
 - **the evidence**, linked, with how strong it is.
 
-Tier (in the relationship playbook's order) and time since the last substantive
+Tier (in the relationship playbook's order) and time since the last qualifying
 contact only rank people who already have a current reason; suggest no one
 without one.
 
@@ -196,13 +190,11 @@ item.
 ## Quarterly tier rebalance
 
 The quarterly review asks this reference for tier changes. Compare each active
-person's tier with two things: their actual substantive contact over the
+person's tier with two things: their qualifying contact over the
 quarter, from their contact date and the quarter's meeting notes, journals, and
 contact sources; and the current priorities in the user's strategy playbook.
-Propose a change only when the two disagree with the tier: someone the user
-now relies on sits low, or someone the user has not reached all quarter sits
-high and the priorities no longer involve them. Each change is its own item
-with its evidence.
+Propose a change only when that evidence fits a different tier under the
+relationship playbook's rules. Each change is its own item with its evidence.
 
 Completion: every active person's tier is compared, and each disagreement is
 its own item.

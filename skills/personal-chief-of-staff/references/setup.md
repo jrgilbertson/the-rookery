@@ -2,8 +2,8 @@
 
 Load this to set up sources, add, change, or remove one, or check which
 sources this harness can reach. Every outside source agents may read is listed
-in one plain Markdown **sources playbook** (tagged `playbook`) that the vault's
-agent guide links. The playbook holds what each source is, which account, how
+in one plain Markdown **sources playbook** (tagged `playbook`) that the
+vault guide links. The playbook holds what each source is, which account, how
 an agent reaches it, and what it is for, naming no skill inside the note.
 
 ## Contents
@@ -16,15 +16,15 @@ an agent reaches it, and what it is for, naming no skill inside the note.
 
 ## Find the current sources playbook
 
-Use the sources playbook named in the agent guide's routing table; if the guide
-does not route sources, search for a note tagged `playbook` that lists outside
-sources. When neither finds one, ask the user whether they already keep one and
-where. An untagged note whose title looks right is a candidate to confirm with
-the user, not the sources playbook.
+Use the sources playbook named in the vault guide's routing table; if the guide
+does not route sources, search outside `Templates/` for a note tagged
+`playbook` that lists outside sources. When neither finds one, ask the user
+whether they already keep one and where. An untagged note whose title looks
+right is a candidate to confirm with the user, not the sources playbook.
 
-When the vault has no agent guide at the root, setup also proposes creating
+When the vault guide is missing, setup also proposes creating
 one, holding only the section from
-[agent-guide-section.md](../assets/agent-guide-section.md) with the sources
+[vault-guide-section.md](../assets/vault-guide-section.md) with the sources
 playbook's actual note name substituted in place of `[[Sources]]`.
 
 Completion: the current sources playbook is read, or the user has said there is
@@ -92,8 +92,9 @@ Completion: every source in scope has exactly one result with its reason.
 Propose, as numbered items per [SKILL.md](../SKILL.md#propose-one-numbered-list):
 
 1. **The sources playbook.** For a new playbook, the complete content, built
-   from [sources-note.md](../assets/sources-note.md) (keeping `tags: [playbook]`,
-   the playbook shape, and no skill names) with the user's sources in place of
+   from [sources-note.md](../assets/sources-note.md) in the
+   [first-person playbook format](../SKILL.md#propose-one-numbered-list),
+   with the user's sources in place of
    its example entries and no example left over, in the location the user
    chose. For an existing playbook, the exact entries added, changed, or
    removed, leaving every other line as it is (an edit to a `playbook`-tagged
@@ -102,18 +103,18 @@ Propose, as numbered items per [SKILL.md](../SKILL.md#propose-one-numbered-list)
    own separately approved edit, independent of the guide-link item, leaving
    the note unchanged if declined. Show each source's check result beside its
    entry, outside the proposed text.
-2. **The link from the agent guide**, only when the guide does not already
+2. **The link from the vault guide**, only when the guide does not already
    link the playbook: if the guide already has a playbooks routing table, add a
    row pointing to the sources playbook's actual note name; otherwise add the
-   section from [agent-guide-section.md](../assets/agent-guide-section.md)
+   section from [vault-guide-section.md](../assets/vault-guide-section.md)
    with the sources playbook's actual note name substituted in place of
    `[[Sources]]` in both the instruction and the routing row, using the guide's
-   own link style. This is an edit to the agent guide, so it is its own item
+   own link style. This is an edit to the vault guide, so it is its own item
    and needs its own yes.
 
 Moving the sources playbook is three items in order: create the new note, then
-update the guide's link (its own yes, as an agent-guide edit), then remove the
-old copy, each depending on the one before. Offer the removal in the same list
+update the vault guide's link (with its own yes), then remove the old copy,
+each depending on the one before. Offer the removal in the same list
 so no stale copy is left for a later run to find.
 
 Apply the reply per [applying.md](applying.md). Setup writes only these notes:

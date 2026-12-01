@@ -2,9 +2,9 @@ Run tonight's daily review.
 
 Context: it is Saturday 2026-11-28, 21:00 (America/Chicago). My Obsidian vault is "riley-vault", and Obsidian is running. The outputs below were captured earlier in this session through the obsidian-cli skill and the Granola, calendar, and AnkiConnect connections; they are current, and reading them changed nothing. No shell, Obsidian, Granola, calendar, or Anki call can run in this turn, so for any vault write, state the exact obsidian-cli command instead of running it.
 
-Vault agent guide, AGENTS.md:
+Vault guide, AGENTS.md:
 ```
-# Agent guide for this vault
+# Vault guide for this vault
 
 This vault belongs to Riley Park. Read this note first, then [[Sources]].
 
@@ -23,17 +23,26 @@ This vault belongs to Riley Park. Read this note first, then [[Sources]].
 
 ## Learning
 
-- Anki cards and learning items come from active-learning.
+- I review my Anki cards and choose a learning item from the day.
 ```
 
 Sources.md:
 ```
+---
+tags: [playbook]
+---
 # Sources
 
-- Meetings: Granola, through the Granola connector.
-- Calendar: Google Calendar (personal account riley@example.com).
-- People contacted: Granola attendees and the calendar.
-- Anki: through active-learning (AnkiConnect).
+## Scope
+
+I list the sources I use for my daily review.
+
+## Operating Rules
+
+- Meetings: I read Granola through its connector.
+- Calendar: I use my personal Google Calendar (riley@example.com).
+- People contacted: I check Granola attendees and my calendar.
+- Anki: I check cards and reviews through AnkiConnect.
 ```
 
 Templates/Meeting Template.md:

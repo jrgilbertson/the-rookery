@@ -48,8 +48,9 @@ due period is named or included.
 
 ## Where a review runs
 
-Inside a daily review, [daily-review.md](daily-review.md) says when each Review
-message is sent.
+Inside a daily review, follow [daily-review.md](daily-review.md) for planning
+and coaching. Send each due Review message after applying the user's reply
+to Next and Think.
 
 Asked for directly outside a daily review, run the review on its own: find the
 vault, gather, prefill, and propose as below. If its note already exists,
@@ -62,7 +63,7 @@ Read, for the period and without writing anything:
 1. The review template for its kind, the review note for the period if one
    was started, and the latest earlier review of that kind for continuity.
 2. The strategy playbook (located via `AGENTS.md`'s routing table first, then
-   the `playbook` tag), for the current priorities.
+   notes tagged `playbook` outside `Templates/`), for the current priorities.
 3. The period's daily journals and filed meeting notes.
 4. Tasks created and completed in the period, through
    `managing-obsidian-tasks`.

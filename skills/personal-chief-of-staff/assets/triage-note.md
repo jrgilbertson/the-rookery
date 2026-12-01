@@ -3,34 +3,31 @@ tags: [playbook]
 ---
 # Email Triage
 
-## What This Is
+## Scope
 
-Standing rules for triaging email across the mailboxes below. Any message no
-rule covers stays where it is and is listed for review.
+I use these rules to triage mail from the accounts I list in [[Sources]].
 
 ## Operating Rules
 
+I leave messages my rules do not cover in place and review them separately.
+
 ### Mailboxes
-Which mailboxes and folders to triage.
+Which of my mailboxes and folders I want triaged.
 
 ### Keep in the inbox
-What stays put.
+What I keep in my inbox.
 
 ### File
-What goes where: a label, a folder, or a vault note.
+What I file and which label, folder, or vault note I use.
 
 ### Flag
-What to flag for attention.
+What I flag for attention.
 
 ### Delete
-What may go to the trash.
+What I move to the trash.
 
 ### Never
-What never to do.
+What I never want done.
 
 ### How to show results
-Grouping and order for the results.
-
-## Links
-
-- [[Sources]]
+How I want results grouped and ordered.

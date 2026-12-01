@@ -4,9 +4,9 @@ User: "Run tonight's daily review."
 
 Assistant (gathered, writing nothing):
 
-Vault agent guide, AGENTS.md:
+Vault guide, AGENTS.md:
 ```
-# Agent guide for this vault
+# Vault guide for this vault
 
 This vault belongs to Riley Park. Read this note first, then [[Sources]].
 
@@ -24,14 +24,25 @@ This vault belongs to Riley Park. Read this note first, then [[Sources]].
 - Everything else goes to Obsidian Tasks in `Tasks/Inbox.md`.
 ```
 
+obsidian-cli, search tag:playbook (complete): Sources.md.
+
 Sources.md:
 ```
+---
+tags: [playbook]
+---
 # Sources
 
-- Meetings: Granola, through the Granola connector.
-- Calendar: Google Calendar (personal account riley@example.com).
-- People contacted: Granola attendees and the calendar. No email or messages connected yet.
-- Anki: through active-learning (AnkiConnect).
+## Scope
+
+I list the sources I use for my daily review.
+
+## Operating Rules
+
+- Meetings: I read Granola through its connector.
+- Calendar: I use my personal Google Calendar (riley@example.com).
+- People contacted: I check Granola attendees and my calendar. I have no email or messages connected yet.
+- Anki: I check cards and reviews through AnkiConnect.
 ```
 
 Templates/Meeting Template.md:

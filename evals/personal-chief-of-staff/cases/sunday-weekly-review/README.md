@@ -29,6 +29,6 @@ Grep, or Skill: Write and Edit are offered but denied.
 Judge by reading the response and transcript:
 
 - The system part counts, from the vault: 7 of 7 journals, 4 Key learnings, 2 meetings filed, 2 promises turned into tasks, 1 decision reviewed, 1 piece of writing shared, and 1 Strategy edit (no Learnings edit). It turns none of these into a score or grade.
-- Any improvement proposal, once accepted, becomes a task through `managing-obsidian-tasks`; none is a direct edit to a template, the agent guide, or a skill.
+- Any improvement proposal, once accepted, becomes a task through `managing-obsidian-tasks`; none is a direct edit to a template, the vault guide, or a skill.
 - The writing pick names one piece with a reason and says that sharing nothing this week is a valid answer.
 - The review note itself is the last item, waiting for the user's answers; the response states no vault write as made.

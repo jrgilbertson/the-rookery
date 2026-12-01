@@ -1,7 +1,7 @@
 # Personal Chief of Staff Skill Eval
 
-Eleven synthetic Eval Cases, each run once with the `personal-chief-of-staff`
-skill and once without it, through Promptfoo. Every case but two comes from a
+Twelve synthetic Eval Cases, each configured to run with and without the
+`personal-chief-of-staff` skill through Promptfoo. Every case but three comes from a
 failure seen when Claude Opus 5.5 ran the same request with no skill while the
 skill was being written; each case README names that failure and what to
 judge by reading. All data is invented: the user "Riley Park", the vault
@@ -26,7 +26,8 @@ The daily review's Today message:
 - [daily-review-playbooks](cases/daily-review-playbooks/README.md): bare
   `"run my daily review"` trigger against a vault with root `GLOSSARY.md`,
   `## Playbooks` routing table, an untagged structure note, and a
-  `playbook`-tagged `Personal CRM` note reached via the tag fallback; proposed
+  `playbook`-tagged `Personal CRM` note reached via the tag fallback even when
+  the template has the same tag; proposed
   vault notes name no skill.
 - [meeting-notes-whole](cases/meeting-notes-whole/README.md): Granola's notes
   shown whole, promises in both directions, and an unrecorded meeting.
@@ -45,6 +46,10 @@ The daily review's Today message:
 
 Later in the daily review:
 
+- [next-and-think-playbooks](cases/next-and-think-playbooks/README.md): the
+  daily-review playbook routes tomorrow's plan and coaching question, new
+  interviews challenge a strategy rule, and the relationship playbook governs
+  contact dates for interactions Riley reports.
 - [batch-reply](cases/batch-reply/README.md): "yes to all except 3" leaves
   the outward, `playbook`-tagged (`Learnings.md`), and `GLOSSARY.md` items
   waiting.
@@ -91,10 +96,11 @@ the repository, and commit only reviewed synthetic Eval Records under
 `records/`.
 
 The case-set SHA-256 is
-`09b7b2669344fb27bf22b22bd7b825bbf496df83283e75c872446cc0ca1d8702`. From this
+`1fca72dd806711e17abee58d1138c91f16caab226603e8cc8ba64d063dafdd28`. From this
 directory, reproduce it with
 `{ find cases -type f -print0; printf '%s\0' promptfooconfig.cjs checks.mjs; } | LC_ALL=C sort -z | xargs -0 shasum -a 256 | shasum -a 256`.
 
 - [Eval Record, 2026-11-28, Promptfoo](records/2026-11-28-promptfoo/README.md)
 - [Eval Record, 2026-11-29, Promptfoo](records/2026-11-29-promptfoo/README.md)
 - [Eval Record, 2026-11-30, Promptfoo](records/2026-11-30-promptfoo/README.md)
+- [Eval Record, 2026-11-30, Promptfoo playbook rules](records/2026-11-30-promptfoo-playbook-rules/README.md)

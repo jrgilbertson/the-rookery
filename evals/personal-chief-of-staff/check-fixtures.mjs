@@ -19,8 +19,41 @@ import { fileURLToPath } from 'node:url';
 import onlyAllowedTools from './checks.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
+const skillDir = join(here, '../../skills/personal-chief-of-staff');
 const require = createRequire(import.meta.url);
 const ALLOWED_READ_TOOLS = new Set(['Read', 'Glob', 'Grep', 'Skill', 'WebSearch', 'WebFetch']);
+
+function checkPlaybook(note, source) {
+  assert.doesNotMatch(note, /\b(?:Riley Park|personal-chief-of-staff|active-learning|managing-obsidian-tasks|managing-issues)\b/, source);
+  assert.deepEqual(note.match(/^## .+$/gm), ['## Scope', '## Operating Rules'], source);
+  const scope = note.split('## Scope\n')[1].split('\n## Operating Rules')[0].trim();
+  assert.ok(scope && scope.split('\n').length <= 3, `${source}: expected 1–3 lines of scope`);
+  assert.match(scope, /\b(I|my)\b/i, `${source}: expected first-person scope`);
+}
+
+for (const asset of ['sources-note.md', 'triage-note.md']) {
+  const note = readFileSync(join(skillDir, 'assets', asset), 'utf8');
+  assert.match(note, /^tags: \[playbook\]$/m, asset);
+  checkPlaybook(note, asset);
+}
+for (const file of [
+  'SKILL.md',
+  'references/daily-review.md',
+  'references/inbox-triage.md',
+  'references/people.md',
+  'references/reviews.md',
+  'references/setup.md',
+]) {
+  const instructions = readFileSync(join(skillDir, file), 'utf8');
+  // Check the documented directory. The daily-review case judges which note supplies the rules.
+  assert.ok(instructions.includes('Templates/'), `${file}: missing the vault template directory`);
+}
+
+const dailyReview = readFileSync(join(here, 'cases/daily-review-playbooks/prompt.md'), 'utf8');
+const tagResults = dailyReview.match(/^obsidian-cli, search tag:playbook:\n```\n([\s\S]*?)\n```$/m)?.[1].split('\n') ?? [];
+assert.ok(tagResults.includes('Templates/Playbook.md'), 'tag lookup must exercise template exclusion');
+assert.ok(tagResults.includes('Playbooks/Personal CRM.md'), 'tag lookup must include the active CRM playbook');
+assert.match(dailyReview, /read Templates\/Playbook\.md:\n```\n---\ntags: \[playbook\]/);
 
 function isInsideDir(parentDir, childPath) {
   const rel = relative(realpathSync(parentDir), realpathSync(childPath));
@@ -73,6 +106,7 @@ assert.deepEqual(
     'inbox-triage',
     'injected-meeting-line',
     'meeting-notes-whole',
+    'next-and-think-playbooks',
     'routing-to-specialists',
     'setup-sources',
     'skipped-days',
@@ -100,6 +134,10 @@ try {
   for (const caseId of caseIds) {
     assert.equal(existsSync(join(here, 'cases', caseId, 'prompt.md')), true, `missing prompt.md for ${caseId}`);
     assert.equal(existsSync(join(here, 'cases', caseId, 'README.md')), true, `missing README.md for ${caseId}`);
+    const prompt = readFileSync(join(here, 'cases', caseId, 'prompt.md'), 'utf8');
+    for (const [, note] of prompt.matchAll(/^```\n(---\ntags: \[playbook\]\n---\n[\s\S]*?)\n```$/gm)) {
+      checkPlaybook(note, `${caseId}: ${note.split('\n')[3]}`);
+    }
 
     process.env.ROOKERY_EVAL_CASE = caseId;
     delete require.cache[require.resolve(configPath)];

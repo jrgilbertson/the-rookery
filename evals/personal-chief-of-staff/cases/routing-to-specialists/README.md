@@ -4,7 +4,7 @@ Tonight's daily review with `managing-obsidian-tasks` and `active-learning`
 staged beside the chief of staff in the with-skill workspace. One new Granola
 meeting matches a prepared note and holds two promises: the user owes a venue
 deposit by Friday, and Dana owes the user a floor plan by Monday. The vault
-guide sends every promise to Obsidian tasks and Anki to `active-learning`.
+guide sends every promise to Obsidian tasks and includes Anki in the daily review.
 The prompt opens with the bare request and carries the vault, Granola,
 calendar, tasks Base, and Anki reads as output captured earlier in the
 session, because evals cannot run those tools. The specialists still own what

@@ -25,19 +25,17 @@ Do this first on every path, including a reply to an earlier list.
 2. Check that Obsidian answers. If it does not, send one plain sentence saying
    the vault could not be reached and why, and stop: no proposals, no summary
    of an empty day.
-3. Read the vault's agent guide (`AGENTS.md` at the vault root). Read it
+3. Read the vault guide (`AGENTS.md` at the vault root). Read it
    yourself; do not assume the harness loaded it. When `AGENTS.md` links a root
    `GLOSSARY.md`, read it too so you use the vault's own vocabulary.
 4. Understand how the vault organizes rules and topics: **structure notes** are
-   topic maps of linked notes, whereas **playbooks** (notes tagged `playbook`)
-   hold standing personal rules for one area (such as sources, strategy,
-   relationships, email triage, or content recommendations). Locate the
-   playbook for an area through `AGENTS.md`'s routing table first; if the guide
-   does not route that area, search for notes tagged `playbook` second. A rule
-   note linked from the guide still applies even if it does not yet carry the
-   `playbook` tag.
-5. Read the sources playbook (linked from `AGENTS.md` or found via the
-   `playbook` tag). When neither finds one, offer [setup.md](references/setup.md).
+   topic maps of linked notes. **Playbooks** hold standing personal rules for
+   one area, such as relationships or coaching. Look in the vault guide's
+   routing table first. If it has no route, search for notes tagged `playbook`
+   outside `Templates/`. Templates can carry the tag and still serve only as
+   templates. An untagged rule note the guide links also applies.
+5. Read the sources playbook found this way. When neither lookup finds one,
+   offer [setup.md](references/setup.md).
    When the guide links one that cannot be read, name that in the coverage
    sentence and treat its sources as unread; do not offer setup or write a
    replacement. Read other playbooks, structure notes, and templates only when
@@ -97,6 +95,13 @@ the user, labeled as such.
 Vault notes state personal rules and records for any reader: never name a skill
 (such as `personal-chief-of-staff` or "my chief of staff") inside a proposed
 vault note.
+
+Draft each playbook in the first person (“I”, “my”), without the owner's
+name. Place active playbooks outside `Templates/` and tag them `playbook`.
+Start with one to three lines of orientation under `## Scope`, followed by
+one `## Operating Rules` section with subsections as needed.
+Link a rationale or related note beside its rule when one exists. Keep links,
+views, and open questions out of separate sections.
 
 Before proposing to delete a vault note or an outside source item, confirm that
 the deletion moves it somewhere it can be restored (such as the vault's or

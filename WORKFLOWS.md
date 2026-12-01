@@ -231,29 +231,18 @@ Impeccable handles design maintenance. `impeccable extract` finds patterns used 
 
 First address the cause in the design or implementation. Removing duplicated
 state, for example, can eliminate a synchronization failure instead of leaving
-every caller responsible for avoiding it. Then choose how to protect the
-corrected behavior and preserve the lesson. This ladder selects a safeguard;
-it does not limit the scope of a justified root-cause fix.
-
-Choose where to keep a lesson based on how it can prevent the mistake. A test runs without anyone remembering to read it. A written instruction only helps when someone reads and follows it. Use the strongest option that fits:
-
-| Form | Where it lives | What makes it useful |
-|---|---|---|
-| Automatic check | Regression test, lint rule, git hook, CI check, performance budget, monitor | Runs on every change and catches the mistake without relying on memory |
-| Rule for part of the codebase | An instruction tied to a path | Loads when work touches that path; the model still has to follow it |
-| Reusable procedure | A skill for a recurring task | Can be invoked when the task comes up |
-| Decision record | An architecture decision record with the choice, alternatives, and reasons | Keeps the explanation available to anyone who knows to look |
-| Written instruction | A README line, code comment, or instructions file | Depends entirely on being read and followed |
+every caller responsible for avoiding it. Then keep the lesson with the
+[safeguard ladder](TESTING.md#where-safeguards-belong): code design, then
+permissions and sandbox, then checks, then instructions. The ladder chooses a
+safeguard; it does not limit the scope of a justified root-cause fix.
 
 When a lesson belongs in a skill, Claude Code's `anthropic-skills:skill-creator` writes or revises the package, and [`checking-skill-portability`](skills/checking-skill-portability/SKILL.md) checks the package for anything tied to one harness or one machine before it ships. That check reads the package; when a skill must behave the same in several harnesses, run it once in each. Use a skill when a recurring gap needs a reusable procedure rather than a one-time instruction. [`SKILLS.md`](SKILLS.md) covers skill authoring and model changes. [`EVALS.md`](EVALS.md) covers Skill Evals and their evidence.
-
-A bug I can reproduce becomes a regression test. A convention becomes a lint rule. Lessons that fit none of the stronger options become written instructions. That is often the right choice for something we cannot automate yet.
 
 This matters with agents because they produce code quickly and do not reliably remember corrections between sessions. Lessons that depend on memory fade. A capable model planning in a repository can find the decision records and solutions without extra machinery for retrieving them.
 
 Before moving to Learn:
 
-- **The lesson is in the repository.** It has been saved in the strongest form that can enforce it.
+- **The lesson is in the repository.** It has been saved on the strongest rung of the safeguard ladder that can hold it.
 
 ## Learn
 

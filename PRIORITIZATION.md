@@ -117,9 +117,9 @@ comes back pass or fail, and it can check its own work and keep going
 ([Anthropic's agent guidance](https://code.claude.com/docs/en/best-practices)
 makes the same point). Good tests and CI do that for every later change
 ([Testing with agents](TESTING.md)). The
-[safeguard ladder in Maintain](WORKFLOWS.md#maintain) follows the same idea:
-prefer a check that runs automatically, and fall back to a written instruction
-only when nothing stronger fits.
+[safeguard ladder](TESTING.md#where-safeguards-belong) follows the same idea:
+prefer a safeguard that works without anyone remembering it, and fall back to
+an instruction only when nothing stronger fits.
 
 I considered two other measures. Human attention is all the time I spend
 specifying, steering, and reviewing. It is closest to the real cost, but it is

@@ -101,7 +101,9 @@ parked build under `SKILL.md`'s direction-change rule.
 final base. When several finishes would share a scarce gate, such as a
 browser runner, a local database, or a fixed port, release only as many as
 the gate can run at once (one unless the repository says otherwise), in
-leverage order, and release the next as each opens its pull request.
+leverage order. Release the next only when a finish frees the gate: its
+`worker_done`, sent after it tears down its stacks, not its pull request
+opening, since stacks run through `ce-babysit-pr`.
 
 ## UI/UX briefs
 

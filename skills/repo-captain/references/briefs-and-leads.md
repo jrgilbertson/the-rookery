@@ -49,7 +49,9 @@ Every brief carries:
   body, with `repo-captain` as the `Owner:` role and the worker's own role as
   `Author:`
 - the stacking rule: build on at most one held pull request whose checks
-  pass, using `gh-stack`, never on a chain of unreviewed pull requests
+  pass, using `gh-stack`, never on a chain of unreviewed pull requests; a leaf
+  whose prerequisite orders merging only parks instead
+  ([Parked builds](#parked-builds))
 - the bot rule and the scrub rule from `SKILL.md`'s Rules for every step
 - the instruction to show evidence beside each Verification item in the pull
   request body
@@ -58,6 +60,50 @@ Every brief carries:
   them down before `gh pr create`), tear them down right before sending
   `worker_done`, keep the worktree, and never push to a held pull request.
   Only the Captain applies `review:held`.
+
+## Parked builds
+
+A parked build lets a leaf whose prerequisite orders merging only, under
+`SKILL.md`'s start-order rule, do all its work except what depends on the
+final base. Ledgers, guardrail or lint scripts, generated files, and test or
+capture helpers that the prerequisite changes are facts the leaf picks up at
+rebase, not reasons to wait.
+
+**Build brief.** Dispatch at once with the usual brief, naming the
+prerequisite pull request, and in place of `lfg` tell the Executor to:
+
+- implement through `ce-work mode:return-to-caller`, with focused tests for
+  the leaf's own files (a migration may be written now; the one-migration
+  rule applies when it queues to merge)
+- review the local diff with `ce-code-review` and apply its fixes
+- commit on the leaf's own branch, and not push, open a pull request, rebase
+  onto the unmerged prerequisite, recount its ledger, or run the full verify
+  suite or browser gate
+- keep the worktree and send `worker_done` naming the branch, the
+  prerequisite it waits on, and its focused-test results
+
+**Finish brief.** When the prerequisite merges, release each leaf parked on
+it into its kept worktree (`--worktree <selector>`, as for rework), telling
+the Executor to:
+
+1. rebase onto a freshly fetched `origin/<default-branch>`
+2. update what the prerequisite changed that the leaf must match: ledger or
+   violation counts, regenerated files, or migration order
+3. run the repository's full verify suite, then `ce-test-browser` for a leaf
+   with pages to test
+4. ship the leaf's commits with `ce-commit-push-pr` and keep the pull request
+   green with `ce-babysit-pr`, under the rest of the usual brief
+
+If the prerequisite closes unmerged or changes direction, amend or stop the
+parked build under `SKILL.md`'s direction-change rule.
+
+**Pace shared gates.** Parked builds exist so heavy gates run once, on the
+final base. When several finishes would share a scarce gate, such as a
+browser runner, a local database, or a fixed port, release only as many as
+the gate can run at once (one unless the repository says otherwise), in
+leverage order. Release the next only when a finish frees the gate: its
+`worker_done`, sent after it tears down its stacks, not its pull request
+opening, since stacks run through `ce-babysit-pr`.
 
 ## UI/UX briefs
 
@@ -73,8 +119,9 @@ Lead, adds these instructions without changing how `lfg` runs:
   only).** Scope this gate strictly to interactive UI/UX web pages. Do not
   require `impeccable audit` for static diagram or image plates; verify those
   via before-and-after renders instead. For interactive UI/UX web pages, once
-  stock `lfg` finishes (including `ce-test-browser` and its initial
-  `ce-babysit-pr`) and before sending `worker_done`, run an unattended
+  stock `lfg` or a parked build's finish completes (including
+  `ce-test-browser` and its initial `ce-babysit-pr`) and before sending
+  `worker_done`, run an unattended
   `impeccable audit` on the pull request branch:
   - Proceed without pausing for user questions.
   - Auto-fix verified P0 and P1 objective technical findings (accessibility,
@@ -109,6 +156,15 @@ nest under the Lead's worktree.
   `orca orchestration ask`, and the Captain answers from the overlap check.
 - **Models.** The Lead picks its Executors' models by the same rule as the
   Captain.
+- **Fan out.** The Lead's brief carries `SKILL.md`'s start-order rule and its
+  wake-step-7 question. The Lead asks that question at each wave start and
+  on each Executor's `worker_done`. It starts every assigned leaf that shares
+  no files with active or parked work, parks each leaf whose prerequisite
+  orders merging only, and never holds a disjoint leaf behind one in-flight
+  pull request. When a prerequisite merges, the Captain tells each Lead with a
+  leaf parked on it (`orca orchestration send --to dispatch:<lead-dispatch>`),
+  and the Lead releases the finishes under [Parked builds](#parked-builds).
+  The Captain releases them itself once the Lead has retired.
 - **No merging.** The Lead's hand-up is the pull request on GitHub. The
   Captain judges it from the raw diff like any other.
 - **Design Lead.** A Design Lead keeps sibling UI pull requests consistent
@@ -116,9 +172,10 @@ nest under the Lead's worktree.
   lacks, it opens one seam pull request that adds it. That pull request is a
   sensitive kind, so it is held, and siblings may stack on it.
 - **Retiring.** A Lead retires when it sends `worker_done`, or proactively when
-  the Captain sees it is idle with zero active Executors, no open child or seam
-  pull requests, no remaining assigned leaves, and no upcoming concurrent group
-  meeting the Lead threshold (`>= 2` UI or `>= 3` domain leaves). Follow
+  the Captain sees it is idle with zero active Executors or parked builds, no
+  open child or seam pull requests, no remaining assigned leaves, and no
+  upcoming concurrent group meeting the Lead threshold (`>= 2` UI or `>= 3`
+  domain leaves). Follow
   [Tiered teardown](#tiered-teardown) for keep/retire rules, early-takeover
   child reparenting, worktree removal, `leads/<name>.md` cleanup, and the
   `state.md` entry. Later rework on one of its pull requests is grouped afresh.
@@ -129,10 +186,11 @@ nest under the Lead's worktree.
 ## Tiered teardown
 
 Match worktree removal to the worker hierarchy so Executors clear before their
-parent Lead, and no open or held pull request loses its checkout:
+parent Lead, and no open, held, or parked work loses its checkout:
 
 - **Executor tier (direct or Lead-owned).** Keep an Executor's worktree intact
-  while its pull request is `OPEN` (including held, merge-queue, or rework).
+  while it holds a parked build or its pull request is `OPEN` (including held,
+  merge-queue, or rework).
   Once GitHub confirms the pull request is `MERGED` or `CLOSED` (unmerged)—or a
   pull-request-less brief is cancelled or abandoned—stop or release the worker
   if needed (`worker-stop` if live, `worker-release` if still held) and remove
@@ -145,19 +203,20 @@ parent Lead, and no open or held pull request loses its checkout:
   Add `--environment <server>` when the Executor ran on a paired server.
 - **Domain / Design Lead tier (normal tiered teardown).** Keep a Lead's
   top-level coordination worktree while it has active Executors, remaining
-  assigned leaves, any open or held child Executor worktree still nested
-  underneath it, or an open seam pull request of its own. Retire the Lead
-  whenever it sends `worker_done` **or** the Captain sees it has zero active
-  Executors, all of its Executors' pull requests have merged or closed (with
-  their child worktrees removed), no open seam pull request of its own, no
+  assigned leaves, any open, held, or parked child Executor worktree still
+  nested underneath it, or an open seam pull request of its own. Retire the
+  Lead whenever it sends `worker_done` **or** the Captain sees it has zero
+  active Executors and zero parked builds, all of its Executors' pull requests
+  have merged or closed (with their child worktrees removed), no open seam
+  pull request of its own, no
   remaining assigned leaves, and no upcoming concurrent group meeting the Lead
   threshold (`>= 2` UI leaves or `>= 3` domain leaves).
 - **Early takeover / quota-stop guard.** If the Captain retires or takes over a
   Lead early (for example, on quota exhaustion, manual takeover, or a Lead that
   sent `worker_done` while children still hold open pull requests) while any
-  open or held child Executor worktree still nests underneath it, reparent
-  every remaining child worktree under the Captain before removing the Lead's
-  worktree:
+  open, held, or parked child Executor worktree still nests underneath it,
+  reparent every remaining child worktree under the Captain before removing
+  the Lead's worktree:
 
   ```sh
   orca worktree set --worktree <child-worktree> \
@@ -173,8 +232,8 @@ parent Lead, and no open or held pull request loses its checkout:
      (`orca orchestration worker-stop --dispatch <dispatch_id>`), then release
      it (`orca orchestration worker-release --dispatch <dispatch_id>`).
   2. Confirm zero remaining child worktrees nest underneath the Lead
-     (`orca worktree list --json`), reparenting any open or held children under
-     the Captain first if retiring before all children clear.
+     (`orca worktree list --json`), reparenting any open, held, or parked
+     children under the Captain first if retiring before all children clear.
   3. Verify the Lead owns no open pull request of its own and its checkout is
      clean (`git -C <lead-worktree-path> status --porcelain` empty, using the
      Lead's path from `orca worktree list --json`); if dirty or an open pull

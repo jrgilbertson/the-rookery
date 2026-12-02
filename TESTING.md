@@ -176,6 +176,13 @@ do not enforce it, so they are not layers. Keep each rule in the one place
 that owns it, and say what that place checks and what it leaves to the agent
 or the operator.
 
+Evals are not a layer either. An eval asks a model what the agent does with an
+instruction, so it helps you tune the top layer rather than enforce anything.
+Tests never call a model; evals always do, and the repository gate never runs
+them. Use one when a lesson has landed in instructions because no lower layer
+could hold it, and you need to know whether the wording works.
+[EVALS.md](EVALS.md) says when to run one and how to judge the results.
+
 ## Start small; optimize when needed
 
 A useful starting setup is an explicit permission boundary, existing test

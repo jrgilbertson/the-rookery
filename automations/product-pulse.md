@@ -1,0 +1,48 @@
+# Product pulse
+
+See what external users did, where they got stuck, and what changes the evidence supports.
+
+- **Cadence:** Daily at 08:00 and 17:00.
+- **Timezone:** America/Los_Angeles.
+- **Requires:** Compound Engineering's `ce-product-pulse`, `managing-issues`, read access to the configured product sources and open issues, and [private run history](README.md#shared-run-state).
+
+## Setup
+
+Commit non-secret `pulse_*` settings to the target's `.compound-engineering/config.yaml`.
+Include the product name, key events, and provider names so fresh Orca worktrees can skip
+the setup interview. For a public repository, supply non-secret settings you prefer to
+keep private as overrides in the saved Orca prompt. Keep credentials in the source connections.
+
+Replace `<target slug>` with a folder name unique to this product pulse and
+`<private history repository>` with the history repository's clone URL. For `<external-traffic filter>`,
+name a cohort or query filter that a fresh worktree can resolve. Copy the catalog's
+[Captain handoff](README.md#captain-handoff) into the job instructions.
+
+Keep the schedule paused until a separately approved manual run verifies that the
+private history repository contains the report, the report contains no personal
+information, and the target checkout is clean. Manual runs never advance scheduled coverage.
+
+## Prompt
+
+```text
+Load managing-issues, ce-product-pulse, and its references/config.md, references/run.md, and references/report-template.md. Stop if any fail to load.
+For each pulse_* setting, use the prompt override, then committed .compound-engineering/config.yaml, then the schema default. Stop if pulse_product_name is unset.
+Use Phase 2 only to gather data. Follow its query order, strategy metrics, and optional AI quality rubric. Skip the Phase 1 interview, local config writes, in-repo pulse-reports/, and Phase 3 scheduling.
+
+Sync <private history repository> at ~/.local/state/automation-runs using its README. Stop if sync fails. Read <target slug>/decisions.md and that slug's three newest reports across hosts.
+Cover UTC [last saved scheduled end, run time minus 15 minutes). Look past manual reports for that start. If no scheduled report exists, start 12 hours before this window's end.
+Exclude internal and test traffic with <external-traffic filter>. Skip sources that cannot apply it. If none can measure external activity, report the gap in chat and stop.
+
+Check the same sources for in-flow errors, funnel drop-offs, dead ends, repeated retries, and failed AI or tool steps. Trace what users tried and whether they finished.
+For quiet windows or small samples, replace percentages with raw affected/eligible counts. If no clear failure or stuck journey appears, keep it short and write "Hypotheses: 0".
+Name any telemetry blind spot in one line. Leave PR and schema checks to the analytics gap audit.
+
+Use the founder template for one combined report, aiming for 30–40 lines. Explain each rejected proposal in one line and name anything you could not assess.
+Rank proposed fixes and additions by Leverage using managing-issues/references/prioritization.md. Show impact, confidence, verification effort, and undo cost for each.
+Keep personal data out of the report. Use aggregate counts, route templates, safe error classes or group IDs, and anonymized sequences. Omit user IDs, emails, raw URLs, and payloads.
+Mark the footer manual or scheduled and give the UTC [start, end). Use this run's Orca chat for live drill-down.
+
+Keep the target checkout and tracker read-only throughout this chat and use managing-issues to cite covering open issues and flag incomplete searches.
+Save and sync a new UTC <target slug>/runs/YYYY-MM-DD-HHMMSS-[host].md in private history, post Headlines, the top followup if any, and the path in chat, then stop.
+On the owner's reply, append each PII-free decision once to decisions.md, save follow-up reports in fresh files, and hand only accepted work to the owning repository's Captain with the covering issue or a draft for the managing-issues approval preview.
+```

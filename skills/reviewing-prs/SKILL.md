@@ -114,6 +114,13 @@ Find the pull requests with `gh` alone, so the round works on any machine.
    Extract only compact issue fields (repository and number, title, author,
    body and Verification criteria, and any stored scores — never raw GraphQL
    dumps) to pass into each read-only diff subagent prompt in step 3.
+   For each kept pull request with a failing GitHub Actions check in
+   `statusCheckRollup`, also pre-fetch the failing log here, taking the run ID
+   from the check's `detailsUrl`:
+   `gh run view <run-id> -R <owner>/<repo> --log-failed`. Strip ANSI escape
+   sequences and keep a compact excerpt, about the last 50 lines of each
+   failing step, so step 3 readers never fetch CI logs themselves. Note in the
+   pull request's block any failing check whose log could not be fetched.
 7. List what merged recently, for the end of the page. Labels add detail
    here but decide nothing. The window is the period the operator names, or
    else the last 7 days; state it on the page. For each owner from item 2,
@@ -226,6 +233,16 @@ its block from the diff first.
 Classification is done when every open pull request has one ownership and one
 bucket.
 
+**Stop early when nothing needs the operator.** If no open pull request is
+held, unclassified, or requesting the operator's review (`reviewRequests`
+names their login), and step 1 listed no merge as merged without the operator
+or changed after the verdict, check in-flight and dependency-bot raw diffs,
+read as step 3 says, against the hold tests. If none meets one and the
+operator did not ask for a full page or audit, skip steps 3 to 5: reply in
+plain text with the owners and merged window searched, any discovery notices,
+and one line per dependency-bot, in-flight, in-progress, and auto-merged pull
+request (or that there were none), then delete the round's temporary directory.
+
 ## 3. Read each pull request from its raw diff
 
 Read [references/review-page.md](references/review-page.md) first. Its
@@ -236,17 +253,18 @@ For every full block the unsandboxed parent gets the raw diff with
 `base_sha` to the PR's `baseRefOid` and run `git diff "$base_sha...$reviewed_head"`.
 Check `headRefOid` after acquiring the diff and again after the reader finishes.
 If it moved, discard the old diff and findings. Update that entry in `heads.json`
-directly from fresh step 1 PR data, refresh its repository's default-branch pin
-and any changed issue references, then acquire the diff for the new reviewed
-head before dispatching or reading again. Repeat the head checks on the new diff.
+directly from fresh step 1 PR data, refresh its repository's default-branch pin,
+any changed issue references, and its failing-check excerpts, then acquire the
+diff for the new reviewed head before dispatching or reading again. Repeat the
+head checks on the new diff.
 
 Read the whole diff for each block. When the harness supports subagents, give
 each large diff to one read-only reader. Supply the reviewed head, the diff
 (contents or a private file the reader can read), the PR's compact issue fields
-from step 1, and each relevant repository's default branch name and `policy_sha`.
-Give readers the rules for every step and this section. They report findings
-only and must never run `git fetch`, `git merge`, or any command that mutates
-a clone. Without subagents, read each diff yourself.
+and failing-check excerpts from step 1, and each relevant repository's default
+branch name and `policy_sha`. Give readers the rules for every step and this
+section. They report findings only and must never run `git fetch`, `git merge`,
+or any command that mutates a clone. Without subagents, read each diff yourself.
 
 **Read default-branch files at the supplied policy SHA.** For agent instructions,
 review policy, `CODING_STANDARDS.md`, `DESIGN.md`, and codebase patterns, use
@@ -329,8 +347,9 @@ matches its reviewed head.
 ## 4. Present the round
 
 Fill the page this skill ships, `assets/review-page.html`, with the round's
-data, then give the operator the page's full path and open it with the
-platform's opener when there is one.
+data, then give the operator the page's full path and open it in the
+workspace's browser tool or with the platform's opener, when either is
+available.
 [references/review-page.md](references/review-page.md) says what each field
 holds and how to fill each panel. The page groups and ranks the round itself:
 held pull requests first, then routine ones, dependency bots, and in-flight
@@ -469,15 +488,18 @@ moved since review, or skipped because the base moved, the ownership
 changed, or it closed. State plainly anything that was not
 done.
 
-**Keep the round while it is unfinished.** A pull request with a block on the
-page is undecided when the operator gave it no verdict this round, `defer` and
-`not applicable` included, and it has no posted verdict at its reviewed head.
-While any is undecided, keep the round's temporary directory. Add
-`postedVerdict` in `round.json` to each pull request you just posted on,
-rebuild the page with the same script, and give the operator its path with
-a request to reload it, so they can decide the rest later without a new
-round. Delete the directory once none is undecided, or when the operator says
-they are finished with the round.
+**Keep the round while it is unfinished.** A pull request that is held,
+unclassified, or requesting the operator's review stays undecided until it
+closes, the operator gives it `defer` or `not applicable` this round, or their
+verdict on it is posted at its reviewed head, so a failed post keeps the round.
+Any other dependency-bot or in-flight pull request is undecided only when the
+operator took it up this round and left it open, such as by saying they will
+come back to it; an untouched one never keeps the round open. While any is
+undecided, keep the round's temporary directory, add `postedVerdict` in
+`round.json` to each pull request you just posted on, rebuild the page with
+the same script, and give the operator its path to reload and decide the rest
+without a new round. Once none is undecided, or the operator says they are
+finished with the round, delete the directory and ask for no reload.
 
 Posting is done when every confirmed verdict has a reported outcome, and the
 round's temporary directory is gone or kept for the pull requests still

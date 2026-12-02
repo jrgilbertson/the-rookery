@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Run the documented machine check against offline MCP fixtures."""
+"""Run scripts/check-machine-setup.py against offline MCP fixtures."""
 
 import json
 import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -10,8 +11,9 @@ import unittest
 from pathlib import Path
 
 
-DOCUMENT = (Path(__file__).resolve().parents[2] / "MACHINE-SETUP.md").read_text()
-SCRIPT = DOCUMENT.split("python3 - <<'PYTHON'\n", 1)[1].split("\nPYTHON\n", 1)[0]
+REPOSITORY = Path(__file__).resolve().parents[2]
+DOCUMENT = (REPOSITORY / "MACHINE-SETUP.md").read_text()
+SCRIPT = REPOSITORY / "scripts/check-machine-setup.py"
 DIRECTORY = "/tmp/playwright-mcp"
 HEADER = "x-posthog-mcp-consumer"
 # Keep the shipped Codex examples intact and omit servers outside this fixture.
@@ -50,7 +52,8 @@ class MachineSetupTest(unittest.TestCase):
         cli.chmod(0o755)
 
     def check_machine(
-        self, args, *, command="npx", headers=None, posthog_enabled=True, expected_error=""
+        self, args, *, command="npx", headers=None, posthog_enabled=True, expected_error="",
+        script=SCRIPT, cwd=None,
     ):
         servers = [
             {
@@ -70,8 +73,8 @@ class MachineSetupTest(unittest.TestCase):
         ]
         self.stub_cli("codex", json.dumps(servers))
         result = subprocess.run(
-            [sys.executable, "-"], input=SCRIPT, text=True, capture_output=True,
-            cwd=self.root, env={"HOME": str(self.root), "PATH": str(self.bin)}, timeout=10,
+            [sys.executable, str(script)], text=True, capture_output=True,
+            cwd=cwd or self.root, env={"HOME": str(self.root), "PATH": str(self.bin)}, timeout=10,
         )
         self.assertEqual(result.returncode, 1 if expected_error else 0)
         # Compare the entire diagnostic without echoing header values on failure.
@@ -107,6 +110,19 @@ class MachineSetupTest(unittest.TestCase):
         (self.root / "MACHINE-SETUP.md").write_text(manifest)
         self.check_machine(["@playwright/mcp", "--output-dir", "/tmp/custom-output"],
                            headers={HEADER: "fixture"})
+
+    def test_manifest_falls_back_to_repository_root(self):
+        # Install the script in the fixture repository and run it from a directory
+        # without a manifest, so only the fallback can find the fixture's values.
+        script = self.root / "scripts/check-machine-setup.py"
+        script.parent.mkdir()
+        shutil.copy2(SCRIPT, script)
+        elsewhere = self.root / "elsewhere"
+        elsewhere.mkdir()
+        manifest = MANIFEST.replace(DIRECTORY, "/tmp/custom-output")
+        (self.root / "MACHINE-SETUP.md").write_text(manifest)
+        self.check_machine(["@playwright/mcp", "--output-dir", "/tmp/custom-output"],
+                           headers={HEADER: "plugin-learn"}, script=script, cwd=elsewhere)
 
     def test_disabled_posthog(self):
         self.check_machine(["@playwright/mcp", "--output-dir", DIRECTORY], posthog_enabled=False,

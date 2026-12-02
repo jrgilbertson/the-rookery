@@ -1,0 +1,182 @@
+#!/usr/bin/env python3
+"""Check this machine against MACHINE-SETUP.md; print nothing when it matches."""
+
+import json
+import os
+from pathlib import Path
+import shlex
+import shutil
+import subprocess
+
+home = Path.home()
+# Prefer the working directory's manifest so fixtures can supply their own.
+manifest = Path("MACHINE-SETUP.md")
+if not manifest.is_file():
+    manifest = Path(__file__).resolve().parents[1] / "MACHINE-SETUP.md"
+lines = manifest.read_text().splitlines()
+
+def documented(prefix):
+    return [shlex.split(line.removeprefix(prefix)) for line in lines if line.startswith(prefix)]
+
+def playwright_output_dir(args):
+    value = None
+    for i, arg in enumerate(args):
+        if arg == "--output-dir":
+            value = args[i + 1] if i + 1 < len(args) else None
+        elif arg.startswith("--output-dir="):
+            value = arg.partition("=")[2]
+    return value
+
+def codex_mcp_errors(servers):
+    enabled = {s["name"]: s["transport"] for s in servers if s["enabled"]}
+    for name, *setup in sorted(documented("codex mcp add ")):
+        if name not in enabled:
+            yield f"Missing Codex MCP server: {name}"
+        elif name == "playwright":
+            expected = playwright_output_dir(setup)
+            if not expected or playwright_output_dir(enabled[name].get("args") or []) != expected:
+                yield f"Codex MCP server {name}: expected --output-dir {expected}"
+        elif name == "posthog":
+            header = "x-posthog-mcp-consumer"
+            [[expected]] = documented(f"http_headers.{header} = ")
+            headers = enabled[name].get("http_headers") or {}
+            values = {value for key, value in headers.items() if key.lower() == header}
+            if values != {expected}:
+                yield f"Codex MCP server {name}: missing or incorrect {header} header"
+
+def agy_mcp_name(args):
+    i = 0
+    while i < len(args):
+        arg = args[i]
+        if arg == "--":
+            return args[i + 1] if i + 1 < len(args) else None
+        if arg in {"-H", "--header", "-e", "--env", "-t", "--type"}:
+            i += 2
+            continue
+        if arg.startswith("-"):
+            i += 1
+            continue
+        return arg
+    return None
+
+def config_json(path):
+    try:
+        return json.loads(path.read_text())
+    except FileNotFoundError:
+        return {}
+
+def cli_output(*command, timeout=30):
+    try:
+        return subprocess.check_output(command, encoding="utf-8", timeout=timeout)
+    except subprocess.TimeoutExpired as exc:
+        raise SystemExit(
+            f"Timed out after {timeout}s running: {shlex.join(command)}"
+        ) from exc
+
+def cli_json(*command, timeout=30):
+    return json.loads(cli_output(*command, timeout=timeout))
+
+def report(label, expected, installed, *, show_extra=False):
+    for name in sorted(expected - installed):
+        print(f"Missing {label}: {name}")
+    if show_extra:
+        for name in sorted(installed - expected):
+            print(f"Unlisted {label}: {name}")
+
+xdg_state_home = os.environ.get("XDG_STATE_HOME")
+skill_lock_dir = Path(xdg_state_home) / "skills" if xdg_state_home else home / ".agents"
+skill_lock = config_json(skill_lock_dir / ".skill-lock.json")
+claude_config = config_json(home / ".claude.json")
+agy_mcp_config = config_json(home / ".gemini/config/mcp_config.json")
+claude_plugins = cli_json("claude", "plugin", "list", "--json")
+expected_codex_plugins = {args[0] for args in documented("codex plugin add ")}
+codex_marketplaces = sorted(
+    {
+        plugin.rsplit("@", 1)[1]
+        for plugin in expected_codex_plugins
+        if "@" in plugin and plugin.rsplit("@", 1)[1]
+    }
+)
+codex_plugins = [
+    plugin
+    for marketplace in codex_marketplaces
+    for plugin in cli_json(
+        "codex", "plugin", "list", "--json", "-m", marketplace
+    ).get("installed", [])
+]
+agy_plugins = cli_json("agy", "plugin", "list", "--json")
+codex_servers = cli_json("codex", "mcp", "list", "--json")
+gh_extensions = {
+    parts[1]
+    for line in cli_output("gh", "extension", "list").splitlines()
+    if len(parts := line.split("\t")) >= 2 and parts[1]
+}
+
+expected_skills = {name for args in documented("npx skills add ")
+                   for name in args[args.index("--skill") + 1:]}
+locked_skills = set(skill_lock.get("skills", {}))
+report("skill", expected_skills, locked_skills, show_extra=True)
+
+skills_to_check = (expected_skills & locked_skills) | {"impeccable"}
+for harness, skill_dir in (("Codex/Antigravity", ".agents/skills"), ("Claude Code", ".claude/skills")):
+    present = {name for name in skills_to_check
+               if (home / skill_dir / name / "SKILL.md").is_file()}
+    report(f"{harness} skill", skills_to_check, present)
+
+claude_user_plugins = {
+    p["id"]: p
+    for p in claude_plugins
+    if p["scope"] == "user"
+    and p["enabled"]
+    and not p["id"].endswith("@builtin")
+}
+agy_enabled_plugins = {
+    p["name"]: p for p in agy_plugins if p.get("enabled")
+}
+
+report("Claude Code plugin", {args[0] for args in documented("claude plugin install ")},
+       set(claude_user_plugins), show_extra=True)
+report("Codex plugin", expected_codex_plugins,
+       {p["pluginId"] for p in codex_plugins if p.get("enabled")})
+report("Antigravity plugin", {"compound-engineering"}, set(agy_enabled_plugins))
+
+for server in ("typescript-language-server", "pyright-langserver"):
+    if not shutil.which(server):
+        print(f"Missing language server: {server}")
+
+claude_ce = claude_user_plugins.get("compound-engineering@compound-engineering-plugin")
+agy_ce = agy_enabled_plugins.get("compound-engineering")
+if claude_ce and agy_ce:
+    agy_version = agy_ce.get("version")
+    claude_version = claude_ce.get("version")
+    if not agy_version or not claude_version or agy_version != claude_version:
+        print(
+            f"Antigravity plugin version mismatch: compound-engineering "
+            f"({agy_version or 'unknown'}) != Claude Code ({claude_version or 'unknown'})"
+        )
+
+agy_mcp_servers = agy_mcp_config.get("mcpServers")
+agy_enabled_servers = (
+    {
+        name
+        for name, server in agy_mcp_servers.items()
+        if not (isinstance(server, dict) and server.get("disabled"))
+    }
+    if isinstance(agy_mcp_servers, dict)
+    else set()
+)
+
+report("Claude Code MCP server",
+       {args[1] for args in documented("claude mcp add --scope user --transport ")},
+       set(claude_config.get("mcpServers", {})))
+codex_errors = list(codex_mcp_errors(codex_servers))
+for error in codex_errors:
+    print(error)
+report("Antigravity MCP server",
+       {name for args in documented("agy mcp add ") if (name := agy_mcp_name(args))},
+       agy_enabled_servers)
+report("gh extension",
+       {args[0] for args in documented("gh extension install ")},
+       gh_extensions)
+if codex_errors:
+    raise SystemExit(1)

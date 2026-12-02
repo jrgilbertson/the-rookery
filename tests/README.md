@@ -95,7 +95,7 @@ enforces:
   verifies `catalog.sh` and `skill_packages.rb` reject malformed skill packages
   and catalog mismatches.
 - [`tests/repository-integrity/check_machine_setup.py`](repository-integrity/check_machine_setup.py)
-  runs the embedded machine check against offline Codex MCP configurations.
+  runs `scripts/check-machine-setup.py` against offline Codex MCP configurations.
 - [`tests/repository-integrity/check_repository.py`](repository-integrity/check_repository.py):
   exercises failure paths in `repository.py`, `lint.sh`, `fixtures.sh`, and
   `sync-global-agents.sh` (malformed content, tracked transient artifacts,

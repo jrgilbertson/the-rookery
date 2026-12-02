@@ -234,12 +234,13 @@ Classification is done when every open pull request has one ownership and one
 bucket.
 
 **Stop early when nothing needs the operator.** When no open pull request is
-held or unclassified, and step 1 listed no merge as merged without the
-operator or changed after the verdict, skip steps 3 to 5 unless the operator
-asked for a full page or a full audit. Reply in plain text instead: the owners
-and merged window searched, any discovery notices, and one line for each
-dependency-bot, in-flight, in-progress, and auto-merged pull request, or that
-there were none. The round ends there.
+held or unclassified and step 1 listed no merge as merged without the operator
+or changed after the verdict, check the in-flight and dependency-bot pull
+requests against the hold tests, from raw diffs read as step 3 says. If none
+meets one, skip the rest of steps 3 to 5 unless the operator asked for a full
+page or a full audit, and reply in plain text: the owners and merged window
+searched, any discovery notices, and one line for each dependency-bot,
+in-flight, in-progress, and auto-merged pull request, or that there were none.
 
 ## 3. Read each pull request from its raw diff
 

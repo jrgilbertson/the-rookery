@@ -39,8 +39,9 @@ def check_hash(root):
     cli("hash", root, ok=False)
 
 
-def check_export(root):
-    work, out = root / "run", root / "draft"
+def check_export(root, spelling):
+    """Stage a run under root, name it to the CLI through spelling, and log both in the transcript."""
+    work, out, named = root / "run", root / "draft", spelling / "run"
     logs = work / "claude-home/projects/project"
     logs.mkdir(parents=True)
     case_dir = work / "cases/one"
@@ -54,16 +55,16 @@ def check_export(root):
     (work / "results-one-claude-skill.json").write_text(json.dumps({"results": {"results": [result]}}))
     path = logs / f"{session}.jsonl"
     token = "gh" + "p_" + "synthetic" * 5
-    private = [str(work), str(Path.home()), "/Users/" + "someone", "/home/" + "someone",
+    private = [str(work), str(named), str(Path.home()), "/Users/" + "someone", "/home/" + "someone",
                "/private/var/" + "scratch", "/var/folders/" + "scratch", "case-operator", socket.gethostname(), token]
     rows = [
         {"type": "user", "sessionId": session, "message": {"role": "user", "content": "Read the fixture"}},
         {"type": "assistant", "sessionId": session, "message": {"role": "assistant", "content": [
             {"type": "thinking", "thinking": "hidden reasoning"}, {"type": "redacted_thinking", "data": "hidden bytes"},
-            {"type": "tool_use", "id": "t1", "name": "Read", "input": {"path": str(work) + "/sample", "access_token": "fixture-structured"}},
+            {"type": "tool_use", "id": "t1", "name": "Read", "input": {"path": str(named) + "/sample", "access_token": "fixture-structured"}},
         ]}},
         {"type": "user", "sessionId": session, "message": {"role": "user", "content": [
-            {"type": "tool_result", "tool_use_id": "t1", "content": " ".join(private) + ' password="fixture-password two words" Authorization: Basic fixture-authorization'}]}},
+            {"type": "tool_result", "tool_use_id": "t1", "content": " ".join(private) + f" {work}/staged" + ' password="fixture-password two words" Authorization: Basic fixture-authorization'}]}},
         {"type": "assistant", "sessionId": session, "message": {"role": "assistant", "content": "finished"}},
     ]
     embedded = json.dumps({"password": 'prefix"private-password-suffix', "api_key": "single'quote-secret"})
@@ -71,7 +72,7 @@ def check_export(root):
     def save():
         path.write_text("".join(json.dumps(row) + "\n" for row in rows))
     def export(target, ok=True):
-        cli("export", work, "--out", target, ok=ok)
+        cli("export", named, "--out", target, ok=ok)
 
     save()
     (logs / "newest.jsonl").write_text("this is not the requested session")
@@ -79,7 +80,7 @@ def check_export(root):
     assert out.stat().st_mode & 0o777 == 0o700
     body = (out / "one-claude-skill.json").read_text()
     assert all(s not in body for s in [*private, "hidden", "thinking", "fixture-password", "two words", "fixture-authorization", "fixture-structured", "private-password-suffix", "quote-secret"])
-    assert all(s in body for s in ["<run>/sample", "tool_result", "Read", "finished", "Read the fixture"])
+    assert all(s in body for s in ["<run>/sample", "<run>/staged", "tool_result", "Read", "finished", "Read the fixture"])
     assert "101 | 12 | 0.15 | Pending" in (out / "README.md").read_text()
     assert "one / claude-baseline" in (out / "README.md").read_text()
     export(out, ok=False)
@@ -126,7 +127,15 @@ def check_export(root):
 
 
 if __name__ == "__main__":
-    with tempfile.TemporaryDirectory() as scratch:
-        check_hash(Path(scratch) / "suite")
-        check_export(Path(scratch))
+    with tempfile.TemporaryDirectory() as name:
+        scratch = Path(name)
+        check_hash(scratch / "suite")
+        # Transcripts may log a run through a linked parent, as macOS logs /var for /private/var.
+        # The plain pair differs only where the scratch directory is linked, as on macOS.
+        plain, real, linked = scratch / "plain", scratch / "real", scratch / "linked"
+        plain.mkdir()
+        real.mkdir()
+        linked.symlink_to(real)
+        check_export(plain, plain.resolve())
+        check_export(real, linked)
     print("Record hash, session matching and private export passed")

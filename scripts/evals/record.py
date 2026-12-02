@@ -63,7 +63,16 @@ def case_hash(root):
     return digest.hexdigest()
 
 
-def scrubber(work):
+def run_spellings(named, work):
+    """Absolute paths that name the run, longest first so no replacement leaves a partial prefix."""
+    # A transcript may log the path the caller gave or the resolved one; macOS links /var to /private/var.
+    candidates = {os.path.abspath(named), str(work)}
+    if str(work).startswith("/private/"):
+        candidates.add(str(work).removeprefix("/private"))
+    return sorted((path for path in candidates if Path(path).resolve() == work), key=len, reverse=True)
+
+
+def scrubber(runs):
     identities = {getpass.getuser(), socket.gethostname(), socket.gethostname().split(".")[0],
                   os.environ.get("USER"), os.environ.get("LOGNAME"), os.environ.get("HOSTNAME")}
     identities.discard(None)
@@ -71,7 +80,9 @@ def scrubber(work):
     identity = re.compile(r"(?<![\w-])(?:" + "|".join(names) + r")(?![\w-])", re.I)
 
     def scrub(text):
-        text = text.replace(str(work), "<run>").replace(str(Path.home()), "<home>").replace("$HOME", "<home>")
+        for run in runs:
+            text = text.replace(run, "<run>")
+        text = text.replace(str(Path.home()), "<home>").replace("$HOME", "<home>")
         text = PRIVATE_PATH.sub("<private>", text)
         text = identity.sub("<identity>", text)
         text = TOKEN.sub("<credential>", text)
@@ -130,7 +141,9 @@ def usage(value):
     return str(value)
 
 
-def export(work, out):
+def export(named, out):
+    # Check files under the resolved run so links inside it still fail closed; scrub every name for it.
+    work = named.resolve()
     manifest = json.loads(regular(work, work / "manifest.json").read_text())
     suite, cases = manifest["suite"], manifest["cases"]
     require(SLUG.fullmatch(suite) and isinstance(cases, list) and cases and all(SLUG.fullmatch(c) for c in cases)
@@ -143,7 +156,7 @@ def export(work, out):
             "Staged inputs differ from the prepared case-set digest. Prepare a new run.")
     repo = Path(__file__).resolve().parents[2]
     require(not out.is_relative_to(repo) and not out.is_relative_to(work), "Choose a private destination outside the repository and run")
-    scrub = scrubber(work)
+    scrub = scrubber(run_spellings(named, work))
     documents = {}
     sessions = set()
     rows = []
@@ -213,7 +226,7 @@ def main():
     if args.command == "hash":
         print(case_hash(args.suite_dir.resolve()))
     else:
-        export(args.work_dir.resolve(), args.out.parent.resolve() / args.out.name)
+        export(args.work_dir, args.out.parent.resolve() / args.out.name)
 
 
 if __name__ == "__main__":

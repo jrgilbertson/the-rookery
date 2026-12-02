@@ -43,9 +43,8 @@ in the release pull request.
 - Enable release immutability and read back the enabled state before the target
   tag or GitHub Release exists.
 - Create an annotated semantic-version tag at the frozen commit, then publish
-  the GitHub Release from the matching changelog entry. While the repository is
-  pre-`1.0.0`, the release notes must also state that ordinary installs follow
-  rolling `main` and explain the pre-`1.0.0` stability boundary.
+  the GitHub Release from the matching changelog entry. The release notes state
+  that ordinary installs follow rolling `main`.
 - Verify the annotated tag's target commit (`git rev-parse <tag>^{commit}`),
   the GitHub Release target, the frozen `main` commit, and the published
   release's immutable state all agree.

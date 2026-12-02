@@ -1,1 +1,0 @@
-- Add `EVALS.md` as the guide to choosing Skill Evals, judging their results, and keeping reproducible evidence.

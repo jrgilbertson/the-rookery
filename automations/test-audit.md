@@ -1,36 +1,31 @@
 # Test audit
 
-Review the repository's tests, find gaps in what they protect, and recommend improvements.
+Review what the tests protect and where a regression could pass unnoticed.
 
 - **Cadence:** Thursday at 21:00.
 - **Timezone:** America/Los_Angeles.
-- **Requires:** The Compound Engineering `ce-simplify-code` skill and access to the target repository. Each run also needs a clone of your private automation-state repository; see [Shared run state](README.md#shared-run-state).
+- **Requires:** `ce-simplify-code`, `managing-issues`, read access to the target repository and its open issues, and [private run history](README.md#shared-run-state).
 
 ## Setup
 
-Use a repository-specific slug in the prompt (`test-audit-<repository name>`) and replace each `<placeholder>`. Keep the automation paused while validating its first manual run. Repository edits during a run are limited to temporary, reverted test falsification; issue creation, implementation, and PR publication follow separate owner approval.
+Replace the angle-bracketed values and use a separate history slug for each repository. Validate the first run manually while the schedule is paused.
 
 ## Prompt
 
 ```text
-Before assessing, confirm the `ce-simplify-code` skill is available to the selected agent. If it is missing or cannot load, report it and stop. Do not install or update skills or plugins.
+Load `ce-simplify-code` and `managing-issues`. If a required skill cannot load, report it and stop.
+Clone or update <your private automation-state repository> at `~/.local/state/automation-runs` and follow its README for storage. Read decisions and the three latest runs for `test-audit-<repository name>`, including any predecessor slug for this target.
 
-History: clone or update <your private automation-state repository> at `~/.local/state/automation-runs`. Read `test-audit-<repository name>` runs and owner decisions before assessing. Follow that history repository's README for storage instructions, using its helper when available or its documented Git steps otherwise. Revisit declined findings only with new evidence.
+Keep the target checkout and tracker read-only throughout this chat and use `managing-issues` to cite covering open issues and flag incomplete searches. Save a new UTC `runs/YYYY-MM-DD-HHMMSS-[host].md` report with supported findings in leverage order, then stop. On the owner's reply, append each exact decision once to `decisions.md`, write follow-up reports to fresh files, and hand only accepted work to the owning repository's Captain.
 
-Use `ce-simplify-code` to audit this repo's tests and recommend improvements without applying them.
+Use the review criteria from `ce-simplify-code` to find tests worth simplifying. Map high-risk behaviors and invariants to the assertions that would catch a regression at the real boundary. For each, cite the strongest evidence you have:
 
-Then map material high-risk behaviors and invariants to the tests protecting them. Label the strongest evidence:
+- Declared: a test name or document claims coverage.
+- Inspected: you read the assertion and traced the production path it exercises.
+- Executed: you observed the matching test run and its result.
+- Falsified: a deliberate break on that path made the test fail for the expected reason.
 
-- declared: claimed by a name or document; test unread.
-- inspected: assertions read and confirmed to exercise the real boundary.
-- executed: test run and result observed.
-- falsified: a safe, reverted break made the test fail.
+Run tests that write files only in an isolated scratch copy outside the target checkout. Make any deliberate break only in that copy, keep its outputs disposable, and discard it afterward. If isolation is unavailable, cite prior evidence that still matches the code or report what you inspected and what remains unknown.
 
-Treat risks without inspected evidence as gaps or unknowns. Coverage, test count, and pass rate are diagnostic signals, not proof of protection. Recommend the cheapest test layer that exercises the real boundary.
-
-Combine both passes, group findings by cause, include every material recommendation, and state what remains unassessed. Repository edits are limited to temporary, reverted test falsification. Issue creation, implementation, and PR publication require separate approval.
-
-Judge each draft recommendation on its own against current evidence. Apply the same bar to recommendations to leave a confirmed finding unchanged, and check how recommendations interact. Put only the recommendations you support in the approval list, in leverage order, highest first, with each one's evidence, tradeoffs, and uncertainty. List each rejected recommendation in one line with its reason, outside the approval list.
-
-Save the final report afterward.
+Group gaps by cause and recommend the cheapest test that exercises the boundary. Include material counterevidence, rejected changes and their reasons, and risks you could not assess. Flag risks backed only by a test name or coverage percentage as unverified.
 ```

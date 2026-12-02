@@ -45,7 +45,6 @@ npx skills add morluto/rea -g -y --skill reverse-engineer-anything
 npx skills add mvanhorn/cli-printing-press -g -y --skill printing-press printing-press-amend printing-press-import printing-press-output-review printing-press-polish printing-press-publish printing-press-reprint printing-press-retro printing-press-score
 npx skills add mvanhorn/last30days-skill -g -y --skill last30days
 npx skills add obsidianmd/obsidian-skills -g -y --skill defuddle json-canvas knap obsidian-bases obsidian-cli obsidian-headless obsidian-markdown
-npx skills add shadcn/improve -g -y --skill improve
 npx skills add tmchow/illo-skill -g -y --skill illo
 npx skills add vercel-labs/agent-skills -g -y --skill vercel-react-best-practices
 npx skills add vercel-labs/skills -g -y --skill find-skills

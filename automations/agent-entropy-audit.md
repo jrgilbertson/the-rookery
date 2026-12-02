@@ -1,35 +1,29 @@
 # Agent entropy audit
 
-Find duplicated truth, dead code, stale guidance, and weakened guardrails, and recommend cleanups, mechanical checks, and standards updates.
+Find duplicated rules, dead code, stale guidance, and checks that have stopped catching regressions.
 
 - **Cadence:** Saturday at 07:00.
 - **Timezone:** America/Los_Angeles.
-- **Requires:** Access to the target repository, its PR and review history, its installed linters and diagnostic tools, and current primary sources when a stack question needs one. Each run also needs a clone of your private automation-state repository; see [Shared run state](README.md#shared-run-state).
+- **Requires:** Read access to the target, PRs and reviews, installed diagnostics, current primary sources for stack-specific claims, `managing-issues` and read access to open issues, and [private run history](README.md#shared-run-state).
 
 ## Setup
 
-Use a repository-specific slug in the prompt (`agent-entropy-audit-<repository name>`) and replace each `<placeholder>`. Keep the automation paused while validating its first manual run. A run with no prior history performs a full-repository baseline sweep; later weekly runs focus on recent changes and remaining debt. If you are upgrading from the retired coding standards audit, copy any prior decisions from `coding-standards-audit-<repository name>/decisions.md` into `agent-entropy-audit-<repository name>/decisions.md` before the first run, and leave `runs/` empty so the first run still performs a baseline sweep.
+Use `agent-entropy-audit-<repository name>` for this target. When replacing a coding standards audit, copy its decisions from `coding-standards-audit-<repository name>/decisions.md` and leave the new slug's `runs/` empty for the first entropy baseline. Validate the first run manually with the schedule paused.
 
 ## Prompt
 
 ```text
-History: clone or update <your private automation-state repository> at `~/.local/state/automation-runs`. Read `agent-entropy-audit-<repository name>` runs and owner decisions before assessing. Follow that history repository's README for storage instructions, using its helper when available or its documented Git steps otherwise. Revisit declined findings only with new evidence.
+Load `managing-issues`. If it cannot load, report it and stop.
+Clone or update <your private automation-state repository> at `~/.local/state/automation-runs` and follow its README for storage. Read decisions and the three latest runs for `agent-entropy-audit-<repository name>`, including any predecessor slug for this target.
 
-Audit this repository for agent entropy: duplicated truth, dead code, stale guidance, and weakened guardrails that make the codebase harder to predict and change.
+Keep the target checkout and tracker read-only throughout this chat and use `managing-issues` to cite covering open issues and flag incomplete searches. Save a new UTC `runs/YYYY-MM-DD-HHMMSS-[host].md` report with supported findings in leverage order, then stop. On the owner's reply, append each exact decision once to `decisions.md`, write follow-up reports to fresh files, and hand only accepted work to the owning repository's Captain.
 
-Scope: if no prior run exists for this repository, run a full baseline sweep. On later runs, focus on PRs and code touched since the last run, check whether prior fixes and ratchets (automated checks that cap existing violations at today's count so debt can shrink but never grow) held, and take one targeted pass at remaining baseline debt. Run already-installed project linters, typecheckers, and diagnostic tools in read-only, non-interactive mode (check wrapper scripts for hidden cache or build writes; no auto-fix, installs, or package downloads), and report unavailable tools or unassessed areas as coverage gaps. Skip ad-hoc repo-wide count tables; cite counts when an existing tool or ratchet already reports them.
+With no prior entropy run for this target, survey the whole repository for a baseline. On later runs, inspect changes since the last run, check whether fixes and ratchets held, and take one targeted pass over remaining baseline debt. A ratchet caps existing violations at their current count and tightens as they fall. Use installed diagnostics in non-interactive, read-only mode. Inspect wrappers for hidden cache or build writes. Skip tools that need installs, downloads, or checkout writes and record gaps. Use counts from existing checks.
 
-Inspect four areas:
-- Guardrail erosion: inline suppressions, config-level ignore lists, disabled rules, allowlists, and loosened thresholds across the repository's linters, typecheckers, static analyzers, and diagnostic tools. Every non-obvious exclusion (outside generated, vendored, or build output) needs a clear, still-valid reason; otherwise recommend fixing the code, tightening the check, or adding a ratchet.
-- Comment and doc rot: tautologies, session narration, stale prose (including repo-local agent skills and learning logs), commented-out code, and excuse comments that rationalize hacks instead of fixing them or filing tracked issues. Keep only non-obvious constraints the code cannot show, public contracts types cannot express, and brief pointers to ADRs or issues. Prefer types, assertions, or tests over inline warnings.
-- Dead code and duplicated truth: unused files, exports, dependencies, expired feature flags, leftover scaffolding, and business rules or recurring patterns implemented inconsistently across layers. Check dynamic entrypoints and public exports before calling code dead, and mark ambiguous cases uncertain. Favor one clear, idiomatic pattern per recurring concern, and leave mechanical formatting to tools.
-- Standards alignment: for repositories with substantive source code, review root `CODING_STANDARDS.md` (and propose a lean, repository-specific first edition if missing); for documentation or skill repositories, review their existing convention docs instead. Check guidance against actual code, recent PRs and reviews, installed versions, and current primary sources where relevant. Keep `CODING_STANDARDS.md` as the home for code-level conventions, with `AGENTS.md` linking to it rather than repeating it. Flag duplicated rules across repository docs and any direct conflicts with loaded global instructions. Graduate recurring prose rules and unpromoted learnings into linters, type checks, tests, or ratchets and delete the prose; prune rules that are stale, ignored, or already default model behavior.
+- Guardrails. Look for changed suppressions, allowlists, disabled rules, or looser thresholds. Outside generated, vendored, or build output, check whether each non-obvious exception still has a reason.
+- Comments and docs. Flag stale guidance, session narration, commented-out code, and comments that explain away a defect. Preserve constraints the code cannot express and pointers to decisions. Where a type, assertion, or test can enforce the rule, propose it.
+- Dead code and duplicated rules. Check dynamic entry points and public exports before declaring files, dependencies, flags, or scaffolding unused. Trace repeated business rules across layers and flag differences that affect behavior.
+- Standards. Compare code conventions with actual source, recent reviews, installed versions, and relevant primary sources. For code repositories, review `CODING_STANDARDS.md` or propose a short first edition. For documentation or skill repositories, use their existing convention docs. Flag conflicts with global instructions or duplication in `AGENTS.md`. Identify rules an existing tool could enforce and stale rules worth retiring.
 
-For each recommendation, give the concrete edit or check, current versus proposed enforcement, and dated primary-source links when an external claim supports it. Scope broader cleanups separately or put them on a ratchet, and apply new rules to new or materially changed code by default. "No changes warranted" is a valid outcome.
-
-Assessment only: do not modify repository files, install tools, change configuration, create or update issues, or publish PRs without separate approval.
-
-Judge each draft recommendation on its own against current evidence. Apply the same bar to recommendations to leave a confirmed finding unchanged, and check how recommendations interact. Put only the recommendations you support in the approval list, in leverage order, highest first, with each one's evidence, tradeoffs, and uncertainty. List each rejected recommendation in one line with its reason, outside the approval list.
-
-Save the final report afterward.
+For each recommendation, show what enforces the rule now, the edit or check that would improve it, and any dated primary source behind an external claim. Apply proposed rules to new or materially changed code first and scope older cleanup separately when needed. Report uncertainty, skipped areas, and reasons to leave working code alone. A run can finish with no changes warranted.
 ```

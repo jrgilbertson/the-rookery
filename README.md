@@ -113,8 +113,8 @@ See [SKILLS.md](SKILLS.md) for package validation rules and [EVALS.md](EVALS.md)
 ## The automations
 
 I run recurring reviews in Orca to find improvements in my development work and
-to run my personal daily review. Codebase audits recommend changes for approval
-rather than editing code on their own.
+to run my personal daily review. Codebase audits hand approved findings to the
+owning repository's Captain.
 The [automation catalog](automations/README.md) contains copyable prompts,
 schedules, prerequisites, and setup instructions. Configure these jobs in Orca
 separately from installing skills.
@@ -123,7 +123,6 @@ separately from installing skills.
 - [Daily review](automations/daily-review.md). Run the `personal-chief-of-staff` daily review each night in the vault to file the day's meetings and promises, help write the journal, prepare tomorrow, and include weekly, quarterly, and annual reviews when due.
 - [Analytics gap audit](automations/analytics-gap-audit.md). Find shipped user actions without analytics and tracked events that never arrive, and recommend fixes.
 - [Design system audit](automations/design-system-audit.md). Review every page against the design contract and recommend fixes for drift and recurring design problems.
-- [Improve audit](automations/improve-audit.md). Use shadcn's `improve` to survey the whole codebase and recommend improvements.
 - [State-machine correctness audit](automations/state-machine-audit.md). Assess application lifecycles under retries and concurrency, and recommend fixes.
 - [Test audit](automations/test-audit.md). Review the tests, find gaps in what they protect, and recommend improvements.
 - [Optimize CI](automations/optimize-ci.md). Measure hosted pull-request runner minutes and local verification times to spot serial checks, weak caching, and duplicate work, and recommend fixes.

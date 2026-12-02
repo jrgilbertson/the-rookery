@@ -1,27 +1,24 @@
 # Weekly codebase design
 
-Survey the codebase for modules worth deepening.
+Find modules that could hide more complexity behind a simpler interface.
 
 - **Cadence:** Saturday at 04:00.
 - **Timezone:** America/Los_Angeles.
-- **Requires:** Matt Pocock's [`improve-codebase-architecture` skill](https://github.com/mattpocock/skills/tree/main/skills/engineering/improve-codebase-architecture), its `codebase-design` vocabulary dependency, and access to the target repository. Each run also needs a clone of your private automation-state repository; see [Shared run state](README.md#shared-run-state).
+- **Requires:** [`improve-codebase-architecture`](https://github.com/mattpocock/skills/tree/main/skills/engineering/improve-codebase-architecture), its `codebase-design` vocabulary, `managing-issues`, read access to the target and its open issues, and [private run history](README.md#shared-run-state).
 
 ## Setup
 
-Use a repository-specific slug in the prompt (`weekly-codebase-design-<repository name>`) and replace each `<placeholder>`. Keep the automation paused while validating its first manual run. The scheduled run stops after saving the report; interactive design discussion happens in a follow-up with the owner, and issue creation, implementation, and PR publication follow separate approval.
+Replace the angle-bracketed values and validate the first run manually with the schedule paused.
 
 ## Prompt
 
 ```text
-Before assessing, confirm `improve-codebase-architecture` and its `codebase-design` vocabulary dependency are available to the selected agent. If either skill is missing or cannot load, report it and stop. Do not install or update skills or plugins.
+Load `improve-codebase-architecture`, `codebase-design`, and `managing-issues`. If a required skill cannot load, report it and stop.
+Clone or update <your private automation-state repository> at `~/.local/state/automation-runs` and follow its README for storage. Read decisions and the three latest runs for `weekly-codebase-design-<repository name>`, including any predecessor slug for this target.
 
-History: clone or update <your private automation-state repository> at `~/.local/state/automation-runs`. Read `weekly-codebase-design-<repository name>` runs and owner decisions before assessing. Follow that history repository's README for storage instructions, using its helper when available or its documented Git steps otherwise. Revisit declined findings only with new evidence.
+Keep the target checkout and tracker read-only throughout this chat and use `managing-issues` to cite covering open issues and flag incomplete searches. Save a new UTC `runs/YYYY-MM-DD-HHMMSS-[host].md` report with supported findings in leverage order, then stop. On the owner's reply, append each exact decision once to `decisions.md`, write follow-up reports to fresh files, and hand only accepted work to the owning repository's Captain.
 
-Use `improve-codebase-architecture` to survey this repository for modules worth deepening. Start with areas that change frequently. Also inspect older, infrequently changed modules for design debt that still makes changes or testing harder. Present candidates in the final Markdown report using the approval rules below. End the scheduled run after saving the report and leave interactive design discussion and follow-up questioning for a session with the owner.
+Use the architecture skill's survey to find modules worth deepening. Start where frequent changes make callers repeat decisions. Also inspect older, infrequently changed modules whose interfaces still make a concrete change or test harder.
 
-Assessment only: issue creation, implementation, and PR publication require separate approval.
-
-Judge each draft recommendation on its own against current evidence. Apply the same bar to recommendations to leave a confirmed finding unchanged, and check how recommendations interact. Put only the recommendations you support in the approval list, in leverage order, highest first, with each one's evidence, tradeoffs, and uncertainty. List each rejected recommendation in one line with its reason, outside the approval list.
-
-Save the final report afterward.
+Check open issue scope and Verification before expanding a candidate. If an issue already covers it, link the issue with any new evidence and move on. For each uncovered proposal, name the module, what a caller must know today, what the module could hide, and the change or test this would simplify. Include reasons to keep the current design and any areas left unassessed. The Captain can commission a deeper design session or prepare issues for the candidates the owner accepts.
 ```

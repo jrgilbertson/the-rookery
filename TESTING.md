@@ -142,8 +142,8 @@ suite and CI on a calendar schedule. The
 [Test audit automation](automations/test-audit.md) asks `ce-simplify-code`
 to review the tests, then maps high-risk behaviors to the evidence that
 protects them and reports gaps. [Optimize CI](automations/optimize-ci.md)
-asks `ce-optimize` to review continuous integration. I schedule these in Orca
-and review their recommendations before choosing what to change.
+compares hosted CI minutes and local verification times each week. The
+Captain can run a separate `ce-optimize` experiment for an approved finding.
 
 These reviews help identify work to do. They do not establish that a particular
 change passes its required checks; those checks still run against the version

@@ -328,20 +328,20 @@ tests, with policy read from the default branch.
 **Merge or enqueue.** Record the pull request and judged head in `state.md`,
 then run `gh pr merge <pr> --match-head-commit <judged-head>` so GitHub refuses
 a moved head. Before merging a stacked parent with `--delete-branch`, retarget
-its open child pull requests to the default branch, or GitHub closes them. On a
-direct-merge repository, add its merge flag (`--squash`, `--merge`, or
-`--rebase`) and merge one at a time. On a merge-queue repository, enqueue every
-ready pull request at once. Serialize one behind a queued entry only when both
-add a database migration (at most one queues or merges at a time; others share
-the queue), or when it has a hard dependency on that entry (a stacked parent or
-merge-order prerequisite) or a known textual merge conflict with it. Edits to
-different lines of a shared file or ledger still pipeline for the queue to
-verify or eject. While its pre-merge record stands, each wake re-enqueues an
-ejected pull request at an unchanged head, even if its receipt spent a verdict,
-and judges a new head again. Post each `Fleet:` receipt in the contract's exact
-four plain ASCII lines (`Fleet:`, `Head:`, `Scores:`, `Detail:`) as you merge
-or enqueue. Apply the post-merge `review:*` label, removing `review:held`, only
-once GitHub confirms `MERGED`, never while queued.
+its open child pull requests to the parent's base branch, or GitHub closes
+them. On a direct-merge repository, add its merge flag (`--squash`, `--merge`,
+or `--rebase`) and merge one at a time. On a merge-queue repository, enqueue
+every ready pull request at once. Serialize one behind a queued entry only when
+both add a database migration (at most one queues or merges at a time; others
+share the queue), or when it has a hard dependency on that entry (a stacked
+parent or merge-order prerequisite) or a known textual merge conflict with it.
+Edits to different lines of a shared file or ledger still pipeline for the
+queue to verify or eject. While its pre-merge record stands, each wake
+re-enqueues an ejected pull request at an unchanged head, even if its receipt
+spent a verdict, and judges a new head again. Post each `Fleet:` receipt in the
+contract's exact four plain ASCII lines (`Fleet:`, `Head:`, `Scores:`,
+`Detail:`) as you merge or enqueue. Apply the post-merge `review:*` label,
+removing `review:held`, only once GitHub confirms `MERGED`, never while queued.
 
 - **Routine.** A pull request for an issue in approved scope that meets
   neither hold test merges under the charter's Merge Approval once its body

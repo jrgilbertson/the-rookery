@@ -77,8 +77,9 @@ prerequisite pull request, and in place of `lfg` tell the Executor to:
   rule applies when it queues to merge)
 - review the local diff with `ce-code-review` and apply its fixes
 - commit on the leaf's own branch, and not push, open a pull request, rebase
-  onto the unmerged prerequisite, recount its ledger, or run the full verify
-  suite or browser gate
+  onto the unmerged prerequisite, recount its ledger, run the full verify
+  suite or browser gate, start a local database or browser stack, or claim a
+  shared local database or browser lock
 - keep the worktree and send `worker_done` naming the branch, the
   prerequisite it waits on, and its focused-test results
 

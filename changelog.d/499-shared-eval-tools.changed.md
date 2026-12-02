@@ -1,1 +1,0 @@
-- Skill Evals share one pinned Promptfoo harness and a private draft record exporter. Offline checks replay the managing-issues grading fixes and verify the repaired case fixtures.

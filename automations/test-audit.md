@@ -16,7 +16,7 @@ Replace the angle-bracketed values and use a separate history slug for each repo
 Load `ce-simplify-code` and `managing-issues`. If a required skill cannot load, report it and stop.
 Clone or update <your private automation-state repository> at `~/.local/state/automation-runs` and follow its README for storage. Read decisions and the three latest runs for `test-audit-<repository name>`, including any predecessor slug for this target.
 
-Keep the target checkout and tracker read-only throughout this chat and use `managing-issues` to cite covering open issues and flag incomplete searches. Save a new UTC `runs/YYYY-MM-DD-HHMMSS-[host].md` report with supported findings in leverage order, then stop. On the owner's reply, append each exact decision once to `decisions.md`, write follow-up reports to fresh files, and hand only accepted work to the owning repository's Captain.
+Keep the target checkout and tracker read-only throughout this chat and use `managing-issues` to cite covering open issues and flag incomplete searches. Save a new UTC `runs/YYYY-MM-DD-HHMMSS-[host].md` report ranking supported findings by leverage, explaining each rejection in one line, and naming unassessed areas, then stop. On the owner's reply, append each exact decision once to `decisions.md`, write follow-up reports to fresh files, and hand only accepted work to the owning repository's Captain.
 
 Apply the `ce-simplify-code` review criteria to the tests. Map each high-risk behavior or invariant to its protecting assertion and cite the strongest evidence.
 

@@ -28,8 +28,9 @@ to choose a model and effort.
 Install the named skills before enabling a job. Give the agent read access to
 the sources it reviews. Set up tools and worktree hooks so they keep builds,
 caches, and disposable test data outside the target checkout. For repository
-and session audits, include the [leverage scoring rules](../PRIORITIZATION.md#rank-by-leverage)
-in the agent's instructions. The daily review uses numbered choices instead.
+and session audits, copy the [leverage scoring rules](../PRIORITIZATION.md#rank-by-leverage)
+and the [Captain handoff](#captain-handoff) into the agent's job instructions.
+The daily review uses numbered choices instead.
 
 Configure [Sessions audit](sessions-audit.md#setup) once on the primary host.
 An optional paired worker reads its host and returns findings. Only the

@@ -233,14 +233,15 @@ its block from the diff first.
 Classification is done when every open pull request has one ownership and one
 bucket.
 
-**Stop early when nothing needs the operator.** When no open pull request is
-held or unclassified and step 1 listed no merge as merged without the operator
-or changed after the verdict, check the in-flight and dependency-bot pull
-requests against the hold tests, from raw diffs read as step 3 says. If none
-meets one, skip the rest of steps 3 to 5 unless the operator asked for a full
-page or a full audit, and reply in plain text: the owners and merged window
-searched, any discovery notices, and one line for each dependency-bot,
-in-flight, in-progress, and auto-merged pull request, or that there were none.
+**Stop early when nothing needs the operator.** If no open pull request is
+held, unclassified, or requesting the operator's review (`reviewRequests`
+names their login), and step 1 listed no merge as merged without the operator
+or changed after the verdict, check in-flight and dependency-bot raw diffs,
+read as step 3 says, against the hold tests. If none meets one and the
+operator did not ask for a full page or audit, skip steps 3 to 5: reply in
+plain text with the owners and merged window searched, any discovery notices,
+and one line per dependency-bot, in-flight, in-progress, and auto-merged pull
+request (or that there were none), then delete the round's temporary directory.
 
 ## 3. Read each pull request from its raw diff
 
@@ -487,18 +488,18 @@ moved since review, or skipped because the base moved, the ownership
 changed, or it closed. State plainly anything that was not
 done.
 
-**Keep the round while it is unfinished.** A held or unclassified pull request
-is undecided when the operator gave it no verdict this round, `defer` and
-`not applicable` included, and it has no posted verdict at its reviewed head.
-A dependency-bot or in-flight pull request is undecided only when the operator
-took it up this round and left it open, such as by saying they will come back
-to it; an untouched one never keeps the round open. While any is undecided,
-keep the round's temporary directory. Add `postedVerdict` in `round.json` to
-each pull request you just posted on, rebuild the page with the same script,
-and give the operator its path with a request to reload it, so they can decide
-the rest later without a new round. Once none is undecided, or when the
-operator says they are finished with the round, delete the directory and ask
-for no reload.
+**Keep the round while it is unfinished.** A pull request that is held,
+unclassified, or requesting the operator's review is undecided when the
+operator gave it no verdict this round, `defer` and `not applicable` included,
+and it has no posted verdict at its reviewed head. Any other dependency-bot or
+in-flight pull request is undecided only when the operator took it up this
+round and left it open, such as by saying they will come back to it; an
+untouched one never keeps the round open. While any is undecided, keep the
+round's temporary directory, add `postedVerdict` in `round.json` to each pull
+request you just posted on, rebuild the page with the same script, and give
+the operator its path to reload and decide the rest without a new round. Once
+none is undecided, or the operator says they are finished with the round,
+delete the directory and ask for no reload.
 
 Posting is done when every confirmed verdict has a reported outcome, and the
 round's temporary directory is gone or kept for the pull requests still

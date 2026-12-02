@@ -18,14 +18,14 @@ Clone or update <your private automation-state repository> at `~/.local/state/au
 
 Keep the target checkout and tracker read-only throughout this chat and use `managing-issues` to cite covering open issues and flag incomplete searches. Save a new UTC `runs/YYYY-MM-DD-HHMMSS-[host].md` report with supported findings in leverage order, then stop. On the owner's reply, append each exact decision once to `decisions.md`, write follow-up reports to fresh files, and hand only accepted work to the owning repository's Captain.
 
-Use the review criteria from `ce-simplify-code` to find tests worth simplifying. Map high-risk behaviors and invariants to the assertions that would catch a regression at the real boundary. For each, cite the strongest evidence you have:
+Apply the `ce-simplify-code` review criteria to the tests. Map each high-risk behavior or invariant to its protecting assertion and cite the strongest evidence.
 
 - Declared: a test name or document claims coverage.
 - Inspected: you read the assertion and traced the production path it exercises.
 - Executed: you observed the matching test run and its result.
 - Falsified: a deliberate break on that path made the test fail for the expected reason.
 
-Run tests that write files only in an isolated scratch copy outside the target checkout. Make any deliberate break only in that copy, keep its outputs disposable, and discard it afterward. If isolation is unavailable, cite prior evidence that still matches the code or report what you inspected and what remains unknown.
+Run tests that write files only in an isolated scratch copy outside the target checkout. Introduce deliberate breaks only in that copy and discard it with its outputs. If isolation is unavailable, cite matching prior evidence or report what you inspected, executed, or could not verify.
 
 Group gaps by cause and recommend the cheapest test that exercises the boundary. Include material counterevidence, rejected changes and their reasons, and risks you could not assess. Flag risks backed only by a test name or coverage percentage as unverified.
 ```

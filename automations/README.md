@@ -38,8 +38,8 @@ primary host saves the combined report and owner decisions.
 ## Captain handoff
 
 Scheduled repository and session audits read target code and issue trackers
-without changing them. Before reporting, use [`managing-issues`](../skills/managing-issues/SKILL.md) to page through
-open issues in each owning repository's canonical tracker. Compare scope and
+without changing them. Before reporting, use
+[`managing-issues`](../skills/managing-issues/SKILL.md) to page through open issues in each owning repository's canonical tracker. Compare scope and
 Verification with each finding. Link covering issues, identify any uncovered
 work, and mark coverage unknown where access or pagination failed.
 

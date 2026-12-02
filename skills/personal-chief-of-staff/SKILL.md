@@ -22,9 +22,11 @@ Do this first on every path, including a reply to an earlier list.
    the user's loaded instructions name; else ask. Name that vault explicitly on
    every Obsidian call, the way `obsidian-cli` describes, so a run never lands
    in whichever vault was focused last.
-2. Check that Obsidian answers. If it does not, send one plain sentence saying
-   the vault could not be reached and why, and stop: no proposals, no summary
-   of an empty day.
+2. Check that Obsidian answers. Run this and every later `obsidian` call with
+   stdin closed (`</dev/null`) and a 30-second limit, so a stalled call fails
+   fast instead of hanging. If it does not answer, send one plain sentence
+   saying the vault could not be reached and why, and stop: no proposals, no
+   summary of an empty day.
 3. Read the vault guide (`AGENTS.md` at the vault root). Read it
    yourself. When a vault term is unclear, consult `GLOSSARY.md`.
 4. Understand how the vault organizes rules and topics: **structure notes** are

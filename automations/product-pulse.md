@@ -10,8 +10,10 @@ See what external users did, where they got stuck, and what changes the evidence
 
 Commit non-secret `pulse_*` settings to the target's `.compound-engineering/config.yaml`.
 Include the product name, key events, and provider names so fresh Orca worktrees can skip
-the setup interview. For a public repository, supply non-secret settings you prefer to
-keep private as overrides in the saved Orca prompt. Keep credentials in the source connections.
+the setup interview. If you don't have them yet, run the paused job once manually and accept
+its setup offer; it posts the YAML block in chat for you to commit. For a public repository,
+supply non-secret settings you prefer to keep private as overrides in the saved Orca prompt.
+Keep credentials in the source connections.
 
 Replace `<target slug>` with a folder name unique to this product pulse and
 `<private history repository>` with the history repository's clone URL. For `<external-traffic filter>`,
@@ -26,8 +28,9 @@ information, and the target checkout is clean. Manual runs never advance schedul
 
 ```text
 Load managing-issues, ce-product-pulse, and its references/config.md, references/run.md, and references/report-template.md. Stop if any fail to load.
-For each pulse_* setting, use the prompt override, then committed .compound-engineering/config.yaml, then the schema default. Stop if pulse_product_name is unset.
-Use Phase 2 only to gather data. Follow its query order, strategy metrics, and optional AI quality rubric. Skip the Phase 1 interview, local config writes, in-repo pulse-reports/, and Phase 3 scheduling.
+For each pulse_* setting, use the prompt override, then committed .compound-engineering/config.yaml, then the schema default.
+If pulse_product_name is unset, stop before querying sources or writing to the target checkout. Tell the owner the pulse_* settings are missing and offer to run ce-product-pulse's references/setup.md interview in this chat, posting the pulse_* YAML block here instead of writing config.local.yaml or offering scheduling. Recommend committing those non-secret keys to .compound-engineering/config.yaml, or, for a public repository, saving them as overrides in the saved Orca prompt.
+Use Phase 2 only to gather data. Follow its query order, strategy metrics, and optional AI quality rubric. Skip local config writes, in-repo pulse-reports/, Phase 3 scheduling, and the Phase 1 interview unless the owner accepts that offer.
 
 Sync <private history repository> at ~/.local/state/automation-runs using its README. Stop if sync fails. Read <target slug>/decisions.md and that slug's three newest reports across hosts.
 Cover UTC [last saved scheduled end, run time minus 15 minutes). Look past manual reports for that start. If no scheduled report exists, start 12 hours before this window's end.

@@ -120,6 +120,7 @@ schedules, prerequisites, and setup instructions. Configure these jobs in Orca
 separately from installing skills.
 
 - [Sessions audit](automations/sessions-audit.md). Use `ce-retro` to review recent AI sessions on a primary host and an optional paired host for improvements to the coding environment, check both hosts for operational drift, and get one combined list.
+- [Product pulse](automations/product-pulse.md). See what external users did and where they got stuck in a twice-daily report.
 - [Daily review](automations/daily-review.md). Run the `personal-chief-of-staff` daily review each night in the vault to file the day's meetings and promises, help write the journal, prepare tomorrow, and include weekly, quarterly, and annual reviews when due.
 - [Analytics gap audit](automations/analytics-gap-audit.md). Find shipped user actions without analytics and tracked events that never arrive, and recommend fixes.
 - [Design system audit](automations/design-system-audit.md). Review every page against the design contract and recommend fixes for drift and recurring design problems.

@@ -64,7 +64,6 @@ HOME_PATH_EXAMPLES = {
     "evals/active-learning/records/2026-11-25-opus-5-5-active-learning/single-note-with_skill-round1.json": {"~" + "/.obsidian-cli.sock"},
     "automations/analytics-gap-audit.md": {"~" + "/.local/state/automation-runs"},
     "automations/design-system-audit.md": {"~" + "/.local/state/automation-runs"},
-    "automations/improve-audit.md": {"~" + "/.local/state/automation-runs"},
     "automations/optimize-ci.md": {"~" + "/.local/state/automation-runs"},
     "automations/sessions-audit.md": {"~" + "/.local/state/automation-runs"},
     "automations/state-machine-audit.md": {"~" + "/.local/state/automation-runs"},

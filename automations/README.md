@@ -1,23 +1,16 @@
 # Automations
 
-These recurring Orca reviews are part of how I build with AI. Each file
-contains a prompt, schedule, and prerequisites you can adapt to your own
-repository.
-
-Each definition starts with its purpose, cadence, timezone, and
-prerequisites, followed by any setup instructions and the copyable prompt.
-Longer operating notes follow the prompt.
+Each Orca job has a copyable prompt, a schedule, and prerequisites.
 
 | Automation | Purpose | Cadence | Timezone |
 |---|---|---|---|
 | [Sessions audit](sessions-audit.md) | Review recent AI sessions on the primary host and an optional paired host, and check both for operational drift | Daily at 03:00 | America/Los_Angeles |
 | [Analytics gap audit](analytics-gap-audit.md) | Find shipped user actions without analytics and events that never arrive, and recommend fixes | Monday at 04:00 | America/Los_Angeles |
-| [Improve audit](improve-audit.md) | Survey the whole codebase with `improve` and recommend improvements | Tuesday at 04:00 | America/Los_Angeles |
 | [Design system audit](design-system-audit.md) | Review every page against the design system and recommend fixes, shared components, and design upgrades | Wednesday at 04:00 | America/Los_Angeles |
 | [Test audit](test-audit.md) | Review tests, find protection gaps, and recommend improvements | Thursday at 21:00 | America/Los_Angeles |
 | [Weekly codebase design](weekly-codebase-design.md) | Survey the codebase for modules worth deepening | Saturday at 04:00 | America/Los_Angeles |
 | [Agent entropy audit](agent-entropy-audit.md) | Find duplicated truth, dead code, stale guidance, and weakened guardrails | Saturday at 07:00 | America/Los_Angeles |
-| [Optimize CI](optimize-ci.md) | Run checkpointed CI optimization with `ce-optimize` | Saturday at 09:00 | America/Los_Angeles |
+| [Optimize CI](optimize-ci.md) | Compare hosted CI minutes and local verification times week over week | Saturday at 09:00 | America/Los_Angeles |
 | [State-machine correctness audit](state-machine-audit.md) | Assess lifecycle correctness and recommend fixes | Sunday at 04:00 | America/Los_Angeles |
 | [Daily review](daily-review.md) | Start the nightly personal daily review with `personal-chief-of-staff`; it [keeps no run history](#the-daily-review-keeps-no-history) | Nightly, at a time you choose | Yours |
 
@@ -26,125 +19,87 @@ and timezone that suit your work.
 
 ## Set up a scheduled review
 
-Create an automation in Orca and select the target repository and agent. Set
-the schedule and paste the prompt from its file. Select Chat mode and save an
-explicit model and effort, using [ROUTING.md](../ROUTING.md) to match the work.
-Keep the saved selections in Orca; changing the routing guide does not update
-existing jobs. The selected agent needs the
-named skills and access to the sources the review requires. If a required skill
-is missing or cannot load, the automation reports it and stops. Skill and plugin
-installation and updates are outside the automation.
+Create an Orca automation in Chat mode. Select the target, schedule, agent,
+model, and effort, then paste the prompt. Replace angle-bracketed setup values
+(`<...>`) and leave square-bracketed run values (`[...]`) for the agent.
+Copy prompt changes into existing jobs yourself. Use the [routing guide](../ROUTING.md)
+to choose a model and effort.
 
-**Sessions audit** coordinates across a paired Orca host from one primary job.
-It runs on the primary host. When you pair a second host, it starts a
-read-only worker there with the same agent, model, and effort, and each host
-invokes `ce-retro` on its own sessions and checks itself for operational
-drift. The primary host merges both hosts' findings into one list; see
-[Setup](sessions-audit.md#setup). For a single host, delete the prompt's
-paired-host block.
+Install the named skills before enabling a job. Give the agent read access to
+the sources it reviews. Set up tools and worktree hooks so they keep builds,
+caches, and disposable test data outside the target checkout. For repository
+and session audits, copy the [leverage scoring rules](../PRIORITIZATION.md#rank-by-leverage)
+and the [Captain handoff](#captain-handoff) into the agent's job instructions.
+The daily review uses numbered choices instead.
 
-Prompts use angle brackets (`<...>`) for setup placeholders you replace once
-when pasting the prompt into Orca, and square brackets (`[...]`) for runtime
-values the agent fills in during each run.
+Configure [Sessions audit](sessions-audit.md#setup) once on the primary host.
+An optional paired worker reads its host and returns findings. Only the
+primary host saves the combined report and owner decisions.
 
-Some prompts invoke an existing skill; others describe the review directly.
-Orca runs the prompt on a schedule; an invoked skill tells the agent how to do
-the work. Prompts say what to look for and how to run; findings, lessons, and
-earlier measurements live only in the history repository
-([except the daily review's](#the-daily-review-keeps-no-history)). Copy the
-definitions into Orca manually. To change an existing job, edit it in Orca too.
+## Captain handoff
 
-The prompts ask for recommendations in leverage order without defining it. The
-definition is the [Rank by leverage](../PRIORITIZATION.md#rank-by-leverage)
-section of `PRIORITIZATION.md`. Add that section to the selected agent's
-instructions so it scores findings the same way. The [Daily review](daily-review.md)
-is the intentional exception: it presents numbered items without Leverage
-scores, and the owner works them by replying in the run's own Orca chat.
+Scheduled repository and session audits read target code and issue trackers
+without changing them. Before reporting, use
+[`managing-issues`](../skills/managing-issues/SKILL.md) to page through open issues in each owning repository's canonical tracker. Compare scope and
+Verification with each finding. Link covering issues, identify any uncovered
+work, and mark coverage unknown where access or pagination failed.
 
-Keep local paths, repository selections, account identifiers, and enabled
-status in Orca. Run findings and the owner's decisions go in the shared run
-state below. Review findings before deciding which changes to pursue. Session
-excerpts and other private review evidence stay outside this public repository.
+Rank supported recommendations by leverage. Give each a stable title,
+evidence, the four scores, tradeoffs, and uncertainty. Include evidence
+against a change, one line for each rejected recommendation, and anything
+the audit could not assess. Save the report in private history and stop.
+
+When the owner replies, record each decision once. Hand accepted work to the
+owning repository's Captain with the problem, approved scope, a check that
+would prove it fixed, and the covering issue or an issue-ready draft. Use
+`managing-issues` for the draft and its approval preview before any tracker
+write. If a Captain is unavailable, give the operator the private handoff.
+Code edits, branches, and PRs belong to the Captain's delivery workflow.
+Keep session excerpts, account details, and host paths out of public handoffs.
 
 ## Shared run state
 
-Orca starts each run in a fresh worktree, and the same kind of project work
-runs on more than one machine; Sessions audit, for example, reads sessions on
-a primary host and a paired host. Local files would leave each run blind to
-what earlier runs found and what the owner already decided. Every automation except the
-[Daily review](#the-daily-review-keeps-no-history) therefore reads and writes one
-private Git repository, cloned to `~/.local/state/automation-runs` on each host.
+Keep one private Git repository at `~/.local/state/automation-runs` on each
+host that writes history. A paired Sessions reader needs no clone. The [daily review](#the-daily-review-keeps-no-history) is
+the exception. Keep large measurement caches on the host that produced them.
 
-- **Shared across machines.** Every host's runs read from and add to one
-  store, so a run on the dev server knows what the laptop's run found and what
-  the owner already declined. Git keeps the history.
-- **Separate from the work repositories.** Run findings, session excerpts, and
-  decisions about the automations are not project source. They stay out of the
-  repositories where the work happens, so they never land in a project's
-  history or a public repository such as this one.
-- **Works for teams too.** A team would create one private repository for its
-  own workers' automations and keep it out of its monorepo, for the same
-  reason.
-
-Large caches, such as Optimize CI's GitHub API cache, stay on each host.
-
-Each automation contains its assessment instructions and authority limits in
-its own prompt and judges its own recommendations. Improve audit returns every
-finding and judges only the ones the owner picks from its report. Sessions
-audit judges once, on its primary host, after merging both hosts' findings.
-Sessions audit, the one paired-worker automation, has a single writer of run
-history on its primary host; its paired-host worker returns a summary and
-writes nothing to `~/.local/state/automation-runs`. Other automations run on
-whichever host fits them best. The history repository stores reports and owner decisions,
-not a shared assessment workflow. Its README documents storage and helper usage.
-
-Copy the storage template below into your private repository's README. If it
-provides a history helper, document how to use it for these operations.
+Copy these storage instructions into the private repository's README. If it
+provides a helper, document its commands there.
 
 ```markdown
 # Automation runs
 
-This repository stores automation reports and owner decisions. Each automation
-keeps its assessment and recommendation-review instructions in its own prompt.
-
-## Layout
-
-One folder per automation slug. When one automation runs against more than one
-repository, give each target its own slug, such as
-`test-audit-<repository name>`, so projects never share decisions or runs.
-
-- `<slug>/runs/YYYY-MM-DD-HHMMSS-[host].md`: one file per run, dated in UTC,
-  with the window reviewed, the findings as presented (with numbers and short
-  stable titles), and what the run changed. `[host]` is `hostname -s`. The
-  seconds keep a retry from replacing an earlier report; never overwrite one.
-- `<slug>/decisions.md`: append-only, one entry per answered finding, with the
-  date, run file, finding title, decision (`accepted`, `declined`, `deferred`,
-  or `already-fixed`), the owner's words, and the issue or PR that carries it.
-
-## Storing run history
-
-1. Start with `git -C ~/.local/state/automation-runs pull --rebase --autostash`,
-   cloning the repository first if it is missing. Read `<slug>/decisions.md` and the
-   three newest runs from any host.
-2. Report a declined finding only with materially new evidence, labeled as
-   previously declined. Mark repeats and say whether the fix held.
-3. At the end, write the run file, commit, `git pull --rebase --autostash`,
-   and push. Another writer may share the checkout, so commit only your own
-   files. On a push race, rebase and push again.
-4. When the owner answers, append the exact answers to `decisions.md`, then
-   commit and push. Recording a decision does not authorize an assessment run
-   to implement it; follow the owning workflow and its required approvals.
+1. Clone the private repository if needed, then run
+   `git -C ~/.local/state/automation-runs pull --rebase --autostash`.
+   Read the slug's decisions and three newest reports across hosts. Give each
+   repository target its own `<slug>-<repository name>`. When migrating a
+   live job from a bare slug, record that predecessor in the pasted prompt
+   and read its history for this target alongside the new slug's. Write new
+   records under the new slug.
+2. Mark repeat findings and check whether earlier fixes held. Revisit a
+   declined item only with materially new evidence and a deferred item when
+   its recorded condition is met.
+3. Save each report under `<slug>/runs/YYYY-MM-DD-HHMMSS-[host].md`.
+   Use UTC and the short host name (`hostname -s`). Include the window and
+   numbered findings with stable titles. Create a new file every time. If a
+   timestamp collides, use the next free UTC timestamp. For a substantive
+   follow-up, link the original report from a new one. Never overwrite an
+   earlier report.
+4. Commit only the files for this run, pull with rebase and autostash, and
+   push. On a push race, rebase, check for filename or decision conflicts,
+   and retry. If publication fails, keep a temporary copy outside the
+   target checkout and report where to find it.
+5. Append each answered finding to `<slug>/decisions.md` once. Include the
+   date, run file, finding title, owner's words and scope, disposition
+   (`accepted`, `declined`, `deferred`, or `already-fixed`), and any covering
+   issue or PR. Check for an existing decision before appending or retrying.
+   Commit and publish new decisions the same way as reports.
 ```
 
 ### The daily review keeps no history
 
-The [Daily review](daily-review.md) is the one automation that neither reads nor
-writes the history repository, so its job needs no clone of it. Its
-conversation holds private journal, people, and promise content, and the vault
-is its only record. The skill stores no
-run state of its own either: what is still waiting is rebuilt from the notes
-each night. [Sessions audit](sessions-audit.md) reviews daily review
-conversations like any other session, so problems in the skill surface in its
-retros; it records personal threads by category only, never verbatim, and the
-history repository must stay private. Treat any new automation that handles
-private personal content the same way.
+The [daily review](daily-review.md) uses the personal vault as its only
+record. It neither reads nor writes audit history. The owner approves
+actions in the run's own chat under the vault's permissions. When Sessions
+audit reviews that conversation, it records personal material by category
+only.

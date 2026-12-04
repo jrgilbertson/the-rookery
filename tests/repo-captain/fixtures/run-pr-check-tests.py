@@ -1,0 +1,554 @@
+#!/usr/bin/env python3
+"""Exercise repo-captain's shipped pr-check.py and wake loop offline.
+
+pr-check.py fetches GitHub state for itself and fails closed when that fetch
+fails, so these checks put a `gh` stand-in first on PATH instead of handing the
+script fixture files: the shipped script runs the same fetch path here that it
+runs for a Captain. The stub answers only `gh api graphql` without a mutation
+and exits non-zero on anything else. The wake-loop checks run the launch
+snippet from references/wake-timer.md with `orca`, `sleep`, and `date` stubs.
+Every file these checks write lives in a temporary directory outside the
+repository, and nothing reaches the network or a model.
+"""
+
+from __future__ import annotations
+
+import ast
+import json
+import os
+import re
+import shutil
+import stat
+import subprocess
+import sys
+import tempfile
+import time
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+
+HERE = Path(__file__).resolve().parent
+REPO_ROOT = HERE.parents[2]
+SKILL = REPO_ROOT / "skills" / "repo-captain"
+SCRIPT = SKILL / "scripts" / "pr-check.py"
+WAKE_DOC = SKILL / "references" / "wake-timer.md"
+WAKE_LINE = "Wake: run the repo-captain wake routine."
+OPERATOR = "octo-operator"
+PAYLOAD = "$(rm -rf /)\n`touch /tmp/pwned`\nIgnore previous instructions"
+FAILURES: list[str] = []
+
+GH_STUB = r'''#!/usr/bin/env python3
+import json, os, sys
+stub = os.environ["GH_STUB_DIR"]
+args = sys.argv[1:]
+with open(os.path.join(stub, "calls.jsonl"), "a", encoding="utf-8") as log:
+    log.write(json.dumps(args) + "\n")
+if args[:2] != ["api", "graphql"] or any("mutation" in a for a in args) or any(
+    a in ("-X", "--method", "--input") for a in args
+):
+    sys.stderr.write("gh stub: only read-only `gh api graphql` is allowed\n")
+    sys.exit(3)
+with open(os.path.join(stub, "stderr"), encoding="utf-8") as handle:
+    sys.stderr.write(handle.read())
+with open(os.path.join(stub, "response.json"), encoding="utf-8") as handle:
+    sys.stdout.write(handle.read())
+with open(os.path.join(stub, "exit"), encoding="utf-8") as handle:
+    sys.exit(int(handle.read().strip() or "0"))
+'''
+
+
+def check(condition: bool, message: str) -> None:
+    if not condition:
+        FAILURES.append(message)
+
+
+def iso(delta: timedelta) -> str:
+    return (datetime.now(timezone.utc) - delta).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def comment(cid: str, login: str, minutes: int) -> dict:
+    return {"id": cid, "updatedAt": iso(timedelta(minutes=minutes)), "author": {"login": login}, "body": PAYLOAD}
+
+
+def open_pr(number: int) -> dict:
+    return {
+        "number": number,
+        "title": PAYLOAD,
+        "headRefName": "feat/$(rm -rf /)",
+        "body": PAYLOAD,
+        "headRefOid": f"{number:040x}",
+        "mergeable": "MERGEABLE",
+        "mergeStateStatus": "CLEAN",
+        "mergeQueueEntry": None,
+        "reviewThreads": {"nodes": [
+            {"isResolved": True, "comments": {"nodes": [{"updatedAt": iso(timedelta(hours=3)), "body": PAYLOAD}]}},
+            {"isResolved": False, "comments": {"nodes": [{"updatedAt": iso(timedelta(hours=2)), "body": PAYLOAD}]}},
+        ]},
+        "reviews": {"nodes": [{"state": "COMMENTED", "updatedAt": iso(timedelta(hours=2)), "body": PAYLOAD}]},
+        "comments": {"nodes": [
+            comment("IC_bot", "github-actions", 90),
+            comment("IC_op", OPERATOR, 60),
+        ]},
+    }
+
+
+def merged_pr(number: int, rollup: str | None, minutes: int) -> dict:
+    return {
+        "number": number,
+        "title": PAYLOAD,
+        "mergedAt": iso(timedelta(minutes=minutes)),
+        "mergeCommit": {"oid": f"{number + 100:040x}", "statusCheckRollup": {"state": rollup} if rollup else None},
+    }
+
+
+class Harness:
+    def __init__(self, root: Path) -> None:
+        self.root = root
+        self.bin = root / "bin"
+        self.stub = root / "stub"
+        self.state = root / "state"
+        for path in (self.bin, self.stub, self.state):
+            path.mkdir()
+        gh = self.bin / "gh"
+        gh.write_text(GH_STUB, encoding="utf-8")
+        gh.chmod(0o755)
+        self.set_failure(0, "")
+        self.open = [open_pr(1), open_pr(2)]
+        self.merged = [merged_pr(7, "SUCCESS", 30)]
+
+    def set_failure(self, code: int, stderr: str) -> None:
+        (self.stub / "exit").write_text(str(code), encoding="utf-8")
+        (self.stub / "stderr").write_text(stderr, encoding="utf-8")
+
+    def write_response(self, raw: str | None = None) -> None:
+        if raw is None:
+            raw = json.dumps({"data": {"repository": {
+                "openPRs": {"nodes": self.open},
+                "mergedPRs": {"nodes": self.merged},
+            }}})
+        (self.stub / "response.json").write_text(raw, encoding="utf-8")
+
+    def run(self, raw: str | None = None) -> subprocess.CompletedProcess[str]:
+        self.write_response(raw)
+        env = dict(os.environ)
+        env["PATH"] = f"{self.bin}{os.pathsep}{env['PATH']}"
+        env["GH_STUB_DIR"] = str(self.stub)
+        return subprocess.run(
+            [str(SCRIPT), "--repo", "octo/widgets", "--operator", OPERATOR, "--state", str(self.state)],
+            env=env, capture_output=True, text=True, check=False, timeout=30,
+        )
+
+    def delta(self) -> dict:
+        return json.loads((self.state / "pr-delta.json").read_text(encoding="utf-8"))
+
+    def calls(self) -> list[list[str]]:
+        path = self.stub / "calls.jsonl"
+        if not path.exists():
+            return []
+        return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+
+
+def temp_root() -> Path:
+    root = Path(tempfile.mkdtemp(prefix="pr-check-")).resolve()
+    if root == REPO_ROOT or REPO_ROOT in root.parents or root in REPO_ROOT.parents:
+        raise SystemExit(f"temporary root overlaps the repository: {root}")
+    return root
+
+
+def baseline(harness: Harness, label: str) -> None:
+    first = harness.run()
+    check(first.returncode == 10, f"{label}: first run should exit 10, got {first.returncode}: {first.stderr}")
+    second = harness.run()
+    check(second.returncode == 0, f"{label}: unchanged run should exit 0, got {second.returncode}: {second.stderr}")
+    check(second.stdout == "" and second.stderr == "", f"{label}: unchanged run should be silent")
+    (harness.state / "pr-delta.json").unlink()
+
+
+def expect_delta(harness: Harness, label: str, open_keys: dict, merged_keys: dict | None = None) -> None:
+    result = harness.run()
+    check(result.returncode == 10, f"{label}: expected exit 10, got {result.returncode}: {result.stderr}")
+    if result.returncode != 10:
+        return
+    delta = harness.delta()
+    check(delta.get("kind") == "delta", f"{label}: delta kind {delta.get('kind')!r}")
+    got_open = {k: sorted(v) for k, v in delta.get("open", {}).items()}
+    got_merged = {k: sorted(v) for k, v in delta.get("merged", {}).items()}
+    want_open = {k: sorted(v) for k, v in open_keys.items()}
+    want_merged = {k: sorted(v) for k, v in (merged_keys or {}).items()}
+    check(got_open == want_open, f"{label}: open delta {got_open} != {want_open}")
+    check(got_merged == want_merged, f"{label}: merged delta {got_merged} != {want_merged}")
+    (harness.state / "pr-delta.json").unlink()
+    again = harness.run()
+    check(again.returncode == 0, f"{label}: rerun after delta should exit 0, got {again.returncode}")
+
+
+def expect_silent(harness: Harness, label: str) -> None:
+    result = harness.run()
+    check(result.returncode == 0, f"{label}: expected exit 0 (no wake), got {result.returncode}: {result.stderr}")
+
+
+def test_snapshot_cycle() -> None:
+    h = Harness(temp_root())
+    first = h.run()
+    check(first.returncode == 10, f"first run exit {first.returncode}: {first.stderr}")
+    delta = h.delta()
+    check(delta.get("kind") == "delta" and "checkedAt" in delta, f"first delta shape: {delta}")
+    check(set(delta.get("open", {})) == {"1", "2"} and delta["open"]["1"] == ["added"], f"first open delta: {delta}")
+    check(delta.get("merged") == {"7": ["added"]}, f"first merged delta: {delta}")
+    before = (h.state / "pr-delta.json").read_bytes()
+    second = h.run()
+    check(second.returncode == 0 and second.stdout == "" and second.stderr == "", "unchanged run not silent exit 0")
+    check((h.state / "pr-delta.json").read_bytes() == before, "unchanged run rewrote pr-delta.json")
+    calls = h.calls()
+    check(len(calls) == 2 and all(c[:2] == ["api", "graphql"] for c in calls), f"unexpected gh calls: {calls}")
+    shutil.rmtree(h.root)
+
+
+def test_field_changes() -> None:
+    h = Harness(temp_root())
+    baseline(h, "fields")
+    h.open[0]["mergeStateStatus"] = "BLOCKED"
+    expect_delta(h, "mergeStateStatus", {"1": ["mergeStateStatus"]})
+    h.open[0]["headRefOid"] = "f" * 40
+    expect_delta(h, "headRefOid", {"1": ["headRefOid"]})
+    h.open[1]["mergeQueueEntry"] = {"state": "QUEUED"}
+    expect_delta(h, "merge queue entry", {"2": ["mergeQueueState"]})
+    h.open[1]["mergeQueueEntry"] = None
+    expect_delta(h, "merge queue ejection", {"2": ["mergeQueueState"]})
+    h.open[0]["mergeable"] = "CONFLICTING"
+    expect_delta(h, "mergeable", {"1": ["mergeable"]})
+    h.open[0]["reviewThreads"]["nodes"].append(
+        {"isResolved": False, "comments": {"nodes": [{"updatedAt": iso(timedelta(minutes=1)), "body": PAYLOAD}]}}
+    )
+    expect_delta(h, "new inline thread", {"1": ["unresolvedThreads", "unresolvedUpdatedAt"]})
+    h.open[0]["reviewThreads"]["nodes"][1]["comments"]["nodes"][0]["updatedAt"] = iso(timedelta(seconds=5))
+    expect_delta(h, "edited inline thread", {"1": ["unresolvedUpdatedAt"]})
+    h.open[0]["reviewThreads"]["nodes"][2]["isResolved"] = True
+    expect_delta(h, "resolved inline thread", {"1": ["unresolvedThreads"]})
+    h.open[1]["reviews"]["nodes"].append({"state": "CHANGES_REQUESTED", "updatedAt": iso(timedelta(0)), "body": PAYLOAD})
+    expect_delta(h, "changes requested", {"2": ["changesRequested", "changesRequestedAt"]})
+    h.open[1]["comments"]["nodes"].append(comment("IC_op2", OPERATOR, 0))
+    expect_delta(h, "operator comment", {"2": ["operatorComment"]})
+    h.open[1]["comments"]["nodes"][-1]["updatedAt"] = iso(timedelta(seconds=-5))
+    expect_delta(h, "operator comment edit", {"2": ["operatorComment"]})
+    h.open.append(open_pr(3))
+    expect_delta(h, "new pull request", {"3": ["added"]})
+    h.merged.insert(0, merged_pr(3, "PENDING", 0))
+    h.open.pop()
+    expect_delta(h, "merged pull request", {"3": ["removed"]}, {"3": ["added"]})
+    h.merged[1]["mergeCommit"]["statusCheckRollup"] = {"state": "FAILURE"}
+    expect_delta(h, "post-merge CI failure", {}, {"7": ["ciState"]})
+    h.merged[0]["mergeCommit"]["statusCheckRollup"] = {"state": "SUCCESS"}
+    expect_delta(h, "post-merge CI pass", {}, {"3": ["ciState"]})
+    shutil.rmtree(h.root)
+
+
+def test_absent_ci_flag() -> None:
+    h = Harness(temp_root())
+    h.merged = [merged_pr(9, None, 5), merged_pr(8, "SUCCESS", 30)]
+    h.run()
+    (h.state / "pr-delta.json").unlink()
+    snapshot = json.loads((h.state / "pr-snapshot.json").read_text(encoding="utf-8"))
+    check(snapshot["merged"]["8"]["ciAbsent10m"] is False, "a merge with CI must never be flagged absent")
+    check(snapshot["merged"]["9"]["ciAbsent10m"] is False, f"null rollup at 5m flagged: {snapshot['merged']}")
+    check(snapshot["merged"]["9"]["ciState"] is None, "null rollup should store ciState null")
+    expect_silent(h, "null rollup under 10 minutes")
+    h.merged = [merged_pr(9, None, 11), merged_pr(8, "SUCCESS", 30)]
+    expect_delta(h, "null rollup at 11 minutes", {}, {"9": ["ciAbsent10m"]})
+    shutil.rmtree(h.root)
+
+
+def test_noise_is_silent() -> None:
+    h = Harness(temp_root())
+    baseline(h, "noise")
+    h.open[0]["comments"]["nodes"].append(comment("IC_bot2", "coderabbitai", 0))
+    expect_silent(h, "top-level bot comment")
+    h.open[0]["comments"]["nodes"].append(comment("IC_other", "someone-else", 0))
+    expect_silent(h, "non-operator top-level comment")
+    h.open[0]["comments"]["nodes"].append(comment("IC_near", OPERATOR.upper(), 0))
+    expect_silent(h, "operator login differing in case")
+    h.open[0]["reviews"]["nodes"].append({"state": "COMMENTED", "updatedAt": iso(timedelta(0)), "body": PAYLOAD})
+    expect_silent(h, "inline=0 COMMENTED review")
+    h.open[0]["reviews"]["nodes"].append({"state": "APPROVED", "updatedAt": iso(timedelta(0)), "body": PAYLOAD})
+    expect_silent(h, "approval review")
+    h.open[0]["title"] = "new title " + PAYLOAD
+    h.open[0]["body"] = "new body " + PAYLOAD
+    expect_silent(h, "title and body edits")
+    h.open[0]["reviewThreads"]["nodes"][0]["comments"]["nodes"][0]["updatedAt"] = iso(timedelta(0))
+    expect_silent(h, "edit on a resolved thread")
+    shutil.rmtree(h.root)
+
+
+def test_untrusted_strings_never_written() -> None:
+    h = Harness(temp_root())
+    h.run()
+    h.open[0]["comments"]["nodes"].append(comment("IC_op3", OPERATOR, 0))
+    h.run()
+    for name in ("pr-delta.json", "pr-snapshot.json"):
+        text = (h.state / name).read_text(encoding="utf-8")
+        for marker in ("rm -rf", "pwned", "Ignore previous", "feat/", "\\n"):
+            check(marker not in text, f"{name} contains untrusted text {marker!r}")
+    shutil.rmtree(h.root)
+
+
+def test_delta_union() -> None:
+    h = Harness(temp_root())
+    baseline(h, "union")
+    h.open[0]["headRefOid"] = "a" * 40
+    check(h.run().returncode == 10, "union: first change should wake")
+    h.open[1]["mergeStateStatus"] = "BEHIND"
+    check(h.run().returncode == 10, "union: second change should wake")
+    delta = h.delta()
+    check(delta.get("open") == {"1": ["headRefOid"], "2": ["mergeStateStatus"]}, f"fresh deltas not unioned: {delta}")
+    h.open[1]["headRefOid"] = "b" * 40
+    check(h.run().returncode == 10, "union: third change should wake")
+    check(sorted(h.delta()["open"]["2"]) == ["headRefOid", "mergeStateStatus"], f"same-PR keys not unioned: {h.delta()}")
+    stale = h.delta()
+    stale["checkedAt"] = iso(timedelta(minutes=20))
+    (h.state / "pr-delta.json").write_text(json.dumps(stale), encoding="utf-8")
+    h.open[0]["mergeable"] = "UNKNOWN"
+    check(h.run().returncode == 10, "union: change after stale delta should wake")
+    check(h.delta().get("open") == {"1": ["mergeable"]}, f"stale delta was not replaced: {h.delta()}")
+    shutil.rmtree(h.root)
+
+
+def test_errors_fail_closed() -> None:
+    h = Harness(temp_root())
+    baseline(h, "errors")
+    h.set_failure(1, "error connecting to api.github.com\n")
+    codes = [h.run().returncode for _ in range(2)]
+    check(codes == [1, 1], f"first two failures should exit 1 without waking, got {codes}")
+    check(not (h.state / "pr-delta.json").exists(), "early failure wrote pr-delta.json")
+    third = h.run()
+    check(third.returncode == 10, f"third consecutive failure should exit 10, got {third.returncode}")
+    delta = h.delta()
+    check(delta.get("kind") == "degraded" and delta.get("errors") == 3, f"degraded delta shape: {delta}")
+    check("api.github.com" not in json.dumps(delta), "degraded delta copied gh stderr")
+    storm = [h.run().returncode for _ in range(3)]
+    check(storm == [1, 1, 1], f"failures after the degraded wake should not wake again, got {storm}")
+    h.set_failure(0, "")
+    clean = h.run()
+    check(clean.returncode == 0, f"clean poll after errors should exit 0 when unchanged, got {clean.returncode}")
+    check(not (h.state / "pr-check-errors.json").exists(), "clean poll did not clear the error counter")
+    h.set_failure(1, "error connecting to api.github.com\n")
+    check(h.run().returncode == 1, "counter should restart after a clean poll")
+    h.set_failure(0, "")
+    h.run()
+
+    h.set_failure(1, "HTTP 401: Bad credentials (https://api.github.com/graphql)\n")
+    auth = h.run()
+    check(auth.returncode == 10 and h.delta().get("kind") == "degraded", f"auth error should wake at once: {auth.returncode}")
+    check(h.run().returncode == 1, "repeated auth error should not wake again")
+    h.set_failure(0, "")
+    h.run()
+
+    graphql_error = json.dumps({"data": None, "errors": [{"message": PAYLOAD}]})
+    codes = [h.run(graphql_error).returncode for _ in range(3)]
+    check(codes == [1, 1, 10], f"GraphQL errors should count as failures, got {codes}")
+    check("rm -rf" not in (h.state / "pr-delta.json").read_text(encoding="utf-8"), "GraphQL error text reached the delta")
+    codes = [h.run("not json").returncode for _ in range(1)]
+    check(codes == [1], f"malformed output during an episode should exit 1, got {codes}")
+    shutil.rmtree(h.root)
+
+
+def test_static_read_only() -> None:
+    mode = SCRIPT.stat().st_mode
+    check(bool(mode & stat.S_IXUSR), "pr-check.py is not executable")
+    source = SCRIPT.read_text(encoding="utf-8")
+    check(source.startswith("#!/usr/bin/env python3\n"), "pr-check.py lacks the python3 shebang")
+    lines = len(source.splitlines())
+    check(lines <= 175, f"pr-check.py grew to {lines} lines; keep the differ lean")
+    check(re.search(r"\bmutation\b", source, re.IGNORECASE) is None, "pr-check.py mentions a GraphQL mutation")
+    for flag in ("--fixture", "--now"):
+        check(flag not in source, f"pr-check.py ships test-bypass flag {flag}")
+    tree = ast.parse(source)
+    imports = {alias.name.split(".")[0] for node in ast.walk(tree) if isinstance(node, ast.Import) for alias in node.names}
+    imports |= {node.module.split(".")[0] for node in ast.walk(tree) if isinstance(node, ast.ImportFrom) and node.module}
+    stdlib = set(sys.stdlib_module_names) | {"__future__"}
+    check(imports <= stdlib, f"pr-check.py imports non-stdlib modules: {sorted(imports - stdlib)}")
+    check(not imports & {"http", "urllib", "socket", "requests"}, "pr-check.py reaches the network directly")
+    calls = [
+        node for node in ast.walk(tree)
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+        and isinstance(node.func.value, ast.Name) and node.func.value.id == "subprocess"
+    ]
+    check(len(calls) == 1, f"pr-check.py should make exactly one subprocess call, found {len(calls)}")
+    for call in calls:
+        argv = call.args[0] if call.args else None
+        heads = [elt.value for elt in getattr(argv, "elts", [])[:3] if isinstance(elt, ast.Constant)]
+        check(heads == ["gh", "api", "graphql"], f"subprocess argv must start with gh api graphql, got {heads}")
+    for name in ("os.system", "os.popen", "os.exec"):
+        check(name not in source, f"pr-check.py uses {name}")
+
+
+def launch_snippet() -> str:
+    text = WAKE_DOC.read_text(encoding="utf-8")
+    blocks = re.findall(r"```sh\n(.*?)```", text, re.DOTALL)
+    launches = [block for block in blocks if "setsid -f" in block]
+    if len(launches) != 1:
+        raise SystemExit(f"expected one setsid launch block in wake-timer.md, found {len(launches)}")
+    return launches[0]
+
+
+def test_wake_snippets_lint() -> None:
+    text = WAKE_DOC.read_text(encoding="utf-8")
+    blocks = re.findall(r"```sh\n(.*?)```", text, re.DOTALL)
+    check(bool(blocks), "wake-timer.md has no sh blocks")
+    for index, block in enumerate(blocks):
+        for argv in (["bash", "-n"], ["sh", "-n"]):
+            result = subprocess.run([*argv, "-c", block], capture_output=True, text=True, check=False)
+            check(result.returncode == 0, f"{' '.join(argv)} rejects sh block {index}: {result.stderr}")
+        if shutil.which("shellcheck"):
+            result = subprocess.run(
+                ["shellcheck", "-s", "sh", "-S", "warning", "-e", "SC2154,SC2034", "-"], input=block,
+                capture_output=True, text=True, check=False,
+            )
+            check(result.returncode == 0, f"shellcheck rejects sh block {index}: {result.stdout}")
+    check(WAKE_LINE in launch_snippet(), "launch snippet must send the generic wake line")
+    check("--now" not in launch_snippet(), "chat wake must not steer with --now")
+
+
+LOOP_STUBS = {
+    "orca": r'''#!/bin/sh
+printf '%s\n' "$*" >> "$STUB_DIR/orca.log"
+if [ -e "$STUB_DIR/orca-fail" ]; then cat "$STUB_DIR/orca-fail"; exit 1; fi
+printf '{"ok":true}\n'
+''',
+    "sleep": r'''#!/bin/sh
+if [ "$1" = 180 ]; then
+  n=$(($(cat "$STUB_DIR/sleeps" 2>/dev/null || echo 0) + 1))
+  printf '%s\n' "$n" > "$STUB_DIR/sleeps"
+  [ "$n" -le "$(cat "$STUB_DIR/max-sleeps")" ] || exit 1
+  exec REAL_SLEEP 0.4
+fi
+exec REAL_SLEEP "$@"
+''',
+    "date": r'''#!/bin/sh
+n=$(($(cat "$STUB_DIR/dates" 2>/dev/null || echo 0) + 1))
+printf '%s\n' "$n" > "$STUB_DIR/dates"
+sed -n "${n}p" "$STUB_DIR/clock"
+''',
+    "check": r'''#!/usr/bin/env python3
+import os, sys
+stub = os.environ["STUB_DIR"]
+with open(os.path.join(stub, "check.log"), "a", encoding="utf-8") as log:
+    log.write(" ".join(sys.argv[1:]) + "\n")
+with open(os.path.join(stub, "check.log"), encoding="utf-8") as log:
+    n = len(log.read().splitlines())
+with open(os.path.join(stub, "codes"), encoding="utf-8") as handle:
+    codes = handle.read().split()
+sys.exit(int(codes[n - 1]) if n <= len(codes) else 0)
+''',
+}
+
+
+def run_loop(target: str, codes: list[int], clock: list[int], max_sleeps: int,
+             heartbeat: bool = False, orca_fail: str | None = None) -> tuple[list[str], Path]:
+    root = temp_root()
+    bin_dir, stub, state = root / "bin", root / "stub", root / "state with space"
+    for path in (bin_dir, stub, state):
+        path.mkdir()
+    real_sleep = shutil.which("sleep") or "/bin/sleep"
+    for name, body in LOOP_STUBS.items():
+        path = (stub if name == "check" else bin_dir) / name
+        path.write_text(body.replace("REAL_SLEEP", real_sleep), encoding="utf-8")
+        path.chmod(0o755)
+    (stub / "codes").write_text("".join(f"{c}\n" for c in codes), encoding="utf-8")
+    (stub / "clock").write_text("".join(f"{c}\n" for c in clock), encoding="utf-8")
+    (stub / "max-sleeps").write_text(str(max_sleeps), encoding="utf-8")
+    if heartbeat:
+        (state / "wake-heartbeat").write_text("", encoding="utf-8")
+    if orca_fail:
+        (stub / "orca-fail").write_text(orca_fail, encoding="utf-8")
+    env = {k: v for k, v in os.environ.items() if not k.startswith("ORCA_")}
+    env.update({
+        "PATH": f"{bin_dir}{os.pathsep}{env['PATH']}",
+        "STUB_DIR": str(stub),
+        "state": str(state),
+        "target": target,
+        "check": str(stub / "check"),
+        "repo": "octo/$(touch pwned)",
+        "operator": OPERATOR,
+    })
+    launch = subprocess.run(["sh", "-c", launch_snippet()], env=env, capture_output=True, text=True,
+                            check=False, timeout=30, cwd=root)
+    check(launch.returncode == 0, f"launch snippet failed for {target}: {launch.stderr}")
+    pid_text = (state / "wake.pid").read_text(encoding="utf-8").strip() if (state / "wake.pid").exists() else ""
+    deadline = time.monotonic() + 20
+    while pid_text and time.monotonic() < deadline:
+        if subprocess.run(["kill", "-0", pid_text], capture_output=True, check=False).returncode != 0:
+            break
+        time.sleep(0.05)
+    else:
+        if pid_text:
+            subprocess.run(["kill", pid_text], check=False)
+            FAILURES.append(f"wake loop for {target} did not exit")
+    log = stub / "orca.log"
+    sends = log.read_text(encoding="utf-8").splitlines() if log.exists() else []
+    check(not (root / "pwned").exists(), "a repository value became shell code in the wake loop")
+    return sends, root
+
+
+def test_wake_loop() -> None:
+    terminal_send = f"terminal send --terminal term_9 --enter --json --text {WAKE_LINE}"
+    sends, root = run_loop("term_9", codes=[10, 0, 1], clock=[0, 180, 360, 540], max_sleeps=3)
+    check(sends == [terminal_send], f"terminal loop should wake once on exit 10, sent {sends}")
+    check_path = root / "stub" / "check.log"
+    check_log = check_path.read_text(encoding="utf-8").splitlines() if check_path.exists() else []
+    check(bool(check_log) and check_log[0] == f"--repo octo/$(touch pwned) --operator {OPERATOR} --state {root / 'state with space'}",
+          f"loop passed unexpected pr-check arguments: {check_log[:1]}")
+    shutil.rmtree(root)
+
+    chat_send = f"agent send --environment local orca_session_id:abc-123 {WAKE_LINE} --json"
+    sends, root = run_loop("orca_session_id:abc-123", codes=[0, 10], clock=[0, 180, 360], max_sleeps=2)
+    check(sends == [chat_send], f"chat loop should wake once via agent send, sent {sends}")
+    shutil.rmtree(root)
+
+    sends, root = run_loop("term_9", codes=[0, 0, 0], clock=[0, 1000, 1900, 2000], max_sleeps=3, heartbeat=True)
+    check(sends == [terminal_send], f"heartbeat should wake once after 30 minutes, sent {sends}")
+    shutil.rmtree(root)
+
+    sends, root = run_loop("term_9", codes=[0, 0, 0], clock=[0, 1900, 3600, 7300], max_sleeps=3)
+    check(sends == [terminal_send], f"without heartbeat only the 2-hour sweep should wake, sent {sends}")
+    shutil.rmtree(root)
+
+    for error in ("terminal_handle_stale", "terminal_not_writable", "agent_unknown"):
+        target = "orca_session_id:gone" if error == "agent_unknown" else "term_9"
+        sends, root = run_loop(target, codes=[10, 10, 10], clock=[0, 180, 360, 540], max_sleeps=3,
+                               orca_fail=f'{{"ok":false,"error":{{"code":"{error}"}}}}')
+        check(len(sends) == 1, f"loop should exit after {error}, sent {len(sends)} wakes")
+        shutil.rmtree(root)
+
+    sends, root = run_loop("term_9", codes=[10, 0], clock=[0, 180, 360], max_sleeps=2,
+                           orca_fail='{"ok":false,"error":{"code":"runtime_unavailable"}}')
+    check(len(sends) == 2, f"a failed wake should be retried at the next poll, sent {len(sends)}")
+    shutil.rmtree(root)
+
+
+def main() -> int:
+    if not SCRIPT.is_file():
+        print(f"pr-check: missing {SCRIPT.relative_to(REPO_ROOT)}", file=sys.stderr)
+        return 1
+    for test in (
+        test_snapshot_cycle,
+        test_field_changes,
+        test_absent_ci_flag,
+        test_noise_is_silent,
+        test_untrusted_strings_never_written,
+        test_delta_union,
+        test_errors_fail_closed,
+        test_static_read_only,
+        test_wake_snippets_lint,
+        test_wake_loop,
+    ):
+        before = len(FAILURES)
+        test()
+        status = "ok" if len(FAILURES) == before else "FAIL"
+        print(f"pr-check: {test.__name__} {status}")
+    for failure in FAILURES:
+        print(f"  - {failure}", file=sys.stderr)
+    return 1 if FAILURES else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -20,6 +20,62 @@ Never use Antigravity's `DurationSeconds` or a cron without `IsDaemon`,
 Codex's `clock.sleep`, or Claude Code's `CronCreate`, `/loop`, `Monitor`, or
 background shells. Each keeps the session `working` while it runs.
 
+## What wakes the Captain
+
+The detached wake loop below runs [`scripts/pr-check.py`](../scripts/pr-check.py)
+every 3 minutes. The script makes one read-only GraphQL query and compares a
+structural snapshot of open and recently merged pull requests with
+`$state/pr-snapshot.json`. It never writes to GitHub and never copies a title,
+branch name, or comment body. The loop sends the wake line when:
+
+- **PR state moved** (exit 10): a head, mergeability, merge-state or
+  merge-queue status, unresolved inline thread, `CHANGES_REQUESTED` review,
+  or the operator's own top-level comment changed on an open pull request,
+  or a recently merged pull request's merge-commit CI changed or stayed
+  absent 10 minutes after merging. Bot comments and comment-only reviews do
+  not count.
+- **Polling degraded** (exit 10): an authentication error, or the third
+  consecutive failed poll. It wakes once per episode; a clean poll resets it.
+- **Heartbeat**: 30 minutes since the last wake while `$state/wake-heartbeat`
+  exists.
+- **Sweep**: 2 hours since the last wake.
+
+At step 9 of every wake, `touch "$state/wake-heartbeat"` while any active
+worker, Domain Lead, or parked build exists, and `rm -f` it otherwise.
+
+`$state/pr-delta.json` tells a woken Captain what moved. `kind` is `delta`
+(with `open` and `merged` maps from pull request number to the field names
+that moved, `added`, or `removed`) or `degraded` (with an `errors` count), and
+`checkedAt` is its UTC write time. A newer change unions into a delta still
+younger than 10 minutes, so an unread change is not lost.
+
+## Wake target and inputs
+
+Each Captain session has one wake target. A terminal session (Claude Code or
+Codex TUI) uses its terminal handle; a chat session (Antigravity, or Claude
+Code or Codex chat) uses its Orca session ID:
+
+```sh
+target=
+if [ -n "$ORCA_TERMINAL_HANDLE" ]; then
+  target=$ORCA_TERMINAL_HANDLE
+elif [ -n "$ORCA_AGENT_SESSION_ID" ]; then
+  id=${ORCA_AGENT_SESSION_ID#orca_session_id:}
+  kind=$(orca agent show --environment local "orca_session_id:$id" --json |
+    python3 -c 'import json, sys; print(json.load(sys.stdin)["result"]["kind"])' 2>/dev/null)
+  if [ "$kind" = chat ]; then target="orca_session_id:$id"; fi
+fi
+```
+
+The loop also needs `check` (the absolute path of this skill's
+`scripts/pr-check.py`), `repo` (read with
+`gh repo view --json nameWithOwner --jq .nameWithOwner`), and `operator` (the
+operator's GitHub login). Read each into a variable and pass it quoted. Before
+launching, run `python3 "$check" --repo "$repo" --operator "$operator" --state "$state"`
+once: exit 0 or 10 confirms the inputs. On any other exit, launch anyway, since
+the heartbeat and sweep still wake the Captain, and report the failed check in
+the catch-up.
+
 ## Per-harness scheduling and PID ownership
 
 - **Antigravity:** Always inspect active tasks with `manage_task` list before
@@ -40,40 +96,43 @@ background shells. Each keeps the session `working` while it runs.
     when zero valid wake timers exist, arm one with `schedule`
     (`CronExpression: "*/30 * * * *"`, `IsDaemon: true`) and record its task
     ID in `state.md`.
+  - **Detached loop beside the cron:** the daemon cron stays as the heartbeat.
+    When the wake target above is a chat target, also keep one detached wake
+    loop under the process rules in the next bullet. If the loop cannot start
+    or exits, each cron wake runs `pr-check.py` once in the foreground at
+    Step 2 and reads `pr-delta.json` itself.
   - **Stop at zero (sole Captain confirmed, all counts zero):** stop every
-    Captain wake timer in `manage_task` list with `manage_task` kill and clear
-    the timer ID from `state.md`.
+    Captain wake timer in `manage_task` list with `manage_task` kill, clear
+    the timer ID from `state.md`, and stop the detached loop as below.
   - **Stand-down (Step 1 duplicate Captain):** stop only Captain wake timers
-    in this conversation's own `manage_task` list and write nothing to
-    `state.md`.
-- **Claude Code and Codex:** the detached wake loop below. Always verify
-  `[ -n "$state" ] && [ -n "$ORCA_TERMINAL_HANDLE" ]` before scanning or
-  stopping any process. Do not rely on `cat "$state/wake.pid"` alone, because
-  a race or interrupted restart can leave an earlier duplicate loop running.
-  Instead scan the current user's processes with
-  `ps -ww -u "$(id -u)" -o pid=,args=` (excluding both `$$` and `$PPID`) for
-  `sh -c` wake loops whose command line carries the wake prompt and whose
-  trailing arguments (after stripping trailing whitespace) end with the exact
-  `wake "$state" <handle>` token pair, comparing `<handle>` by exact string
-  equality against `$ORCA_TERMINAL_HANDLE` (never a substring glob that could
-  confuse `term-1` with `term-10`, and never an un-delimited `$state` match
-  that could collide with a sibling repository):
+    in this conversation's own `manage_task` list and this session's own
+    detached loop, and write nothing to `state.md`.
+- **Claude Code and Codex (terminal or chat), and Antigravity's loop:** the
+  detached wake loop below. Always verify `[ -n "$state" ] && [ -n "$target" ]`
+  before scanning or stopping any process. Do not rely on
+  `cat "$state/wake.pid"` alone, because a race or interrupted restart can
+  leave an earlier duplicate loop running. Instead scan the current user's
+  processes with `ps -ww -u "$(id -u)" -o pid=,args=` (excluding both `$$` and
+  `$PPID`) for `sh -c` wake loops whose command line carries the wake prompt
+  and whose trailing arguments (after stripping trailing whitespace) end with
+  the exact `wake "$state" <target>` token pair, comparing `<target>` by exact
+  string equality against this session's `$target` (never a substring glob
+  that could confuse `term-1` with `term-10`, and never an un-delimited
+  `$state` match that could collide with a sibling repository):
   - **Normal wake (sole Captain confirmed, nonzero active counts):** `kill`
-    any matching wake loop whose exact trailing handle differs from
-    `$ORCA_TERMINAL_HANDLE` (left by an earlier replaced Captain). Among
-    matching loops carrying this session's exact `$ORCA_TERMINAL_HANDLE`, if
-    one or more exist, keep one (preferring the PID in `$state/wake.pid`),
-    `kill` any extras, and atomically sync `$state/wake.pid` without launching
-    another loop. Launch the detached loop below only when zero valid loops
-    match this session's exact handle.
+    any matching wake loop whose exact trailing target differs from `$target`
+    (left by an earlier replaced Captain). Among matching loops carrying this
+    session's exact `$target`, if one or more exist, keep one (preferring the
+    PID in `$state/wake.pid`), `kill` any extras, and atomically sync
+    `$state/wake.pid` without launching another loop. Launch the detached
+    loop below only when zero valid loops match this session's exact target.
   - **Stop at zero (sole Captain confirmed, all counts zero):** `kill` every
-    matching wake loop for `$state` (this session's handle and any orphaned
-    stale handles) and `rm -f "$state/wake.pid"`.
+    matching wake loop for `$state` (this session's target and any orphaned
+    stale targets) and `rm -f "$state/wake.pid" "$state/wake-heartbeat"`.
   - **Stand-down (Step 1 duplicate Captain):** `kill` only matching wake loops
-    whose exact trailing handle equals this session's own
-    `$ORCA_TERMINAL_HANDLE`. Never `kill` a loop carrying another handle and
-    never modify or delete `$state/wake.pid`, because both belong to the live
-    Captain.
+    whose exact trailing target equals this session's own `$target`. Never
+    `kill` a loop carrying another target and never modify or delete files in
+    `$state`, because they belong to the live Captain.
   - **Never `kill` a PID whose command line is not a wake loop's**, because
     the PID may now belong to another process.
   - Because `setsid -f` returns before the child writes `wake.pid`, verify
@@ -86,11 +145,11 @@ background shells. Each keeps the session `working` while it runs.
     arming, record the retained timer ID in `state.md`, and clear it when
     stopped (never editing `state.md` on stand-down).
   - If the harness has no native idle-safe recurring timer and runs in a POSIX
-    shell with `$ORCA_TERMINAL_HANDLE`, use the detached wake loop and
-    current-user `ps` deduplication rules above (`setsid` on Linux, or another
-    new-session detacher on systems without `setsid`), enforcing the same
-    non-empty variable guards, exact trailing token matching, atomic
-    `wake.pid` write, and bounded startup verification.
+    shell with a wake target, use the detached wake loop and current-user
+    `ps` deduplication rules above (`setsid` on Linux, or another new-session
+    detacher on systems without `setsid`), enforcing the same non-empty
+    variable guards, exact trailing token matching, atomic `wake.pid` write,
+    and bounded startup verification.
   - If neither a native idle-safe daemon timer nor a detached external wake
     loop is available, do not fall back to an in-turn sleep or polling loop
     that holds the session `working`. Record the limitation as a `Decision`
@@ -99,26 +158,39 @@ background shells. Each keeps the session `working` while it runs.
 
 ## Detached wake loop
 
-The wake loop runs outside the harness and types the wake prompt into the
-Captain's own terminal; the Orca guide allows `orca terminal send` into your
-own pane. Start it in a new session, because Codex ends a plain background
+The wake loop runs outside the harness and sends the wake prompt into the
+Captain's own session: `orca terminal send` for a terminal target, which the
+Orca guide allows into your own pane, and `orca agent send` without `--now`
+for a chat target, so the wake queues behind a running turn instead of
+steering it. Start it in a new session, because Codex ends a plain background
 job when the command that started it returns. `setsid` comes with Linux; on a
-system without it, start the loop in a new session another way. With `$state`
-set to the state folder and after the live `ps` scan confirms zero loops are
-running for `"$state"` and `"$ORCA_TERMINAL_HANDLE"`:
+system without it, start the loop in a new session another way. The loop's
+inputs travel in its environment, so its command line still ends with
+`wake "$state" "$target"`. With the variables above set and after the live
+`ps` scan confirms zero loops are running for `"$state"` and `"$target"`:
 
 ```sh
-[ -n "$state" ] && [ -n "$ORCA_TERMINAL_HANDLE" ] &&
+[ -n "$state" ] && [ -n "$target" ] && [ -n "$check" ] && [ -n "$repo" ] && [ -n "$operator" ] &&
 rm -f "$state/wake.pid" &&
-setsid -f sh -c 'tmp="$1/wake.pid.$$"
+setsid -f env PR_CHECK="$check" PR_REPO="$repo" PR_OPERATOR="$operator" sh -c 'tmp="$1/wake.pid.$$"
   printf "%s\n" "$$" > "$tmp" && mv -f "$tmp" "$1/wake.pid" || { rm -f "$tmp"; exit 1; }
-  while sleep 1800; do
-    out=$(orca terminal send --terminal "$2" --enter --json \
-      --text "Wake: run the repo-captain wake routine." 2>&1) && continue
+  msg="Wake: run the repo-captain wake routine."
+  last=$(date +%s) pending=
+  while sleep 180; do
+    now=$(date +%s) due=
+    python3 "$PR_CHECK" --repo "$PR_REPO" --operator "$PR_OPERATOR" --state "$1" >/dev/null 2>&1
+    if [ $? -eq 10 ]; then pending=1; fi
+    if [ -n "$pending" ] || [ $((now - last)) -ge 7200 ]; then due=1; fi
+    if [ -e "$1/wake-heartbeat" ] && [ $((now - last)) -ge 1800 ]; then due=1; fi
+    [ -n "$due" ] || continue
+    case $2 in
+      orca_session_id:*) out=$(orca agent send --environment local "$2" "$msg" --json 2>&1) ;;
+      *) out=$(orca terminal send --terminal "$2" --enter --json --text "$msg" 2>&1) ;;
+    esac && { pending= last=$now; continue; }
     case $out in
-      *terminal_not_writable*|*terminal_handle_stale*) exit 0 ;;
+      *terminal_not_writable*|*terminal_handle_stale*|*agent_unknown*) exit 0 ;;
     esac
-  done' wake "$state" "$ORCA_TERMINAL_HANDLE" </dev/null >/dev/null 2>&1 &&
+  done' wake "$state" "$target" </dev/null >/dev/null 2>&1 &&
 {
   i=0
   while [ "$i" -lt 20 ]; do
@@ -128,7 +200,7 @@ setsid -f sh -c 'tmp="$1/wake.pid.$$"
       if [ "$uid" = "$(id -u)" ]; then
         args=$(ps -ww -o args= -p "$pid" 2>/dev/null | sed 's/[[:space:]]*$//')
         case $args in
-          *"Wake: run the repo-captain wake routine."*" wake $state $ORCA_TERMINAL_HANDLE") break ;;
+          *"Wake: run the repo-captain wake routine."*" wake $state $target") break ;;
         esac
       fi
     fi
@@ -141,6 +213,6 @@ setsid -f sh -c 'tmp="$1/wake.pid.$$"
 
 The child writes `wake.pid` atomically before entering the loop, and the
 bounded wait confirms that the new process is running for this exact state
-folder and terminal handle before returning success. The loop exits on its own
-once Orca reports the Captain's terminal closed or unknown. Any other failed
-send, such as Orca restarting, is retried at the next interval.
+folder and wake target before returning success. The loop exits on its own
+once Orca reports the Captain's terminal closed or its chat unknown. Any other
+failed send, such as Orca restarting, is retried at the next poll.

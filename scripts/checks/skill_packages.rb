@@ -65,7 +65,7 @@ begin
   body_lines = lines.length - closing_index - 1
   fail_check(skill_path, "body exceeds 500 lines") if body_lines > 500
 
-  puts "skill-package: #{skill_directory}"
+  puts "skill-package: #{skill_directory} (#{body_lines}/500 body lines)"
 rescue Psych::Exception, ArgumentError, Errno::ENOENT, EncodingError => error
   fail_check(skill_path, error.message)
 end

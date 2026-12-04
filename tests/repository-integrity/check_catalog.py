@@ -44,6 +44,20 @@ def main() -> int:
         valid = run_catalog(repository)
         if valid.returncode != 0:
             raise AssertionError(f"valid package failed: {valid.stderr}")
+        if "skill-package: skills/example-skill (2/500 body lines)\n" not in valid.stdout:
+            raise AssertionError(f"passing package did not report its body line count: {valid.stdout!r}")
+
+        frontmatter = "---\nname: example-skill\ndescription: Use for a fixture.\n---\n"
+        (skill_directory / "SKILL.md").write_text(frontmatter + "line\n" * 500, encoding="utf-8")
+        at_limit = run_catalog(repository)
+        if at_limit.returncode != 0 or "(500/500 body lines)" not in at_limit.stdout:
+            raise AssertionError(f"500-line body did not pass with its count: {at_limit.stderr}")
+
+        (skill_directory / "SKILL.md").write_text(frontmatter + "line\n" * 501, encoding="utf-8")
+        over_limit = run_catalog(repository)
+        if over_limit.returncode != 1 or "body exceeds 500 lines" not in over_limit.stderr:
+            raise AssertionError("501-line body passed the catalog door")
+        (skill_directory / "SKILL.md").write_text(valid_skill, encoding="utf-8")
 
         readme = repository / "README.md"
         readme_contents = readme.read_text(encoding="utf-8")
@@ -113,7 +127,10 @@ def main() -> int:
         if miscased.returncode != 1 or "entry filename must be exactly SKILL.md" not in miscased.stderr:
             raise AssertionError("miscased skill entry filename did not fail the package check")
 
-    print("PASS: catalog door rejects unlisted, misnamed, malformed, symlinked, and miscased skill packages")
+    print(
+        "PASS: catalog door reports body line counts, enforces the 500-line body cap, "
+        "and rejects unlisted, misnamed, malformed, symlinked, and miscased skill packages"
+    )
     return 0
 
 

@@ -20,7 +20,8 @@ running the gate grades the tree without installing Git hooks):
   in [`README.md`](../README.md), rejects symlinks on `SKILL.md`, and runs
   [`scripts/checks/skill_packages.rb`](../scripts/checks/skill_packages.rb) to
   validate frontmatter fields, kebab-case naming, length limits, and the
-  500-line body cap.
+  500-line body cap. Each passing package prints its body line count, such as
+  `skill-package: skills/<name> (<N>/500 body lines)`.
 - **`repository-integrity`** ([`scripts/checks/lint.sh`](../scripts/checks/lint.sh)):
   validates path containment and rejects symlinks outside the allowed root
   `CONCEPTS.md -> GLOSSARY.md` compatibility symlink, runs
@@ -93,7 +94,8 @@ enforces:
   Base's views, the task template's properties, and the structure note.
 - [`tests/repository-integrity/check_catalog.py`](repository-integrity/check_catalog.py):
   verifies `catalog.sh` and `skill_packages.rb` reject malformed skill packages
-  and catalog mismatches.
+  and catalog mismatches, report each passing package's body line count, and
+  accept a 500-line body while rejecting 501 lines.
 - [`tests/repository-integrity/check_machine_setup.py`](repository-integrity/check_machine_setup.py)
   runs `scripts/check-machine-setup.py` against offline Codex MCP configurations.
 - [`tests/repository-integrity/check_repository.py`](repository-integrity/check_repository.py):

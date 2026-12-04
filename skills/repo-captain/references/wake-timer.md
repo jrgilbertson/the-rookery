@@ -70,8 +70,7 @@ fi
 The loop also needs `check` (the absolute path of this skill's
 `scripts/pr-check.py`), `repo` (read with
 `gh repo view --json nameWithOwner --jq .nameWithOwner`), and `operator` (the
-operator's GitHub login). Read each into a variable and pass it quoted. Before
-launching, run `python3 "$check" --repo "$repo" --operator "$operator" --state "$state"`
+operator's GitHub login). Before launching, run `python3 "$check" --repo "$repo" --operator "$operator" --state "$state"`
 once: exit 0 or 10 confirms the inputs. On any other exit, launch anyway, since
 the heartbeat and sweep still wake the Captain, and report the failed check in
 the catch-up.

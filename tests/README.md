@@ -94,10 +94,11 @@ enforces:
   Base's views, the task template's properties, and the structure note.
 - [`tests/repo-captain/fixtures/run-pr-check-tests.py`](repo-captain/fixtures/run-pr-check-tests.py):
   runs the shipped `skills/repo-captain/scripts/pr-check.py` with a read-only
-  `gh` stub first on `PATH` (snapshot changes, ignored noise, untrusted text
-  kept out of written files, and the fail-closed error wake), checks its
-  source for a single read-only query, and runs the wake-loop launch snippet
-  from `references/wake-timer.md` with `orca`, `sleep`, and `date` stubs.
+  `gh` stub first on `PATH`. It covers snapshot changes, ignored noise,
+  untrusted text kept out of written files, and the fail-closed error wake. It
+  also checks the script's source for a single read-only query and runs the
+  wake-loop launch snippet from `references/wake-timer.md` with `orca`,
+  `sleep`, and `date` stubs.
 - [`tests/repository-integrity/check_catalog.py`](repository-integrity/check_catalog.py):
   verifies `catalog.sh` and `skill_packages.rb` reject malformed skill packages
   and catalog mismatches, report each passing package's body line count, and

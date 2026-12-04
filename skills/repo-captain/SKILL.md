@@ -483,10 +483,10 @@ Keep the wake timer running while any of these counts is nonzero:
   CI on their merge commit
 - held pull requests the Captain owns
 
-Its detached loop polls GitHub every 3 minutes with
-[scripts/pr-check.py](scripts/pr-check.py) and wakes the Captain only when
-pull-request state moves, plus a 30-minute heartbeat while workers, Leads, or
-parked builds are active and a 2-hour sweep. The timer belongs to this session
+Its detached loop wakes the Captain when
+[scripts/pr-check.py](scripts/pr-check.py) sees pull-request state move, plus
+a heartbeat while workers, Leads, or parked builds are active and a periodic
+sweep. The timer belongs to this session
 alone (never a scheduler that starts a second Captain), never names a pull
 request number or dispatch ID, and lets the Captain end its turn so Orca shows
 it `done`. Load [references/wake-timer.md](references/wake-timer.md) before

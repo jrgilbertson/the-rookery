@@ -80,7 +80,6 @@ HOME_PATH_EXAMPLES = {
 }
 # Reviewed portable examples allowed in every Markdown file directly inside a
 # directory, so adding or retiring an automation prompt needs no edit here.
-# Each path must still appear in at least one of those files.
 HOME_PATH_DIRECTORY_EXAMPLES = {
     "automations": {"~" + "/.local/state/automation-runs"},
 }
@@ -185,7 +184,6 @@ def readable_text(path: Path) -> str | None:
 
 
 def home_path_directory(relative: str) -> str | None:
-    """Return the HOME_PATH_DIRECTORY_EXAMPLES key covering this file, if any."""
     directory, _, name = relative.rpartition("/")
     if name.endswith(".md") and directory in HOME_PATH_DIRECTORY_EXAMPLES:
         return directory
@@ -200,8 +198,8 @@ def check_text(
 ) -> None:
     relative = path.relative_to(ROOT)
     home_path_examples = HOME_PATH_EXAMPLES.get(relative.as_posix())
-    matched_examples: set[str] = set()
     directory = home_path_directory(relative.as_posix())
+    matched_examples: set[str] = set()
     if text and not text.endswith("\n"):
         errors.append(f"{relative}: missing final newline")
     for number, line in enumerate(text.splitlines(), start=1):

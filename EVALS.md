@@ -129,7 +129,8 @@ requires the owner's approval.
 Each suite uses
 the Claude-only `anthropic:claude-agent-sdk` provider and the operator's Claude
 Code subscription on macOS or Linux. Install Node.js 22.22 or later, npm, Git,
-Python 3 and GNU `timeout` (or `gtimeout`), and sign in to Claude Code. Set effort explicitly and bound turns,
+Python 3 and GNU `timeout` (`gtimeout` or an unlinked Homebrew `coreutils`
+also works), and sign in to Claude Code. Set effort explicitly and bound turns,
 budget and timeout for each invocation. Stage the skill at the chosen commit.
 Give each arm the same synthetic request and workspace contents, with the
 target skill and any declared specialist skills present only on the skill arm.

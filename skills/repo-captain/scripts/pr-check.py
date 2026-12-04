@@ -32,8 +32,9 @@ query($owner: String!, $name: String!) {
   }
 }
 """
-CI_ABSENT_SECONDS = 600  # push CI counts as absent once a merge is 10 minutes old
-FRESH_SECONDS = 600  # an unread delta younger than this absorbs the next one
+EXIT_UNCHANGED, EXIT_FAILED, EXIT_WAKE = 0, 1, 10
+CI_ABSENT_AFTER_MERGE_SECONDS = 600
+UNREAD_DELTA_SECONDS = 600
 ERROR_LIMIT = 3
 AUTH_MARKERS = ("401", "bad credentials", "authentication", "gh auth login")
 
@@ -45,9 +46,10 @@ def parse_time(value: str) -> datetime:
 def read_json(path: str, default):
     try:
         with open(path, encoding="utf-8") as handle:
-            return json.load(handle)
+            value = json.load(handle)
     except (OSError, ValueError):
         return default
+    return value if isinstance(value, dict) else default
 
 
 def write_json(path: str, value) -> None:
@@ -56,9 +58,9 @@ def write_json(path: str, value) -> None:
         with os.fdopen(fd, "w", encoding="utf-8") as handle:
             json.dump(value, handle, indent=1, sort_keys=True)
         os.replace(temp, path)
-    finally:
-        if os.path.exists(temp):
-            os.unlink(temp)
+    except BaseException:
+        os.unlink(temp)
+        raise
 
 
 def fetch(repo: str) -> dict:
@@ -79,8 +81,8 @@ def open_entry(pr: dict, operator: str) -> dict:
     unresolved = [thread for thread in pr["reviewThreads"]["nodes"] if not thread["isResolved"]]
     thread_times = [c["updatedAt"] for thread in unresolved for c in thread["comments"]["nodes"]]
     changes = [r["updatedAt"] for r in pr["reviews"]["nodes"] if r["state"] == "CHANGES_REQUESTED"]
-    comments = [c for c in pr["comments"]["nodes"] if (c.get("author") or {}).get("login") == operator]
-    mine = [(c["updatedAt"], c["id"]) for c in comments]
+    mine = [c for c in pr["comments"]["nodes"] if (c.get("author") or {}).get("login") == operator]
+    latest = max(mine, key=lambda c: (c["updatedAt"], c["id"]), default=None)
     queue = pr.get("mergeQueueEntry")
     return {
         "headRefOid": pr["headRefOid"],
@@ -91,14 +93,14 @@ def open_entry(pr: dict, operator: str) -> dict:
         "unresolvedUpdatedAt": max(thread_times, default=None),
         "changesRequested": len(changes),
         "changesRequestedAt": max(changes, default=None),
-        "operatorComment": list(reversed(max(mine))) if mine else None,
+        "operatorComment": [latest["id"], latest["updatedAt"]] if latest else None,
     }
 
 
 def merged_entry(pr: dict, now: datetime) -> dict:
     commit = pr.get("mergeCommit") or {}
     rollup = commit.get("statusCheckRollup")
-    absent = rollup is None and (now - parse_time(pr["mergedAt"])).total_seconds() >= CI_ABSENT_SECONDS
+    absent = rollup is None and (now - parse_time(pr["mergedAt"])).total_seconds() >= CI_ABSENT_AFTER_MERGE_SECONDS
     return {"mergeCommitOid": commit.get("oid"), "ciState": rollup["state"] if rollup else None, "ciAbsent10m": absent}
 
 
@@ -134,7 +136,7 @@ def main() -> int:
             "open": {str(pr["number"]): open_entry(pr, args.operator) for pr in repository["openPRs"]["nodes"]},
             "merged": {str(pr["number"]): merged_entry(pr, now) for pr in repository["mergedPRs"]["nodes"]},
         }
-    except Exception as error:  # a failed or unreadable poll counts toward the wake threshold
+    except Exception as error:
         errors = read_json(errors_path, {"count": 0, "reported": False})
         errors["count"] += 1
         auth = any(marker in str(error).lower() for marker in AUTH_MARKERS)
@@ -143,7 +145,7 @@ def main() -> int:
             write_json(delta_path, {"kind": "degraded", "checkedAt": checked_at, "errors": errors["count"]})
             errors["reported"] = True
         write_json(errors_path, errors)
-        return 10 if wake else 1
+        return EXIT_WAKE if wake else EXIT_FAILED
     if os.path.exists(errors_path):
         os.unlink(errors_path)
     old = read_json(snapshot_path, {})
@@ -152,12 +154,12 @@ def main() -> int:
         "merged": moved(old.get("merged", {}), snapshot["merged"], report_removed=False),
     }
     if not delta["open"] and not delta["merged"]:
-        return 0
+        return EXIT_UNCHANGED
     previous = read_json(delta_path, {})
     try:
         age = (now - parse_time(previous["checkedAt"])).total_seconds()
-        fresh = previous["kind"] == "delta" and age < FRESH_SECONDS
-    except (KeyError, TypeError, ValueError, AttributeError):
+        fresh = previous.get("kind") == "delta" and age < UNREAD_DELTA_SECONDS
+    except (KeyError, TypeError, ValueError):
         fresh = False
     if fresh:
         for section, changes in delta.items():
@@ -165,7 +167,7 @@ def main() -> int:
                 changes[number] = sorted(set(fields) | set(changes.get(number, [])))
     write_json(delta_path, {"kind": "delta", "checkedAt": checked_at, **delta})
     write_json(snapshot_path, snapshot)
-    return 10
+    return EXIT_WAKE
 
 
 if __name__ == "__main__":

@@ -606,12 +606,62 @@ def run_loop(target: str, codes: list[int], clock: list[int], max_sleeps: int,
     return sends, root
 
 
+TARGET_ORCA_STUB = r'''#!/bin/sh
+printf '%s\n' "$*" >> "$STUB_DIR/orca.log"
+printf '{"result":{"kind":"%s"}}\n' "$(cat "$STUB_DIR/kind")"
+'''
+
+
+def target_snippet() -> str:
+    blocks = re.findall(r"```sh\n(.*?)```", WAKE_DOC.read_text(encoding="utf-8"), re.DOTALL)
+    found = [block for block in blocks if block.startswith("target=")]
+    if len(found) != 1:
+        raise SystemExit(f"expected one wake target block in wake-timer.md, found {len(found)}")
+    return found[0]
+
+
+def resolve_target(handle: str | None, session: str | None, kind: str) -> tuple[str, list[str]]:
+    root = temp_root()
+    (root / "bin").mkdir()
+    orca = root / "bin" / "orca"
+    orca.write_text(TARGET_ORCA_STUB, encoding="utf-8")
+    orca.chmod(0o755)
+    (root / "kind").write_text(kind, encoding="utf-8")
+    env = {k: v for k, v in os.environ.items() if not k.startswith("ORCA_")}
+    env.update({"PATH": f"{root / 'bin'}{os.pathsep}{env['PATH']}", "STUB_DIR": str(root)})
+    if handle is not None:
+        env["ORCA_TERMINAL_HANDLE"] = handle
+    if session is not None:
+        env["ORCA_AGENT_SESSION_ID"] = session
+    result = subprocess.run(["sh", "-c", target_snippet() + 'printf %s "$target"'], env=env,
+                            capture_output=True, text=True, check=False, timeout=30)
+    log = root / "orca.log"
+    calls = log.read_text(encoding="utf-8").splitlines() if log.exists() else []
+    shutil.rmtree(root)
+    return result.stdout, calls
+
+
+def test_wake_target() -> None:
+    show = "agent show --environment local orca_session_id:uuid-1 --json"
+    target, calls = resolve_target("structworker_x", "uuid-1", "chat")
+    check(target == "orca_session_id:uuid-1", f"a structured chat session should target its session, got {target!r}")
+    check(calls == [show], f"unexpected orca calls resolving a chat target: {calls}")
+    target, _ = resolve_target(None, "orca_session_id:uuid-1", "chat")
+    check(target == "orca_session_id:uuid-1", f"a prefixed chat session id should resolve once, got {target!r}")
+    target, _ = resolve_target("term_9", "uuid-1", "terminal")
+    check(target == "term_9", f"a terminal agent session should fall back to its handle, got {target!r}")
+    target, calls = resolve_target("term_9", None, "chat")
+    check(target == "term_9" and calls == [], f"a terminal-only session should use its handle, got {target!r} {calls}")
+    target, _ = resolve_target(None, None, "chat")
+    check(target == "", f"no Orca session should leave the target empty, got {target!r}")
+
+
 def test_wake_loop() -> None:
     if shutil.which("setsid") is None:
         # wake-timer.md's launch snippet uses Linux's setsid; other hosts use another new-session detacher.
         print("pr-check: test_wake_loop skipped: setsid is not on PATH (launch snippet is Linux-only); CI covers it")
         return
-    terminal_send =f"terminal send --terminal term_9 --enter --json --text {WAKE_LINE}"
+    terminal_send = f"terminal send --environment local --terminal term_9 --enter --json --text {WAKE_LINE}"
     sends, root = run_loop("term_9", codes=[10, 0, 1], clock=[0, 180, 360, 540], max_sleeps=3)
     check(sends == [terminal_send], f"terminal loop should wake once on exit 10, sent {sends}")
     check_path = root / "stub" / "check.log"
@@ -633,7 +683,8 @@ def test_wake_loop() -> None:
     check(sends == [terminal_send], f"without heartbeat only the 2-hour sweep should wake, sent {sends}")
     shutil.rmtree(root)
 
-    for error in ("terminal_handle_stale", "terminal_not_writable", "agent_unknown"):
+    for error in ("terminal_handle_stale", "terminal_not_writable", "terminal_unsupported_for_agent_session",
+                  "agent_unknown"):
         target = "orca_session_id:gone" if error == "agent_unknown" else "term_9"
         sends, root = run_loop(target, codes=[10, 10, 10], clock=[0, 180, 360, 540], max_sleeps=3,
                                orca_fail=f'{{"ok":false,"error":{{"code":"{error}"}}}}')
@@ -665,6 +716,7 @@ def main() -> int:
         test_errors_fail_closed,
         test_static_read_only,
         test_wake_snippets_lint,
+        test_wake_target,
         test_wake_loop,
     ):
         before = len(FAILURES)

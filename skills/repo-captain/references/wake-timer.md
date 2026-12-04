@@ -56,19 +56,22 @@ is lost.
 
 ## Wake target and inputs
 
-Each Captain session has one wake target. A terminal session (Claude Code or
-Codex TUI) uses its terminal handle; a chat session (Antigravity, or Claude
-Code or Codex chat) uses its Orca session ID:
+Each Captain session has one wake target. A chat session (Antigravity, or
+Claude Code or Codex chat) uses its Orca session ID; a terminal session
+(Claude Code or Codex TUI) uses its terminal handle. Check the session first,
+because a structured chat session also exports a `structworker_*` terminal
+handle that `orca terminal send` rejects:
 
 ```sh
 target=
-if [ -n "$ORCA_TERMINAL_HANDLE" ]; then
-  target=$ORCA_TERMINAL_HANDLE
-elif [ -n "$ORCA_AGENT_SESSION_ID" ]; then
+if [ -n "$ORCA_AGENT_SESSION_ID" ]; then
   id=${ORCA_AGENT_SESSION_ID#orca_session_id:}
   kind=$(orca agent show --environment local "orca_session_id:$id" --json |
     python3 -c 'import json, sys; print(json.load(sys.stdin)["result"]["kind"])' 2>/dev/null)
   if [ "$kind" = chat ]; then target="orca_session_id:$id"; fi
+fi
+if [ -z "$target" ] && [ -n "$ORCA_TERMINAL_HANDLE" ]; then
+  target=$ORCA_TERMINAL_HANDLE
 fi
 ```
 
@@ -190,10 +193,10 @@ setsid -f env PR_CHECK="$check" PR_REPO="$repo" PR_OPERATOR="$operator" sh -c 't
     [ -n "$due" ] || continue
     case $2 in
       orca_session_id:*) out=$(orca agent send --environment local "$2" "$msg" --json 2>&1) ;;
-      *) out=$(orca terminal send --terminal "$2" --enter --json --text "$msg" 2>&1) ;;
+      *) out=$(orca terminal send --environment local --terminal "$2" --enter --json --text "$msg" 2>&1) ;;
     esac && { pending= last=$now; continue; }
     case $out in
-      *terminal_not_writable*|*terminal_handle_stale*|*agent_unknown*) exit 0 ;;
+      *terminal_not_writable*|*terminal_handle_stale*|*terminal_unsupported_for_agent_session*|*agent_unknown*) exit 0 ;;
     esac
   done' wake "$state" "$target" </dev/null >/dev/null 2>&1 &&
 {
@@ -219,5 +222,6 @@ setsid -f env PR_CHECK="$check" PR_REPO="$repo" PR_OPERATOR="$operator" sh -c 't
 The child writes `wake.pid` atomically before entering the loop, and the
 bounded wait confirms that the new process is running for this exact state
 folder and wake target before returning success. The loop exits on its own
-once Orca reports the Captain's terminal closed or its chat unknown. Any other
-failed send, such as Orca restarting, is retried at the next poll.
+once Orca reports the Captain's terminal closed, its chat unknown, or its
+target a chat session's terminal handle. Any other failed send, such as Orca
+restarting, is retried at the next poll.

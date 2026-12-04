@@ -20,13 +20,59 @@ def run(repo, *args, ok=True, env=None):
     return result.stdout.strip()
 
 
-def check_edited_prompt(repo, work, env):
-    case = "caller-approved-item"
+def add_promptfoo_stub(work):
     stub = work / "node_modules/.bin/promptfoo"
-    stub.parent.mkdir(parents=True)
+    stub.parent.mkdir(parents=True, exist_ok=True)
     stub.write_text("#!/bin/sh\ntouch promptfoo-started\n")
     stub.chmod(0o700)
-    marker = work / "promptfoo-started"
+    return work / "promptfoo-started"
+
+
+def check_timeout_fallback(repo, work, env):
+    """Homebrew coreutils can be installed without timeout or gtimeout on PATH."""
+    case = "caller-approved-item"
+    marker = add_promptfoo_stub(work)
+    # Every command the launcher needs, except the two timeout names.
+    no_timeout = work.parent / "path-without-timeout"
+    no_timeout.mkdir()
+    for directory in env["PATH"].split(os.pathsep):
+        for tool in Path(directory).glob("*") if Path(directory).is_dir() else []:
+            link = no_timeout / tool.name
+            if tool.name not in {"timeout", "gtimeout"} and not link.exists() and os.access(tool, os.X_OK):
+                link.symlink_to(tool)
+    env = {**env, "PATH": str(no_timeout), "HOME": str(work.parent / "caller"),
+           "CLAUDE_CONFIG_DIR": str(work.parent / "caller/.claude")}
+    stub = work.parent / "gnubin-timeout"
+    stub.write_text('#!/bin/sh\necho "$1" > timeout-used\nshift\nexec "$@"\n')
+    stub.chmod(0o700)
+    launcher = repo / TOOLS / "run.sh"
+    original = launcher.read_text()
+    homebrew = ["/opt/homebrew/opt/coreutils/libexec/gnubin/timeout",
+                "/usr/local/opt/coreutils/libexec/gnubin/timeout"]
+    launch = ["bash", str(TOOLS / "run.sh"), str(work), "claude-skill", case]
+    try:
+        for found in [*homebrew, None]:
+            edited = original
+            for path in homebrew:
+                assert path in original, f"run.sh does not look for Homebrew coreutils at {path}"
+                edited = edited.replace(path, str(stub) if path == found else str(work.parent / "absent"))
+            launcher.write_text(edited)
+            result = subprocess.run(launch, cwd=repo, env=env, text=True, capture_output=True, timeout=30)
+            if found:
+                assert result.returncode == 0, (found, result.stderr)
+                assert (work / "timeout-used").read_text() == "360\n" and marker.exists(), found
+                (work / "timeout-used").unlink()
+                marker.unlink()
+            else:
+                assert result.returncode == 2 and "Install timeout" in result.stderr, result.stderr
+                assert not marker.exists(), "Promptfoo ran without a timeout"
+    finally:
+        launcher.write_text(original)
+
+
+def check_edited_prompt(repo, work, env):
+    case = "caller-approved-item"
+    marker = add_promptfoo_stub(work)
     env = {**env, "HOME": str(work.parent / "caller"), "CLAUDE_CONFIG_DIR": str(work.parent / "caller/.claude")}
     launch = ["bash", str(TOOLS / "run.sh"), str(work), "claude-skill", case]
     run(repo, *launch, env=env)
@@ -114,6 +160,7 @@ def mutation_checks(repo):
                       run(repo, "git", "rev-parse", "HEAD"), env=env))
     for arm in ["claude-skill", "claude-baseline"]:
         assert (target / "workspaces/caller-approved-item" / arm / ".sample").read_bytes() == b"before approval"
+    check_timeout_fallback(repo, target, env)
     check_edited_prompt(repo, target, env)
     (static / ".claude").mkdir()
     run(repo, "bash", str(TOOLS / "prepare.sh"), "managing-obsidian-tasks", ok=False, env=env)

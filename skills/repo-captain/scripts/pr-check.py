@@ -1,0 +1,180 @@
+#!/usr/bin/env python3
+"""Tell the repo-captain wake loop whether GitHub pull-request state moved.
+
+One read-only GraphQL query becomes a structural snapshot (no titles, branch
+names, or comment bodies). Exit 0: nothing moved. Exit 10: wake the Captain and
+read pr-delta.json. Exit 1: the fetch failed below the wake threshold.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import subprocess
+import tempfile
+from datetime import datetime, timezone
+
+QUERY = """
+query($owner: String!, $name: String!) {
+  repository(owner: $owner, name: $name) {
+    openPRs: pullRequests(states: OPEN, first: 20, orderBy: {field: CREATED_AT, direction: DESC}) {
+      pageInfo { hasNextPage } nodes {
+        number headRefOid mergeable mergeStateStatus mergeQueueEntry { state }
+        reviewThreads(last: 50) { nodes { isResolved comments(last: 20) { nodes { updatedAt } } } }
+        latestOpinionatedReviews(first: 10) { nodes { state updatedAt } }
+        comments(last: 10) { nodes { id updatedAt author { login } } }
+      }
+    }
+    mergedPRs: pullRequests(states: MERGED, first: 50, orderBy: {field: UPDATED_AT, direction: DESC}) {
+      nodes { number mergedAt mergeCommit { oid statusCheckRollup { state } } }
+    }
+  }
+}
+"""
+EXIT_UNCHANGED, EXIT_FAILED, EXIT_WAKE = 0, 1, 10
+CI_ABSENT_AFTER_MERGE_SECONDS, RECENT_MERGE_SECONDS = 600, 24 * 3600
+ERROR_LIMIT = 3
+AUTH_MARKERS = ("401", "bad credentials", "authentication", "gh auth login")
+
+
+def parse_time(value: str) -> datetime:
+    return datetime.fromisoformat(value.replace("Z", "+00:00"))
+
+
+def read_json(path: str, default):
+    try:
+        with open(path, encoding="utf-8") as handle:
+            value = json.load(handle)
+    except (OSError, ValueError):
+        return default
+    return value if isinstance(value, dict) else default
+
+
+def write_json(path: str, value) -> None:
+    fd, temp = tempfile.mkstemp(dir=os.path.dirname(path), prefix=".pr-check-")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            json.dump(value, handle, indent=1, sort_keys=True)
+        os.replace(temp, path)
+    except BaseException:
+        os.unlink(temp)
+        raise
+
+
+def fetch(repo: str) -> dict:
+    owner, _, name = repo.partition("/")
+    result = subprocess.run(
+        ["gh", "api", "graphql", "-f", "query=" + QUERY, "-f", "owner=" + owner, "-f", "name=" + name],
+        capture_output=True, text=True, timeout=120, check=False,
+    )
+    if result.returncode != 0:
+        raise RuntimeError(result.stderr)
+    payload = json.loads(result.stdout)
+    if payload.get("errors"):
+        raise RuntimeError("GraphQL errors")
+    return payload["data"]["repository"]
+
+
+def open_entry(pr: dict, operator: str) -> dict:
+    unresolved = [thread for thread in pr["reviewThreads"]["nodes"] if not thread["isResolved"]]
+    thread_times = [c["updatedAt"] for thread in unresolved for c in thread["comments"]["nodes"]]
+    changes = [r["updatedAt"] for r in pr["latestOpinionatedReviews"]["nodes"] if r["state"] == "CHANGES_REQUESTED"]
+    mine = [c for c in pr["comments"]["nodes"] if (c.get("author") or {}).get("login") == operator]
+    latest = max(mine, key=lambda c: (c["updatedAt"], c["id"]), default=None)
+    queue = pr.get("mergeQueueEntry")
+    return {
+        "headRefOid": pr["headRefOid"],
+        "mergeable": pr["mergeable"],
+        "mergeStateStatus": pr["mergeStateStatus"],
+        "mergeQueueState": queue["state"] if queue else None,
+        "unresolvedThreads": len(unresolved),
+        "unresolvedUpdatedAt": max(thread_times, default=None),
+        "changesRequested": len(changes),
+        "changesRequestedAt": max(changes, default=None),
+        "operatorComment": [latest["id"], latest["updatedAt"]] if latest else None,
+    }
+
+
+def merged_entry(pr: dict, now: datetime) -> dict:
+    commit = pr.get("mergeCommit") or {}
+    rollup = commit.get("statusCheckRollup")
+    absent = rollup is None and (now - parse_time(pr["mergedAt"])).total_seconds() >= CI_ABSENT_AFTER_MERGE_SECONDS
+    return {"mergeCommitOid": commit.get("oid"), "ciState": rollup["state"] if rollup else None, "ciAbsent10m": absent}
+
+
+def moved(old: dict, new: dict, report_removed: bool) -> dict:
+    changes = {}
+    for number in set(old) | set(new):
+        if number not in old:
+            changes[number] = ["added"]
+        elif number not in new:
+            if report_removed:
+                changes[number] = ["removed"]
+        else:
+            fields = sorted(key for key in new[number] if old[number].get(key) != new[number][key])
+            if fields:
+                changes[number] = fields
+    return changes
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Report whether pull-request state moved since the last poll.")
+    parser.add_argument("--repo", required=True, help="OWNER/NAME of the watched repository")
+    parser.add_argument("--operator", required=True, help="the operator's exact GitHub login")
+    parser.add_argument("--state", required=True, help="the Captain's state folder")
+    args = parser.parse_args()
+    snapshot_path, delta_path, errors_path = (
+        os.path.join(args.state, f"pr-{name}.json") for name in ("snapshot", "delta", "check-errors")
+    )
+    now = datetime.now(timezone.utc)
+    checked_at = now.strftime("%Y-%m-%dT%H:%M:%SZ")
+    try:
+        repository = fetch(args.repo)
+        snapshot = {
+            "open": {str(pr["number"]): open_entry(pr, args.operator) for pr in repository["openPRs"]["nodes"]},
+            "merged": {str(pr["number"]): merged_entry(pr, now) for pr in repository["mergedPRs"]["nodes"]
+                       if (now - parse_time(pr["mergedAt"])).total_seconds() < RECENT_MERGE_SECONDS},
+            "truncated": repository["openPRs"]["pageInfo"]["hasNextPage"],
+        }
+    except Exception as error:
+        errors = read_json(errors_path, {"count": 0, "reported": False})
+        errors["count"] += 1
+        auth = isinstance(error, RuntimeError) and any(marker in str(error).lower() for marker in AUTH_MARKERS)
+        wake = not errors["reported"] and (auth or errors["count"] >= ERROR_LIMIT)
+        if wake:
+            write_json(delta_path, {"kind": "degraded", "checkedAt": checked_at, "errors": errors["count"]})
+            errors["reported"] = True
+        write_json(errors_path, errors)
+        return EXIT_WAKE if wake else EXIT_FAILED
+    if os.path.exists(errors_path):
+        os.unlink(errors_path)
+    old = read_json(snapshot_path, {})
+    for number, entry in snapshot["open"].items():  # an operator comment that scrolled out of the window still stands
+        if entry["operatorComment"] is None:
+            entry["operatorComment"] = old.get("open", {}).get(number, {}).get("operatorComment")
+    if snapshot["truncated"]:  # more open PRs than the window: wake once per episode and never diff a partial set
+        if not old.get("truncated"):
+            write_json(delta_path, {"kind": "degraded", "checkedAt": checked_at, "reason": "truncated"})
+        write_json(snapshot_path, snapshot)
+        return EXIT_UNCHANGED if old.get("truncated") else EXIT_WAKE
+    delta = {
+        "open": moved(old.get("open", {}), snapshot["open"], report_removed=True),
+        "merged": moved(old.get("merged", {}), snapshot["merged"], report_removed=False),
+    }
+    if not delta["open"] and not delta["merged"]:
+        if old.get("truncated"):
+            write_json(snapshot_path, snapshot)  # the truncation episode is over
+        return EXIT_UNCHANGED
+    previous = read_json(delta_path, {})  # still unclaimed: the Captain renames it when it reads it
+    if previous.get("kind") != "degraded":
+        for section, changes in delta.items():
+            for number, fields in previous.get(section, {}).items():
+                changes[number] = sorted(set(fields) | set(changes.get(number, [])))
+        write_json(delta_path, {"kind": "delta", "checkedAt": checked_at, **delta})
+    write_json(snapshot_path, snapshot)
+    return EXIT_WAKE
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

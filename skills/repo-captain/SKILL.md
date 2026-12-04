@@ -2,7 +2,7 @@
 name: repo-captain
 description: "Run one persistent Captain or team lead for a repo in Orca. Start, resume, or check a multi-epic fleet, order overlapping files or migrations, merge routine PRs, pull forward ready issues, carry out verdicts, or report what needs the operator. Not for one plan or PR (ce-work), cross-repo reviews (reviewing-prs), or issue edits alone (managing-issues)."
 license: MIT
-compatibility: "Requires Orca CLI (github.com/stablyai/orca), git, authenticated gh, a session-owned wake timer, managing-issues, gh-stack (github.com/github/gh-stack), and Compound Engineering's lfg, ce-plan, ce-work, ce-code-review, ce-test-browser, ce-commit-push-pr, ce-babysit-pr, and ce-resolve-pr-feedback (github.com/EveryInc/compound-engineering-plugin). Optional: reviewing-prs; impeccable (github.com/pbakaus/impeccable) for UI."
+compatibility: "Requires Orca CLI (github.com/stablyai/orca), git, authenticated gh, python3 3.9+, a session-owned wake timer, managing-issues, gh-stack (github.com/github/gh-stack), and Compound Engineering's lfg, ce-plan, ce-work, ce-code-review, ce-test-browser, ce-commit-push-pr, ce-babysit-pr, and ce-resolve-pr-feedback (github.com/EveryInc/compound-engineering-plugin). Optional: reviewing-prs; impeccable (github.com/pbakaus/impeccable) for UI."
 ---
 
 # Repo Captain
@@ -141,7 +141,11 @@ Run these steps in order every time:
    [Rules for every step](#rules-for-every-step) says. List open and recently
    merged pull requests (labels, heads, checks, receipts, verdict comments) and
    read the canonical tracker through `managing-issues`, which resolves it from
-   `.agents/managing-issues.json`.
+   `.agents/managing-issues.json`. First claim the state folder's
+   `pr-delta.json` by renaming it to `pr-delta.read.json`. On a timer wake
+   whose claim succeeds with `kind` `delta`, deep-read only the pull requests
+   it lists plus any you will merge, hold, or dispatch against; on every other
+   wake (no delta, a degraded one, a restart, or an operator check-in) read all.
 3. **Read the charter and state.** With no charter, nothing is approved yet:
    read `AGENTS.md`, ask the operator for scope and Merge Approval, and say
    that routine pull-forward will be on once approved unless they say to stop.
@@ -472,17 +476,21 @@ fleet and a second Captain that stood down.
 
 ## Wake timer
 
-Check about every 30 minutes while any of these counts is nonzero:
+Keep the wake timer running while any of these counts is nonzero:
 
 - active workers, Domain Leads, or parked builds
+- open, unheld pull requests the Captain owns after their `worker_done`
 - pull requests queued to merge, or merged and still awaiting default-branch
   CI on their merge commit
 - held pull requests the Captain owns
 
-The timer belongs to this session alone (never a scheduler that starts a
-second Captain), never names a pull request number or dispatch ID, and lets
-the Captain end its turn so Orca shows it `done`. Load
-[references/wake-timer.md](references/wake-timer.md) before checking,
-deduplicating, arming, or stopping the timer (including on stand-down in
-[Liveness](#liveness)) for per-harness scheduling, handle-matching PID
-ownership, and the generic fallback.
+Its detached loop wakes the Captain when
+[scripts/pr-check.py](scripts/pr-check.py) sees pull-request state move, plus
+a heartbeat while workers, Leads, or parked builds are active and a periodic
+sweep. The timer belongs to this session
+alone (never a scheduler that starts a second Captain), never names a pull
+request number or dispatch ID, and lets the Captain end its turn so Orca shows
+it `done`. Load [references/wake-timer.md](references/wake-timer.md) before
+checking, deduplicating, arming, or stopping the timer (including on
+stand-down in [Liveness](#liveness)) for per-harness scheduling, target-matching
+PID ownership, and the generic fallback.

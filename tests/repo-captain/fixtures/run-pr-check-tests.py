@@ -56,6 +56,7 @@ with open(os.path.join(stub, "response.json"), encoding="utf-8") as handle:
 query = next((a[len("query="):] for a in args if a.startswith("query=")), "")
 match = re.search(r"isResolved comments\(last: (\d+)\)", query)
 pr_window = re.search(r"comments\(last: (\d+)\) \{ nodes \{ id", query)
+thread_window = re.search(r"reviewThreads\((first|last): (\d+)\)", query)
 try:
     response = json.loads(raw)
     prs = response["data"]["repository"]["openPRs"]["nodes"]
@@ -63,7 +64,15 @@ except (ValueError, KeyError, TypeError):
     sys.stdout.write(raw)
 else:
     for pr in prs:
-        for thread in pr["reviewThreads"]["nodes"]:
+        threads = pr["reviewThreads"]["nodes"]
+        if thread_window is None:
+            threads = []
+        elif thread_window.group(1) == "first":
+            threads = threads[:int(thread_window.group(2))]
+        else:
+            threads = threads[-int(thread_window.group(2)):]
+        pr["reviewThreads"]["nodes"] = threads
+        for thread in threads:
             nodes = thread["comments"]["nodes"]
             thread["comments"]["nodes"] = nodes[-int(match.group(1)):] if match else []
         pr["comments"]["nodes"] = pr["comments"]["nodes"][-int(pr_window.group(1)):] if pr_window else []
@@ -293,6 +302,18 @@ def test_edit_inside_replied_thread() -> None:
     baseline(h, "replied thread")
     h.open[0]["reviewThreads"]["nodes"][1]["comments"]["nodes"][0]["updatedAt"] = iso(timedelta(0))
     expect_delta(h, "edit to the original finding above an unchanged reply", {"1": ["unresolvedUpdatedAt"]})
+    shutil.rmtree(h.root)
+
+
+def test_new_thread_past_fifty() -> None:
+    h = Harness(temp_root())
+    resolved = {"isResolved": True, "comments": {"nodes": [{"updatedAt": iso(timedelta(days=1)), "body": PAYLOAD}]}}
+    h.open[0]["reviewThreads"]["nodes"] = [json.loads(json.dumps(resolved)) for _ in range(50)]
+    baseline(h, "fifty threads")
+    h.open[0]["reviewThreads"]["nodes"].append(
+        {"isResolved": False, "comments": {"nodes": [{"updatedAt": iso(timedelta(0)), "body": PAYLOAD}]}}
+    )
+    expect_delta(h, "a new unresolved thread after fifty older ones", {"1": ["unresolvedThreads", "unresolvedUpdatedAt"]})
     shutil.rmtree(h.root)
 
 
@@ -602,6 +623,7 @@ def main() -> int:
         test_absent_ci_flag,
         test_old_merges_ignored,
         test_edit_inside_replied_thread,
+        test_new_thread_past_fifty,
         test_window_eviction_silent,
         test_noise_is_silent,
         test_untrusted_strings_never_written,

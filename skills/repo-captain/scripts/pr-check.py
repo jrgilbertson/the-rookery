@@ -21,7 +21,7 @@ query($owner: String!, $name: String!) {
     openPRs: pullRequests(states: OPEN, first: 20, orderBy: {field: CREATED_AT, direction: DESC}) {
       nodes {
         number headRefOid mergeable mergeStateStatus mergeQueueEntry { state }
-        reviewThreads(first: 50) { nodes { isResolved comments(last: 20) { nodes { updatedAt } } } }
+        reviewThreads(last: 50) { nodes { isResolved comments(last: 20) { nodes { updatedAt } } } }
         latestOpinionatedReviews(first: 10) { nodes { state updatedAt } }
         comments(last: 10) { nodes { id updatedAt author { login } } }
       }

@@ -23,10 +23,13 @@ background shells. Each keeps the session `working` while it runs.
 ## Per-harness scheduling and PID ownership
 
 - **Antigravity:** Always inspect active tasks with `manage_task` list before
-  calling `schedule`. If `manage_task` list omits a candidate scheduled task's
-  prompt or `IsDaemon` metadata, inspect that candidate with `manage_task`
-  status. Filter strictly to tasks carrying the Captain's wake prompt and
-  leave unrelated background tasks untouched:
+  calling `schedule`. Antigravity allows only one active
+  `TimerCondition: "any"` timer, so never arm one beside the daemon wake cron,
+  and after any user interrupt or session restart, re-check `manage_task` list
+  before assuming the wake timer survived. If `manage_task` list omits a
+  candidate scheduled task's prompt or `IsDaemon` metadata, inspect that
+  candidate with `manage_task` status. Filter strictly to tasks carrying the
+  Captain's wake prompt and leave unrelated background tasks untouched:
   - **Normal wake (sole Captain confirmed, nonzero active counts):** stop any
     non-daemon or one-shot task carrying the wake prompt with `manage_task`
     kill. If one or more valid daemon (`IsDaemon: true`) wake timers are

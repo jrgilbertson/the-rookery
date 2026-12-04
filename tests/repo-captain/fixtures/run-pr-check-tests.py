@@ -58,6 +58,7 @@ match = re.search(r"isResolved comments\(last: (\d+)\)", query)
 pr_window = re.search(r"comments\(last: (\d+)\) \{ nodes \{ id", query)
 thread_window = re.search(r"reviewThreads\((first|last): (\d+)\)", query)
 open_window = re.search(r"openPRs: pullRequests\(states: OPEN, first: (\d+)", query)
+merged_window = re.search(r"mergedPRs: pullRequests\(states: MERGED, first: (\d+)", query)
 try:
     response = json.loads(raw)
     connection = response["data"]["repository"]["openPRs"]
@@ -70,6 +71,9 @@ else:
         if "pageInfo { hasNextPage }" in query:
             connection["pageInfo"] = {"hasNextPage": len(prs) > limit}
         prs = connection["nodes"] = prs[:limit]
+    merged = response["data"]["repository"].get("mergedPRs")
+    if merged:
+        merged["nodes"] = merged["nodes"][:int(merged_window.group(1))] if merged_window else []
     for pr in prs:
         threads = pr["reviewThreads"]["nodes"]
         if thread_window is None:
@@ -297,6 +301,15 @@ def test_old_merges_ignored() -> None:
     expect_silent(h, "comment that bumps a year-old merged PR into the window")
     h.merged.insert(0, merged_pr(401, "PENDING", 0))
     expect_delta(h, "fresh merge beside an old one", {}, {"401": ["added"]})
+    shutil.rmtree(h.root)
+
+
+def test_merged_window() -> None:
+    h = Harness(temp_root())
+    baseline(h, "merged window")
+    for number in range(500, 511):
+        h.merged.insert(0, merged_pr(number, "SUCCESS", 5))
+    expect_delta(h, "eleven fresh merges at once", {}, {str(n): ["added"] for n in range(500, 511)})
     shutil.rmtree(h.root)
 
 
@@ -528,7 +541,8 @@ def test_wake_snippets_lint() -> None:
 LOOP_STUBS = {
     "orca": r'''#!/bin/sh
 printf '%s\n' "$*" >> "$STUB_DIR/orca.log"
-if [ -e "$STUB_DIR/orca-fail" ]; then cat "$STUB_DIR/orca-fail"; exit 1; fi
+if [ -e "$state/pr-delta.json" ]; then echo delta; else echo none; fi >> "$STUB_DIR/delta.log"
+if [ -e "$STUB_DIR/orca-fail" ]; then cat "$STUB_DIR/orca-fail"; rm -f "$STUB_DIR/orca-fail"; exit 1; fi
 printf '{"ok":true}\n'
 ''',
     "sleep": r'''#!/bin/sh
@@ -554,7 +568,11 @@ with open(os.path.join(stub, "check.log"), encoding="utf-8") as log:
     n = len(log.read().splitlines())
 with open(os.path.join(stub, "codes"), encoding="utf-8") as handle:
     codes = handle.read().split()
-sys.exit(int(codes[n - 1]) if n <= len(codes) else 0)
+code = int(codes[n - 1]) if n <= len(codes) else 0
+if code == 10:
+    with open(os.path.join(sys.argv[sys.argv.index("--state") + 1], "pr-delta.json"), "w", encoding="utf-8") as out:
+        out.write('{"kind":"delta"}')
+sys.exit(code)
 ''',
 }
 
@@ -696,6 +714,27 @@ def test_wake_loop() -> None:
     check(len(sends) == 2, f"a failed wake should be retried at the next poll, sent {len(sends)}")
     shutil.rmtree(root)
 
+    def at_send(root: Path) -> list[str]:
+        path = root / "stub" / "delta.log"
+        return path.read_text(encoding="utf-8").split() if path.exists() else []
+
+    sends, root = run_loop("term_9", codes=[10, 10, 0], clock=[0, 3000, 6000, 7300], max_sleeps=3)
+    check(len(sends) == 3, f"delta wakes must not postpone the 2-hour sweep, sent {len(sends)}")
+    shutil.rmtree(root)
+
+    sends, root = run_loop("term_9", codes=[10, 10, 10], clock=[0, 3000, 6000, 7300], max_sleeps=3)
+    seen = at_send(root)
+    check(seen == ["delta", "delta", "none"],
+          f"a sweep due with a same-tick delta must clear pr-delta.json so Step 2 rereads everything, saw {seen}")
+    shutil.rmtree(root)
+
+    sends, root = run_loop("term_9", codes=[0, 10, 0], clock=[0, 7300, 7500, 7700], max_sleeps=3,
+                           orca_fail='{"ok":false,"error":{"code":"runtime_unavailable"}}')
+    seen = at_send(root)
+    check(len(sends) == 2 and seen == ["none", "none"],
+          f"a failed sweep should retry as a sweep at the next poll, sent {len(sends)}, saw {seen}")
+    shutil.rmtree(root)
+
 
 def main() -> int:
     if not SCRIPT.is_file():
@@ -706,6 +745,7 @@ def main() -> int:
         test_field_changes,
         test_absent_ci_flag,
         test_old_merges_ignored,
+        test_merged_window,
         test_edit_inside_replied_thread,
         test_new_thread_past_fifty,
         test_window_eviction_silent,

@@ -26,7 +26,7 @@ query($owner: String!, $name: String!) {
         comments(last: 10) { nodes { id updatedAt author { login } } }
       }
     }
-    mergedPRs: pullRequests(states: MERGED, first: 10, orderBy: {field: UPDATED_AT, direction: DESC}) {
+    mergedPRs: pullRequests(states: MERGED, first: 50, orderBy: {field: UPDATED_AT, direction: DESC}) {
       nodes { number mergedAt mergeCommit { oid statusCheckRollup { state } } }
     }
   }

@@ -41,7 +41,13 @@ branch name, or comment body. The loop sends the wake line when:
   then the heartbeat and sweep drive full rereads.
 - **Heartbeat**: 30 minutes since the last wake while `$state/wake-heartbeat`
   exists.
-- **Sweep**: 2 hours since the last wake.
+- **Sweep**: 2 hours since the last sweep, on its own clock, so steady delta
+  wakes never postpone it. Before a sweep wake the loop deletes any unclaimed
+  `pr-delta.json`, even one written on the same tick, so Step 2 rereads
+  everything. This catches what the query's windows miss: review threads
+  older than a pull request's newest 50, and merges pushed out of the newest
+  50 merged pull requests. A failed sweep wake retries as a sweep at the next
+  poll.
 
 At step 9 of every wake, `touch "$state/wake-heartbeat"` while any active
 worker, Domain Lead, or parked build exists, and `rm -f` it otherwise.
@@ -183,18 +189,25 @@ rm -f "$state/wake.pid" &&
 setsid -f env PR_CHECK="$check" PR_REPO="$repo" PR_OPERATOR="$operator" sh -c 'tmp="$1/wake.pid.$$"
   printf "%s\n" "$$" > "$tmp" && mv -f "$tmp" "$1/wake.pid" || { rm -f "$tmp"; exit 1; }
   msg="Wake: run the repo-captain wake routine."
-  last=$(date +%s) pending=
+  last=$(date +%s) pending= sweep=
+  last_sweep=$last
   while sleep 180; do
     now=$(date +%s) due=
     python3 "$PR_CHECK" --repo "$PR_REPO" --operator "$PR_OPERATOR" --state "$1" >/dev/null 2>&1
     if [ $? -eq 10 ]; then pending=1; fi
-    if [ -n "$pending" ] || [ $((now - last)) -ge 7200 ]; then due=1; fi
+    if [ $((now - last_sweep)) -ge 7200 ]; then sweep=1; fi
+    if [ -n "$pending" ] || [ -n "$sweep" ]; then due=1; fi
     if [ -e "$1/wake-heartbeat" ] && [ $((now - last)) -ge 1800 ]; then due=1; fi
     [ -n "$due" ] || continue
+    if [ -n "$sweep" ]; then rm -f "$1/pr-delta.json"; fi
     case $2 in
       orca_session_id:*) out=$(orca agent send --environment local "$2" "$msg" --json 2>&1) ;;
       *) out=$(orca terminal send --environment local --terminal "$2" --enter --json --text "$msg" 2>&1) ;;
-    esac && { pending= last=$now; continue; }
+    esac && {
+      pending= last=$now
+      if [ -n "$sweep" ]; then sweep= last_sweep=$now; fi
+      continue
+    }
     case $out in
       *terminal_not_writable*|*terminal_handle_stale*|*terminal_unsupported_for_agent_session*|*agent_unknown*) exit 0 ;;
     esac

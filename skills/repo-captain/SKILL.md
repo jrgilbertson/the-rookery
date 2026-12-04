@@ -62,8 +62,10 @@ and the brief cannot stop it, report that step to the operator as a limitation
 rather than working around it. Never gate a merge on an optional review bot.
 
 **Never block.** Make reversible choices yourself (undo cost below 3 on the
-contract's scale). Record non-obvious reversible judgment calls in `state.md`'s
-unread queue for catch-up. For an irreversible choice, record a default, hold
+contract's scale). Record non-obvious reversible judgment calls, and any
+material user-facing behavior change or temporary workaround made without
+prior approval, in `state.md`'s `## Unread Autonomous Calls` for the operator.
+For an irreversible choice, record a default, hold
 only the work that depends on the answer, and post the decision. Keep
 everything else moving.
 
@@ -99,46 +101,19 @@ hold only what those sources cannot show.
   approved scope, Merge Approval, each per-issue held-change pre-authorization
   naming its issue, and standing instructions such as "stop pulling forward".
   A pre-authorization never extends to an issue added later.
-- `state.md` stays active-only with explicit per-record clear conditions:
-  - **Holder line** (the Captain session's Orca session ID): persistent;
-    overwritten only on Captain takeover.
-  - **Active wake-timer ID** (for native daemon timers): updated on change,
-    cleared when the timer stops, never modified on stand-down.
-  - **In-flight briefs and amendments** (recording the dispatched worker's
-    branch/worktree or Orca dispatch ID for provenance, and the prerequisite
-    pull request a parked build waits on): cleared once the pull
-    request is `MERGED` or `CLOSED`, or the brief is cancelled or abandoned
-    without a pull request, and its worktree is removed.
-  - **Pre-merge records** (pull request number and judged head SHA recorded
-    before merging): cleared immediately if `gh pr merge` fails or aborts
-    while the pull request stays `OPEN` or `CLOSED` unmerged; otherwise cleared
-    once GitHub confirms `MERGED`, any required `Fleet:` receipt is posted,
-    the post-merge `review:*` label is set, the tracker is marked `Done`, and
-    default-branch CI on the merge commit either passes, fails and opens its
-    Merge-gone-wrong `Alert`, or is confirmed absent. Never declare push CI
-    absent in the same wake that merged the pull request from empty check-runs
-    alone; confirm absence only when default-branch workflow inspection shows
-    no push triggers and the prior default-branch commit also has zero checks,
-    or when a subsequent timer wake (or any wake at least 10 minutes after
-    `mergedAt`) still observes zero checks on the merge commit.
-  - **Rework records** (keyed by pull request number plus the `request
-    changes` verdict comment ID or reviewed head): cleared once the
-    post-rework `Fleet: hold` receipt posts on GitHub or the pull request
-    merges or closes.
-  - **Unread autonomous judgment calls**: non-obvious reversible calls
-    (accepting or deferring a review finding, resolving scope ambiguity,
-    choosing between real alternatives, applying a charter pre-authorization,
-    or starting or retiring a Domain Lead — omitting routine green merges and
-    mechanical retries), each recorded in three concise parts (**Problem**,
-    **Decision**, **Tradeoffs**) with its PR or issue reference. Never cleared
-    on display alone; clear each entry once surfaced at catch-up and
-    acknowledged by the operator (recording agreed follow-up first if pushed
-    back on, and keeping any entry the operator asks to unpack or hand to
-    `active-learning` until finished).
-  - **Typed `Open decisions`** (`Decision`, `Human action`, or `Alert` with
-    containment scope): cleared only once the operator answers or confirms
-    completion.
-  - **Stall notice**: auto-clears when live facts show work can move.
+- `state.md` stays active-only: the holder line, the wake-timer ID, in-flight
+  briefs, pre-merge and rework records, the `## Unread Autonomous Calls`
+  queue, typed `Open decisions`, and any stall notice, each with an explicit
+  clear condition. Load [references/state-file.md](references/state-file.md)
+  before reading or writing `state.md`; it holds every record's clear
+  condition and the queue's scope and format.
+  - **Rewrite, don't patch.** When `state.md` passes about 120 lines, and
+    after each Review Round or wave completes, rewrite the whole file from
+    live GitHub, tracker, and Orca facts, carrying over only records whose
+    clear conditions are unmet.
+  - **No history.** Keep no resolved wave summaries, old handoff narratives,
+    or per-pull-request merge writeups; GitHub and the tracker own history.
+    At most keep one compact line of today's merges, cleared on a new day.
 - `leads/<name>.md` belongs to one Domain Lead, from its start until the
   Captain retires it. The Lead writes it.
 
@@ -171,10 +146,13 @@ Run these steps in order every time:
    read `AGENTS.md`, ask the operator for scope and Merge Approval, and say
    that routine pull-forward will be on once approved unless they say to stop.
    Dispatch nothing and merge nothing until both are recorded.
-4. **Reconcile state with live facts.** Prune any settled `state.md` entries
-   whose clear conditions above are met. Before retrying an interrupted
-   `worker-start`, check `orca orchestration worker-list` for a worker matching
-   the intended `taskId` or `workspace` (worktree name or path). If a matching
+4. **Reconcile state with live facts.** Before writing any new update, delete
+   every `state.md` row whose clear condition is met, checking settled
+   pre-merge records, finished rework records, and completed or abandoned
+   briefs first, and rewrite the file when [State](#state) says to. Before
+   retrying an interrupted `worker-start`, check
+   `orca orchestration worker-list` for a worker matching the intended
+   `taskId` or `workspace` (worktree name or path). If a matching
    worker exists or the start cannot be matched cleanly, do not retry; adopt
    the existing worker or surface the unresolved start in the catch-up. For
    each active in-flight brief:
@@ -354,7 +332,7 @@ removing `review:held`, only once GitHub confirms `MERGED`, never while queued.
   changes` stays held, whatever its diff scores, until a later merge verdict.
 - **Pre-authorized.** A held change that a charter per-issue pre-authorization
   covers merges like a routine one, naming the pre-authorization in `Detail:`
-  and recording the merge in `state.md`'s unread autonomous judgment-call queue.
+  and recording the merge in `state.md`'s `## Unread Autonomous Calls`.
 - **Held.** Everything else gets `review:held` and a four-line `Fleet: hold`
   receipt. While waiting for a verdict, the Captain may rebase it in its kept
   worktree to stay mergeable, never on the Captain's worktree or a merge queue.
@@ -443,15 +421,19 @@ the operator answers the alert by name.
 
 **Catch-up.** When the operator asks what needs them or how things are going,
 give four short parts: what merged, what is held for a verdict, what is in
-flight, and what needs them. Immediately after those four parts (and before
-walking open decisions), present any unread **Autonomous calls since last
-check-in** in three concise lines each (**Problem**, **Decision**,
-**Tradeoffs**) with its PR or issue link. Then walk open decisions one at a
-time. Never prune unread autonomous calls on display alone: on the operator's
-reply, clear acknowledged entries, keep any entry the operator asks to unpack
-or hand to `active-learning` until discussion finishes, and record agreed
-follow-up (brief amendment, charter rule, or open decision) before clearing
-any pushed-back entry.
+flight, and what needs them. Then walk open decisions one at a time.
+
+**Unread autonomous calls.** Whenever `## Unread Autonomous Calls` holds
+entries, present them as **Autonomous calls since last check-in** on any
+interactive exchange with the operator: a catch-up (after its four parts,
+before open decisions), a quick check-in, an open-item walkthrough, or a
+`grill-me` session (`/grill-me` or `$grill-me`). Give each in three concise
+lines (**Problem**, **Decision**, **Tradeoffs**) with its PR or issue link.
+Never clear an entry on display alone: on the operator's reply, clear
+acknowledged entries, keep any entry the operator asks to unpack or hand to
+`active-learning` until discussion finishes, and record agreed follow-up
+(brief amendment, charter rule, or open decision) before clearing any
+pushed-back entry.
 
 **Alerts** interrupt the operator, and only for two conditions. Contain each
 one within your own authority first:

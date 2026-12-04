@@ -245,4 +245,4 @@ parent Lead, and no open, held, or parked work loses its checkout:
      it in catch-up, and stop here. Otherwise remove its top-level coordination
      worktree with `orca worktree rm --worktree <lead> --delete-branch`.
   4. Only after step 3 removes the worktree, delete `leads/<name>.md` and
-     record the retirement in `state.md`'s unread autonomous judgment calls.
+     record the retirement in `state.md`'s `## Unread Autonomous Calls`.

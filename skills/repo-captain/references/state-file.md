@@ -1,0 +1,55 @@
+# The state file
+
+`state.md` holds only what GitHub, the tracker, and Orca cannot show. It stays
+active-only: every record below has an explicit clear condition, and a record
+whose condition is met is deleted, not marked done. `SKILL.md`'s State section
+holds the rewrite and no-history rules, and its wake step 4 holds the prune.
+
+## Records and when each clears
+
+- **Holder line** (the Captain session's Orca session ID): persistent;
+  overwritten only on Captain takeover.
+- **Active wake-timer ID** (for native daemon timers): updated on change,
+  cleared when the timer stops, never modified on stand-down.
+- **In-flight briefs and amendments** (recording the dispatched worker's
+  branch/worktree or Orca dispatch ID for provenance, and the prerequisite
+  pull request a parked build waits on): cleared once the pull request is
+  `MERGED` or `CLOSED`, or the brief is cancelled or abandoned without a pull
+  request, and its worktree is removed.
+- **Pre-merge records** (pull request number and judged head SHA recorded
+  before merging): cleared immediately if `gh pr merge` fails or aborts while
+  the pull request stays `OPEN` or `CLOSED` unmerged; otherwise cleared once
+  GitHub confirms `MERGED`, any required `Fleet:` receipt is posted, the
+  post-merge `review:*` label is set, the tracker is marked `Done`, and
+  default-branch CI on the merge commit either passes, fails and opens its
+  Merge-gone-wrong `Alert`, or is confirmed absent. Never declare push CI
+  absent in the same wake that merged the pull request from empty check-runs
+  alone; confirm absence only when default-branch workflow inspection shows no
+  push triggers and the prior default-branch commit also has zero checks, or
+  when a subsequent timer wake (or any wake at least 10 minutes after
+  `mergedAt`) still observes zero checks on the merge commit.
+- **Rework records** (keyed by pull request number plus the `request changes`
+  verdict comment ID or reviewed head): cleared once the post-rework
+  `Fleet: hold` receipt posts on GitHub or the pull request merges or closes.
+- **`## Unread Autonomous Calls`**: the queue described below; each entry
+  clears only as `SKILL.md`'s Operator attention says.
+- **Typed `Open decisions`** (`Decision`, `Human action`, or `Alert` with
+  containment scope): cleared only once the operator answers or confirms
+  completion.
+- **Stall notice**: auto-clears when live facts show work can move.
+
+## Unread Autonomous Calls
+
+Keep the queue under its own `## Unread Autonomous Calls` heading. Record an
+entry for each of these:
+
+- a non-obvious reversible judgment call: accepting or deferring a review
+  finding, resolving scope ambiguity, choosing between real alternatives,
+  applying a charter pre-authorization, or starting or retiring a Domain Lead
+- a material user-facing behavior change made without the operator's prior
+  approval
+- a temporary workaround made without the operator's prior approval
+
+Leave out routine green merges and mechanical retries. Write each entry in
+three concise parts, **Problem**, **Decision**, and **Tradeoffs**, with its
+pull request or issue reference. Showing an entry never clears it.

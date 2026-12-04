@@ -5,6 +5,7 @@ require "yaml"
 
 CANONICAL_FIELDS = %w[name description license compatibility metadata].freeze
 NAME_PATTERN = /\A[a-z0-9]+(?:-[a-z0-9]+)*\z/
+MAX_BODY_LINES = 500
 
 def fail_check(path, message)
   warn "#{path}: #{message}"
@@ -63,9 +64,9 @@ begin
   end
 
   body_lines = lines.length - closing_index - 1
-  fail_check(skill_path, "body exceeds 500 lines") if body_lines > 500
+  fail_check(skill_path, "body exceeds #{MAX_BODY_LINES} lines") if body_lines > MAX_BODY_LINES
 
-  puts "skill-package: #{skill_directory} (#{body_lines}/500 body lines)"
+  puts "skill-package: #{skill_directory} (#{body_lines}/#{MAX_BODY_LINES} body lines)"
 rescue Psych::Exception, ArgumentError, Errno::ENOENT, EncodingError => error
   fail_check(skill_path, error.message)
 end

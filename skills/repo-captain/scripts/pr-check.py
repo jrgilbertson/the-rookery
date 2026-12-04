@@ -168,7 +168,7 @@ def main() -> int:
             write_json(delta_path, {"kind": "degraded", "checkedAt": checked_at, "reason": "truncated"})
         write_json(snapshot_path, snapshot)
         return EXIT_UNCHANGED if old.get("truncated") else EXIT_WAKE
-    ignored = read_branches(os.path.join(args.state, "ignore-branches"))  # live workers' branches
+    ignored = read_branches(os.path.join(args.state, "ignore-branches"))
     ignored_open = {str(pr["number"]) for pr in repository["openPRs"]["nodes"]
                     if not pr.get("isCrossRepository") and pr.get("headRefName") in ignored}
     raw_open = moved(old.get("open", {}), snapshot["open"], report_removed=True)
@@ -177,7 +177,7 @@ def main() -> int:
         "merged": moved(old.get("merged", {}), snapshot["merged"], report_removed=False),
     }
     if not delta["open"] and not delta["merged"]:
-        if raw_open or old.get("truncated"):  # keep ignored moves current; or the truncation episode is over
+        if raw_open or old.get("truncated"):
             write_json(snapshot_path, snapshot)
         return EXIT_UNCHANGED
     previous = read_json(delta_path, {})  # still unclaimed: the Captain renames it when it reads it

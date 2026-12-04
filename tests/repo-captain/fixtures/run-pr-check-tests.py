@@ -75,6 +75,9 @@ else:
     if merged:
         merged["nodes"] = merged["nodes"][:int(merged_window.group(1))] if merged_window else []
     for pr in prs:
+        for field in ("headRefName", "isCrossRepository"):
+            if not re.search(rf"\b{field}\b", query):
+                pr.pop(field, None)
         threads = pr["reviewThreads"]["nodes"]
         if thread_window is None:
             threads = []
@@ -110,7 +113,8 @@ def open_pr(number: int) -> dict:
     return {
         "number": number,
         "title": PAYLOAD,
-        "headRefName": "feat/$(rm -rf /)",
+        "headRefName": f"feat/{number}-$(rm -rf /)",
+        "isCrossRepository": False,
         "body": PAYLOAD,
         "headRefOid": f"{number:040x}",
         "mergeable": "MERGEABLE",
@@ -173,6 +177,16 @@ class Harness:
             [str(SCRIPT), "--repo", "octo/widgets", "--operator", OPERATOR, "--state", str(self.state)],
             env=env, capture_output=True, text=True, check=False, timeout=30,
         )
+
+    def ignore(self, text: str | None) -> None:
+        path = self.state / "ignore-branches"
+        if text is None:
+            path.unlink(missing_ok=True)
+        else:
+            path.write_text(text, encoding="utf-8")
+
+    def snapshot(self) -> dict:
+        return json.loads((self.state / "pr-snapshot.json").read_text(encoding="utf-8"))
 
     def delta(self) -> dict:
         return json.loads((self.state / "pr-delta.json").read_text(encoding="utf-8"))
@@ -437,6 +451,76 @@ def test_truncated_open_window() -> None:
     shutil.rmtree(h.root)
 
 
+def test_ignored_branch_is_silent() -> None:
+    h = Harness(temp_root())
+    baseline(h, "ignored branch")
+    h.ignore("\n   \n  worker/live  \n")
+    h.open.append(open_pr(3))
+    h.open[2]["headRefName"] = "worker/live"
+    moves = [
+        ("a live worker opening its pull request", lambda pr: None),
+        ("a live worker pushing a fix", lambda pr: pr.update(headRefOid="d" * 40)),
+        ("a live worker's merge state moving", lambda pr: pr.update(mergeStateStatus="UNSTABLE")),
+        ("a bot thread on a live worker's pull request", lambda pr: pr["reviewThreads"]["nodes"].append(
+            {"isResolved": False, "comments": {"nodes": [{"updatedAt": iso(timedelta(0)), "body": PAYLOAD}]}})),
+    ]
+    for label, move in moves:
+        move(h.open[2])
+        before = h.snapshot()
+        result = h.run()
+        check(result.returncode == 0, f"{label} should not wake, got {result.returncode}: {result.stderr}")
+        check(not (h.state / "pr-delta.json").exists(), f"{label} wrote pr-delta.json")
+        check(h.snapshot() != before and "3" in h.snapshot()["open"], f"{label} did not advance pr-snapshot.json")
+    snapshot = (h.state / "pr-snapshot.json").read_text(encoding="utf-8")
+    for marker in ("worker/live", "headRefName", "isCrossRepository"):
+        check(marker not in snapshot, f"pr-snapshot.json stores {marker!r}")
+    entry = h.snapshot()["open"].get("3", {})
+    check(entry.get("headRefOid") == "d" * 40 and entry.get("unresolvedThreads") == 2, f"ignored moves not recorded: {entry}")
+    h.ignore(None)
+    expect_silent(h, "removing the branch after worker_done with no new movement")
+    h.open[2]["comments"]["nodes"].append(comment("IC_verdict", OPERATOR, 0))
+    expect_delta(h, "an operator verdict after the branch left ignore-branches", {"3": ["operatorComment"]})
+    h.ignore("worker/live\n")
+    h.open[2]["mergeQueueEntry"] = {"state": "QUEUED"}
+    expect_silent(h, "an ignored pull request entering the merge queue")
+    h.merged.insert(0, merged_pr(3, "PENDING", 0))
+    h.open.pop()
+    expect_delta(h, "an ignored pull request merging", {"3": ["removed"]}, {"3": ["added"]})
+    shutil.rmtree(h.root)
+
+
+def test_ignored_beside_unignored() -> None:
+    h = Harness(temp_root())
+    h.open[0]["headRefName"] = "worker/live"
+    baseline(h, "mixed")
+    h.ignore("worker/live\n")
+    h.open[0]["headRefOid"] = "e" * 40
+    h.open[1]["mergeStateStatus"] = "BEHIND"
+    result = h.run()
+    check(result.returncode == 10, f"a move beside an ignored one should wake, got {result.returncode}: {result.stderr}")
+    delta = h.delta() if result.returncode == 10 else {}
+    check(delta.get("open") == {"2": ["mergeStateStatus"]}, f"the delta named an ignored pull request: {delta}")
+    snapshot = h.snapshot()["open"]
+    check(snapshot["1"]["headRefOid"] == "e" * 40 and snapshot["2"]["mergeStateStatus"] == "BEHIND",
+          f"pr-snapshot.json did not advance both pull requests: {snapshot}")
+    (h.state / "pr-delta.json").unlink(missing_ok=True)
+    h.ignore(None)
+    expect_silent(h, "removing the branch after a mixed poll")
+    shutil.rmtree(h.root)
+
+
+def test_fork_never_ignored() -> None:
+    h = Harness(temp_root())
+    baseline(h, "fork")
+    h.ignore("worker/live\n")
+    h.open.append(open_pr(4))
+    h.open[2].update(headRefName="worker/live", isCrossRepository=True)
+    expect_delta(h, "a fork pull request sharing a live worker's branch name", {"4": ["added"]})
+    h.open[2]["headRefOid"] = "f" * 40
+    expect_delta(h, "a push to that fork pull request", {"4": ["headRefOid"]})
+    shutil.rmtree(h.root)
+
+
 def test_errors_fail_closed() -> None:
     h = Harness(temp_root())
     baseline(h, "errors")
@@ -487,7 +571,7 @@ def test_static_read_only() -> None:
     source = SCRIPT.read_text(encoding="utf-8")
     check(source.startswith("#!/usr/bin/env python3\n"), "pr-check.py lacks the python3 shebang")
     lines = len(source.splitlines())
-    check(lines <= 180, f"pr-check.py grew to {lines} lines; keep the differ lean")
+    check(lines <= 200, f"pr-check.py grew to {lines} lines; keep the differ lean")
     check(re.search(r"\bmutation\b", source, re.IGNORECASE) is None, "pr-check.py mentions a GraphQL mutation")
     for flag in ("--fixture", "--now"):
         check(flag not in source, f"pr-check.py ships test-bypass flag {flag}")
@@ -753,6 +837,9 @@ def main() -> int:
         test_untrusted_strings_never_written,
         test_delta_union,
         test_truncated_open_window,
+        test_ignored_branch_is_silent,
+        test_ignored_beside_unignored,
+        test_fork_never_ignored,
         test_errors_fail_closed,
         test_static_read_only,
         test_wake_snippets_lint,

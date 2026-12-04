@@ -2,8 +2,10 @@
 """Tell the repo-captain wake loop whether GitHub pull-request state moved.
 
 One read-only GraphQL query becomes a structural snapshot (no titles, branch
-names, or comment bodies). Exit 0: nothing moved. Exit 10: wake the Captain and
-read pr-delta.json. Exit 1: the fetch failed below the wake threshold.
+names, or comment bodies). Same-repository open pull requests whose head branch
+is listed in $state/ignore-branches advance the snapshot without waking.
+Exit 0: nothing moved. Exit 10: wake the Captain and read pr-delta.json.
+Exit 1: the fetch failed below the wake threshold.
 """
 
 from __future__ import annotations
@@ -20,7 +22,7 @@ query($owner: String!, $name: String!) {
   repository(owner: $owner, name: $name) {
     openPRs: pullRequests(states: OPEN, first: 20, orderBy: {field: CREATED_AT, direction: DESC}) {
       pageInfo { hasNextPage } nodes {
-        number headRefOid mergeable mergeStateStatus mergeQueueEntry { state }
+        number headRefName isCrossRepository headRefOid mergeable mergeStateStatus mergeQueueEntry { state }
         reviewThreads(last: 50) { nodes { isResolved comments(last: 20) { nodes { updatedAt } } } }
         latestOpinionatedReviews(first: 10) { nodes { state updatedAt } }
         comments(last: 10) { nodes { id updatedAt author { login } } }
@@ -49,6 +51,14 @@ def read_json(path: str, default):
     except (OSError, ValueError):
         return default
     return value if isinstance(value, dict) else default
+
+
+def read_branches(path: str) -> set:
+    try:
+        with open(path, encoding="utf-8") as handle:
+            return {line.strip() for line in handle if line.strip()}
+    except (OSError, ValueError):
+        return set()
 
 
 def write_json(path: str, value) -> None:
@@ -158,13 +168,17 @@ def main() -> int:
             write_json(delta_path, {"kind": "degraded", "checkedAt": checked_at, "reason": "truncated"})
         write_json(snapshot_path, snapshot)
         return EXIT_UNCHANGED if old.get("truncated") else EXIT_WAKE
+    ignored = read_branches(os.path.join(args.state, "ignore-branches"))
+    ignored_open = {str(pr["number"]) for pr in repository["openPRs"]["nodes"]
+                    if not pr.get("isCrossRepository") and pr.get("headRefName") in ignored}
+    raw_open = moved(old.get("open", {}), snapshot["open"], report_removed=True)
     delta = {
-        "open": moved(old.get("open", {}), snapshot["open"], report_removed=True),
+        "open": {number: fields for number, fields in raw_open.items() if number not in ignored_open},
         "merged": moved(old.get("merged", {}), snapshot["merged"], report_removed=False),
     }
     if not delta["open"] and not delta["merged"]:
-        if old.get("truncated"):
-            write_json(snapshot_path, snapshot)  # the truncation episode is over
+        if raw_open or old.get("truncated"):
+            write_json(snapshot_path, snapshot)
         return EXIT_UNCHANGED
     previous = read_json(delta_path, {})  # still unclaimed: the Captain renames it when it reads it
     if previous.get("kind") != "degraded":

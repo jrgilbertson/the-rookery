@@ -26,7 +26,7 @@ The detached wake loop below runs [`scripts/pr-check.py`](../scripts/pr-check.py
 every 3 minutes. The script makes one read-only GraphQL query and compares a
 structural snapshot of open and recently merged pull requests with
 `$state/pr-snapshot.json`. It never writes to GitHub and never copies a title,
-branch name, or comment body. The loop sends the wake line when:
+branch name, or comment body into `$state`. The loop sends the wake line when:
 
 - **PR state moved** (exit 10): a head, mergeability, merge-state or
   merge-queue status, unresolved inline thread, `CHANGES_REQUESTED` review,
@@ -51,6 +51,22 @@ branch name, or comment body. The loop sends the wake line when:
 
 At step 9 of every wake, `touch "$state/wake-heartbeat"` while any active
 worker, Domain Lead, or parked build exists, and `rm -f` it otherwise.
+
+At the same step, write the current branch of each live worker (one that has
+not sent `worker_done` or exited), read with
+`git -C <worktree-path> branch --show-current`, one per line to
+`$state/ignore-branches`, writing a temporary file in `$state` and renaming it
+over the old one. With no live worker, `rm -f "$state/ignore-branches"`. While
+a worker runs `lfg` or babysits its own pull request, it answers that pull
+request's movement itself and the Captain waits for its `worker_done`, so
+`pr-check.py` drops a same-repository open pull request on a listed branch
+from the delta. It still advances `pr-snapshot.json` for that pull request,
+without storing the branch name, so removing the branch after `worker_done`
+causes no catch-up wake. Everything else still wakes within 3 minutes: other
+open pull requests (held, past `worker_done`, or opened by hand), operator
+verdicts and merge-queue ejections once the branch is unlisted, any merge or
+close of a listed pull request, default-branch CI after a merge, and fork pull
+requests (`isCrossRepository`), even on a listed branch name.
 
 `$state/pr-delta.json` tells a woken Captain what moved. `kind` is `delta`
 (with `open` and `merged` maps from pull request number to the field names
@@ -142,7 +158,8 @@ report the failed check in the catch-up.
     loop below only when zero valid loops match this session's exact target.
   - **Stop at zero (sole Captain confirmed, all counts zero):** `kill` every
     matching wake loop for `$state` (this session's target and any orphaned
-    stale targets) and `rm -f "$state/wake.pid" "$state/wake-heartbeat"`.
+    stale targets) and
+    `rm -f "$state/wake.pid" "$state/wake-heartbeat" "$state/ignore-branches"`.
   - **Stand-down (Step 1 duplicate Captain):** `kill` only matching wake loops
     whose exact trailing target equals this session's own `$target`. Never
     `kill` a loop carrying another target and never modify or delete files in

@@ -61,9 +61,13 @@ cmd=(./node_modules/.bin/promptfoo eval -c promptfooconfig.cjs
   --output "$work/results-$case_id-$2.json")
 timeout_bin=$(command -v timeout || command -v gtimeout) || {
   # Homebrew can install coreutils without linking it onto PATH.
-  for timeout_bin in /opt/homebrew/opt/coreutils/libexec/gnubin/timeout \
-    /usr/local/opt/coreutils/libexec/gnubin/timeout ''; do
-    [[ -x "$timeout_bin" ]] && break
+  timeout_bin=
+  for candidate in /opt/homebrew/opt/coreutils/libexec/gnubin/timeout \
+    /usr/local/opt/coreutils/libexec/gnubin/timeout; do
+    if [[ -x "$candidate" ]]; then
+      timeout_bin=$candidate
+      break
+    fi
   done
   [[ -n "$timeout_bin" ]] || {
     echo 'Install timeout (GNU coreutils) before running a case.' >&2

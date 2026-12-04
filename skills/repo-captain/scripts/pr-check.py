@@ -19,7 +19,7 @@ QUERY = """
 query($owner: String!, $name: String!) {
   repository(owner: $owner, name: $name) {
     openPRs: pullRequests(states: OPEN, first: 20, orderBy: {field: CREATED_AT, direction: DESC}) {
-      nodes {
+      pageInfo { hasNextPage } nodes {
         number headRefOid mergeable mergeStateStatus mergeQueueEntry { state }
         reviewThreads(last: 50) { nodes { isResolved comments(last: 20) { nodes { updatedAt } } } }
         latestOpinionatedReviews(first: 10) { nodes { state updatedAt } }
@@ -135,6 +135,7 @@ def main() -> int:
             "open": {str(pr["number"]): open_entry(pr, args.operator) for pr in repository["openPRs"]["nodes"]},
             "merged": {str(pr["number"]): merged_entry(pr, now) for pr in repository["mergedPRs"]["nodes"]
                        if (now - parse_time(pr["mergedAt"])).total_seconds() < RECENT_MERGE_SECONDS},
+            "truncated": repository["openPRs"]["pageInfo"]["hasNextPage"],
         }
     except Exception as error:
         errors = read_json(errors_path, {"count": 0, "reported": False})
@@ -152,11 +153,18 @@ def main() -> int:
     for number, entry in snapshot["open"].items():  # an operator comment that scrolled out of the window still stands
         if entry["operatorComment"] is None:
             entry["operatorComment"] = old.get("open", {}).get(number, {}).get("operatorComment")
+    if snapshot["truncated"]:  # more open PRs than the window: wake once per episode and never diff a partial set
+        if not old.get("truncated"):
+            write_json(delta_path, {"kind": "degraded", "checkedAt": checked_at, "reason": "truncated"})
+        write_json(snapshot_path, snapshot)
+        return EXIT_UNCHANGED if old.get("truncated") else EXIT_WAKE
     delta = {
         "open": moved(old.get("open", {}), snapshot["open"], report_removed=True),
         "merged": moved(old.get("merged", {}), snapshot["merged"], report_removed=False),
     }
     if not delta["open"] and not delta["merged"]:
+        if old.get("truncated"):
+            write_json(snapshot_path, snapshot)  # the truncation episode is over
         return EXIT_UNCHANGED
     previous = read_json(delta_path, {})  # still unclaimed: the Captain renames it when it reads it
     if previous.get("kind") != "degraded":

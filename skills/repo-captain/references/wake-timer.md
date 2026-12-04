@@ -34,8 +34,11 @@ branch name, or comment body. The loop sends the wake line when:
   or the merge-commit CI of a pull request merged in the last 24 hours changed
   or stayed absent 10 minutes after merging. Bot comments and comment-only reviews do
   not count.
-- **Polling degraded** (exit 10): an authentication error, or the third
-  consecutive failed poll. It wakes once per episode; a clean poll resets it.
+- **Polling degraded** (exit 10): an authentication error, the third
+  consecutive failed poll, or more open pull requests than the query's newest
+  20. It wakes once per episode. A clean poll ends an error episode, and a
+  poll that sees every open pull request ends a truncation episode; until
+  then the heartbeat and sweep drive full rereads.
 - **Heartbeat**: 30 minutes since the last wake while `$state/wake-heartbeat`
   exists.
 - **Sweep**: 2 hours since the last wake.
@@ -45,8 +48,8 @@ worker, Domain Lead, or parked build exists, and `rm -f` it otherwise.
 
 `$state/pr-delta.json` tells a woken Captain what moved. `kind` is `delta`
 (with `open` and `merged` maps from pull request number to the field names
-that moved, `added`, or `removed`) or `degraded` (with an `errors` count), and
-`checkedAt` is its UTC write time. Step 2 of `SKILL.md` claims the file by
+that moved, `added`, or `removed`) or `degraded` (with an `errors` count, or
+`reason` `truncated`), and `checkedAt` is its UTC write time. Step 2 of `SKILL.md` claims the file by
 renaming it to `pr-delta.read.json`. Until then each new change unions into
 the unclaimed file and a `degraded` file stays as written, so no unread change
 is lost.

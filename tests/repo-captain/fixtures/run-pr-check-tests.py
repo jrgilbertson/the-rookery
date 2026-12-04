@@ -57,12 +57,19 @@ query = next((a[len("query="):] for a in args if a.startswith("query=")), "")
 match = re.search(r"isResolved comments\(last: (\d+)\)", query)
 pr_window = re.search(r"comments\(last: (\d+)\) \{ nodes \{ id", query)
 thread_window = re.search(r"reviewThreads\((first|last): (\d+)\)", query)
+open_window = re.search(r"openPRs: pullRequests\(states: OPEN, first: (\d+)", query)
 try:
     response = json.loads(raw)
-    prs = response["data"]["repository"]["openPRs"]["nodes"]
+    connection = response["data"]["repository"]["openPRs"]
+    prs = connection["nodes"]
 except (ValueError, KeyError, TypeError):
     sys.stdout.write(raw)
 else:
+    if open_window:
+        limit = int(open_window.group(1))
+        if "pageInfo { hasNextPage }" in query:
+            connection["pageInfo"] = {"hasNextPage": len(prs) > limit}
+        prs = connection["nodes"] = prs[:limit]
     for pr in prs:
         threads = pr["reviewThreads"]["nodes"]
         if thread_window is None:
@@ -391,6 +398,32 @@ def test_delta_union() -> None:
     shutil.rmtree(h.root)
 
 
+def test_truncated_open_window() -> None:
+    h = Harness(temp_root())
+    baseline(h, "truncated")
+    h.open += [open_pr(number) for number in range(3, 21)]
+    check(h.run().returncode == 10 and h.delta().get("open", {}).get("20") == ["added"], "a full window should diff")
+    (h.state / "pr-delta.json").unlink(missing_ok=True)
+    h.open.append(open_pr(22))
+    first = h.run()
+    check(first.returncode == 10, f"truncation should wake once, got {first.returncode}: {first.stderr}")
+    delta = h.delta() if first.returncode == 10 else {}
+    check(delta.get("kind") == "degraded" and delta.get("reason") == "truncated", f"truncation delta shape: {delta}")
+    check("open" not in delta, f"a truncated window reported per-PR changes: {delta}")
+    (h.state / "pr-delta.json").unlink(missing_ok=True)
+    h.open[0]["headRefOid"] = "c" * 40
+    still = h.run()
+    check(still.returncode == 0, f"a still-truncated window should stay quiet, got {still.returncode}")
+    check(not (h.state / "pr-delta.json").exists(), "a still-truncated window wrote a delta")
+    h.open.pop()
+    expect_silent(h, "truncation recovered")
+    snapshot = json.loads((h.state / "pr-snapshot.json").read_text(encoding="utf-8"))
+    check(snapshot.get("truncated") is False, "recovery did not clear the truncation episode")
+    h.open.append(open_pr(22))
+    check(h.run().returncode == 10 and h.delta().get("reason") == "truncated", "a new truncation episode should wake")
+    shutil.rmtree(h.root)
+
+
 def test_errors_fail_closed() -> None:
     h = Harness(temp_root())
     baseline(h, "errors")
@@ -441,7 +474,7 @@ def test_static_read_only() -> None:
     source = SCRIPT.read_text(encoding="utf-8")
     check(source.startswith("#!/usr/bin/env python3\n"), "pr-check.py lacks the python3 shebang")
     lines = len(source.splitlines())
-    check(lines <= 175, f"pr-check.py grew to {lines} lines; keep the differ lean")
+    check(lines <= 180, f"pr-check.py grew to {lines} lines; keep the differ lean")
     check(re.search(r"\bmutation\b", source, re.IGNORECASE) is None, "pr-check.py mentions a GraphQL mutation")
     for flag in ("--fixture", "--now"):
         check(flag not in source, f"pr-check.py ships test-bypass flag {flag}")
@@ -628,6 +661,7 @@ def main() -> int:
         test_noise_is_silent,
         test_untrusted_strings_never_written,
         test_delta_union,
+        test_truncated_open_window,
         test_errors_fail_closed,
         test_static_read_only,
         test_wake_snippets_lint,

@@ -215,6 +215,62 @@ def check_home_paths(repository: Path) -> None:
     test_source.unlink()
 
 
+def check_directory_home_path_examples(repository: Path) -> None:
+    runs = "~" + "/.local/state/automation-runs"
+    automations = repository / "automations"
+    automations.mkdir()
+    prompt = automations / "example.md"
+    history_free = automations / "daily-review.md"
+    prompt.write_text(f"# Example\n\nRun history lives in `{runs}`.\n", encoding="utf-8")
+    history_free.write_text("# Daily review\n\nThis review keeps no history.\n", encoding="utf-8")
+    accepted = run_checker(repository)
+    require(
+        accepted.returncode == 0,
+        f"new automation prompt or history-free prompt failed without a checker edit: {accepted.stderr}",
+    )
+
+    for unreviewed in (
+        "~" + "/.codex/AGENTS.md",
+        "/Users/" + "fixture-account/project",
+        "~" + "/.local/state",
+        runs + "-private",
+    ):
+        prompt.write_text(f"`{runs}` and `{unreviewed}`\n", encoding="utf-8")
+        rejected = run_checker(repository)
+        require(
+            rejected.returncode == 1
+            and "automations/example.md:1: local home-directory path is not allowed" in rejected.stderr,
+            f"automations directory rule exempted {unreviewed!r}: {rejected.stderr}",
+        )
+    prompt.write_text(f"Run history lives in `{runs}`.\n", encoding="utf-8")
+
+    nested = automations / "archive/old.md"
+    nested.parent.mkdir()
+    for outside, label in (
+        (nested, "automations/archive/old.md"),
+        (automations / "notes.txt", "automations/notes.txt"),
+        (repository / "elsewhere.md", "elsewhere.md"),
+    ):
+        outside.write_text(f"Run history lives in `{runs}`.\n", encoding="utf-8")
+        rejected_outside = run_checker(repository)
+        outside.unlink()
+        require(
+            rejected_outside.returncode == 1
+            and f"{label}:1: local home-directory path is not allowed" in rejected_outside.stderr,
+            f"automations directory rule reached {label}: {rejected_outside.stderr}",
+        )
+
+    prompt.write_text("# Example\n\nThis prompt keeps no history either.\n", encoding="utf-8")
+    unused = run_checker(repository)
+    require(
+        unused.returncode == 1
+        and "automations/*.md: stale HOME_PATH_DIRECTORY_EXAMPLES entry (unused path): " + runs
+        in unused.stderr,
+        f"unused automations directory rule was accepted: {unused.stderr}",
+    )
+    shutil.rmtree(automations)
+
+
 def check_link_scanning(repository: Path) -> None:
     document = repository / "syntax.markdown"
     document.write_text(
@@ -309,9 +365,9 @@ def check_skill_link_containment(repository: Path) -> None:
     shutil.rmtree(repository / "skills")
 
 
-def check_live_home_path_examples() -> None:
-    missing_key = "nonexistent/stale-home-path-example.md"
-    probe = subprocess.run(
+def run_live_checker_with_example(table: str, key: str) -> subprocess.CompletedProcess[str]:
+    """Run the checker against the live ROOT with one extra home-path example."""
+    return subprocess.run(
         [
             sys.executable,
             "-B",
@@ -323,14 +379,14 @@ def check_live_home_path_examples() -> None:
                 "assert spec is not None and spec.loader is not None\n"
                 "module = importlib.util.module_from_spec(spec)\n"
                 "spec.loader.exec_module(module)\n"
-                "module.HOME_PATH_EXAMPLES = dict(\n"
-                "    module.HOME_PATH_EXAMPLES,\n"
-                "    **{sys.argv[2]: {'~' + '/.example'}},\n"
-                ")\n"
+                "table = getattr(module, sys.argv[2])\n"
+                "examples = set(table.get(sys.argv[3], set())) | {'~' + '/.example'}\n"
+                "setattr(module, sys.argv[2], dict(table, **{sys.argv[3]: examples}))\n"
                 "raise SystemExit(module.main())\n"
             ),
             str(CHECKER),
-            missing_key,
+            table,
+            key,
         ],
         cwd=ROOT,
         capture_output=True,
@@ -338,10 +394,32 @@ def check_live_home_path_examples() -> None:
         check=False,
         timeout=15,
     )
+
+
+def check_live_home_path_examples() -> None:
+    missing_key = "nonexistent/stale-home-path-example.md"
+    probe = run_live_checker_with_example("HOME_PATH_EXAMPLES", missing_key)
     require(
         probe.returncode == 1
         and f"{missing_key}: stale HOME_PATH_EXAMPLES entry" in probe.stderr,
         f"missing file key in HOME_PATH_EXAMPLES was accepted against live ROOT: {probe.stderr}",
+    )
+
+    missing_directory = "nonexistent-automations"
+    probe = run_live_checker_with_example("HOME_PATH_DIRECTORY_EXAMPLES", missing_directory)
+    require(
+        probe.returncode == 1
+        and f"{missing_directory}/*.md: stale HOME_PATH_DIRECTORY_EXAMPLES entry (no checked files)"
+        in probe.stderr,
+        f"directory rule with no checked files was accepted against live ROOT: {probe.stderr}",
+    )
+
+    probe = run_live_checker_with_example("HOME_PATH_DIRECTORY_EXAMPLES", "automations")
+    require(
+        probe.returncode == 1
+        and "automations/*.md: stale HOME_PATH_DIRECTORY_EXAMPLES entry (unused path): ~" + "/.example"
+        in probe.stderr,
+        f"unused path in the live automations rule was accepted: {probe.stderr}",
     )
 
 
@@ -966,6 +1044,7 @@ def main() -> int:
         clean = run_checker(repository)
         require(clean.returncode == 0, f"clean repository failed: {clean.stderr}")
         check_home_paths(repository)
+        check_directory_home_path_examples(repository)
         check_live_home_path_examples()
         check_link_scanning(repository)
         check_skill_link_containment(repository)

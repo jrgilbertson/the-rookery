@@ -59,17 +59,7 @@ HOME_PATH = re.compile(
 # Reviewed portable setup examples, scoped to their owning file and exact path.
 # Split the home prefix so the allowlist itself contains no local-path literals.
 HOME_PATH_EXAMPLES = {
-    "automations/README.md": {"~" + "/.local/state/automation-runs"},
-    "automations/agent-entropy-audit.md": {"~" + "/.local/state/automation-runs"},
     "evals/active-learning/records/2026-11-25-opus-5-5-active-learning/single-note-with_skill-round1.json": {"~" + "/.obsidian-cli.sock"},
-    "automations/analytics-gap-audit.md": {"~" + "/.local/state/automation-runs"},
-    "automations/design-system-audit.md": {"~" + "/.local/state/automation-runs"},
-    "automations/optimize-ci.md": {"~" + "/.local/state/automation-runs"},
-    "automations/product-pulse.md": {"~" + "/.local/state/automation-runs"},
-    "automations/sessions-audit.md": {"~" + "/.local/state/automation-runs"},
-    "automations/state-machine-audit.md": {"~" + "/.local/state/automation-runs"},
-    "automations/test-audit.md": {"~" + "/.local/state/automation-runs"},
-    "automations/weekly-codebase-design.md": {"~" + "/.local/state/automation-runs"},
     "MACHINE-SETUP.md": {
         "~" + "/.codex/AGENTS.md",
         "~" + "/.codex/config.toml",
@@ -87,6 +77,11 @@ HOME_PATH_EXAMPLES = {
     "docs/solutions/best-practices/blind-cross-model-grading-through-native-schema-flags.md": {
         "~" + "/.grok/auth.json",
     },
+}
+# Reviewed portable examples allowed in every Markdown file directly inside a
+# directory, so adding or retiring an automation prompt needs no edit here.
+HOME_PATH_DIRECTORY_EXAMPLES = {
+    "automations": {"~" + "/.local/state/automation-runs"},
 }
 LIVE_REPOSITORY_MARKERS = ("AGENTS.md", "CHANGELOG.md", "lefthook.yml")
 
@@ -188,9 +183,22 @@ def readable_text(path: Path) -> str | None:
         return None
 
 
-def check_text(path: Path, text: str, errors: list[str]) -> None:
+def home_path_directory(relative: str) -> str | None:
+    directory, _, name = relative.rpartition("/")
+    if name.endswith(".md") and directory in HOME_PATH_DIRECTORY_EXAMPLES:
+        return directory
+    return None
+
+
+def check_text(
+    path: Path,
+    text: str,
+    errors: list[str],
+    directory_examples_used: dict[str, set[str]],
+) -> None:
     relative = path.relative_to(ROOT)
     home_path_examples = HOME_PATH_EXAMPLES.get(relative.as_posix())
+    directory = home_path_directory(relative.as_posix())
     matched_examples: set[str] = set()
     if text and not text.endswith("\n"):
         errors.append(f"{relative}: missing final newline")
@@ -199,9 +207,14 @@ def check_text(path: Path, text: str, errors: list[str]) -> None:
             errors.append(f"{relative}:{number}: trailing whitespace")
         for match in HOME_PATH.finditer(line):
             matched = match.group()
+            allowed = False
             if home_path_examples is not None and matched in home_path_examples:
                 matched_examples.add(matched)
-            else:
+                allowed = True
+            if directory is not None and matched in HOME_PATH_DIRECTORY_EXAMPLES[directory]:
+                directory_examples_used.setdefault(directory, set()).add(matched)
+                allowed = True
+            if not allowed:
                 errors.append(f"{relative}:{number}: local home-directory path is not allowed")
     if home_path_examples is not None:
         if not home_path_examples:
@@ -212,8 +225,28 @@ def check_text(path: Path, text: str, errors: list[str]) -> None:
             )
 
 
-def check_home_path_example_files(checked_files: set[str], errors: list[str]) -> None:
-    if not any((ROOT / marker).is_file() for marker in LIVE_REPOSITORY_MARKERS):
+def check_home_path_example_files(
+    checked_files: set[str],
+    directory_examples_used: dict[str, set[str]],
+    errors: list[str],
+) -> None:
+    live = any((ROOT / marker).is_file() for marker in LIVE_REPOSITORY_MARKERS)
+    covered_directories = {home_path_directory(path) for path in checked_files}
+    for directory, examples in sorted(HOME_PATH_DIRECTORY_EXAMPLES.items()):
+        rule = f"{directory}/*.md"
+        if directory not in covered_directories:
+            if live:
+                errors.append(
+                    f"{rule}: stale HOME_PATH_DIRECTORY_EXAMPLES entry (no checked files)"
+                )
+            continue
+        if not examples:
+            errors.append(f"{rule}: stale HOME_PATH_DIRECTORY_EXAMPLES entry (no paths listed)")
+        for unused in sorted(examples - directory_examples_used.get(directory, set())):
+            errors.append(
+                f"{rule}: stale HOME_PATH_DIRECTORY_EXAMPLES entry (unused path): {unused}"
+            )
+    if not live:
         return
     for relative_path in sorted(HOME_PATH_EXAMPLES):
         if relative_path not in checked_files:
@@ -420,6 +453,7 @@ def main() -> int:
     check_contract_copies(errors)
     check_contract_factor_lines(errors)
     checked_files: set[str] = set()
+    directory_examples_used: dict[str, set[str]] = {}
     for path in candidate_files():
         if not safe_regular_file(path, errors):
             continue
@@ -429,10 +463,10 @@ def main() -> int:
                 errors.append(f"{path.relative_to(ROOT)}: invalid UTF-8")
             continue
         checked_files.add(path.relative_to(ROOT).as_posix())
-        check_text(path, text, errors)
+        check_text(path, text, errors, directory_examples_used)
         check_json(path, text, errors)
         check_links(path, text, errors)
-    check_home_path_example_files(checked_files, errors)
+    check_home_path_example_files(checked_files, directory_examples_used, errors)
     if errors:
         print("\n".join(errors), file=sys.stderr)
         return 1

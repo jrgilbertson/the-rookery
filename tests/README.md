@@ -67,8 +67,11 @@ enforces:
 - **No local home-directory paths:** rejects concrete local home-directory
   paths while allowing exact, file-scoped portable setup examples listed in
   `HOME_PATH_EXAMPLES`, and fails closed if any `HOME_PATH_EXAMPLES` file key
-  or example path goes stale (context-dependent privacy review is still
-  necessary).
+  or example path goes stale. `HOME_PATH_DIRECTORY_EXAMPLES` allows exact
+  paths in every Markdown file directly inside a directory, so any
+  `automations/*.md` prompt may name the shared run-history path without a
+  checker edit; each listed path must appear in at least one of those files
+  (context-dependent privacy review is still necessary).
 - **Strict JSON and relative Markdown links:** parses `.json` files rejecting
   non-standard JSON constants (`NaN`, `Infinity`), verifies relative Markdown
   links exist inside the repository, and enforces intra-skill link containment
@@ -101,8 +104,9 @@ enforces:
 - [`tests/repository-integrity/check_repository.py`](repository-integrity/check_repository.py):
   exercises failure paths in `repository.py`, `lint.sh`, `fixtures.sh`, and
   `sync-global-agents.sh` (malformed content, tracked transient artifacts,
-  unsafe paths, disallowed symlinks, skill-package link escapes, and stale
-  `HOME_PATH_EXAMPLES`).
+  unsafe paths, disallowed symlinks, skill-package link escapes, stale
+  `HOME_PATH_EXAMPLES`, and directory-scoped home-path examples that reach
+  outside their directory or go unused).
 - [`tests/reviewing-prs/fixtures/run-template-checks.py`](reviewing-prs/fixtures/run-template-checks.py)
   ([Reviewing PRs checks](reviewing-prs/README.md)): exercises the review page
   template, CSP/nonce checks, DOM rendering, and saved-verdict behavior in

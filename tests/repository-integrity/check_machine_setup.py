@@ -16,6 +16,7 @@ DOCUMENT = (REPOSITORY / "MACHINE-SETUP.md").read_text()
 SCRIPT = REPOSITORY / "scripts/check-machine-setup.py"
 DIRECTORY = "/tmp/playwright-mcp"
 HEADER = "x-posthog-mcp-consumer"
+TEXT_TO_CAD_INSTALL = "curl -fsSL https://texttocad.dev/install.sh | sh"
 # Keep the shipped Codex examples intact and omit servers outside this fixture.
 CODEX_SECTION = DOCUMENT.split("## Codex MCP servers\n", 1)[1].split("\n## ", 1)[0]
 MANIFEST = "\n".join(
@@ -46,14 +47,22 @@ class MachineSetupTest(unittest.TestCase):
         }.items():
             self.stub_cli(cli, output)
 
-    def stub_cli(self, name, output):
+    def stub_cli(self, name, output, *, plugins=None):
+        """Print ``output``; with ``plugins``, answer ``plugin list`` of each marketplace key."""
+        cases = "".join(
+            f"  'plugin list --json -m {marketplace}') printf '%s\\n' {shlex.quote(listed)} ;;\n"
+            for marketplace, listed in (plugins or {}).items()
+        )
         cli = self.bin / name
-        cli.write_text("#!/bin/sh\nprintf '%s\\n' " + shlex.quote(output) + "\n")
+        cli.write_text(
+            f"#!/bin/sh\ncase \"$*\" in\n{cases}"
+            f"  *) printf '%s\\n' {shlex.quote(output)} ;;\nesac\n"
+        )
         cli.chmod(0o755)
 
     def check_machine(
         self, args, *, command="npx", headers=None, posthog_enabled=True, expected_error="",
-        script=SCRIPT, cwd=None,
+        script=SCRIPT, cwd=None, codex_plugins=None, expected_status=None,
     ):
         servers = [
             {
@@ -71,12 +80,14 @@ class MachineSetupTest(unittest.TestCase):
                 },
             },
         ]
-        self.stub_cli("codex", json.dumps(servers))
+        self.stub_cli("codex", json.dumps(servers), plugins=codex_plugins)
         result = subprocess.run(
             [sys.executable, str(script)], text=True, capture_output=True,
             cwd=cwd or self.root, env={"HOME": str(self.root), "PATH": str(self.bin)}, timeout=10,
         )
-        self.assertEqual(result.returncode, 1 if expected_error else 0)
+        if expected_status is None:
+            expected_status = 1 if expected_error else 0
+        self.assertEqual(result.returncode, expected_status)
         # Compare the entire diagnostic without echoing header values on failure.
         expected_stdout = expected_error + "\n" if expected_error else ""
         self.assertTrue(result.stdout == expected_stdout, "unexpected machine check output")
@@ -141,6 +152,44 @@ class MachineSetupTest(unittest.TestCase):
                     ["@playwright/mcp@latest", "--output-dir", DIRECTORY], headers=headers,
                     expected_error=f"Codex MCP server posthog: missing or incorrect {HEADER} header",
                 )
+
+    def test_text_to_cad_installer_expects_its_plugins(self):
+        # The installer line, not the script, decides whether text-to-cad's plugins are expected.
+        self.assertIn(TEXT_TO_CAD_INSTALL, DOCUMENT.splitlines())
+        (self.root / "MACHINE-SETUP.md").write_text(
+            MANIFEST + "\n```bash\n" + TEXT_TO_CAD_INSTALL + "\n```\n"
+        )
+        plugin = "text-to-cad@earthtojake"
+        settings = {"args": ["@playwright/mcp", "--output-dir", DIRECTORY],
+                    "headers": {HEADER: "plugin-learn"}}
+        installed = {"earthtojake": json.dumps({"installed": [{"pluginId": plugin, "enabled": True}]})}
+        with self.subTest(installed=True):
+            self.stub_cli("claude", json.dumps([{"id": plugin, "scope": "user", "enabled": True}]))
+            self.stub_cli("agy", json.dumps([
+                {"name": "compound-engineering", "enabled": True},
+                {"name": "text-to-cad", "enabled": True},
+            ]))
+            self.check_machine(**settings, codex_plugins=installed)
+        with self.subTest(installed=False):
+            self.stub_cli("claude", "[]")
+            self.stub_cli("agy", json.dumps([{"name": "compound-engineering", "enabled": True}]))
+            self.check_machine(
+                **settings, codex_plugins={"earthtojake": json.dumps({"installed": []})},
+                expected_status=0, expected_error="\n".join((
+                    f"Missing Claude Code plugin: {plugin}",
+                    f"Missing Codex plugin: {plugin}",
+                    "Missing Antigravity plugin: text-to-cad",
+                )),
+            )
+
+    def test_text_to_cad_plugin_is_unlisted_without_its_installer(self):
+        self.stub_cli("claude", json.dumps(
+            [{"id": "text-to-cad@earthtojake", "scope": "user", "enabled": True}]
+        ))
+        self.check_machine(
+            ["@playwright/mcp", "--output-dir", DIRECTORY], headers={HEADER: "plugin-learn"},
+            expected_status=0, expected_error="Unlisted Claude Code plugin: text-to-cad@earthtojake",
+        )
 
 
 if __name__ == "__main__":

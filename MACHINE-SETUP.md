@@ -39,14 +39,14 @@ npx skills add https://docs.stripe.com -g -y --skill connect-recommend connect-r
 npx skills add jrgilbertson/networked-thinking-skills -g -y --skill atomic-note atomic-note-audit
 npx skills add jrgilbertson/the-rookery -g -y --skill active-learning checking-skill-portability managing-issues managing-obsidian-tasks personal-chief-of-staff repo-captain reviewing-prs storm-research
 npx skills add livekit/agent-skills -g -y --skill building-livekit-agents debugging-livekit-agents operating-livekit-agents reading-livekit-docs running-livekit-simulations testing-livekit-agents writing-livekit-scenarios
-npx skills add mattpocock/skills -g -y --skill codebase-design domain-modeling grill-me grill-with-docs grilling improve-codebase-architecture setup-matt-pocock-skills writing-for-agents
-npx skills add millionco/react-doctor -g -y --skill react-doctor
+npx skills add mattpocock/skills -g -y --skill codebase-design domain-modeling grill-me grill-with-docs grilling improve-codebase-architecture setup-matt-pocock-skills wizard writing-for-agents
+npx skills add millionco/react-doctor -g -y --skill improve-react improve-threejs performance react-doctor
 npx skills add morluto/rea -g -y --skill reverse-engineer-anything
 npx skills add mvanhorn/cli-printing-press -g -y --skill printing-press printing-press-amend printing-press-import printing-press-output-review printing-press-polish printing-press-publish printing-press-reprint printing-press-retro printing-press-score
 npx skills add mvanhorn/last30days-skill -g -y --skill last30days
 npx skills add obsidianmd/obsidian-skills -g -y --skill defuddle json-canvas knap obsidian-bases obsidian-cli obsidian-headless obsidian-markdown
 npx skills add tmchow/illo-skill -g -y --skill illo
-npx skills add vercel-labs/agent-skills -g -y --skill vercel-react-best-practices
+npx skills add vercel-labs/agent-skills -g -y --skill vercel-composition-patterns vercel-optimize vercel-react-best-practices
 npx skills add vercel-labs/skills -g -y --skill find-skills
 npx skills add wheresryan22/anatomy -g -y --skill anatomy
 ```
@@ -65,6 +65,29 @@ updater:
 npx impeccable install --global
 npx impeccable update --global
 ```
+
+## text-to-cad
+
+[text-to-cad](https://github.com/earthtojake/text-to-cad) has its own
+installer. It installs `uv` if it is missing, installs or updates the `cad`
+command, and runs `cad plugin install`. That command installs or updates the
+plugin in every agent app it finds: `text-to-cad@earthtojake` in Claude Code
+and Codex, and `text-to-cad` in Antigravity. The plugin brings text-to-cad's
+skills, so they are not in the skills CLI list above. The installer also turns
+on the plugin's automatic updates; run it again to update `cad` and the plugin
+at once.
+
+```bash
+curl -fsSL https://texttocad.dev/install.sh | sh
+```
+
+`cad` sends usage stats and crash reports, and the installer sends an anonymous
+report when it fails. Set `DO_NOT_TRACK=1` for one run
+(`curl -fsSL https://texttocad.dev/install.sh | DO_NOT_TRACK=1 sh`), or run
+`cad telemetry off` to turn both off for good.
+
+On Linux, `cad` needs the system OpenGL library, `libGL.so.1`. On Debian and
+Ubuntu, install the `libgl1` package.
 
 ## Claude Code plugins
 
@@ -220,6 +243,7 @@ manifest:
 - `SKILL.md` exists in the shared `.agents/skills` (Codex and Antigravity) and `.claude/skills` (Claude Code) global skill directories for each listed locked skill and for Impeccable.
 - Every listed Claude Code user plugin is enabled, with no extra enabled Claude Code user plugins (built-in `@builtin` plugins are ignored).
 - Every listed Codex plugin and Antigravity's `compound-engineering` plugin are enabled, and Antigravity's `compound-engineering` version matches Claude Code's installed version.
+- When the text-to-cad installer is listed, its plugin is enabled in Claude Code, Codex, and Antigravity.
 - `typescript-language-server` and `pyright-langserver` are on `PATH`.
 - Every listed Claude Code, Codex, and Antigravity MCP server is registered and,
   in Codex and Antigravity, enabled. The check reads the configuration without

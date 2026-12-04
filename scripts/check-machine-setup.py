@@ -18,6 +18,11 @@ lines = manifest.read_text().splitlines()
 def documented(prefix):
     return [shlex.split(line.removeprefix(prefix)) for line in lines if line.startswith(prefix)]
 
+# The text-to-cad installer runs `cad plugin install`, which adds its plugin to each harness:
+# text-to-cad@earthtojake in Claude Code and Codex, text-to-cad in Antigravity.
+text_to_cad = any(line.startswith("curl -fsSL https://texttocad.dev/install.sh |") for line in lines)
+text_to_cad_plugins = {"text-to-cad@earthtojake"} if text_to_cad else set()
+
 def playwright_output_dir(args):
     value = None
     for i, arg in enumerate(args):
@@ -89,7 +94,7 @@ skill_lock = config_json(skill_lock_dir / ".skill-lock.json")
 claude_config = config_json(home / ".claude.json")
 agy_mcp_config = config_json(home / ".gemini/config/mcp_config.json")
 claude_plugins = cli_json("claude", "plugin", "list", "--json")
-expected_codex_plugins = {args[0] for args in documented("codex plugin add ")}
+expected_codex_plugins = {args[0] for args in documented("codex plugin add ")} | text_to_cad_plugins
 codex_marketplaces = sorted(
     {
         plugin.rsplit("@", 1)[1]
@@ -134,11 +139,14 @@ agy_enabled_plugins = {
     p["name"]: p for p in agy_plugins if p.get("enabled")
 }
 
-report("Claude Code plugin", {args[0] for args in documented("claude plugin install ")},
+report("Claude Code plugin",
+       {args[0] for args in documented("claude plugin install ")} | text_to_cad_plugins,
        set(claude_user_plugins), show_extra=True)
 report("Codex plugin", expected_codex_plugins,
        {p["pluginId"] for p in codex_plugins if p.get("enabled")})
-report("Antigravity plugin", {"compound-engineering"}, set(agy_enabled_plugins))
+report("Antigravity plugin",
+       {"compound-engineering"} | ({"text-to-cad"} if text_to_cad else set()),
+       set(agy_enabled_plugins))
 
 for server in ("typescript-language-server", "pyright-langserver"):
     if not shutil.which(server):

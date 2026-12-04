@@ -41,13 +41,14 @@ holds the rewrite and no-history rules, and its wake step 4 holds the prune.
 ## Unread Autonomous Calls
 
 Keep the queue under its own `## Unread Autonomous Calls` heading. Record an
-entry for each of these, made without the operator's prior approval:
+entry for each of these:
 
 - a non-obvious reversible judgment call: accepting or deferring a review
   finding, resolving scope ambiguity, choosing between real alternatives,
   applying a charter pre-authorization, or starting or retiring a Domain Lead
-- a material user-facing behavior change
-- a temporary workaround
+- a material user-facing behavior change made without the operator's prior
+  approval
+- a temporary workaround made without the operator's prior approval
 
 Leave out routine green merges and mechanical retries. Write each entry in
 three concise parts, **Problem**, **Decision**, and **Tradeoffs**, with its

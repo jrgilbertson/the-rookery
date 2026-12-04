@@ -424,9 +424,9 @@ give four short parts: what merged, what is held for a verdict, what is in
 flight, and what needs them. Then walk open decisions one at a time.
 
 **Unread autonomous calls.** Whenever `## Unread Autonomous Calls` holds
-entries, present them as **Autonomous calls since last check-in** on any
-interactive exchange with the operator: a catch-up (after its four parts,
-before open decisions), a quick check-in, an open-item walkthrough, or a
+entries, present them as **Autonomous calls since last check-in** whenever
+the operator checks in, not only at a catch-up: a catch-up (after its four
+parts, before open decisions), a quick check-in, an open-item walkthrough, or a
 `grill-me` session (`/grill-me` or `$grill-me`). Give each in three concise
 lines (**Problem**, **Decision**, **Tradeoffs**) with its PR or issue link.
 Never clear an entry on display alone: on the operator's reply, clear

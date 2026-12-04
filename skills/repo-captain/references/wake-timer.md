@@ -46,8 +46,10 @@ worker, Domain Lead, or parked build exists, and `rm -f` it otherwise.
 `$state/pr-delta.json` tells a woken Captain what moved. `kind` is `delta`
 (with `open` and `merged` maps from pull request number to the field names
 that moved, `added`, or `removed`) or `degraded` (with an `errors` count), and
-`checkedAt` is its UTC write time. A newer change unions into a delta still
-younger than 10 minutes, so an unread change is not lost.
+`checkedAt` is its UTC write time. Step 2 of `SKILL.md` claims the file by
+renaming it to `pr-delta.read.json`. Until then each new change unions into
+the unclaimed file and a `degraded` file stays as written, so no unread change
+is lost.
 
 ## Wake target and inputs
 
@@ -71,9 +73,10 @@ The loop also needs `check` (the absolute path of this skill's
 `scripts/pr-check.py`), `repo` (read with
 `gh repo view --json nameWithOwner --jq .nameWithOwner`), and `operator` (the
 operator's GitHub login). Before launching, run `python3 "$check" --repo "$repo" --operator "$operator" --state "$state"`
-once: exit 0 or 10 confirms the inputs. On any other exit, launch anyway, since
-the heartbeat and sweep still wake the Captain, and report the failed check in
-the catch-up.
+once: exit 0 or 10 confirms the inputs, and on exit 10 claim and read
+`pr-delta.json` as Step 2 does before ending the turn. On any other exit,
+launch anyway, since the heartbeat and sweep still wake the Captain, and
+report the failed check in the catch-up.
 
 ## Per-harness scheduling and PID ownership
 

@@ -55,6 +55,7 @@ with open(os.path.join(stub, "response.json"), encoding="utf-8") as handle:
 # Serve only the thread comments the query asks for, as GitHub would.
 query = next((a[len("query="):] for a in args if a.startswith("query=")), "")
 match = re.search(r"isResolved comments\(last: (\d+)\)", query)
+pr_window = re.search(r"comments\(last: (\d+)\) \{ nodes \{ id", query)
 try:
     response = json.loads(raw)
     prs = response["data"]["repository"]["openPRs"]["nodes"]
@@ -65,6 +66,7 @@ else:
         for thread in pr["reviewThreads"]["nodes"]:
             nodes = thread["comments"]["nodes"]
             thread["comments"]["nodes"] = nodes[-int(match.group(1)):] if match else []
+        pr["comments"]["nodes"] = pr["comments"]["nodes"][-int(pr_window.group(1)):] if pr_window else []
     sys.stdout.write(json.dumps(response))
 with open(os.path.join(stub, "exit"), encoding="utf-8") as handle:
     sys.exit(int(handle.read().strip() or "0"))
@@ -98,7 +100,7 @@ def open_pr(number: int) -> dict:
             {"isResolved": True, "comments": {"nodes": [{"updatedAt": iso(timedelta(hours=3)), "body": PAYLOAD}]}},
             {"isResolved": False, "comments": {"nodes": [{"updatedAt": iso(timedelta(hours=2)), "body": PAYLOAD}]}},
         ]},
-        "reviews": {"nodes": [{"state": "COMMENTED", "updatedAt": iso(timedelta(hours=2)), "body": PAYLOAD}]},
+        "latestOpinionatedReviews": {"nodes": [{"state": "APPROVED", "updatedAt": iso(timedelta(hours=2)), "body": PAYLOAD}]},
         "comments": {"nodes": [
             comment("IC_bot", "github-actions", 90),
             comment("IC_op", OPERATOR, 60),
@@ -239,7 +241,7 @@ def test_field_changes() -> None:
     expect_delta(h, "edited inline thread", {"1": ["unresolvedUpdatedAt"]})
     h.open[0]["reviewThreads"]["nodes"][2]["isResolved"] = True
     expect_delta(h, "resolved inline thread", {"1": ["unresolvedThreads"]})
-    h.open[1]["reviews"]["nodes"].append({"state": "CHANGES_REQUESTED", "updatedAt": iso(timedelta(0)), "body": PAYLOAD})
+    h.open[1]["latestOpinionatedReviews"]["nodes"].append({"state": "CHANGES_REQUESTED", "updatedAt": iso(timedelta(0)), "body": PAYLOAD})
     expect_delta(h, "changes requested", {"2": ["changesRequested", "changesRequestedAt"]})
     h.open[1]["comments"]["nodes"].append(comment("IC_op2", OPERATOR, 0))
     expect_delta(h, "operator comment", {"2": ["operatorComment"]})
@@ -294,6 +296,17 @@ def test_edit_inside_replied_thread() -> None:
     shutil.rmtree(h.root)
 
 
+def test_window_eviction_silent() -> None:
+    h = Harness(temp_root())
+    baseline(h, "eviction")
+    for index in range(10):
+        h.open[0]["comments"]["nodes"].append(comment(f"IC_bot{index}", "github-actions", 0))
+    expect_silent(h, "bot comments pushing the operator's comment out of the window")
+    h.open[0]["comments"]["nodes"].append(comment("IC_op_new", OPERATOR, 0))
+    expect_delta(h, "a new operator comment after eviction", {"1": ["operatorComment"]})
+    shutil.rmtree(h.root)
+
+
 def test_noise_is_silent() -> None:
     h = Harness(temp_root())
     baseline(h, "noise")
@@ -303,9 +316,9 @@ def test_noise_is_silent() -> None:
     expect_silent(h, "non-operator top-level comment")
     h.open[0]["comments"]["nodes"].append(comment("IC_near", OPERATOR.upper(), 0))
     expect_silent(h, "operator login differing in case")
-    h.open[0]["reviews"]["nodes"].append({"state": "COMMENTED", "updatedAt": iso(timedelta(0)), "body": PAYLOAD})
+    h.open[0]["latestOpinionatedReviews"]["nodes"].append({"state": "COMMENTED", "updatedAt": iso(timedelta(0)), "body": PAYLOAD})
     expect_silent(h, "inline=0 COMMENTED review")
-    h.open[0]["reviews"]["nodes"].append({"state": "APPROVED", "updatedAt": iso(timedelta(0)), "body": PAYLOAD})
+    h.open[0]["latestOpinionatedReviews"]["nodes"].append({"state": "APPROVED", "updatedAt": iso(timedelta(0)), "body": PAYLOAD})
     expect_silent(h, "approval review")
     h.open[0]["title"] = "new title " + PAYLOAD
     h.open[0]["body"] = "new body " + PAYLOAD
@@ -339,12 +352,21 @@ def test_delta_union() -> None:
     h.open[1]["headRefOid"] = "b" * 40
     check(h.run().returncode == 10, "union: third change should wake")
     check(sorted(h.delta()["open"]["2"]) == ["headRefOid", "mergeStateStatus"], f"same-PR keys not unioned: {h.delta()}")
-    stale = h.delta()
-    stale["checkedAt"] = iso(timedelta(minutes=20))
-    (h.state / "pr-delta.json").write_text(json.dumps(stale), encoding="utf-8")
+    old = h.delta()
+    old["checkedAt"] = iso(timedelta(hours=3))
+    (h.state / "pr-delta.json").write_text(json.dumps(old), encoding="utf-8")
     h.open[0]["mergeable"] = "UNKNOWN"
-    check(h.run().returncode == 10, "union: change after stale delta should wake")
-    check(h.delta().get("open") == {"1": ["mergeable"]}, f"stale delta was not replaced: {h.delta()}")
+    check(h.run().returncode == 10, "union: change beside an old unclaimed delta should wake")
+    check(sorted(h.delta()["open"]) == ["1", "2"], f"an unclaimed delta lost entries because of its age: {h.delta()}")
+    (h.state / "pr-delta.json").rename(h.state / "pr-delta.read.json")
+    h.open[0]["mergeable"] = "MERGEABLE"
+    check(h.run().returncode == 10, "union: change after a claim should wake")
+    check(h.delta().get("open") == {"1": ["mergeable"]}, f"a claimed delta leaked into the next one: {h.delta()}")
+    (h.state / "pr-delta.json").write_text(json.dumps({"kind": "degraded", "checkedAt": iso(timedelta(0)), "errors": 3}),
+                                           encoding="utf-8")
+    h.open[1]["mergeable"] = "UNKNOWN"
+    check(h.run().returncode == 10, "union: change beside an unclaimed degraded delta should wake")
+    check(h.delta().get("kind") == "degraded", f"an unclaimed degraded delta was overwritten: {h.delta()}")
     shutil.rmtree(h.root)
 
 
@@ -384,6 +406,11 @@ def test_errors_fail_closed() -> None:
     check("rm -rf" not in (h.state / "pr-delta.json").read_text(encoding="utf-8"), "GraphQL error text reached the delta")
     codes = [h.run("not json").returncode for _ in range(1)]
     check(codes == [1], f"malformed output during an episode should exit 1, got {codes}")
+    h.set_failure(0, "")
+    h.run()
+    (h.state / "pr-delta.json").unlink()
+    parse_error_at_401 = "[" + "1," * 200 + "]"
+    check(h.run(parse_error_at_401).returncode == 1, "a parse error mentioning column 401 must not count as an auth error")
     shutil.rmtree(h.root)
 
 
@@ -400,8 +427,8 @@ def test_static_read_only() -> None:
     tree = ast.parse(source)
     imports = {alias.name.split(".")[0] for node in ast.walk(tree) if isinstance(node, ast.Import) for alias in node.names}
     imports |= {node.module.split(".")[0] for node in ast.walk(tree) if isinstance(node, ast.ImportFrom) and node.module}
-    stdlib = set(sys.stdlib_module_names) | {"__future__"}
-    check(imports <= stdlib, f"pr-check.py imports non-stdlib modules: {sorted(imports - stdlib)}")
+    allowed = {"__future__", "argparse", "datetime", "json", "os", "subprocess", "tempfile"}
+    check(imports <= allowed, f"pr-check.py imports modules outside its stdlib allowlist: {sorted(imports - allowed)}")
     check(not imports & {"http", "urllib", "socket", "requests"}, "pr-check.py reaches the network directly")
     calls = [
         node for node in ast.walk(tree)
@@ -526,7 +553,11 @@ def run_loop(target: str, codes: list[int], clock: list[int], max_sleeps: int,
 
 
 def test_wake_loop() -> None:
-    terminal_send = f"terminal send --terminal term_9 --enter --json --text {WAKE_LINE}"
+    if shutil.which("setsid") is None:
+        # wake-timer.md's launch snippet uses Linux's setsid; other hosts use another new-session detacher.
+        print("pr-check: test_wake_loop skipped: setsid is not on PATH (launch snippet is Linux-only); CI covers it")
+        return
+    terminal_send =f"terminal send --terminal term_9 --enter --json --text {WAKE_LINE}"
     sends, root = run_loop("term_9", codes=[10, 0, 1], clock=[0, 180, 360, 540], max_sleeps=3)
     check(sends == [terminal_send], f"terminal loop should wake once on exit 10, sent {sends}")
     check_path = root / "stub" / "check.log"
@@ -571,6 +602,7 @@ def main() -> int:
         test_absent_ci_flag,
         test_old_merges_ignored,
         test_edit_inside_replied_thread,
+        test_window_eviction_silent,
         test_noise_is_silent,
         test_untrusted_strings_never_written,
         test_delta_union,

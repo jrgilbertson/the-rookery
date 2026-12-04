@@ -22,7 +22,7 @@ query($owner: String!, $name: String!) {
       nodes {
         number headRefOid mergeable mergeStateStatus mergeQueueEntry { state }
         reviewThreads(first: 50) { nodes { isResolved comments(last: 20) { nodes { updatedAt } } } }
-        reviews(last: 10) { nodes { state updatedAt } }
+        latestOpinionatedReviews(first: 10) { nodes { state updatedAt } }
         comments(last: 10) { nodes { id updatedAt author { login } } }
       }
     }
@@ -34,7 +34,6 @@ query($owner: String!, $name: String!) {
 """
 EXIT_UNCHANGED, EXIT_FAILED, EXIT_WAKE = 0, 1, 10
 CI_ABSENT_AFTER_MERGE_SECONDS, RECENT_MERGE_SECONDS = 600, 24 * 3600
-UNREAD_DELTA_SECONDS = 600
 ERROR_LIMIT = 3
 AUTH_MARKERS = ("401", "bad credentials", "authentication", "gh auth login")
 
@@ -80,7 +79,7 @@ def fetch(repo: str) -> dict:
 def open_entry(pr: dict, operator: str) -> dict:
     unresolved = [thread for thread in pr["reviewThreads"]["nodes"] if not thread["isResolved"]]
     thread_times = [c["updatedAt"] for thread in unresolved for c in thread["comments"]["nodes"]]
-    changes = [r["updatedAt"] for r in pr["reviews"]["nodes"] if r["state"] == "CHANGES_REQUESTED"]
+    changes = [r["updatedAt"] for r in pr["latestOpinionatedReviews"]["nodes"] if r["state"] == "CHANGES_REQUESTED"]
     mine = [c for c in pr["comments"]["nodes"] if (c.get("author") or {}).get("login") == operator]
     latest = max(mine, key=lambda c: (c["updatedAt"], c["id"]), default=None)
     queue = pr.get("mergeQueueEntry")
@@ -140,7 +139,7 @@ def main() -> int:
     except Exception as error:
         errors = read_json(errors_path, {"count": 0, "reported": False})
         errors["count"] += 1
-        auth = any(marker in str(error).lower() for marker in AUTH_MARKERS)
+        auth = isinstance(error, RuntimeError) and any(marker in str(error).lower() for marker in AUTH_MARKERS)
         wake = not errors["reported"] and (auth or errors["count"] >= ERROR_LIMIT)
         if wake:
             write_json(delta_path, {"kind": "degraded", "checkedAt": checked_at, "errors": errors["count"]})
@@ -150,23 +149,21 @@ def main() -> int:
     if os.path.exists(errors_path):
         os.unlink(errors_path)
     old = read_json(snapshot_path, {})
+    for number, entry in snapshot["open"].items():  # an operator comment that scrolled out of the window still stands
+        if entry["operatorComment"] is None:
+            entry["operatorComment"] = old.get("open", {}).get(number, {}).get("operatorComment")
     delta = {
         "open": moved(old.get("open", {}), snapshot["open"], report_removed=True),
         "merged": moved(old.get("merged", {}), snapshot["merged"], report_removed=False),
     }
     if not delta["open"] and not delta["merged"]:
         return EXIT_UNCHANGED
-    previous = read_json(delta_path, {})
-    try:
-        age = (now - parse_time(previous["checkedAt"])).total_seconds()
-        fresh = previous.get("kind") == "delta" and age < UNREAD_DELTA_SECONDS
-    except (KeyError, TypeError, ValueError):
-        fresh = False
-    if fresh:
+    previous = read_json(delta_path, {})  # still unclaimed: the Captain renames it when it reads it
+    if previous.get("kind") != "degraded":
         for section, changes in delta.items():
             for number, fields in previous.get(section, {}).items():
                 changes[number] = sorted(set(fields) | set(changes.get(number, [])))
-    write_json(delta_path, {"kind": "delta", "checkedAt": checked_at, **delta})
+        write_json(delta_path, {"kind": "delta", "checkedAt": checked_at, **delta})
     write_json(snapshot_path, snapshot)
     return EXIT_WAKE
 

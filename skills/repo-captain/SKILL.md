@@ -141,10 +141,11 @@ Run these steps in order every time:
    [Rules for every step](#rules-for-every-step) says. List open and recently
    merged pull requests (labels, heads, checks, receipts, verdict comments) and
    read the canonical tracker through `managing-issues`, which resolves it from
-   `.agents/managing-issues.json`. When the state folder's `pr-delta.json` has
-   `kind` `delta` and a `checkedAt` under 10 minutes old, deep-read only the
-   pull requests it lists plus any you will merge, hold, or dispatch against;
-   otherwise (a sweep, restart, degraded wake, or operator check-in) read all.
+   `.agents/managing-issues.json`. First claim the state folder's
+   `pr-delta.json` by renaming it to `pr-delta.read.json`. On a timer wake
+   whose claim succeeds with `kind` `delta`, deep-read only the pull requests
+   it lists plus any you will merge, hold, or dispatch against; on every other
+   wake (no delta, a degraded one, a restart, or an operator check-in) read all.
 3. **Read the charter and state.** With no charter, nothing is approved yet:
    read `AGENTS.md`, ask the operator for scope and Merge Approval, and say
    that routine pull-forward will be on once approved unless they say to stop.

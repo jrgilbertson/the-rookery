@@ -61,7 +61,7 @@ a legacy UUID, look that UUID up with Granola's `get_meetings`, and compare the
 `not_` ID it returns with the meeting's. A match means that note files the
 meeting. Leave those notes as they are: the stored UUID stays authoritative and
 keeps resolving, so no backfill is needed. If Granola reports a stored UUID as
-not found, that note matches no meeting in the list; say so.
+not found, that UUID matches no meeting in the list; say so.
 
 If any of these searches or lookups errors or does not complete, file nothing
 this session for any meeting whose filed status depends on it, and name each
@@ -71,8 +71,8 @@ Granola's text changed later.
 
 When more than one note claims the same meeting, directly or through a
 resolved legacy UUID, or a note's source URL matches but its stored Granola ID
-resolves to a different meeting, file nothing for it: show the notes to the
-user and ask which is the record.
+is not the meeting's and does not resolve to it, file nothing for it: show the
+notes to the user and ask which is the record.
 
 ## Match each new meeting to a note
 

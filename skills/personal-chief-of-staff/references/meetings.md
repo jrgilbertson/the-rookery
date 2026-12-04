@@ -31,7 +31,8 @@ range uses that.
 2. A meeting that has not ended, or whose notes are still being generated, is
    waiting for Granola. Say so and file nothing for it.
 3. Check each ready meeting's identity:
-   - The Granola ID must be a lowercase 36-character UUID
+   - The Granola ID must be Granola's short public ID (`^not_[a-z0-9]{14}$`)
+     or a legacy lowercase 36-character UUID
      (`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`). Use it
      unchanged: no trimming, case change, or decoding.
    - Its source URL is `https://notes.granola.ai/d/{id}`, with no query string
@@ -51,14 +52,27 @@ are read.
 A meeting is filed when one meeting note carries its Granola ID or its source
 URL in frontmatter, in the fields the live meeting template defines or in the
 legacy `granola_id` field. Search for each of these separately and count a note
-found more than once as one note. If any of these searches errors or does not
-complete, file nothing for that meeting this session and name it. A filed
-meeting is not proposed again; the note stays authoritative even if Granola's
-text changed later.
+found more than once as one note.
 
-When more than one note claims the same meeting, or a note's source URL
-matches but its stored Granola ID differs, file nothing for it: show the
-notes to the user and ask which is the record.
+Granola now returns a `not_` ID for every meeting, but older notes store the
+meeting's legacy UUID instead. Before treating a `not_` meeting as unfiled,
+take each meeting note read in the window whose Granola ID or source URL holds
+a legacy UUID, look that UUID up with Granola's `get_meetings`, and compare the
+`not_` ID it returns with the meeting's. A match means that note files the
+meeting. Leave those notes as they are: the stored UUID stays authoritative and
+keeps resolving, so no backfill is needed. If Granola reports a stored UUID as
+not found, that note matches no meeting in the list; say so.
+
+If any of these searches or lookups errors or does not complete, file nothing
+this session for any meeting whose filed status depends on it, and name each
+one. A failed lookup leaves every meeting without a direct match unresolved. A
+filed meeting is not proposed again; the note stays authoritative even if
+Granola's text changed later.
+
+When more than one note claims the same meeting, directly or through a
+resolved legacy UUID, or a note's source URL matches but its stored Granola ID
+resolves to a different meeting, file nothing for it: show the notes to the
+user and ask which is the record.
 
 ## Match each new meeting to a note
 

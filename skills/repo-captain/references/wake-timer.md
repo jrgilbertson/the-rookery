@@ -31,8 +31,8 @@ branch name, or comment body. The loop sends the wake line when:
 - **PR state moved** (exit 10): a head, mergeability, merge-state or
   merge-queue status, unresolved inline thread, `CHANGES_REQUESTED` review,
   or the operator's own top-level comment changed on an open pull request,
-  or a recently merged pull request's merge-commit CI changed or stayed
-  absent 10 minutes after merging. Bot comments and comment-only reviews do
+  or the merge-commit CI of a pull request merged in the last 24 hours changed
+  or stayed absent 10 minutes after merging. Bot comments and comment-only reviews do
   not count.
 - **Polling degraded** (exit 10): an authentication error, or the third
   consecutive failed poll. It wakes once per episode; a clean poll resets it.

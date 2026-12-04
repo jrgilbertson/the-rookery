@@ -21,7 +21,7 @@ query($owner: String!, $name: String!) {
     openPRs: pullRequests(states: OPEN, first: 20, orderBy: {field: CREATED_AT, direction: DESC}) {
       nodes {
         number headRefOid mergeable mergeStateStatus mergeQueueEntry { state }
-        reviewThreads(first: 50) { nodes { isResolved comments(last: 1) { nodes { updatedAt } } } }
+        reviewThreads(first: 50) { nodes { isResolved comments(last: 20) { nodes { updatedAt } } } }
         reviews(last: 10) { nodes { state updatedAt } }
         comments(last: 10) { nodes { id updatedAt author { login } } }
       }
@@ -33,7 +33,7 @@ query($owner: String!, $name: String!) {
 }
 """
 EXIT_UNCHANGED, EXIT_FAILED, EXIT_WAKE = 0, 1, 10
-CI_ABSENT_AFTER_MERGE_SECONDS = 600
+CI_ABSENT_AFTER_MERGE_SECONDS, RECENT_MERGE_SECONDS = 600, 24 * 3600
 UNREAD_DELTA_SECONDS = 600
 ERROR_LIMIT = 3
 AUTH_MARKERS = ("401", "bad credentials", "authentication", "gh auth login")
@@ -134,7 +134,8 @@ def main() -> int:
         repository = fetch(args.repo)
         snapshot = {
             "open": {str(pr["number"]): open_entry(pr, args.operator) for pr in repository["openPRs"]["nodes"]},
-            "merged": {str(pr["number"]): merged_entry(pr, now) for pr in repository["mergedPRs"]["nodes"]},
+            "merged": {str(pr["number"]): merged_entry(pr, now) for pr in repository["mergedPRs"]["nodes"]
+                       if (now - parse_time(pr["mergedAt"])).total_seconds() < RECENT_MERGE_SECONDS},
         }
     except Exception as error:
         errors = read_json(errors_path, {"count": 0, "reported": False})

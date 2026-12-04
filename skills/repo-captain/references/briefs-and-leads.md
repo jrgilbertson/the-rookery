@@ -34,7 +34,10 @@ Keep the Orca sidebar hierarchy aligned with who dispatched each worker:
   running and note the missing parent link in the catch-up.
 - **Rework on an existing pull request.** Reuse the pull request's kept
   worktree selector (`--worktree <selector>`, omitting `--repo`) instead of
-  creating a new child or top-level worktree.
+  creating a new child or top-level worktree. Before any start into a kept
+  worktree, including a parked build's finish, check
+  `orca orchestration worker-list` for a live worker already in that worktree
+  and adopt it rather than start a second one.
 - **Domain and Design Leads.** Keep Leads top-level (`--worktree new-top-level`),
   never parented under the Captain; their own Executors nest under the Lead's
   worktree (`--worktree new-child`).

@@ -4,25 +4,21 @@ Find user actions that shipped without analytics tracking, and tracked events th
 
 - **Cadence:** Monday at 04:00.
 - **Timezone:** America/Los_Angeles.
-- **Requires:** PostHog's [`instrument-product-analytics`](https://github.com/PostHog/ai-plugin/blob/main/skills/instrument-product-analytics/SKILL.md) skill, loaded through the PostHog MCP with `learn posthog:instrument-product-analytics`. Access to GitHub, the production PostHog project, the Vercel production aliases, Linear, and read-only access to the production Supabase database. Each run also needs a clone of your private automation-state repository; see [Shared run state](README.md#shared-run-state).
+- **Requires:** PostHog's [`instrument-product-analytics`](https://github.com/PostHog/ai-plugin/blob/main/skills/instrument-product-analytics/SKILL.md) skill, loaded through the PostHog MCP with `learn posthog:instrument-product-analytics`, `managing-issues`, read access to GitHub, the production PostHog project, the Vercel production aliases, and open issues, read-only access to the production Supabase database, and [private run history](README.md#shared-run-state).
 
 ## Setup
 
-This is a read-only assessment of the application and issue tracker. Review its
-recommendations before separately authorizing issue creation or implementation.
-
-Replace each `<placeholder>` with your own project's value; values in square brackets (`[...]`) are filled in by the agent at runtime. This is the prompt I run, with only private names and paths swapped out.
+Replace the angle-bracketed values and validate the first run manually with the schedule paused.
 
 ## Prompt
 
 ```text
-Before assessing, confirm PostHog's `instrument-product-analytics` skill is available to the selected agent through the PostHog MCP (`learn posthog:instrument-product-analytics`). If it is missing or cannot load, report the run as failed and stop. Do not install or update skills or plugins.
+Load `managing-issues` and PostHog's `instrument-product-analytics` skill through the PostHog MCP (`learn posthog:instrument-product-analytics`). If either cannot load, report it and stop. Do not install or update skills or plugins.
+Clone or update <your private automation-state repository> at `~/.local/state/automation-runs` and follow its README for storage. Read decisions and the three latest runs for `analytics-gap-audit-<repository name>`, including any predecessor slug for this target.
 
-History: clone or update <your private automation-state repository> at `~/.local/state/automation-runs`. Read `analytics-gap-audit-<repository name>` runs and owner decisions before assessing. Follow that history repository's README for storage instructions, using its helper when available or its documented Git steps otherwise. Revisit declined findings only with new evidence.
+Keep the target checkout and tracker read-only throughout this chat and use `managing-issues` to cite covering open issues and flag incomplete searches. Save a new UTC `runs/YYYY-MM-DD-HHMMSS-[host].md` report ranking supported findings by leverage, explaining each rejection in one line, and naming unassessed areas, then stop. On the owner's reply, append each exact decision once to `decisions.md`, write follow-up reports to fresh files, and hand only accepted work to the owning repository's Captain.
 
-Audit <product> for analytics gaps and recommend fixes that follow PostHog's `instrument-product-analytics` skill. Assess the application and issue tracker read-only; the audit report is the only persistent write.
-
-Confirm access to GitHub, PostHog project <production analytics project>, the Vercel production aliases, and Linear. If any is unreachable, report the run as failed and stop.
+Audit <product> for analytics gaps and recommend fixes that follow `instrument-product-analytics`. Read PostHog, Vercel, and Supabase without changing them. Confirm access to GitHub, PostHog project <production analytics project>, and the Vercel production aliases. If any is unreachable, report the run as failed and stop.
 
 Look for:
 
@@ -31,11 +27,7 @@ Look for:
 
 If PostHog cannot establish surface usage, use read-only Supabase transactions. Label silent-gap evidence internal, real, or unclassified using the project's test-account filters.
 
-Assign stable keys: `analytics-gap-key: missing:[file]#[handler, component, or route]` or `analytics-gap-key: silent:[event]`. Check Linear, including archived issues, for duplicates. Group new confirmed gaps by root cause or originating PR. Include keys, code locations, PR/release evidence, and fixes through the schema, <typed capture helpers>, and <analytics data policy>.
+Assign stable keys: `analytics-gap-key: missing:[file]#[handler, component, or route]` or `analytics-gap-key: silent:[event]`. Search open issues for each key. Where the tracker keeps archived or closed issues, search those too for the same key. Group new confirmed gaps by root cause or originating PR. Include keys, code locations, PR/release evidence, and fixes through the schema, <typed capture helpers>, and <analytics data policy>.
 
-Report source availability, PRs in the window versus reviewed, proposed work, existing issues, and cases awaiting evidence. Do not create or update issues, implement fixes, or publish PRs without separate approval.
-
-Judge each draft recommendation on its own against current evidence. Apply the same bar to recommendations to leave a confirmed finding unchanged, and check how recommendations interact. Put only the recommendations you support in the approval list, in leverage order, highest first, with each one's evidence, tradeoffs, and uncertainty. List each rejected recommendation in one line with its reason, outside the approval list.
-
-Save the final report afterward.
+Report source availability, PRs in the window versus reviewed, existing issues, and cases awaiting evidence. Give each recommendation its evidence, tradeoffs, and uncertainty, and include evidence for leaving a confirmed gap unchanged.
 ```

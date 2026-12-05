@@ -118,16 +118,8 @@ Run `lefthook run pre-push --force` before shipping. The `pre-push` gate in
   syntax, and GitHub Actions workflows (`actionlint`).
 - `current-tree-secrets`: scans the working tree with `gitleaks`.
 - `fixtures` (`scripts/checks/fixtures.sh`): verifies the explicit runner roster
-  and executes the deterministic offline runners:
-  - `tests/changelog/fixtures/run-changelog-checks.py`
-  - `tests/evals/fixtures/run-eval-checks.py`
-  - `tests/managing-issues/fixtures/run-config-checks.py`
-  - `tests/managing-obsidian-tasks/fixtures/run-asset-checks.py`
-  - `tests/repository-integrity/check_catalog.py`
-  - `tests/repository-integrity/check_machine_setup.py`
-  - `tests/repository-integrity/check_repository.py`
-  - `tests/reviewing-prs/fixtures/run-template-checks.py`
-  - `tests/routing/fixtures/run-routing-checks.py`
+  and executes the deterministic offline runners listed in
+  [Fixture runners](tests/README.md#fixture-runners-scriptschecksfixturessh).
 - `global-agents-freshness` (`scripts/sync-global-agents.sh --check`): confirms
   `GLOBAL-AGENTS.md` matches the maintainer's local global guidance when
   `rookery.globalAgentsSource` is configured (no-op when unset).

@@ -63,9 +63,11 @@ check, such as comparing a known set of files.
 
 ## Examples
 
-`evals/active-learning/promptfooconfig.cjs` offers `[...readTools, 'Write',
-'Edit']`, allows `readTools`, and runs in `dontAsk` mode. `checks.mjs` passes
-a run only when every recorded tool call is in that allowed list. Replayed on
+The shared Skill Eval harness, which started in `evals/active-learning/`,
+holds this check. `scripts/evals/promptfooconfig.cjs` offers
+`[...readTools, 'Write', 'Edit']`, allows `readTools`, and runs in `dontAsk`
+mode. `scripts/evals/checks.mjs` passes a run only when every recorded tool
+call is in that allowed list. Replayed on
 the ten recorded runs, it failed every no-skill run (each tried to write) and
 passed every with-skill run.
 

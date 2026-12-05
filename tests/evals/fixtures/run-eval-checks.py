@@ -20,6 +20,31 @@ def run(repo, *args, ok=True, env=None):
     return result.stdout.strip()
 
 
+def discover_suites(evals):
+    """Fail unless evals/ holds exactly SUITES, using check-fixtures.mjs's rule for what is a suite."""
+    with os.scandir(evals) as entries:
+        found = sorted(e.name for e in entries if e.is_dir(follow_symlinks=False) and e.name != "node_modules")
+    assert found == sorted(SUITES), f"Suites under evals/ {found} differ from SUITES {sorted(SUITES)}"
+
+
+def discovery_failures(temp):
+    evals = temp / "evals"
+    for name in [*SUITES, "node_modules"]:
+        (evals / name).mkdir(parents=True)
+    (evals / "package.json").touch()
+    discover_suites(evals)
+    unlisted, listed = evals / "unlisted-skill", evals / SUITES[0]
+    for label, change, undo in [("an unlisted", unlisted.mkdir, unlisted.rmdir),
+                                ("a missing", listed.rmdir, listed.mkdir)]:
+        change()
+        try:
+            discover_suites(evals)
+        except AssertionError:
+            undo()
+        else:
+            raise AssertionError(f"Suite discovery accepted {label} suite")
+
+
 def add_promptfoo_stub(work):
     stub = work / "node_modules/.bin/promptfoo"
     stub.parent.mkdir(parents=True, exist_ok=True)
@@ -186,6 +211,9 @@ def prepare_failures(repo, temp):
 
 
 def main():
+    with tempfile.TemporaryDirectory() as scratch:
+        discovery_failures(Path(scratch))
+    discover_suites(ROOT / "evals")
     for suite in SUITES:
         source = ROOT / "evals" / suite
         assert (source / "cases").is_dir(), f"Missing required suite {suite}"

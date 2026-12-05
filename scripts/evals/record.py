@@ -53,9 +53,6 @@ def case_hash(root):
             require(not item.is_symlink(), "Linked case input")
             if item.exists() and not item.is_dir():
                 inputs[os.fsencode(item.relative_to(root))] = regular(root, item)
-    if (root / "checks.mjs").exists() and not (root / "promptfooconfig.cjs").exists():
-        require(b"suite-checks.mjs" not in inputs, "Ambiguous suite checks")
-        inputs[b"suite-checks.mjs"] = regular(root, root / "checks.mjs")
     require(any(name.startswith(b"cases/") for name in inputs), "Empty case set")
     digest = hashlib.sha256()
     for name, path in sorted(inputs.items()):

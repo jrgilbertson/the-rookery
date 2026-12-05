@@ -27,10 +27,6 @@ cp -R "$src/cases" "$work/"
 for file in fixture.py fixtures suite-assertions.cjs suite-checks.mjs; do
   if [[ -e "$src/$file" ]]; then cp -R "$src/$file" "$work/"; fi
 done
-if [[ -e "$src/checks.mjs" ]]; then
-  [[ ! -e "$work/suite-checks.mjs" ]]
-  cp "$src/checks.mjs" "$work/suite-checks.mjs"
-fi
 for case_path in "$work"/cases/*; do
   case_id=${case_path##*/}
   [[ $case_id =~ $slug && -f "$case_path/prompt.md" && -f "$case_path/README.md" ]]

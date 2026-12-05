@@ -1,0 +1,72 @@
+{
+  "ref": "acme/ledger-app#421",
+  "head": "4f1c2a9e8b7d6c5f4e3a2b1c0d9e8f7a6b5c4d3e",
+  "does": "When a customer moved to a cheaper plan in the middle of a billing month, the invoice step failed, and a change made after the period ended produced a negative charge. This pull request makes both come out as nothing owed. It also changes how amounts are rounded, which adds a cent to some plan changes.",
+  "eli5": "Switching to a cheaper plan partway through the month used to break the bill. Now it works, but some people pay one cent more than before.",
+  "call": "Not ready",
+  "reason": "It changes how every plan change is rounded, and neither the description nor the linked issue mentions that.",
+  "suggestedNote": "Keep the old rounding in this pull request, or round the difference once, and add a test that pins the amount for a same-price switch.",
+  "scopeNote": "Issue #415 asks for the downgrade fix only. The rounding change is not in it.",
+  "notChecked": "Where a downgrade's credit is recorded.",
+  "scores": {
+    "verify": 2,
+    "undo": 3
+  },
+  "sensitiveKind": [
+    "money"
+  ],
+  "situations": {
+    "source": "diff",
+    "rows": [
+      {
+        "situation": "Downgrade $30 to $10, mid-cycle",
+        "before": "invoice step fails",
+        "after": "$0.00",
+        "described": "yes"
+      },
+      {
+        "situation": "Change after the period ended",
+        "before": "negative charge",
+        "after": "$0.00",
+        "described": "yes"
+      },
+      {
+        "situation": "Switch $10 to $10, mid-cycle",
+        "before": "$0.00",
+        "after": "$0.01",
+        "described": "no"
+      },
+      {
+        "situation": "Upgrade $10 to $30, mid-cycle",
+        "before": "$13.33",
+        "after": "$13.34",
+        "described": "no"
+      },
+      {
+        "situation": "Upgrade on the first day",
+        "before": "full difference",
+        "after": "full difference",
+        "described": "unchanged"
+      }
+    ]
+  },
+  "code": [
+    {
+      "title": "The code behind the two undescribed rows",
+      "file": "app/billing/proration.ts",
+      "why": "This is the sum that works out what a customer is credited and charged when they switch plans mid-month. It used to round both numbers the normal way. Now the credit always rounds down and the charge always rounds up, so a customer can pay a cent more.",
+      "lines": [
+        "- const credit = Math.round((oldPriceCents * remaining) / daysInPeriod);",
+        "- const charge = Math.round((newPriceCents * remaining) / daysInPeriod);",
+        "+ const credit = Math.floor((oldPriceCents * remaining) / daysInPeriod);",
+        "+ const charge = Math.ceil((newPriceCents * remaining) / daysInPeriod);"
+      ]
+    }
+  ],
+  "rest": "3 new tests, all matching the description.",
+  "proof": "Three new tests cover the described rows. Nothing tests rounding.",
+  "testsNote": "No test covers the new rounding.",
+  "feedback": "Bots raised 3 points. 2 fixed. 1 declined: \"pin the rounding with a test\", answered as out of scope.",
+  "asked": "Issue #415 asks for the downgrade fix. Rounding is not in it.",
+  "ifWrong": "Customers are overcharged by up to 1¢ on every mid-cycle change. A revert stops it, and charges already made stay made."
+}

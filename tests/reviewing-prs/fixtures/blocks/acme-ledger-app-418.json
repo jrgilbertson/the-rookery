@@ -1,0 +1,35 @@
+{
+  "ref": "acme/ledger-app#418",
+  "head": "9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b",
+  "does": "The money formatter was named for cents, which is wrong for currencies that have no cents, and this pull request renames it everywhere it is used. In the same change it adds a required column to the subscriptions table and starts sending a new event when a plan changes.",
+  "eli5": "It says it only gives one thing a better name. It also adds a new box that every subscription must fill in, and that box stays even if the change is undone.",
+  "call": "Not ready",
+  "reason": "It is described as a rename but adds a required database column and a new event, and neither comes back out with a revert.",
+  "suggestedNote": "Split this: keep the rename here, and move the currency_exponent column and the plan.upgraded event to their own pull request with a plan for existing rows.",
+  "scopeNote": "Issue #402 asks for the rename only. The column and the event go beyond it.",
+  "notChecked": "The backfill's run time on the production table.",
+  "scores": {
+    "verify": 3,
+    "undo": 3
+  },
+  "text": {
+    "none": "No change a customer sees. Code that reads subscriptions now needs a value for the new required currency_exponent column, and other services can start listening for a plan.upgraded event.",
+    "source": "diff"
+  },
+  "code": [
+    {
+      "title": "The code behind it",
+      "file": "db/migrate/20261120_add_currency_exponent.rb",
+      "why": "This adds a new column to the table that holds every subscription, then takes away its starting value. A rename does not need a new column. Anything that saves a subscription without filling the column in will fail, and undoing the change leaves the column behind.",
+      "lines": [
+        "+ add_column :subscriptions, :currency_exponent, :integer, null: false, default: 2",
+        "+ change_column_default :subscriptions, :currency_exponent, from: 2, to: nil"
+      ]
+    }
+  ],
+  "rest": "The rename across 7 files, mechanical.",
+  "proof": "The rename is covered by existing tests. Nothing tests the migration or the event.",
+  "testsNote": "Nothing tests the migration or the new event.",
+  "asked": "Issue #402 asks for the rename only.",
+  "ifWrong": "New subscriptions fail to save if any writer misses the column. The column and its backfilled data stay after a revert, and listeners to the new event keep expecting it."
+}

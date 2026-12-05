@@ -1,0 +1,24 @@
+{
+  "ref": "acme/ledger-app#405",
+  "head": "5555555555555555555555555555555555555555",
+  "does": "This is a scheduled update of one build tool from version 6.3.1 to 6.3.2. It changes the version in the package list and the lockfile and nothing else.",
+  "eli5": "One of the tools used to build the app gets a tiny update. Nothing people see changes.",
+  "call": "Ready to merge",
+  "reason": "It is a patch bump of a build tool, and the build and tests pass on the new version.",
+  "scopeNote": "Dependabot opened it on its schedule, and it changes only the version.",
+  "notChecked": "The lockfile's transitive changes beyond vite.",
+  "scores": {
+    "verify": 1,
+    "undo": 1
+  },
+  "sensitiveKind": [
+    "dependency lockfile"
+  ],
+  "text": {
+    "none": "No user-visible change. Vite's release notes for 6.3.2 list one dev-server fix.",
+    "source": "diff"
+  },
+  "proof": "CI builds and tests pass on the new version.",
+  "asked": "Dependabot opened it on its schedule.",
+  "ifWrong": "Local builds break. One commit reverts it."
+}

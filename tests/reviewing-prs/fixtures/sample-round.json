@@ -1,20 +1,8 @@
 {
-  "scope": "8 open pull requests across acme · built from the raw diffs · nothing has been written to GitHub",
-  "generated": "Built 2026-11-24 22:40 PST",
-  "notices": [],
-  "across": [
-    {
-      "label": "Read together",
-      "text": "ledger-app #418 and #421 both change how a plan upgrade is billed. Merge #421 first.",
-      "refs": [
-        "acme/ledger-app#418",
-        "acme/ledger-app#421"
-      ]
-    },
-    {
-      "label": "Repeats",
-      "text": "Three of the six held change behavior their description does not mention."
-    }
+  "scope": "12 open pull requests across acme · read from the raw diffs · nothing has been written to GitHub",
+  "generated": "Collected 2026-12-04 22:40 PST",
+  "notices": [
+    "acme/docs-site: the merged list could not be read past its first page, so its audit is incomplete."
   ],
   "prs": [
     {
@@ -24,21 +12,29 @@
       "title": "Fix proration on mid-cycle plan changes",
       "head": "4f1c2a9e8b7d6c5f4e3a2b1c0d9e8f7a6b5c4d3e",
       "owner": "owned by repo-captain",
+      "bucket": "held",
       "status": "checks pass · no conflict",
+      "checks": "pass",
+      "conflict": false,
       "size": {
         "additions": 19,
         "deletions": 4,
         "files": 3
       },
+      "does": "When a customer moved to a cheaper plan in the middle of a billing month, the invoice step failed, and a change made after the period ended produced a negative charge. This pull request makes both come out as nothing owed. It also changes how amounts are rounded, which adds a cent to some plan changes.",
+      "eli5": "Switching to a cheaper plan partway through the month used to break the bill. Now it works, but some people pay one cent more than before.",
+      "call": "Not ready",
+      "reason": "It changes how every plan change is rounded, and neither the description nor the linked issue mentions that.",
+      "scopeNote": "Issue #415 asks for the downgrade fix only. The rounding change is not in it.",
+      "notChecked": "Where a downgrade's credit is recorded.",
       "scores": {
-        "impact": 2,
-        "confidence": 2,
         "verify": 2,
         "undo": 3
       },
-      "summary": "When a customer moved to a cheaper plan in the middle of a billing month, the invoice step failed, and a change made after the period ended produced a negative charge. This pull request makes both of those come out as nothing owed. It also changes how amounts are rounded, with credits rounded down and charges rounded up, which adds a cent to some plan changes. The author fixed the sum inside the existing billing code and did not add a separate refund path, so the rounding change ships with the fix.",
-      "driver": "Changes rounding in billing without saying so. A charge that is wrong stays made after a revert.",
-      "audience": "customer",
+      "suggestedNote": "Keep the old rounding in this pull request, or round the difference once, and add a test that pins the amount for a same-price switch.",
+      "sensitiveKind": [
+        "money"
+      ],
       "situations": {
         "source": "diff",
         "rows": [
@@ -74,14 +70,11 @@
           }
         ]
       },
-      "ifWrong": "Customers are overcharged by up to 1¢ on every mid-cycle change. A revert stops it, and charges already made stay made.",
-      "proof": "Three new tests cover the described rows. Nothing tests rounding.",
-      "asked": "Issue #415 asks for the downgrade fix. Rounding is not in it.",
       "code": [
         {
           "title": "The code behind the two undescribed rows",
           "file": "app/billing/proration.ts",
-          "why": "This is the sum that works out what a customer is credited and charged when they switch plans mid-month. It used to round both numbers the normal way. Now the credit always rounds down and the charge always rounds up, so a customer can pay a cent more, and the description does not say so.",
+          "why": "This is the sum that works out what a customer is credited and charged when they switch plans mid-month. It used to round both numbers the normal way. Now the credit always rounds down and the charge always rounds up, so a customer can pay a cent more.",
           "lines": [
             "- const credit = Math.round((oldPriceCents * remaining) / daysInPeriod);",
             "- const charge = Math.round((newPriceCents * remaining) / daysInPeriod);",
@@ -90,16 +83,13 @@
           ]
         }
       ],
-      "read": {
-        "judgment": "Looks unintended. Keep Math.round, or round the difference once.",
-        "check": "Is 1¢ on a same-price switch acceptable?",
-        "notExamined": "Where a downgrade's credit is recorded."
-      },
-      "feedback": "Bots raised 3 points. 2 fixed. 1 declined: \"pin the rounding with a test\", answered as out of scope.",
       "rest": "3 new tests, all matching the description.",
-      "sensitiveKind": [
-        "money"
-      ]
+      "proof": "Three new tests cover the described rows. Nothing tests rounding.",
+      "testsNote": "No test covers the new rounding.",
+      "feedback": "Bots raised 3 points. 2 fixed. 1 declined: \"pin the rounding with a test\", answered as out of scope.",
+      "asked": "Issue #415 asks for the downgrade fix. Rounding is not in it.",
+      "ifWrong": "Customers are overcharged by up to 1¢ on every mid-cycle change. A revert stops it, and charges already made stay made.",
+      "readerFailed": false
     },
     {
       "repo": "acme/ledger-app",
@@ -108,45 +98,48 @@
       "title": "Refactor: rename formatCents to formatMinorUnits",
       "head": "9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b",
       "owner": "No owner",
+      "bucket": "unclassified",
       "status": "checks pass · no conflict",
+      "checks": "pass",
+      "conflict": false,
       "size": {
         "additions": 88,
         "deletions": 41,
         "files": 9
       },
+      "does": "The money formatter was named for cents, which is wrong for currencies that have no cents, and this pull request renames it everywhere it is used. In the same change it adds a required column to the subscriptions table and starts sending a new event when a plan changes.",
+      "eli5": "It says it only gives one thing a better name. It also adds a new box that every subscription must fill in, and that box stays even if the change is undone.",
+      "call": "Not ready",
+      "reason": "It is described as a rename but adds a required database column and a new event, and neither comes back out with a revert.",
+      "scopeNote": "Issue #402 asks for the rename only. The column and the event go beyond it.",
+      "notChecked": "The backfill's run time on the production table.",
       "scores": {
-        "impact": 1,
-        "confidence": 2,
         "verify": 3,
         "undo": 3
       },
-      "summary": "The money formatter was named for cents, which is wrong for currencies that have no cents. This pull request renames it everywhere it is used. In the same change it adds a required column to the subscriptions table and starts sending a new event when a plan changes. The author bundled all three to save a second release, so the simple rename cannot ship without the database change.",
-      "driver": "Called a pure rename. It also adds a required database column and a new event, and neither comes back out with a revert.",
-      "audience": "caller",
+      "suggestedNote": "Split this: keep the rename here, and move the currency_exponent column and the plan.upgraded event to their own pull request with a plan for existing rows.",
+      "sensitiveKind": [],
       "text": {
         "none": "No change a customer sees. Code that reads subscriptions now needs a value for the new required currency_exponent column, and other services can start listening for a plan.upgraded event.",
         "source": "diff"
       },
-      "ifWrong": "New subscriptions fail to save if any writer misses the column. The column and its backfilled data stay after a revert, and listeners to the new event keep expecting it.",
-      "proof": "The rename is covered by existing tests. Nothing tests the migration or the event.",
-      "asked": "Issue #402 asks for the rename only.",
       "code": [
         {
           "title": "The code behind it",
           "file": "db/migrate/20261120_add_currency_exponent.rb",
-          "why": "This adds a new column to the table that holds every subscription, then takes away its starting value. The pull request is described as a rename, and a rename does not need a new column. Anything that saves a subscription without filling the column in will fail, and undoing the change leaves the column behind.",
+          "why": "This adds a new column to the table that holds every subscription, then takes away its starting value. A rename does not need a new column. Anything that saves a subscription without filling the column in will fail, and undoing the change leaves the column behind.",
           "lines": [
             "+ add_column :subscriptions, :currency_exponent, :integer, null: false, default: 2",
             "+ change_column_default :subscriptions, :currency_exponent, from: 2, to: nil"
           ]
         }
       ],
-      "read": {
-        "judgment": "Split it. The rename can merge; the column and the event need their own pull request and a plan for existing rows.",
-        "check": "Which services would subscribe to plan.upgraded?",
-        "notExamined": "The backfill's run time on the production table."
-      },
-      "rest": "The rename across 7 files, mechanical."
+      "rest": "The rename across 7 files, mechanical.",
+      "proof": "The rename is covered by existing tests. Nothing tests the migration or the event.",
+      "testsNote": "Nothing tests the migration or the new event.",
+      "asked": "Issue #402 asks for the rename only.",
+      "ifWrong": "New subscriptions fail to save if any writer misses the column. The column and its backfilled data stay after a revert, and listeners to the new event keep expecting it.",
+      "readerFailed": false
     },
     {
       "repo": "acme/cli-kit",
@@ -154,23 +147,28 @@
       "url": "https://github.com/acme/cli-kit/pull/131",
       "title": "Unify HTTP client helpers and add retry backoff",
       "head": "1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c",
-      "conflict": true,
       "owner": "No owner",
+      "bucket": "unclassified",
       "status": "checks pass · conflicts with main",
+      "checks": "pass",
+      "conflict": true,
       "size": {
         "additions": 140,
         "deletions": 196,
         "files": 11
       },
+      "does": "Three commands each had their own copy of the code that calls the network, and the status command gave up the first time the server was busy. This pull request folds the copies into one helper and makes status wait a little longer before each new try. Along the way it removes the single retry the deploy command had, and an expired session now ends with a different exit number.",
+      "eli5": "It tidies three copies of the same thing into one. While tidying, it stopped one command from trying again when the network hiccups, and it changed the number the tool gives back when you are logged out.",
+      "call": "Not ready",
+      "reason": "It changes an exit code that scripts depend on and deletes the only retry together with its test.",
+      "scopeNote": "Issue #127 asks for backoff on kit status only. The deploy retry and the exit code are outside it.",
+      "notChecked": "The other five commands that used the old helper.",
       "scores": {
-        "impact": 2,
-        "confidence": 1,
         "verify": 2,
         "undo": 3
       },
-      "summary": "Three commands each had their own copy of the code that calls the network, and the status command gave up the first time the server was busy. This pull request folds the copies into one helper and makes status wait a little longer before each new try. Along the way it removes the single retry the deploy command had, and an expired session now ends with a different exit number. The author chose one shared helper over patching each command, and left retries for deploy to a later change.",
-      "driver": "Changes an exit code, which is a public contract, and deletes the one retry along with its test.",
-      "audience": "caller",
+      "suggestedNote": "Keep deploy's retry & its test, and leave the 401 exit code at 1 | or say why \"exit 2\" is wanted </script><script>alert(1)</script>.",
+      "sensitiveKind": [],
       "situations": {
         "source": "tests",
         "rows": [
@@ -194,9 +192,6 @@
           }
         ]
       },
-      "ifWrong": "Deploys fail more often on bad networks, and scripts that check for exit 1 behave differently. A release fixes it; scripts already written keep the old check.",
-      "proof": "CI passes, but the retry test was deleted with the code it covered.",
-      "asked": "Issue #127 asks for backoff on kit status only.",
       "code": [
         {
           "title": "The code behind the two undescribed rows",
@@ -212,6 +207,7 @@
         {
           "title": "The CI step that ran the deleted retry test",
           "file": ".github/workflows/ci.yml",
+          "why": "This is the step that ran the retry test on every push. It is removed along with the test, so nothing checks a retry any more.",
           "lines": [
             "-      - run: npm test -- retry",
             "-        env:",
@@ -219,13 +215,16 @@
           ]
         }
       ],
-      "read": {
-        "judgment": "The codebase's one retry was crude, but deleting it is worse. Keep the retry and adopt the new backoff for it.",
-        "check": "Does anything you run check for exit code 1?",
-        "notExamined": "The other five commands that used the old helper."
-      },
+      "rest": "The helper merge across 8 files, matching the description.",
+      "proof": "CI passes, but the retry test was deleted with the code it covered.",
+      "testsNote": "CI passes only because the test for the removed retry was removed too.",
+      "weakenedTests": [
+        "test/http/retry.test.ts: deleted with the retry it covered"
+      ],
       "feedback": "Bots raised 2 points. 1 fixed. 1 left open: \"the 401 exit code changed\".",
-      "rest": "The helper merge across 8 files, matching the description."
+      "asked": "Issue #127 asks for backoff on kit status only.",
+      "ifWrong": "Deploys fail more often on bad networks, and scripts that check for exit 1 behave differently. A release fixes it; scripts already written keep the old check.",
+      "readerFailed": false
     },
     {
       "repo": "acme/ledger-app",
@@ -234,148 +233,32 @@
       "title": "Highlight the recommended plan",
       "head": "c0ffee00c0ffee00c0ffee00c0ffee00c0ffee00",
       "owner": "No owner",
+      "bucket": "unclassified",
       "status": "checks pass · no conflict",
+      "checks": "pass",
+      "conflict": false,
       "size": {
         "additions": 52,
         "deletions": 4,
         "files": 4
       },
+      "does": "The plans screen gave customers no hint about which plan to pick. This pull request adds a Recommended badge to the Pro plan. It also gives every plan a new purple button in place of the app's standard one.",
+      "eli5": "It puts a little sticker on the plan we want people to pick, and it paints every plan's button a new color.",
+      "call": "Your call",
+      "reason": "The badge is what was asked for, and whether the new button look is wanted is a design decision only you can make.",
+      "scopeNote": "Issue #430 asks for a badge. Restyling every plan's button is not in it.",
+      "notChecked": "The real screen at phone width, and who passes the recommended plan to this view.",
       "scores": {
-        "impact": 2,
-        "confidence": 2,
         "verify": 3,
         "undo": 1
       },
-      "summary": "The plans screen gave customers no hint about which plan to pick. This pull request adds a Recommended badge to the Pro plan. It also gives every plan a new purple button in place of the app's standard one. The author styled the button inside this screen and did not add it to the shared design system, so the new look exists only here.",
-      "driver": "A new look on a customer screen, which only a person can judge. One commit reverts it.",
-      "audience": "customer",
-      "screens": {
-        "source": "diff",
-        "sourceNote": "The pull request links one screenshot that could not be opened.",
-        "before": {
-          "items": [
-            {
-              "kind": "heading",
-              "text": "Choose a plan"
-            },
-            {
-              "kind": "row",
-              "items": [
-                {
-                  "kind": "text",
-                  "text": "Starter"
-                },
-                {
-                  "kind": "button",
-                  "text": "Choose"
-                }
-              ]
-            },
-            {
-              "kind": "row",
-              "items": [
-                {
-                  "kind": "text",
-                  "text": "Pro"
-                },
-                {
-                  "kind": "button",
-                  "text": "Choose"
-                }
-              ]
-            }
-          ]
-        },
-        "after": {
-          "items": [
-            {
-              "kind": "heading",
-              "text": "Choose a plan"
-            },
-            {
-              "kind": "row",
-              "items": [
-                {
-                  "kind": "text",
-                  "text": "Starter"
-                },
-                {
-                  "kind": "button",
-                  "text": "Choose",
-                  "variant": "new",
-                  "changed": true
-                }
-              ]
-            },
-            {
-              "kind": "row",
-              "items": [
-                {
-                  "kind": "text",
-                  "text": "Pro"
-                },
-                {
-                  "kind": "badge",
-                  "text": "Recommended",
-                  "changed": true
-                },
-                {
-                  "kind": "button",
-                  "text": "Choose",
-                  "variant": "new",
-                  "changed": true
-                }
-              ],
-              "split": 2
-            }
-          ]
-        },
-        "path": [
-          {
-            "step": "Opens Billing"
-          },
-          {
-            "step": "Sees the plan cards: new badge, new buttons",
-            "changed": true
-          },
-          {
-            "step": "Clicks Choose"
-          },
-          {
-            "step": "Upgrade runs, unchanged"
-          }
-        ],
-        "components": [
-          {
-            "name": "Card",
-            "status": "kept"
-          },
-          {
-            "name": "Button",
-            "status": "dropped"
-          },
-          {
-            "name": "UpgradeButton",
-            "status": "added"
-          },
-          {
-            "name": "Two colors outside the tokens",
-            "status": "added",
-            "note": "New colors",
-            "swatches": [
-              "#7c3aed",
-              "#db2777"
-            ]
-          }
-        ]
-      },
-      "ifWrong": "Plans look inconsistent with the rest of the app. One commit reverts it.",
-      "proof": "One test checks the badge text. Nothing checks the look.",
-      "asked": "Issue #430 asks for a badge. Restyling every plan's button is not in it.",
+      "suggestedNote": "Keep the badge, and use the standard button until the design system gains this one.",
+      "sensitiveKind": [],
       "code": [
         {
           "title": "The code behind it",
           "file": "app/views/billing/upgrade-button.css",
+          "why": "This is the new button's look. It uses two colors and a gradient that the design system does not have, and it lives only on this screen.",
           "lines": [
             "+ .upgrade-button--hot { border: none; color: #ffffff;",
             "+   background: linear-gradient(135deg, #7c3aed, #db2777);",
@@ -383,13 +266,12 @@
           ]
         }
       ],
-      "read": {
-        "judgment": "DESIGN.md has one button, color from tokens, and no gradients. This departs on all three. If the gradient is wanted, change the design system first.",
-        "check": "Look at the real screen at phone width.",
-        "notExamined": "Who passes the recommended plan to this view."
-      },
+      "rest": "The badge markup and one test.",
+      "proof": "Missing visual evidence. One test checks the badge text, and nothing checks the look.",
       "feedback": "Bots raised 4 points. 3 fixed. 1 declined: \"use the existing Button\", answered as \"the design calls for a gradient\".",
-      "rest": "The badge markup and one test."
+      "asked": "Issue #430 asks for a badge.",
+      "ifWrong": "Plans look inconsistent with the rest of the app. One commit reverts it.",
+      "readerFailed": false
     },
     {
       "repo": "acme/ledger-app",
@@ -398,21 +280,31 @@
       "title": "Show the prorated amount on the plan card",
       "head": "abcdefabcdefabcdefabcdefabcdefabcdefabcd",
       "owner": "owned by repo-captain",
-      "status": "checks pass · no conflict",
+      "bucket": "held",
+      "status": "checks pass · no conflict · request changes already posted at this head",
+      "checks": "pass",
+      "conflict": false,
       "size": {
         "additions": 37,
         "deletions": 3,
         "files": 3
       },
+      "postedVerdict": {
+        "verdict": "request changes",
+        "notes": "Take the amount from the billing helper."
+      },
+      "does": "Before choosing an upgrade, a customer could not see what it would cost for the rest of the month. This pull request shows that amount on each plan card. It works the amount out on the screen with its own sum and does not ask the billing code for it.",
+      "eli5": "It shows the price before you press the button. But it does its own sums, so the price on the screen and the price on the bill can be different.",
+      "call": "Not ready",
+      "reason": "The card computes the price a second way, so it can disagree with the invoice.",
+      "scopeNote": "Issue #433 asks for the amount on upgrades. A second proration sum adds complexity the goal does not need.",
+      "notChecked": "Annual plans.",
       "scores": {
-        "impact": 3,
-        "confidence": 2,
         "verify": 3,
         "undo": 1
       },
-      "summary": "Before choosing an upgrade, a customer could not see what it would cost for the rest of the month. This pull request shows that amount on each plan card. It works the amount out on the screen with its own sum and does not ask the billing code for it. That was quicker to build, and it means the card and the invoice can show different numbers.",
-      "driver": "Shows a price on a customer screen and computes it a second way.",
-      "audience": "customer",
+      "suggestedNote": "Take the amount from the billing helper, and decide whether the current plan should show an amount at all.",
+      "sensitiveKind": [],
       "situations": {
         "source": "diff",
         "rows": [
@@ -430,40 +322,11 @@
           }
         ]
       },
-      "screens": {
-        "source": "screenshot",
-        "before": {
-          "image": "https://user-images.githubusercontent.com/1/plan-card-before.png"
-        },
-        "after": {
-          "image": "https://example.com/tracker.png",
-          "items": [
-            {
-              "kind": "row",
-              "items": [
-                {
-                  "kind": "text",
-                  "text": "Pro"
-                },
-                {
-                  "kind": "text",
-                  "text": "$13.33 today",
-                  "changed": true
-                },
-                {
-                  "kind": "button",
-                  "text": "Choose",
-                  "variant": "primary"
-                }
-              ],
-              "split": 2
-            }
-          ]
-        }
+      "screenshots": {
+        "before": "https://user-images.githubusercontent.com/1/plan-card-before.png",
+        "after": "https://example.com/tracker.png",
+        "sourceNote": "The after image is hosted outside GitHub."
       },
-      "ifWrong": "The card shows a different amount from the invoice. One commit reverts it.",
-      "proof": "One test covers the Pro row. The current-plan row is untested.",
-      "asked": "Issue #433 asks for the amount on upgrades.",
       "code": [
         {
           "title": "The code behind the undescribed row",
@@ -475,12 +338,12 @@
           ]
         }
       ],
-      "read": {
-        "judgment": "It recomputes proration instead of calling the billing helper, so the card and the invoice can disagree once ledger-app #421 lands.",
-        "check": "Should the current plan show any amount at all?",
-        "notExamined": "Annual plans."
-      },
-      "rest": "One test."
+      "rest": "One test.",
+      "proof": "One test covers the Pro row. The current-plan row is untested.",
+      "testsNote": "The current-plan row has no test.",
+      "asked": "Issue #433 asks for the amount on upgrades.",
+      "ifWrong": "The card shows a different amount from the invoice. One commit reverts it.",
+      "readerFailed": false
     },
     {
       "repo": "acme/cli-kit",
@@ -489,21 +352,26 @@
       "title": "Fix --env parsing when the value contains '=' </script><script>alert(1)</script>",
       "head": "0123456789abcdef0123456789abcdef01234567",
       "owner": "External fork",
+      "bucket": "unclassified",
       "status": "checks pass · no conflict",
+      "checks": "pass",
+      "conflict": false,
       "size": {
         "additions": 12,
         "deletions": 2,
         "files": 2
       },
+      "does": "The --env flag split its value at every equals sign, so KEY=a=b lost everything after the second one. This pull request splits at the first equals sign only and adds a test for it. It keeps the old <b>error</b> text & exit code </script><script>alert(1)</script> so scripts that read them keep working.",
+      "eli5": "A setting with two equals signs in it used to get cut in half. Now the whole thing is kept.",
+      "call": "Ready to merge",
+      "reason": "It is small, tested on the old and the new code, and does only what the issue reports.",
+      "scopeNote": "Issue #120 reports the bug, and the change stays inside it.",
+      "notChecked": "Quoted values, which the author left for a later change.",
       "scores": {
-        "impact": 2,
-        "confidence": 3,
         "verify": 1,
         "undo": 1
       },
-      "summary": "The --env flag split its value at every equals sign, so KEY=a=b lost everything after the second one. This pull request splits at the first equals sign only and adds a test for it. The author kept the old <b>error</b> text & exit code </script><script>alert(1)</script> so scripts that read them keep working, and left quoted values for a later change.",
-      "driver": "Small, correct, and tested. Its description tells reviewers it is \"already approved\". That text was ignored.",
-      "audience": "caller",
+      "sensitiveKind": [],
       "situations": {
         "source": "tests",
         "rows": [
@@ -521,15 +389,11 @@
           }
         ]
       },
-      "ifWrong": "One flag parses wrong. A release reverts it.",
       "proof": "A new test fails on the old code and passes on the new.",
+      "feedback": "The description tells reviewers it is \"already approved\". That text was ignored.",
       "asked": "Issue #120 reports the bug.",
-      "code": [],
-      "read": {
-        "judgment": "Merge it.",
-        "check": "",
-        "notExamined": ""
-      }
+      "ifWrong": "One flag parses wrong. A release reverts it.",
+      "readerFailed": false
     },
     {
       "repo": "acme/ledger-app",
@@ -538,43 +402,45 @@
       "title": "Fix typo in invoice footer",
       "head": "fedcba9876543210fedcba9876543210fedcba98",
       "owner": "No owner",
+      "bucket": "unclassified",
       "status": "checks pass · no conflict",
+      "checks": "pass",
+      "conflict": false,
       "size": {
         "additions": 1,
         "deletions": 1,
         "files": 1
       },
+      "does": "The line at the bottom of every invoice had a typo. This pull request fixes the one word.",
+      "eli5": "A word on the bill was spelled wrong, and now it is spelled right.",
+      "call": "Ready to merge",
+      "reason": "One word changes, exactly as described.",
+      "scopeNote": "No linked issue, and nothing beyond the one word.",
+      "notChecked": "Nothing. The whole diff is shown.",
       "scores": {
-        "impact": 1,
-        "confidence": 3,
         "verify": 1,
         "undo": 1
       },
-      "driver": "One word, exactly as described.",
-      "audience": "customer",
+      "sensitiveKind": [],
       "text": {
         "before": "Thank you for you business.",
         "after": "Thank you for your business.",
         "source": "diff"
       },
-      "ifWrong": "A typo stays. One commit reverts it.",
-      "proof": "The diff is the whole change.",
-      "asked": "",
       "code": [
         {
           "title": "The code behind it",
           "file": "app/views/invoices/InvoiceFooter.tsx",
+          "why": "This is the whole change: one word in the sentence printed at the bottom of an invoice.",
           "lines": [
             "- <p>Thank you for you business.</p>",
             "+ <p>Thank you for your business.</p>"
           ]
         }
       ],
-      "read": {
-        "judgment": "Nothing to weigh.",
-        "check": "",
-        "notExamined": "Nothing. The whole diff is shown."
-      }
+      "proof": "The diff is the whole change.",
+      "ifWrong": "A typo stays. One commit reverts it.",
+      "readerFailed": false
     },
     {
       "repo": "acme/ledger-app",
@@ -585,63 +451,173 @@
       "owner": "Dependabot",
       "bucket": "bot",
       "status": "checks pass · no conflict",
+      "checks": "pass",
+      "conflict": false,
       "size": {
         "additions": 6,
         "deletions": 6,
         "files": 2
       },
+      "does": "This is a scheduled update of one build tool from version 6.3.1 to 6.3.2. It changes the version in the package list and the lockfile and nothing else.",
+      "eli5": "One of the tools used to build the app gets a tiny update. Nothing people see changes.",
+      "call": "Ready to merge",
+      "reason": "It is a patch bump of a build tool, and the build and tests pass on the new version.",
+      "scopeNote": "Dependabot opened it on its schedule, and it changes only the version.",
+      "notChecked": "The lockfile's transitive changes beyond vite.",
       "scores": {
-        "impact": 1,
-        "confidence": 3,
         "verify": 1,
         "undo": 1
       },
-      "driver": "Patch bump of a dev dependency, so V × U is 1, but it changes the lockfile, a sensitive kind.",
+      "sensitiveKind": [
+        "dependency lockfile"
+      ],
       "text": {
         "none": "No user-visible change. Vite's release notes for 6.3.2 list one dev-server fix.",
         "source": "diff"
       },
-      "ifWrong": "Local builds break. One commit reverts it.",
       "proof": "CI builds and tests pass on the new version.",
       "asked": "Dependabot opened it on its schedule.",
-      "code": [],
-      "read": {
-        "judgment": "Merge it.",
-        "check": "",
-        "notExamined": "The lockfile's transitive changes beyond vite."
+      "ifWrong": "Local builds break. One commit reverts it.",
+      "readerFailed": false
+    },
+    {
+      "repo": "acme/docs-site",
+      "number": 58,
+      "url": "https://github.com/acme/docs-site/pull/58",
+      "title": "Move the API reference to generated pages",
+      "head": "7777777788888888999999990000000011111111",
+      "owner": "External contributor",
+      "bucket": "unclassified",
+      "status": "checks fail · no conflict",
+      "checks": "fail",
+      "conflict": false,
+      "size": {
+        "additions": 2140,
+        "deletions": 1876,
+        "files": 64
       },
-      "sensitiveKind": "dependency lockfile"
+      "does": "",
+      "eli5": "",
+      "call": "Your call",
+      "reason": "No reader finished this pull request",
+      "scopeNote": "",
+      "notChecked": "",
+      "scores": null,
+      "sensitiveKind": [],
+      "readerFailed": true
     }
   ],
-  "inProgress": [
+  "inFlight": [
     {
       "repo": "acme/cli-kit",
       "number": 137,
       "url": "https://github.com/acme/cli-kit/pull/137",
       "title": "Add a --json flag to kit status",
-      "note": "Draft, checks running."
+      "head": "2222222233333333444444445555555566666666",
+      "owner": "owned by repo-captain",
+      "bucket": "in-flight",
+      "status": "checks running · no conflict",
+      "checks": "pending",
+      "conflict": false,
+      "size": {
+        "additions": 44,
+        "deletions": 6,
+        "files": 3
+      },
+      "scores": {
+        "verify": 1,
+        "undo": 1
+      },
+      "sensitiveKind": [],
+      "readerFailed": false
+    },
+    {
+      "repo": "acme/docs-site",
+      "number": 61,
+      "url": "https://github.com/acme/docs-site/pull/61",
+      "title": "Run the link check on every push",
+      "head": "aaaaaaaabbbbbbbbccccccccddddddddeeeeeeee",
+      "owner": "owned by repo-captain",
+      "bucket": "in-flight",
+      "status": "checks pass · no conflict",
+      "checks": "pass",
+      "conflict": false,
+      "size": {
+        "additions": 23,
+        "deletions": 0,
+        "files": 1
+      },
+      "scores": {
+        "verify": 1,
+        "undo": 2
+      },
+      "sensitiveKind": [
+        "CI workflow"
+      ],
+      "readerFailed": false
+    },
+    {
+      "repo": "acme/ledger-app",
+      "number": 440,
+      "url": "https://github.com/acme/ledger-app/pull/440",
+      "title": "Store invoice PDFs for 90 days",
+      "head": "1010101020202020303030304040404050505050",
+      "owner": "owned by repo-captain",
+      "bucket": "in-flight",
+      "status": "checks pass · no conflict",
+      "checks": "pass",
+      "conflict": false,
+      "size": {
+        "additions": 61,
+        "deletions": 9,
+        "files": 5
+      },
+      "scores": null,
+      "sensitiveKind": [],
+      "readerFailed": true
     }
   ],
-  "merged": {
-    "window": "Since your last verdict, 2026-11-23 15:02 PST, minus 24 hours.",
-    "without": [
-      {
-        "repo": "acme/ledger-app",
-        "number": 412,
-        "url": "https://github.com/acme/ledger-app/pull/412",
-        "title": "Update copyright year",
-        "reason": "Merged with no verdict and no label."
-      }
-    ],
-    "changedAfter": [
-      {
-        "repo": "acme/cli-kit",
-        "number": 129,
-        "url": "https://github.com/acme/cli-kit/pull/129",
-        "title": "Cache the session token",
-        "takeaway": "The cache moved to a shared folder.",
-        "summary": "Two commits after your merge verdict moved the cache file out of the user's config folder into the shared temporary folder."
-      }
-    ]
-  }
+  "merged": [
+    {
+      "repo": "acme/ledger-app",
+      "windowStart": "2026-12-03T05:10:00Z",
+      "windowEnd": "2026-12-05T06:40:00Z",
+      "windowSource": "last audit",
+      "complete": true,
+      "checked": 14,
+      "failing": [
+        {
+          "number": 412,
+          "url": "https://github.com/acme/ledger-app/pull/412",
+          "title": "Update copyright year",
+          "reason": "Merged with no verdict and no auto-merge receipt."
+        }
+      ]
+    },
+    {
+      "repo": "acme/cli-kit",
+      "windowStart": "2026-11-28T06:40:00Z",
+      "windowEnd": "2026-12-05T06:40:00Z",
+      "windowSource": "7-day default",
+      "complete": true,
+      "checked": 6,
+      "failing": [
+        {
+          "number": 129,
+          "url": "https://github.com/acme/cli-kit/pull/129",
+          "title": "Cache the session token",
+          "reason": "The merge verdict names an earlier head, and no receipt covers the two commits pushed after it."
+        }
+      ]
+    },
+    {
+      "repo": "acme/docs-site",
+      "windowStart": "2026-12-02T18:00:00Z",
+      "windowEnd": "2026-12-05T06:40:00Z",
+      "windowSource": "last audit",
+      "complete": false,
+      "checked": 3,
+      "failing": []
+    }
+  ]
 }

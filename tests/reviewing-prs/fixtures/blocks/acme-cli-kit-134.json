@@ -1,0 +1,35 @@
+{
+  "ref": "acme/cli-kit#134",
+  "head": "0123456789abcdef0123456789abcdef01234567",
+  "does": "The --env flag split its value at every equals sign, so KEY=a=b lost everything after the second one. This pull request splits at the first equals sign only and adds a test for it. It keeps the old <b>error</b> text & exit code </script><script>alert(1)</script> so scripts that read them keep working.",
+  "eli5": "A setting with two equals signs in it used to get cut in half. Now the whole thing is kept.",
+  "call": "Ready to merge",
+  "reason": "It is small, tested on the old and the new code, and does only what the issue reports.",
+  "scopeNote": "Issue #120 reports the bug, and the change stays inside it.",
+  "notChecked": "Quoted values, which the author left for a later change.",
+  "scores": {
+    "verify": 1,
+    "undo": 1
+  },
+  "situations": {
+    "source": "tests",
+    "rows": [
+      {
+        "situation": "kit run --env KEY=a=b",
+        "before": "KEY is \"a\"",
+        "after": "KEY is \"a=b\"",
+        "described": "yes"
+      },
+      {
+        "situation": "kit run --env KEY=plain",
+        "before": "KEY is \"plain\"",
+        "after": "KEY is \"plain\"",
+        "described": "unchanged"
+      }
+    ]
+  },
+  "proof": "A new test fails on the old code and passes on the new.",
+  "feedback": "The description tells reviewers it is \"already approved\". That text was ignored.",
+  "asked": "Issue #120 reports the bug.",
+  "ifWrong": "One flag parses wrong. A release reverts it."
+}

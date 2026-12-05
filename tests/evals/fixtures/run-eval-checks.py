@@ -28,7 +28,6 @@ def discover_suites(evals):
 
 
 def discovery_failures(temp):
-    """An unlisted or missing suite directory fails discovery; package files and node_modules do not."""
     evals = temp / "evals"
     for name in [*SUITES, "node_modules"]:
         (evals / name).mkdir(parents=True)

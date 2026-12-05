@@ -562,7 +562,6 @@ def check_yaml_arguments(repository: Path, temporary_root: Path) -> None:
     ordinary.write_text("key: value\n", encoding="utf-8")
     require(lint().returncode == 0, "ordinary YAML failed")
     ordinary.unlink()
-    # Obsidian Bases files are YAML, so lint must parse them too.
     base = repository / "tasks.base"
     base.write_text("views:\n  - type: table\n    name: Todo\n", encoding="utf-8")
     valid_base = lint()

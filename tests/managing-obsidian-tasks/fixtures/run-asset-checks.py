@@ -47,8 +47,6 @@ OLD_FILLER = (
     "vault-wide agent instructions",
     "Source provenance is unresolved.",
 )
-# Each mutation replaces the first occurrence of a snippet in one asset and
-# names a diagnostic the checks must report for the broken copy.
 MUTATIONS = (
     ("tasks.base", "filters:\n", "where:\n", "tasks.base: missing top-level filters"),
     ("tasks.base", "views:\n", "tables:\n", "tasks.base: missing views"),

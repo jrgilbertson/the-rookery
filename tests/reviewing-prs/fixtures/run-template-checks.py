@@ -1486,6 +1486,7 @@ def check_build_script(original: dict) -> None:
         in_nl.write_bytes(raw_nl.encode("utf-8"))
         res_nl = subprocess.run([str(BUILD_SCRIPT), str(in_nl), str(out_nl)], capture_output=True, text=True, check=False)
         check(res_nl.returncode == 0, f"build script failed on valid tricky round: {res_nl.stderr.strip()}")
+        nonce_nl: list[str] | None = None
         if res_nl.returncode == 0:
             check(stat.S_IMODE(out_nl.stat().st_mode) == 0o600,
                   f"build script output must be mode 0600, got {oct(stat.S_IMODE(out_nl.stat().st_mode))}")
@@ -1506,7 +1507,7 @@ def check_build_script(original: dict) -> None:
             html_nonl = out_nonl.read_text(encoding="utf-8")
             check_filled(html_nonl, expected_escaped_block(raw_nonl), tricky)
             nonce_nonl = re.findall(r"'nonce-([0-9a-f]{32})'", html_nonl)
-            if res_nl.returncode == 0:
+            if nonce_nl is not None:
                 check(nonce_nl != nonce_nonl, "consecutive builds must generate fresh CSP nonces")
 
         # 3. Failure cases: invalid JSON, non-object JSON, non-finite JSON, missing input.

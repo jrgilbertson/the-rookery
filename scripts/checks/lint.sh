@@ -107,7 +107,7 @@ while IFS= read -r -d '' task_file; do
     *.rb) ruby_files+=("$task_file") ;;
   esac
   case "$task_file" in
-    *.yml|*.yaml) yaml_files+=("$task_file") ;;
+    *.yml|*.yaml|*.base) yaml_files+=("$task_file") ;;
   esac
 done <"$safe_files"
 

@@ -3,6 +3,8 @@
 
 Python has no YAML parser here, so these are text checks on the shipped files.
 Set TASKS_ASSETS_DIR to check a different copy of the assets directory.
+The runner also proves each check rejects a broken temporary copy of the
+assets; it never writes to the assets it reads.
 """
 
 from __future__ import annotations
@@ -10,10 +12,12 @@ from __future__ import annotations
 import os
 import re
 import sys
+import tempfile
 from pathlib import Path
 
 DEFAULT_ASSETS = Path(__file__).resolve().parents[3] / "skills" / "managing-obsidian-tasks" / "assets"
 ASSETS = Path(os.environ.get("TASKS_ASSETS_DIR", DEFAULT_ASSETS))
+ASSET_NAMES = ("tasks.base", "task-template.md", "tasks-structure-note.md")
 
 VIEWS = ("Triage", "Todo", "In progress", "Waiting for", "Blocked", "History", "All tasks")
 TEMPLATE_PROPERTIES = (
@@ -42,6 +46,33 @@ OLD_FILLER = (
     "- None required.",
     "vault-wide agent instructions",
     "Source provenance is unresolved.",
+)
+MUTATIONS = (
+    ("tasks.base", "filters:\n", "where:\n", "tasks.base: missing top-level filters"),
+    ("tasks.base", "views:\n", "tables:\n", "tasks.base: missing views"),
+    ("tasks.base", "    name: Todo\n", "\tname: Todo\n", "tasks.base: tab indentation is not valid YAML"),
+    ("tasks.base", "    name: Blocked\n", "    name: Stuck\n",
+     "tasks.base: expected exactly one view named 'Blocked', found 0"),
+    ("tasks.base", "    name: Triage\n", "    name: Todo\n",
+     "tasks.base: expected exactly one view named 'Todo', found 2"),
+    ("tasks.base", "    name: History\n", "    name: Archive\n", "tasks.base: unexpected views ['Archive']"),
+    ("task-template.md", "---\nexecution_shape", "execution_shape", "task-template.md: missing front matter"),
+    ("task-template.md", "priority: P2\n", "", "task-template.md: expected one 'priority' property, found 0"),
+    ("task-template.md", "status: triage\n", "status: triage\nowner: unknown\n",
+     "task-template.md: unexpected front matter properties"),
+    ("task-template.md", "# {{Title}}", "# Title", "task-template.md: expected # {{Title}}"),
+    ("task-template.md", "- [ ] {{Observable criterion that proves the task is complete.}}",
+     "- [ ] Observable criterion that proves the task is complete.",
+     "task-template.md: Definition of done needs one placeholder instruction"),
+    ("task-template.md", "{{Link the outputs. Leave blank if none exist yet.}}", "{{Link the outputs.}}",
+     "task-template.md: Deliverables must say when to leave it blank"),
+    ("task-template.md", "## Result\n", "## Outcome\n", "task-template.md: sections"),
+    ("tasks-structure-note.md", "![[Tasks.base#Blocked]]\n", "",
+     "tasks-structure-note.md: missing embed of Tasks.base#Blocked"),
+    ("tasks-structure-note.md", "![[Tasks.base#History]]", "![[Tasks.base#Archive]]",
+     "tasks-structure-note.md: embed Tasks.base#Archive does not match a Base view"),
+    ("tasks-structure-note.md", "![[Tasks.base#Todo]]", "![[Task.base#Todo]]",
+     "tasks-structure-note.md: embed Task.base#Todo does not match a Base view"),
 )
 
 
@@ -120,7 +151,7 @@ def check_structure_note(text: str, base_names: list[str]) -> list[str]:
 
 def check_assets(assets: Path) -> list[str]:
     texts = {}
-    for name in ("tasks.base", "task-template.md", "tasks-structure-note.md"):
+    for name in ASSET_NAMES:
         path = assets / name
         if not path.is_file():
             return [f"{name}: missing from {assets}"]
@@ -133,8 +164,29 @@ def check_assets(assets: Path) -> list[str]:
     )
 
 
+def check_mutations(assets: Path) -> list[str]:
+    texts = {name: (assets / name).read_text(encoding="utf-8") for name in ASSET_NAMES}
+    failures = []
+    with tempfile.TemporaryDirectory(prefix="obsidian-tasks-assets-") as temporary:
+        copy = Path(temporary)
+        for name, original, replacement, expected in MUTATIONS:
+            if original not in texts[name]:
+                failures.append(f"mutation target {original!r} is missing from {name}")
+                continue
+            for asset, text in texts.items():
+                if asset == name:
+                    text = text.replace(original, replacement, 1)
+                (copy / asset).write_text(text, encoding="utf-8")
+            problems = check_assets(copy)
+            if not any(problem.startswith(expected) for problem in problems):
+                failures.append(
+                    f"{name}: replacing {original!r} with {replacement!r} did not report {expected!r}; got {problems}"
+                )
+    return failures
+
+
 def main() -> int:
-    problems = check_assets(ASSETS)
+    problems = check_assets(ASSETS) or check_mutations(ASSETS)
     if problems:
         for problem in problems:
             print(f"managing-obsidian-tasks assets: {problem}", file=sys.stderr)

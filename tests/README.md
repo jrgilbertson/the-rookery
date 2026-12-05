@@ -27,8 +27,8 @@ running the gate grades the tree without installing Git hooks):
   `CONCEPTS.md -> GLOSSARY.md` compatibility symlink, runs
   [`scripts/checks/repository.py`](../scripts/checks/repository.py), and checks
   shell scripts (`shellcheck` and `bash -n`), Python scripts (`python3 -m
-  py_compile`), Ruby files (`ruby -c`), YAML files (`ruby` `YAML.parse_file`),
-  and GitHub Actions workflows (`actionlint`).
+  py_compile`), Ruby files (`ruby -c`), YAML files, including Obsidian `.base`
+  files (`ruby` `YAML.parse_file`), and GitHub Actions workflows (`actionlint`).
 - **`current-tree-secrets`**: runs `gitleaks dir --redact --no-banner
   --no-color .` to scan the working tree for secrets.
 - **`fixtures`** ([`scripts/checks/fixtures.sh`](../scripts/checks/fixtures.sh)):

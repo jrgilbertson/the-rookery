@@ -94,7 +94,9 @@ enforces:
   and checks the lookup tables in `references/prioritization.md`.
 - [`tests/managing-obsidian-tasks/fixtures/run-asset-checks.py`](managing-obsidian-tasks/fixtures/run-asset-checks.py):
   checks the structure of the shipped `managing-obsidian-tasks` assets: the
-  Base's views, the task template's properties, and the structure note.
+  Base's views, the task template's properties, and the structure note. It
+  then breaks temporary copies of the assets one way at a time and confirms
+  each check reports the break.
 - [`tests/repo-captain/fixtures/run-pr-check-tests.py`](repo-captain/fixtures/run-pr-check-tests.py):
   runs the shipped `skills/repo-captain/scripts/pr-check.py` with a read-only
   `gh` stub first on `PATH`. It covers snapshot changes, ignored noise,

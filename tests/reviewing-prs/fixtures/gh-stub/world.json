@@ -1,0 +1,276 @@
+{
+  "login": "octo-operator",
+  "reviewRequested": [
+    {"repo": "acme/vendor-lib", "number": 7}
+  ],
+  "nullNodes": ["acme/ledger-app#433"],
+  "repos": {
+    "acme/ledger-app": {
+      "permission": "ADMIN",
+      "visibility": "PRIVATE",
+      "defaultSha": "d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+      "issues": {
+        "77": {
+          "title": "Proration fails on a mid-cycle downgrade",
+          "body": "A downgrade in the middle of a month makes the invoice step fail.\n\n## Verification\n\n- A mid-cycle downgrade produces one prorated line.\n\nScores: V=2 U=1",
+          "labels": ["bug"]
+        }
+      },
+      "prs": {
+        "421": {
+          "head": "4f1c2a9e8b7d6c5f4e3a2b1c0d9e8f7a6b5c4d3e",
+          "title": "Fix proration on mid-cycle plan changes",
+          "body": "Fixes the invoice step.\r\n\r\nOwner: repo-captain · Author: worker-3 · Operator: octo-operator\r\n\r\nSee #78 and acme/cli-kit#12 for the earlier attempt.",
+          "labels": ["review:held"],
+          "closes": [{"number": 77}],
+          "files": ["billing/proration.py", "billing/test_proration.py", "docs/billing.md"],
+          "additions": 19,
+          "deletions": 4,
+          "reviews": [{"by": "review-bot", "state": "COMMENTED", "body": "Rounding changed in proration.py."}],
+          "threads": [
+            {"resolved": false, "comments": [{"by": "review-bot", "body": "This rounds half up now."}, {"by": "octo-operator", "body": "Intended."}]},
+            {"resolved": true, "comments": [{"by": "review-bot", "body": "Typo."}]}
+          ],
+          "diff": "diff --git a/billing/proration.py b/billing/proration.py\n--- a/billing/proration.py\n+++ b/billing/proration.py\n@@ -1 +1 @@\n-    return round(amount)\n+    return round_half_up(amount)\n"
+        },
+        "436": {
+          "head": "5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b",
+          "title": "Show the prorated amount on the plan card",
+          "body": "Owner: repo-captain · Author: worker-5 · Operator: octo-operator\n",
+          "comments": [
+            {"at": "@-5h", "body": "Fleet: hold\nHead: 5a6b7c8\nScores: V=3 U=1\nDetail: A new line on the plan card needs a person to look at it."},
+            {"at": "@-4h", "body": "Verdict: request changes\nHead: 5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b\nNotes: \"Take the amount from the billing helper.\"\n"}
+          ],
+          "diff": "diff --git a/web/plan-card.tsx b/web/plan-card.tsx\n+<p>{prorated}</p>\n"
+        },
+        "418": {
+          "head": "9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b",
+          "title": "Refactor: rename formatCents $(touch pwned) `id` </script>",
+          "body": "Renames a helper. The owner: is nobody in particular.\n",
+          "comments": [
+            {"at": "@-9h", "body": "Verdict: merge\nHead: 1111111111111111111111111111111111111111\nNotes: \"\""}
+          ],
+          "diff": "diff --git a/lib/money.ts b/lib/money.ts\n-export function formatCents\n+export function formatMinorUnits\n"
+        },
+        "405": {
+          "head": "0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e",
+          "title": "Bump left-pad from 1.3.0 to 1.3.1",
+          "author": "dependabot",
+          "bot": true,
+          "files": ["package-lock.json"],
+          "diff": "diff --git a/package-lock.json b/package-lock.json\n-1.3.0\n+1.3.1\n"
+        },
+        "440": {
+          "head": "7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d",
+          "title": "Add an index on invoices.created_at",
+          "body": "Owner: repo-captain · Author: worker-2 · Operator: octo-operator",
+          "diff": "diff --git a/db/migrations/0042_index.sql b/db/migrations/0042_index.sql\n+CREATE INDEX invoices_created_at ON invoices (created_at);\n"
+        },
+        "442": {
+          "head": "8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e",
+          "title": "Tidy the invoice fixtures",
+          "body": "Owner: repo-captain · Author: worker-4 · Operator: octo-operator",
+          "comments": [
+            {"by": "someone-else", "at": "@-3h", "body": "Fleet: hold\nHead: 8d9e0f1\nScores: V=3 U=3\nDetail: Not the operator, so this holds nothing."}
+          ],
+          "diff": "diff --git a/tests/fixtures/invoice.json b/tests/fixtures/invoice.json\n+{}\n"
+        },
+        "441": {
+          "head": "e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0",
+          "title": "Draft: try a new ledger layout",
+          "draft": true
+        },
+        "433": {
+          "head": "abababababababababababababababababababab",
+          "title": "Answered as a null node"
+        },
+        "410": {
+          "state": "MERGED",
+          "head": "1010101010101010101010101010101010101010",
+          "title": "Merged under a verdict at the reviewed head",
+          "mergedAt": "@-20h",
+          "comments": [{"at": "@-21h", "body": "Verdict: merge\nHead: 1010101010101010101010101010101010101010\nNotes: \"\""}]
+        },
+        "411": {
+          "state": "MERGED",
+          "head": "1111aaaa1111aaaa1111aaaa1111aaaa1111aaaa",
+          "title": "Merged with a four-line receipt",
+          "mergedAt": "@-19h",
+          "labels": ["review:auto-merged"],
+          "comments": [{"at": "@-19h", "body": "Fleet: auto-merge\nHead: 1111aaaa\nScores: V=1 U=1\nDetail: Test-only change."}]
+        },
+        "413": {
+          "state": "MERGED",
+          "head": "1313bbbb1313bbbb1313bbbb1313bbbb1313bbbb",
+          "title": "Merged with a legacy single-line receipt",
+          "mergedAt": "@-18h",
+          "comments": [{"at": "@-18h", "body": "Fleet: auto-merge · Head: 1313bbbb · V=1 U=2 · Comment-only change."}]
+        },
+        "414": {
+          "state": "MERGED",
+          "head": "1414cccc1414cccc1414cccc1414cccc1414cccc",
+          "title": "Merged with a prose receipt",
+          "mergedAt": "@-17h",
+          "comments": [{"at": "@-17h", "body": "Fleet: auto-merge. Merged as routine at 1414cccc, scores V=1 and U=1, a small test change."}]
+        },
+        "412": {
+          "state": "MERGED",
+          "head": "1212dddd1212dddd1212dddd1212dddd1212dddd",
+          "title": "Update copyright year",
+          "mergedAt": "@-16h",
+          "mergedBy": {"login": "pat-person", "type": "User"},
+          "labels": ["review:human-merged"]
+        },
+        "415": {
+          "state": "MERGED",
+          "head": "1515eeee1515eeee1515eeee1515eeee1515eeee",
+          "title": "Merged at a later head under a verdict-delta receipt",
+          "mergedAt": "@-15h",
+          "comments": [
+            {"at": "@-30h", "body": "Verdict: merge\nHead: 0505050505050505050505050505050505050505\nNotes: \"Looks right.\""},
+            {"at": "@-16h", "body": "Fleet: verdict-delta\nHead: 1515eeee1515\nScores: V=1 U=1\nDetail: A clean rebase onto main."}
+          ]
+        },
+        "416": {
+          "state": "MERGED",
+          "head": "1616ffff1616ffff1616ffff1616ffff1616ffff",
+          "title": "Merged after a hold replaced the verdict",
+          "mergedAt": "@-14h",
+          "comments": [
+            {"at": "@-30h", "body": "Verdict: merge\nHead: 1616ffff1616ffff1616ffff1616ffff1616ffff\nNotes: \"\""},
+            {"at": "@-28h", "body": "Fleet: hold\nHead: 1616ffff\nScores: V=? U=?\nDetail: The base branch changed after the verdict."}
+          ]
+        },
+        "417": {
+          "state": "MERGED",
+          "head": "1717000017170000171700001717000017170000",
+          "title": "Merged against a request for changes",
+          "mergedAt": "@-13h",
+          "comments": [{"at": "@-26h", "body": "Verdict: request changes\nHead: 1717000017170000171700001717000017170000\nNotes: \"Keep the old rounding.\""}]
+        },
+        "419": {
+          "state": "MERGED",
+          "head": "1919222219192222191922221919222219192222",
+          "title": "Merged under a receipt with a five-character head",
+          "mergedAt": "@-12h",
+          "comments": [{"at": "@-12h", "body": "Fleet: auto-merge\nHead: 19192\nScores: V=1 U=1\nDetail: Routine."}]
+        },
+        "408": {
+          "state": "MERGED",
+          "head": "0808080808080808080808080808080808080808",
+          "title": "Merged before the last audit ended",
+          "mergedAt": "@-3d"
+        },
+        "407": {
+          "state": "MERGED",
+          "head": "0707070707070707070707070707070707070707",
+          "title": "Merged three weeks ago",
+          "mergedAt": "@-20d"
+        }
+      }
+    },
+    "acme/cli-kit": {
+      "permission": "WRITE",
+      "visibility": "PUBLIC",
+      "defaultBranch": "trunk",
+      "defaultSha": "c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2",
+      "issues": {
+        "12": {"title": "Earlier attempt at proration", "author": "casey-dev", "body": "Closed without merging.", "state": "CLOSED"}
+      },
+      "runs": {
+        "9001": "unit\tRun tests\t2026-12-04T10:00:00.0000000Z \u001b[31mFAIL\u001b[0m test_retry_backoff\nunit\tRun tests\t2026-12-04T10:00:01.0000000Z AssertionError: 3 != 4\n"
+      },
+      "prs": {
+        "131": {
+          "head": "1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c",
+          "title": "Unify HTTP client helpers and add retry backoff",
+          "author": "casey-dev",
+          "base": "trunk",
+          "mergeable": "CONFLICTING",
+          "checks": [
+            {"name": "unit", "conclusion": "FAILURE", "url": "https://github.com/acme/cli-kit/actions/runs/9001/job/1"},
+            {"name": "lint", "conclusion": "FAILURE", "url": "https://github.com/acme/cli-kit/actions/runs/9002/job/2"},
+            {"name": "vendor-ci", "conclusion": "FAILURE", "url": "https://ci.example.com/build/5"},
+            {"name": "docs", "conclusion": "SUCCESS", "url": "https://github.com/acme/cli-kit/actions/runs/9003/job/3"}
+          ],
+          "diff": "diff --git a/http/client.py b/http/client.py\n+def retry():\n+    pass\n"
+        },
+        "134": {
+          "head": "2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d",
+          "title": "Add a --quiet flag",
+          "author": "fork-friend",
+          "cross": true,
+          "base": "trunk",
+          "body": "Owner: repo-captain · Author: worker-1 · Operator: octo-operator",
+          "diff": "diff --git a/cli/flags.py b/cli/flags.py\n+QUIET = False\n"
+        },
+        "137": {
+          "head": "3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e",
+          "title": "Cache the parsed config",
+          "base": "trunk",
+          "body": "Owner: repo-captain · Author: worker-6 · Operator: octo-operator",
+          "checks": "pending",
+          "diff": "diff --git a/cli/config.py b/cli/config.py\n+CACHE = {}\n"
+        },
+        "138": {
+          "head": "4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f",
+          "title": "Document the plugin hooks",
+          "base": "trunk",
+          "body": "Owner: repo-captain · Author: worker-6 · Operator: octo-operator\nOwner: repo-captain · Author: worker-6 · Operator: octo-operator",
+          "checks": "none",
+          "diff": "diff --git a/docs/plugins.md b/docs/plugins.md\n+Hooks.\n"
+        },
+        "129": {
+          "state": "MERGED",
+          "head": "2929292929292929292929292929292929292929",
+          "title": "Cache the session token",
+          "mergedAt": "@-3d",
+          "comments": [{"at": "@-4d", "body": "Verdict: merge\nHead: 0909090909090909090909090909090909090909\nNotes: \"\""}]
+        },
+        "128": {
+          "state": "MERGED",
+          "head": "2828282828282828282828282828282828282828",
+          "title": "Merged nine days ago",
+          "mergedAt": "@-9d"
+        }
+      }
+    },
+    "acme/docs-site": {
+      "unreadable": true,
+      "defaultSha": "d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3"
+    },
+    "acme/old-tools": {
+      "archived": true,
+      "defaultSha": "a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4",
+      "prs": {
+        "3": {"head": "0303030303030303030303030303030303030303", "title": "Open in an archived repository"}
+      }
+    },
+    "acme/vendor-lib": {
+      "permission": "READ",
+      "listed": false,
+      "visibility": "PUBLIC",
+      "defaultSha": "e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5",
+      "prs": {
+        "7": {
+          "head": "0707aaaa0707aaaa0707aaaa0707aaaa0707aaaa",
+          "title": "Pin the TLS minimum version",
+          "author": "vendor-dev",
+          "requested": ["octo-operator"],
+          "diff": "diff --git a/tls.py b/tls.py\n+MIN = '1.2'\n"
+        },
+        "8": {
+          "head": "0808aaaa0808aaaa0808aaaa0808aaaa0808aaaa",
+          "title": "Not asking for the operator's review",
+          "author": "vendor-dev"
+        },
+        "5": {
+          "state": "MERGED",
+          "head": "0505aaaa0505aaaa0505aaaa0505aaaa0505aaaa",
+          "title": "Merged where the operator cannot merge",
+          "mergedAt": "@-1d"
+        }
+      }
+    }
+  }
+}

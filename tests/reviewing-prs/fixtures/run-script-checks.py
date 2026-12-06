@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the reviewing-prs round scripts: assembly, the round schema and the build's audit state.
+"""Check the reviewing-prs round scripts: collection, assembly, the round schema and the build's audit state.
 
 A round's data is written by one script, assemble-round.py, from the facts in
 collected.json and one reader block per pull request, and build-review-page.py
@@ -12,6 +12,14 @@ Each refusal is checked for a non-zero exit, no output file, and a message that
 names the pull request and the field. Every build runs with XDG_STATE_HOME set
 to a temporary directory, so the audit state these checks read and write never
 touches the real one. Nothing here reaches the network or a model.
+
+collect-round.py fetches from GitHub for itself, so its checks put the `gh`
+stand-in in gh-stub/ first on PATH and point it at a copy of gh-stub/world.json,
+a small model of GitHub that each check changes before collecting. The stand-in
+denies every write and logs every call. A `sleep` stand-in beside it records a
+retry's wait instead of waiting. receipts.py, the one parser of the review
+contract's verdict, receipt and ownership formats, is checked through those
+rounds and directly.
 """
 
 from __future__ import annotations
@@ -25,6 +33,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest import mock
 
@@ -33,6 +42,11 @@ ROOT = HERE.parents[2]
 SCRIPTS = ROOT / "skills/reviewing-prs/scripts"
 ASSEMBLE = SCRIPTS / "assemble-round.py"
 BUILD = SCRIPTS / "build-review-page.py"
+COLLECT = SCRIPTS / "collect-round.py"
+RECEIPTS = SCRIPTS / "receipts.py"
+GH_STUB = HERE / "gh-stub"
+WORLD = GH_STUB / "world.json"
+OPERATOR = "octo-operator"
 COLLECTED = HERE / "collected.json"
 BLOCKS = HERE / "blocks"
 SAMPLE = HERE / "sample-round.json"
@@ -420,15 +434,528 @@ def check_build_and_state() -> None:
               f"{state_file(state_home).read_text()}")
 
 
+class Collection:
+    """One disposable collection: a copy of the stub's world to change, an output directory and a state home."""
+
+    def __init__(self, root: Path) -> None:
+        self.root = root
+        self.stub = root / "stub"
+        self.stub.mkdir()
+        self.out = root / "round"
+        self.state_home = root / "state"
+        self.world = load(WORLD)
+
+    def seed_state(self, times: dict[str, str]) -> None:
+        state_file(self.state_home).parent.mkdir(parents=True, exist_ok=True)
+        write(state_file(self.state_home), {"auditedThrough": times})
+
+    def collect(self, *args: str, out: Path | None = None) -> subprocess.CompletedProcess:
+        write(self.stub / "world.json", self.world)
+        env = {**os.environ, "XDG_STATE_HOME": str(self.state_home), "PYTHONDONTWRITEBYTECODE": "1",
+               "GH_STUB_DIR": str(self.stub), "PATH": f"{GH_STUB}{os.pathsep}{os.environ.get('PATH', '')}"}
+        return subprocess.run([sys.executable, str(COLLECT), str(out or self.out), *args],
+                              capture_output=True, text=True, check=False, env=env)
+
+    def calls(self) -> list[dict]:
+        log = self.stub / "calls.jsonl"
+        return [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()] if log.exists() else []
+
+    def sleeps(self) -> list[str]:
+        log = self.stub / "sleeps"
+        return log.read_text(encoding="utf-8").split() if log.exists() else []
+
+    def collected(self) -> dict:
+        return load(self.out / "collected.json")
+
+    def prs(self) -> dict[str, dict]:
+        return {f"{pr['repo']}#{pr['number']}": pr for pr in self.collected()["prs"]}
+
+    def merged(self) -> dict[str, dict]:
+        return {audit["repo"]: audit for audit in self.collected()["merged"]}
+
+    def index(self) -> dict:
+        return load(self.out / "reader-inputs.json")
+
+    def reader_input(self, ref: str) -> dict:
+        return load(self.out / self.index()["prs"][ref]["input"])
+
+    def assemble_and_build(self) -> tuple[subprocess.CompletedProcess, subprocess.CompletedProcess | None]:
+        """Stand in for the readers with one valid block per pull request, then assemble and build."""
+        blocks = self.out / "blocks"
+        blocks.mkdir(exist_ok=True)
+        for ref, pr in self.prs().items():
+            block = {"ref": ref, "head": pr["head"], "scores": {"verify": 1, "undo": 1}}
+            if pr["bucket"] != "in-flight":
+                block.update(does="It changes one thing.", eli5="It fixes one toy.", call="Your call",
+                             reason="A stand-in reader wrote this.", scopeNote="", notChecked="")
+            write(self.out / self.index()["prs"][ref]["block"], block)
+        round_path = self.out / "round.json"
+        assembled = run(ASSEMBLE, self.out / "collected.json", blocks, round_path, state_home=self.state_home)
+        if assembled.returncode != 0:
+            return assembled, None
+        built, _page = build(round_path, self.state_home, self.out / "heads.json")
+        return assembled, built
+
+
+def scratch_collection(body) -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        body(Collection(Path(tmp).resolve()))
+
+
+def utc(value: str) -> datetime:
+    return datetime.strptime(value, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+
+
+def ago(**delta: int) -> str:
+    return (datetime.now(timezone.utc) - timedelta(**delta)).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def check_collected_round(scratch: Collection) -> None:
+    scratch.world["repos"]["acme/ledger-app"]["prs"]["436"]["comments"] += [
+        {"by": "other", "body": "update"} for _ in range(101)]
+    last_audit = ago(days=2)
+    scratch.seed_state({"acme/ledger-app": last_audit, "acme/docs-site": "2026-11-20T00:00:00Z",
+                        "acme/elsewhere": "2026-11-01T00:00:00Z"})
+    state_before = state_file(scratch.state_home).read_bytes()
+    result = scratch.collect()
+    check(result.returncode == 0, f"a stubbed round must collect: rc={result.returncode}, {result.stderr.strip()!r}")
+    if result.returncode != 0:
+        return
+    collected, prs, index = scratch.collected(), scratch.prs(), scratch.index()
+
+    expected = {
+        "acme/ledger-app#421": ("held", "owned by repo-captain"),
+        "acme/ledger-app#436": ("held", "owned by repo-captain"),
+        "acme/ledger-app#418": ("unclassified", "No owner"),
+        "acme/ledger-app#405": ("bot", "Dependabot"),
+        "acme/ledger-app#440": ("in-flight", "owned by repo-captain"),
+        "acme/ledger-app#442": ("in-flight", "owned by repo-captain"),
+        "acme/cli-kit#131": ("unclassified", "External contributor"),
+        "acme/cli-kit#134": ("unclassified", "External fork"),
+        "acme/cli-kit#137": ("in-flight", "owned by repo-captain"),
+        "acme/cli-kit#138": ("unclassified", "Ambiguous owner"),
+        "acme/vendor-lib#7": ("unclassified", "Review only"),
+    }
+    got = {ref: (pr["bucket"], pr["owner"]) for ref, pr in prs.items()}
+    check(got == expected, f"a stubbed round must give each open pull request its bucket and ownership: {got}")
+    world_heads = {f"{repo}#{number}": pr["head"] for repo, spec in scratch.world["repos"].items()
+                   for number, pr in spec.get("prs", {}).items()}
+    heads = load(scratch.out / "heads.json")
+    check(heads == {ref: world_heads[ref] for ref in expected},
+          f"heads.json must hold exactly the reviewed head of every collected pull request: {heads}")
+    check(all(pr["head"] == heads.get(ref) for ref, pr in prs.items()),
+          "collected.json and heads.json must agree on every head")
+    if got != expected:
+        return
+
+    check((prs["acme/cli-kit#131"]["checks"], prs["acme/cli-kit#131"]["conflict"]) == ("fail", True)
+          and prs["acme/cli-kit#131"]["status"] == "checks fail · conflicts with trunk",
+          f"failing checks and a conflict must be collected and shown: {prs['acme/cli-kit#131']}")
+    check(prs["acme/cli-kit#137"]["checks"] == "pending" and prs["acme/cli-kit#137"]["status"].startswith("checks running"),
+          f"unfinished checks must be collected as pending: {prs['acme/cli-kit#137']}")
+    check(prs["acme/cli-kit#138"]["checks"] == "pass" and prs["acme/cli-kit#138"]["status"].startswith("no checks"),
+          f"a pull request with no checks must say so: {prs['acme/cli-kit#138']}")
+    check(prs["acme/ledger-app#436"].get("postedVerdict")
+          == {"verdict": "request changes", "notes": "Take the amount from the billing helper."}
+          and "request changes already posted at this head" in prs["acme/ledger-app#436"]["status"],
+          f"the operator's verdict at the reviewed head must be carried as postedVerdict: {prs['acme/ledger-app#436']}")
+    check("postedVerdict" not in prs["acme/ledger-app#418"]
+          and "merge verdict posted at another head" in prs["acme/ledger-app#418"]["status"],
+          f"a verdict at another head must be flagged and never carried as posted: {prs['acme/ledger-app#418']}")
+    check(prs["acme/ledger-app#421"]["size"] == {"additions": 19, "deletions": 4, "files": 3},
+          f"the size must come from GitHub: {prs['acme/ledger-app#421']['size']}")
+
+    notices = "\n".join(collected["notices"])
+    check("acme/ledger-app#433" in notices and "acme/ledger-app#433" not in index["prs"],
+          f"a null pull request node must drop that pull request with a notice naming it: {collected['notices']}")
+    check("acme/docs-site" in notices,
+          f"one unreadable repository must become a notice naming it while the others collect: {collected['notices']}")
+    check("draft" in notices.lower(), f"the drafts left out must be counted in a notice: {collected['notices']}")
+
+    merged = scratch.merged()
+    ledger, kit, docs = merged.get("acme/ledger-app"), merged.get("acme/cli-kit"), merged.get("acme/docs-site")
+    check(set(merged) == {"acme/ledger-app", "acme/cli-kit", "acme/docs-site"},
+          f"the audit must cover each repository the operator can merge in that had merges or a recorded time: {set(merged)}")
+    if ledger and kit and docs:
+        failing = {entry["number"]: entry["reason"] for entry in ledger["failing"]}
+        check(ledger["checked"] == 9 and set(failing) == {412, 414, 416, 417, 419},
+              f"the audit must test every merge in the window and list only the ones without authority: "
+              f"checked={ledger['checked']}, failing={failing}")
+        check(410 not in failing, "a merge under the operator's merge verdict at the reviewed head must pass with no receipt")
+        check(411 not in failing and 413 not in failing and 415 not in failing,
+              "a four-line receipt, a legacy single-line receipt and a routine verdict-delta receipt must each pass")
+        check("not a receipt" in failing.get(414, ""), f"a prose receipt must fail with its reason: {failing.get(414)!r}")
+        check("person" in failing.get(412, "") and "pat-person" in failing.get(412, "")
+              and "review:human-merged" in failing.get(412, ""),
+              f"a human merge with no verdict must say a person merged it, and name its review label: {failing.get(412)!r}")
+        check("hold" in failing.get(416, "") and "request changes" in failing.get(417, "")
+              and "7 characters" in failing.get(419, ""),
+              f"a later hold, a request for changes and a too-short receipt head must each be named: {failing}")
+        check((ledger["windowSource"], ledger["windowStart"], ledger["complete"]) == ("last audit", last_audit, True),
+              f"a repository with a recorded time must start its window there: {ledger}")
+        check(kit["windowSource"] == "7-day default"
+              and utc(kit["windowEnd"]) - utc(kit["windowStart"]) == timedelta(days=7)
+              and kit["checked"] == 1 and [entry["number"] for entry in kit["failing"]] == [129],
+              f"a repository with no recorded time must get a 7-day window and say so: {kit}")
+        check(bool(kit["failing"]) and "earlier head" in kit["failing"][0]["reason"],
+              f"a merge verdict at an earlier head with no receipt must say so: {kit['failing']}")
+        check(docs["complete"] is False and docs["checked"] == 0 and docs["windowStart"] == "2026-11-20T00:00:00Z",
+              f"a repository that could not be read must be audited as incomplete from its recorded time: {docs}")
+        check(len({audit["windowEnd"] for audit in merged.values()}) == 1 and ledger["windowEnd"] <= ago(),
+              "every repository's window must end when this collection began")
+    check(state_file(scratch.state_home).read_bytes() == state_before, "collecting must never change the audit state file")
+
+    check(index["operator"] == OPERATOR and index["repos"].get("acme/cli-kit") == {
+        "defaultBranch": "trunk", "policySha": "c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2",
+        "visibility": "PUBLIC", "canMerge": True},
+        f"the reader inputs must pin each repository's default branch and policy commit: {index.get('repos')}")
+    held, in_flight = scratch.reader_input("acme/ledger-app#421"), scratch.reader_input("acme/ledger-app#440")
+    check(held.get("ownership") == {"kind": "trusted", "role": "repo-captain"}
+          and held.get("isCrossRepository") is False
+          and scratch.reader_input("acme/cli-kit#134").get("isCrossRepository") is True,
+          "posting must be able to compare ownership and fork state to the reviewed facts")
+    check(index["prs"]["acme/ledger-app#440"]["read"] == "hold-test"
+          and (scratch.out / index["prs"]["acme/ledger-app#440"]["diff"]).read_text(encoding="utf-8")
+          == scratch.world["repos"]["acme/ledger-app"]["prs"]["440"]["diff"]
+          and "threads" not in in_flight and "failingChecks" not in in_flight,
+          f"an unheld in-flight pull request must have its raw diff written for the reduced hold-test read: {in_flight}")
+    check(index["prs"]["acme/ledger-app#421"]["read"] == "card" and held["read"] == "card"
+          and (scratch.out / held["diff"]).read_text(encoding="utf-8")
+          == scratch.world["repos"]["acme/ledger-app"]["prs"]["421"]["diff"],
+          "a held pull request must get the full card read, not the hold-test read")
+    check(set(index["prs"]) == set(expected) and all(
+        os.stat(scratch.out / entry[key]).st_mode & 0o777 == 0o600
+        for entry in index["prs"].values() for key in ("input", "diff")),
+        "every collected pull request must have a private input file and a private diff file")
+    check(os.stat(scratch.out).st_mode & 0o777 == 0o700 and all(
+        os.stat(scratch.out / name).st_mode & 0o777 == 0o600
+        for name in ("collected.json", "heads.json", "reader-inputs.json")),
+        "the output directory must be mode 0700 and its files 0600")
+    issues = {(issue["repo"], issue["number"]): issue for issue in held["issues"]}
+    linked = issues.get(("acme/ledger-app", 77), {})
+    check(linked.get("closing") is True and "Verification" in linked.get("body", "") and bool(linked.get("title"))
+          and set(linked) <= {"repo", "number", "title", "author", "body", "labels", "state", "url", "closing"},
+          f"a linked issue must be carried as its compact fields: {linked}")
+    check(issues.get(("acme/cli-kit", 12), {}).get("author") == "casey-dev"
+          and "missing" in issues.get(("acme/ledger-app", 78), {}),
+          f"an issue the body references must be fetched, and one that cannot be read recorded as missing: {issues}")
+    check(index["repos"]["acme/ledger-app"]["policySha"] == held["repo"]["policySha"] == "d1" * 20
+          and held["head"] == heads["acme/ledger-app#421"] and held["changedPaths"] == [
+              "billing/proration.py", "billing/test_proration.py", "docs/billing.md"],
+          f"a reader input must carry the head, the changed paths and its repository's pin: {held}")
+    check(len(held["threads"]) == 2 and held["threads"][0]["resolved"] is False
+          and held["threads"][0]["comments"][0]["body"] == "This rounds half up now.",
+          f"a reader input must carry the review threads with their resolved state: {held.get('threads')}")
+    failing_checks = {entry["name"]: entry for entry in scratch.reader_input("acme/cli-kit#131")["failingChecks"]}
+    check(set(failing_checks) == {"unit", "lint", "vendor-ci"}
+          and "AssertionError: 3 != 4" in (failing_checks["unit"].get("log") or "")
+          and "\x1b" not in (failing_checks["unit"].get("log") or ""),
+          f"a failing check's log excerpt must be carried with its colour codes stripped: {failing_checks}")
+    check(failing_checks.get("lint", {}).get("log") is None and bool(failing_checks.get("lint", {}).get("missing"))
+          and bool(failing_checks.get("vendor-ci", {}).get("missing")),
+          f"a failing-check log that cannot be fetched must be recorded as missing without failing the run: {failing_checks}")
+
+    calls = scratch.calls()
+    check(bool(calls) and not any(call["denied"] for call in calls), "collection must make no call the stand-in denies")
+    allowed = {("api", "user"), ("api", "--paginate"), ("api", "graphql"), ("search", "prs"), ("pr", "diff"),
+               ("issue", "view"), ("run", "view")}
+    strays = [call["argv"] for call in calls if tuple(call["argv"][:2]) not in allowed]
+    check(not strays, f"collection must use only its read commands: {strays[:3]}")
+    check(not (scratch.root / "pwned").exists() and not (Path.cwd() / "pwned").exists(),
+          "a title from GitHub must never run as shell code")
+
+    assembled, built = scratch.assemble_and_build()
+    check(assembled.returncode == 0 and built is not None and built.returncode == 0,
+          f"assembly and the build must accept a collected round with matching blocks: "
+          f"{assembled.stderr.strip()!r} {built.stderr.strip() if built else ''!r}")
+    if assembled.returncode == 0:
+        round_data = load(scratch.out / "round.json")
+        check(len(round_data["prs"]) == 8 and len(round_data["inFlight"]) == 3,
+              f"the assembled round must hold 8 cards and 3 in-flight rows: "
+              f"{len(round_data['prs'])}, {len(round_data['inFlight'])}")
+
+    # The build above advanced the state. Put it back: a second collection before a build audits the same window.
+    state_file(scratch.state_home).write_bytes(state_before)
+    scratch.out = scratch.root / "second-round"
+    again = scratch.collect()
+    check(again.returncode == 0, f"a second collection must succeed: {again.stderr.strip()!r}")
+    if again.returncode == 0 and ledger and kit:
+        second = scratch.merged()
+        check((second["acme/ledger-app"]["windowStart"], second["acme/ledger-app"]["windowSource"])
+              == (ledger["windowStart"], ledger["windowSource"])
+              and second["acme/cli-kit"]["windowSource"] == "7-day default",
+              "a second collection before a build must use the same window")
+        check(state_file(scratch.state_home).read_bytes() == state_before,
+              "a second collection must leave the audit state file unchanged")
+
+
+def check_no_state_file(scratch: Collection) -> None:
+    prs = scratch.world["repos"]["acme/cli-kit"]["prs"]
+    for number in range(1, 101):
+        prs[str(number)] = {"head": "a" * 40, "draft": True}
+    result = scratch.collect("--repo", "acme/cli-kit")
+    check(result.returncode == 0 and not (scratch.state_home / "reviewing-prs").exists(),
+          f"collecting with no audit state file must not create one: rc={result.returncode}, {result.stderr.strip()!r}")
+
+    check("acme/cli-kit#131" in scratch.prs(), "discovery must include a non-draft pull request after the first 100")
+
+
+def check_limited_round(scratch: Collection) -> None:
+    seeded = {"acme/ledger-app": "2026-12-01T00:00:00Z", "acme/docs-site": "2026-11-20T00:00:00Z",
+              "acme/cli-kit": ago(days=4)}
+    scratch.seed_state(seeded)
+    scratch.world["repos"]["acme/cli-kit"]["filler"] = {"count": 120, "start": 2000, "mergedAt": "@-1d"}
+    result = scratch.collect("--repo", "acme/cli-kit")
+    check(result.returncode == 0, f"a round limited to one repository must collect: {result.stderr.strip()!r}")
+    if result.returncode != 0:
+        return
+    merged = scratch.merged()
+    check(set(merged) == {"acme/cli-kit"} and {pr["repo"] for pr in scratch.collected()["prs"]} == {"acme/cli-kit"},
+          f"a limited round must collect and audit only the named repository: {set(merged)}")
+    check(merged["acme/cli-kit"]["checked"] == 121 and merged["acme/cli-kit"]["complete"] is True
+          and [entry["number"] for entry in merged["acme/cli-kit"]["failing"]] == [129],
+          f"a merged list longer than one page must be read to the start of the window: {merged['acme/cli-kit']['checked']}")
+    touched = [call["argv"] for call in scratch.calls()
+               if any("ledger-app" in arg or "docs-site" in arg for arg in call["argv"])]
+    check(not touched, f"a limited round must not read any other repository: {touched[:2]}")
+    assembled, built = scratch.assemble_and_build()
+    check(assembled.returncode == 0 and built is not None and built.returncode == 0,
+          f"a limited round must assemble and build: {assembled.stderr.strip()!r}")
+    if built is not None and built.returncode == 0:
+        after = load(state_file(scratch.state_home))["auditedThrough"]
+        check(after == {**seeded, "acme/cli-kit": merged["acme/cli-kit"]["windowEnd"]},
+              f"a round limited to one repository must leave every other repository's time unchanged after the build: {after}")
+
+
+def check_incomplete_audits(scratch: Collection) -> None:
+    seeded = {"acme/ledger-app": ago(days=2), "acme/docs-site": "2026-11-20T00:00:00Z", "acme/cli-kit": ago(days=4)}
+    scratch.seed_state(seeded)
+    world = scratch.world
+    world["repos"]["acme/ledger-app"]["prs"]["410"]["commentsTotal"] = 101
+    world["repos"]["acme/ledger-app"]["prs"]["442"]["requested"] = [f"reader-{n}" for n in range(20)] + [OPERATOR]
+    world["repos"]["acme/ledger-app"]["prs"]["421"]["labels"] = [f"label-{n}" for n in range(50)] + ["review:held"]
+    world["nullNodes"].append("acme/ledger-app#411")
+    world["repos"]["acme/ledger-app"]["prs"]["440"]["headAfterDiff"] = "f" * 40
+    world["repos"]["acme/cli-kit"]["prs"]["134"]["threads"] = None
+    world["repos"]["acme/cli-kit"]["runs"]["9001"] = "".join(
+        f"unit\tRun tests\t2026-12-04T10:00:{line:02d}.0000000Z line {line}\n" for line in range(60))
+    world["faults"] = [
+        {"match": r"^issue view 77\b", "times": 1, "stderr": "HTTP 403: You have exceeded a secondary rate limit."},
+        {"match": r"^pr diff 442\b", "times": 2, "stderr": "gh: Server Error (HTTP 502)"},
+        {"match": r"^pr diff 436\b", "stderr": "gh: Server Error (HTTP 502)"},
+    ]
+    result = scratch.collect()
+    check(result.returncode == 0, f"a round with unreadable parts must still collect: {result.stderr.strip()!r}")
+    if result.returncode != 0:
+        return
+    collected, prs, merged = scratch.collected(), scratch.prs(), scratch.merged()
+    notices = "\n".join(collected["notices"])
+    check(merged["acme/ledger-app"]["complete"] is False and merged["acme/ledger-app"]["checked"] == 7
+          and "acme/ledger-app#410" in notices
+          and "acme/ledger-app#411" in notices,
+          f"a merged pull request answered as a null node must be dropped with a notice and leave its audit incomplete: "
+          f"{merged['acme/ledger-app']}")
+    check("acme/ledger-app#440" in notices and "acme/ledger-app#440" not in prs
+          and "acme/ledger-app#440" not in load(scratch.out / "heads.json"),
+          f"a pull request whose head moved while its diff was read must be dropped with a notice: {collected['notices']}")
+    check("acme/cli-kit#134" in notices and "acme/cli-kit#134" not in prs,
+          f"a pull request whose review threads GitHub did not return must be dropped, never read as having none: "
+          f"{collected['notices']}")
+    check(sorted(scratch.sleeps()) == sorted(["60", "2", "8", "2", "8", "30"]),
+          f"a secondary limit and a 5xx must each be retried with their waits, three times at most: {scratch.sleeps()}")
+    check(prs["acme/ledger-app#442"]["bucket"] == "unclassified"
+          and scratch.reader_input("acme/ledger-app#442").get("reviewRequested") is True,
+          "a direct request for the operator to review must get a decision card, even with a trusted owner")
+    check(prs["acme/ledger-app#421"]["bucket"] == "held", "a hold label past the first 50 must be respected")
+    retried = scratch.index()["prs"].get("acme/ledger-app#442", {}).get("diff")
+    check(bool(retried) and (scratch.out / retried).is_file(), "a read that succeeds on a retry must be collected as usual")
+    stuck = scratch.reader_input("acme/ledger-app#436") if "acme/ledger-app#436" in prs else {}
+    check(stuck.get("diff", "") is None and bool(stuck.get("notices"))
+          and len([call for call in scratch.calls() if call["argv"][:3] == ["pr", "diff", "436"]]) == 4,
+          f"a diff that still fails after three retries must be recorded as missing on that pull request: {stuck}")
+    log = scratch.reader_input("acme/cli-kit#131")["failingChecks"][0].get("log") or ""
+    check("line 59" in log and "line 10\n" in log and "line 9\n" not in log,
+          "a failing-check log excerpt must keep about the last 50 lines of each failing step")
+    assembled, built = scratch.assemble_and_build()
+    check(assembled.returncode == 0 and built is not None and built.returncode == 0,
+          f"a round with unreadable parts must assemble and build: {assembled.stderr.strip()!r}")
+    if built is not None and built.returncode == 0:
+        after = load(state_file(scratch.state_home))["auditedThrough"]
+        check(after == {**seeded, "acme/cli-kit": merged["acme/cli-kit"]["windowEnd"]},
+              f"a repository that could not be read, or that dropped a merged entry, must keep its old time after the "
+              f"build: {after}")
+
+
+def check_merged_list_cut_short(scratch: Collection) -> None:
+    scratch.world["repos"]["acme/cli-kit"]["filler"] = {"count": 120, "start": 2000, "mergedAt": "@-1d"}
+    scratch.world["faults"] = [{"match": r"after=", "stderr": "gh: Server Error (HTTP 502)"}]
+    result = scratch.collect("--repo", "acme/cli-kit", "--since", "2026-01-01")
+    check(result.returncode == 0, f"a merged list that stops early must not fail the round: {result.stderr.strip()!r}")
+    if result.returncode != 0:
+        return
+    audit = scratch.merged()["acme/cli-kit"]
+    check(audit["complete"] is False and audit["checked"] == 100 and audit["windowSource"] == "operator"
+          and audit["windowStart"] == "2026-01-01T00:00:00Z"
+          and any("acme/cli-kit" in notice and "merged" in notice for notice in scratch.collected()["notices"]),
+          f"a merged list that could not be read to the start of an operator-named window must be marked incomplete: {audit}")
+
+
+def check_rate_limit() -> None:
+    reset = int(datetime.now(timezone.utc).timestamp()) + 1234
+    reset_text = datetime.fromtimestamp(reset, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    message = "gh: API rate limit exceeded for user ID 1. (HTTP 403)"
+
+    def spent(match: str, resource: str):
+        def body(scratch: Collection) -> None:
+            scratch.world["faults"] = [{"match": match, "stderr": message}]
+            scratch.world["rateLimit"] = {resource: {"remaining": 0, "reset": reset}}
+            result = scratch.collect()
+            check(result.returncode == 3 and reset_text in result.stderr and not result.stdout.strip(),
+                  f"a spent primary rate limit ({match}) must exit 3 and name the reset time {reset_text}: "
+                  f"rc={result.returncode}, {result.stderr.strip()!r}")
+            left = sorted(path.name for path in scratch.out.rglob("*")) if scratch.out.exists() else []
+            check(not left, f"a spent primary rate limit must leave no output file: {left}")
+            check(not scratch.sleeps(), "a spent primary rate limit must not be retried")
+        return body
+
+    scratch_collection(spent(r"^pr diff 138\b", "core"))       # after most of the round was read
+    scratch_collection(spent(r"^api graphql\b", "graphql"))    # on the first GraphQL read
+
+
+def check_refused_runs(scratch: Collection) -> None:
+    occupied = scratch.root / "occupied"
+    (occupied / "inputs").mkdir(parents=True)
+    original = occupied / "inputs" / "keep"
+    original.write_text("belongs to the operator")
+    result = scratch.collect("--repo", "acme/cli-kit", out=occupied)
+    check(result.returncode == 1 and original.exists() and not scratch.calls(),
+          "collection must refuse a nonempty directory before any fetch or change")
+    inside = HERE / "collected-inside-the-repository"
+    result = scratch.collect(out=inside)
+    check(result.returncode == 1 and not inside.exists() and "repository" in result.stderr and not scratch.calls(),
+          f"an output directory inside a repository must be refused before anything is read: "
+          f"rc={result.returncode}, {result.stderr.strip()!r}")
+    result = scratch.collect("--repo", "acme/cli-kit; touch pwned")
+    check(result.returncode == 2 and not scratch.calls(), f"a malformed --repo must be refused: rc={result.returncode}")
+    state_file(scratch.state_home).parent.mkdir(parents=True)
+    state_file(scratch.state_home).write_text("{not json", encoding="utf-8")
+    result = scratch.collect()
+    check(result.returncode == 1 and "audit state" in result.stderr and not scratch.out.exists(),
+          f"an unreadable audit state file must refuse the run: rc={result.returncode}, {result.stderr.strip()!r}")
+
+
+def check_stub_denies_writes(scratch: Collection) -> None:
+    write(scratch.stub / "world.json", scratch.world)
+    env = {**os.environ, "GH_STUB_DIR": str(scratch.stub)}
+    writes = [
+        ["pr", "comment", "421", "-R", "acme/ledger-app", "--body-file", "x"],
+        ["pr", "review", "421", "-R", "acme/ledger-app", "--approve"],
+        ["pr", "edit", "421", "-R", "acme/ledger-app", "--remove-reviewer", OPERATOR],
+        ["pr", "merge", "421", "-R", "acme/ledger-app"],
+        ["api", "-X", "POST", "repos/acme/ledger-app/issues/421/comments"],
+        ["api", "repos/acme/ledger-app/issues/421/comments", "-f", "body=x"],
+        ["api", "--method=DELETE", "repos/acme/ledger-app/issues/comments/1"],
+        ["api", "graphql", "-f", "query=mutation { addComment(input: {}) { clientMutationId } }"],
+        ["issue", "comment", "77", "-R", "acme/ledger-app", "--body", "x"],
+        ["label", "create", "review:held"],
+    ]
+    for argv in writes:
+        result = subprocess.run([str(GH_STUB / "gh"), *argv], capture_output=True, text=True, check=False, env=env)
+        check(result.returncode == 3, f"the gh stand-in must deny {' '.join(argv[:3])}: rc={result.returncode}")
+    check(len([call for call in scratch.calls() if call["denied"]]) == len(writes),
+          "the gh stand-in must log every denied call")
+
+
+def check_receipts() -> None:
+    sys.path.insert(0, str(SCRIPTS))
+    sys.dont_write_bytecode = True  # keep the skill's scripts directory free of caches
+    try:
+        import receipts
+    except ImportError as error:
+        check(False, f"receipts.py must be importable from the scripts directory: {error}")
+        return
+    finally:
+        sys.path.pop(0)
+    head = "ab" * 20
+
+    def comment(body: str, at: str = "2026-12-01T00:00:00Z", by: str = OPERATOR) -> dict:
+        return {"author": {"login": by}, "createdAt": at, "body": body}
+
+    verdict = receipts.parse_verdict(f'Verdict: merge\r\nHead: {head}\r\nNotes: "Fine | as is."\r\n')
+    check(verdict is not None and (verdict.verdict, verdict.head, verdict.notes) == ("merge", head, "Fine | as is."),
+          f"the three-line verdict must parse with its notes: {verdict}")
+    for body in (f'Verdict: merge\nHead: {head[:12]}\nNotes: ""', f'Verdict: approve\nHead: {head}\nNotes: ""',
+                 f'Verdict: merge\nHead: {head}', f'Looks good.\n\nVerdict: merge\nHead: {head}\nNotes: ""',
+                 f'Verdict: merge\nHead: {head}\nNotes: unquoted'):
+        check(receipts.parse_verdict(body) is None, f"a comment that is not exactly a verdict must not parse: {body!r}")
+    four = receipts.parse_receipt("Fleet: verdict-delta\nHead: abababa\nScores: V=1 U=?\nDetail: A rebase.")
+    check(four is not None and (four.kind, four.head, four.verify, four.undo, four.detail)
+          == ("verdict-delta", "abababa", 1, None, "A rebase."), f"the four-line receipt must parse: {four}")
+    legacy = receipts.parse_receipt("Fleet: hold · Head: abababab · V=3 U=2 · Touches billing.")
+    check(legacy is not None and (legacy.kind, legacy.head, legacy.verify, legacy.undo, legacy.detail)
+          == ("hold", "abababab", 3, 2, "Touches billing."), f"the legacy single-line receipt must parse: {legacy}")
+    for body in ("Fleet: auto-merge, merged at abababa.", "Fleet: skip\nHead: abababa\nScores: V=1 U=1\nDetail: x",
+                 "Fleet: hold\nHead: abababa\nScores: V=4 U=1\nDetail: x", "Fleet: hold\nHead: nothex1\nScores: V=1 U=1\nDetail: x",
+                 "Note.\nFleet: hold\nHead: abababa\nScores: V=1 U=1\nDetail: x"):
+        check(receipts.parse_receipt(body) is None, f"a comment that is not a receipt in either form must not parse: {body!r}")
+
+    auto = comment("Fleet: auto-merge\nHead: abababa\nScores: V=1 U=1\nDetail: Routine.", "2026-12-02T00:00:00Z")
+    check(receipts.merge_authority([auto], OPERATOR, head).passes is True, "an auto-merge receipt at the final head must pass")
+    check(receipts.merge_authority([{**auto, "author": {"login": "Octo-Operator"}}], OPERATOR, head).passes is False,
+          "a receipt by any login but the operator's exact one must count for nothing")
+    hold = comment("Fleet: hold · Head: abababa · V=? U=? · Base changed.", "2026-12-03T00:00:00Z")
+    check(receipts.merge_authority([auto, hold], OPERATOR, head).passes is False,
+          "a newer hold must supersede an earlier auto-merge receipt")
+    merge = comment(f'Verdict: merge\nHead: {head}\nNotes: ""', "2026-12-01T00:00:00Z")
+    later_auto = {**auto, "createdAt": "2026-12-04T00:00:00Z"}
+    check(receipts.merge_authority([merge, hold], OPERATOR, head).passes is False
+          and receipts.merge_authority([later_auto, merge, hold], OPERATOR, head).passes is True,
+          "a hold after a merge verdict must fail unless a later auto-merge receipt covers the final head")
+    earlier = comment(f'Verdict: merge\nHead: {"cd" * 20}\nNotes: ""', "2026-12-01T00:00:00Z")
+    risky = comment("Fleet: verdict-delta\nHead: abababa\nScores: V=3 U=1\nDetail: New flow.", "2026-12-02T00:00:00Z")
+    check(receipts.merge_authority([earlier, risky], OPERATOR, head).passes is False
+          and receipts.merge_authority([earlier, auto], OPERATOR, head).passes is True
+          and receipts.merge_authority([auto, {**earlier, "createdAt": "2026-12-03T00:00:00Z"}], OPERATOR, head).passes is False,
+          "a merge verdict at an earlier head must pass only under a later routine verdict-delta or auto-merge receipt")
+    changes = comment(f'Verdict: request changes\nHead: {"cd" * 20}\nNotes: "No."', "2026-12-05T00:00:00Z")
+    check(receipts.merge_authority([merge, auto, changes], OPERATOR, head).passes is False,
+          "a newest verdict of request changes must fail at any head")
+    owner_line = f"Owner: repo-captain · Author: worker-1 · Operator: {OPERATOR}"
+    cases = {
+        ("Intro.\r\n" + owner_line + "\r\nMore.", OPERATOR, False): ("trusted", "repo-captain"),
+        ("No line here, though the owner: word appears.\n  Owner: indented\n> Owner: quoted\n- Owner: bulleted",
+         OPERATOR, False): ("none", None),
+        (owner_line + "\n" + owner_line, OPERATOR, False): ("ambiguous", None),
+        (owner_line.replace("Owner:", "owner:"), OPERATOR, False): ("ambiguous", None),
+        (owner_line.replace(OPERATOR, "another-operator"), OPERATOR, False): ("ambiguous", None),
+        (owner_line, OPERATOR, True): ("external fork", None),
+        (owner_line, "someone-else", False): ("external contributor", None),
+    }
+    for (body, author, cross), expected in cases.items():
+        got = receipts.ownership(body, author, cross, OPERATOR)
+        check((got.kind, got.role) == expected, f"ownership of {body[:40]!r} by {author}: {(got.kind, got.role)}")
+
+
 def main() -> int:
-    for script in (ASSEMBLE, BUILD):
+    for script in (ASSEMBLE, BUILD, COLLECT, GH_STUB / "gh", GH_STUB / "sleep"):
         check(script.is_file(), f"missing script: {script}")
         check(script.is_file() and os.access(script, os.X_OK), f"script must be executable: {script}")
     check((SCRIPTS / "round_schema.py").is_file(), f"missing schema module: {SCRIPTS / 'round_schema.py'}")
+    check(RECEIPTS.is_file(), f"missing receipt parser: {RECEIPTS}")
     scratch_round(check_valid_round)
     check_block_refusals()
     scratch_round(check_results)
     check_build_and_state()
+    if COLLECT.is_file() and RECEIPTS.is_file():
+        check_receipts()
+        scratch_collection(check_stub_denies_writes)
+        scratch_collection(check_refused_runs)
+        scratch_collection(check_collected_round)
+        scratch_collection(check_no_state_file)
+        scratch_collection(check_limited_round)
+        scratch_collection(check_incomplete_audits)
+        scratch_collection(check_merged_list_cut_short)
+        check_rate_limit()
     if failures:
         for failure in failures:
             print(f"FAIL {failure}")

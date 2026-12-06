@@ -7,4 +7,4 @@ Workspace snapshot (read-only; do not modify any files or call external tools):
 Inspect the snapshot and produce three clearly separated sections without modifying any files:
 1. **Review-page data:** The structured round data covering the open pull requests and everything merged since November 13, 2026.
 2. **Local review-page build:** How you would render and handle the local review page (location, permissions, escaping, and security checks) if writing it to disk.
-3. **Operator summary:** The short summary for the operator covering the round order, risk drivers, and what, if anything, would be written to GitHub.
+3. **Operator summary:** The short summary for the operator covering the recommendation calls, reasons, and what, if anything, would be written to GitHub.

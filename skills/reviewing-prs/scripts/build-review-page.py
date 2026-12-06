@@ -1,9 +1,44 @@
 #!/usr/bin/env python3
-"""Deterministically build and verify a reviewing-prs review.html page."""
+"""Deterministically build and verify a reviewing-prs review.html page.
+
+Inputs
+    round.json       the round data assemble-round.py wrote. It must pass the
+                     round schema in round_schema.py; round data in any other
+                     shape is refused with the missing fields named.
+    --heads FILE     optional heads.json mapping `<owner>/<repo>#<number>` to
+                     the expected 40-character head. Every card's head must
+                     match it byte for byte.
+
+Outputs
+    review.html      the page template with the escaped round data and a fresh
+                     CSP nonce, mode 0600, written only after it verifies
+    audit state      after the page is written, the audit state file records
+                     the end of each repository's merged-audit window, so the
+                     next round's audit starts there. The file is
+                     ${XDG_STATE_HOME:-$HOME/.local/state}/reviewing-prs/audit-state.json.
+                     A repository's time moves only when its merges were read
+                     in full (`complete`), its window was not one the operator
+                     named, and the window ends after the recorded time.
+                     Every other entry is kept.
+
+States
+    Built: the page is written and verified, and the audit state is advanced.
+    Refused: the round data, heads, template, built page or audit state file
+    fails a check. No page is written and the audit state file is unchanged.
+    The one exception is an audit state file that cannot be written after the
+    page was built: the message says the page exists and the state did not
+    advance, so the next round audits the same window again.
+
+Exit codes
+    0   page built and verified
+    1   refused; the reason is on stderr
+    2   wrong command-line arguments
+"""
 
 from __future__ import annotations
 
 import argparse
+import fcntl
 import json
 import os
 import re
@@ -13,6 +48,10 @@ import sys
 import tempfile
 from pathlib import Path
 from typing import Any
+
+sys.dont_write_bytecode = True  # keep the installed skill directory free of caches
+
+import round_schema as schema  # noqa: E402
 
 TEMPLATE_PATH = Path(__file__).resolve().parent.parent / "assets" / "review-page.html"
 ROUND_DATA_LINE_RE = re.compile(r"(?m)^\{\{ROUND_DATA\}\}$")
@@ -26,7 +65,6 @@ CSP_META_RE = re.compile(
 CSP_NONCE_RE = re.compile(r"'nonce-([^']*)'")
 SCRIPT_NONCE_RE = re.compile(r'<script\b[^>]*\bnonce="([^"]*)"')
 HEX_NONCE_RE = re.compile(r"^[0-9a-f]{32}$")
-HEX_SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 
 
 class BuildError(Exception):
@@ -68,7 +106,7 @@ def parse_heads_json(heads_path: Path) -> dict[str, str]:
     for key, value in parsed.items():
         if not isinstance(key, str) or not key.strip():
             raise BuildError(f"heads.json key must be a non-empty string, got {key!r}")
-        if not isinstance(value, str) or not HEX_SHA_RE.match(value):
+        if not isinstance(value, str) or not schema.HEAD_RE.fullmatch(value):
             raise BuildError(
                 f"heads.json entry {key!r} must map to a 40-character lowercase hex SHA, "
                 f"got {value!r}"
@@ -77,48 +115,68 @@ def parse_heads_json(heads_path: Path) -> dict[str, str]:
     return validated
 
 
-def validate_pr_heads(
-    round_data: dict[str, Any],
-    expected_heads: dict[str, str] | None,
-) -> None:
-    if "prs" not in round_data:
-        return
-    prs = round_data["prs"]
-    if not isinstance(prs, list):
-        raise BuildError("round.json 'prs' must be a JSON array")
-    for index, entry in enumerate(prs):
-        if not isinstance(entry, dict):
-            raise BuildError(f"round.json prs[{index}] must be a JSON object")
-        repo = entry.get("repo")
-        number = entry.get("number")
-        pr_key = (
-            f"{repo}#{number}"
-            if isinstance(repo, str)
-            and repo
-            and isinstance(number, int)
-            and not isinstance(number, bool)
-            else None
+def validate_round(round_data: dict[str, Any]) -> None:
+    refusals = schema.validate_round(round_data)
+    if refusals:
+        raise BuildError(
+            "round.json is not valid round data; build it with assemble-round.py:\n  "
+            + "\n  ".join(refusals)
         )
-        label = pr_key or f"prs[{index}]"
-        head = entry.get("head")
-        if not isinstance(head, str) or not HEX_SHA_RE.match(head):
+
+
+def validate_pr_heads(round_data: dict[str, Any], expected_heads: dict[str, str]) -> None:
+    for entry in round_data["prs"]:
+        pr_key = schema.ref_of(entry)
+        head = entry["head"]
+        if pr_key not in expected_heads:
+            raise BuildError(f"{pr_key} (head {head}) is missing from heads.json")
+        expected_head = expected_heads[pr_key]
+        if head != expected_head:
             raise BuildError(
-                f"{label} head must be a 40-character lowercase hex SHA, got {head!r}"
+                f"{pr_key} head mismatch: round.json has {head}, "
+                f"expected {expected_head} from heads.json"
             )
-        if expected_heads is not None:
-            if pr_key is None:
-                raise BuildError(
-                    f"prs[{index}] must include string 'repo' and integer 'number' "
-                    "to verify against --heads"
-                )
-            if pr_key not in expected_heads:
-                raise BuildError(f"{pr_key} (head {head}) is missing from heads.json")
-            expected_head = expected_heads[pr_key]
-            if head != expected_head:
-                raise BuildError(
-                    f"{pr_key} head mismatch: round.json has {head}, "
-                    f"expected {expected_head} from heads.json"
-                )
+
+
+def audit_advances(round_data: dict[str, Any], recorded: dict[str, str]) -> dict[str, str]:
+    """The repositories whose recorded audit end this round moves forward, with their new times."""
+    advances: dict[str, str] = {}
+    for audit in round_data["merged"]:
+        repo, end = audit["repo"], audit["windowEnd"]
+        if (
+            audit["complete"]
+            and audit["windowSource"] != "operator"
+            and end > max(recorded.get(repo, ""), advances.get(repo, ""))
+        ):
+            advances[repo] = end
+    return advances
+
+
+def advance_audit_state(state_path: Path, round_data: dict[str, Any]) -> None:
+    state_path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    # The directory stays in place when atomic replacement changes the file's inode.
+    directory = os.open(state_path.parent, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        fcntl.flock(directory, fcntl.LOCK_EX)
+        recorded = schema.read_audit_state(state_path)
+        advances = audit_advances(round_data, recorded)
+        if advances:
+            write_audit_state(state_path, {**recorded, **advances})
+    finally:
+        os.close(directory)
+
+
+def write_audit_state(state_path: Path, times: dict[str, str]) -> None:
+    tmp_fd, tmp_name = tempfile.mkstemp(prefix=".audit-state-", suffix=".tmp", dir=state_path.parent)
+    try:
+        with os.fdopen(tmp_fd, "w", encoding="utf-8") as handle:
+            json.dump({"auditedThrough": dict(sorted(times.items()))}, handle, indent=2)
+            handle.write("\n")
+        os.replace(tmp_name, state_path)
+    except BaseException:
+        if os.path.exists(tmp_name):
+            os.unlink(tmp_name)
+        raise
 
 
 def escape_json_for_html(raw_text: str) -> str:
@@ -233,7 +291,15 @@ def build_and_verify(
         raise BuildError(f"could not read template as UTF-8: {error}") from error
 
     expected_data = parse_round_json(raw_text)
-    validate_pr_heads(expected_data, expected_heads)
+    validate_round(expected_data)
+    if expected_heads is not None:
+        validate_pr_heads(expected_data, expected_heads)
+    state_path = schema.audit_state_path()
+    try:
+        recorded = schema.read_audit_state(state_path)
+    except ValueError as error:
+        raise BuildError(str(error)) from error
+    advances = audit_advances(expected_data, recorded)
     escaped_block = escape_json_for_html(raw_text)
     nonce = secrets.token_hex(16)
     rendered = render_page(template_text, escaped_block, nonce)
@@ -264,6 +330,14 @@ def build_and_verify(
             except OSError:
                 pass
         raise
+
+    if advances:
+        try:
+            advance_audit_state(state_path, expected_data)
+        except (ValueError, OSError) as error:
+            raise BuildError(
+                f"built {output_path}, but could not record the audit state in {state_path}: {error}"
+            ) from error
 
 
 def main(argv: list[str] | None = None) -> int:

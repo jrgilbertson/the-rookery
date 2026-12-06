@@ -116,6 +116,10 @@ enforces:
   unsafe paths, disallowed symlinks, skill-package link escapes, stale
   `HOME_PATH_EXAMPLES`, and directory-scoped home-path examples that reach
   outside their directory or go unused).
+- [`tests/reviewing-prs/fixtures/run-script-checks.py`](reviewing-prs/fixtures/run-script-checks.py):
+  exercises the [Review Round scripts](reviewing-prs/README.md) against synthetic
+  GitHub responses, reviewed diffs, reader blocks and verdicts. Each run uses
+  temporary audit state and records writes in a local stub.
 - [`tests/reviewing-prs/fixtures/run-template-checks.py`](reviewing-prs/fixtures/run-template-checks.py)
   ([Reviewing PRs checks](reviewing-prs/README.md)): exercises the review page
   template, CSP/nonce checks, DOM rendering, and saved-verdict behavior in

@@ -1,0 +1,49 @@
+#!/usr/bin/env python3
+"""A local REST API for posting fixtures. All state, reads, and writes are recorded on disk."""
+import json
+import os
+import sys
+from pathlib import Path
+
+world = Path(os.environ["POST_WORLD"])
+data = json.loads(world.read_text())
+args = sys.argv[1:]
+assert args[:3] == ["api", "--hostname", "github.com"], args
+endpoint = next(a for a in args if a == "user" or a.startswith("repos/"))
+method = args[args.index("--method") + 1] if "--method" in args else "GET"
+payload = json.load(sys.stdin) if "--input" in args else {}
+data["calls"].append([method, endpoint, payload])
+
+def finish(value=None, error=None):
+    world.write_text(json.dumps(data))
+    if error:
+        print(error, file=sys.stderr)
+        sys.exit(1)
+    print(json.dumps(value))
+    sys.exit()
+
+if endpoint == "user":
+    finish({"login": data["login"]}, data.get("authError"))
+_, owner, repo, kind, number, *tail = endpoint.split("?")[0].split("/")
+pr = data["prs"][number]
+if method == "GET":
+    if kind == "issues" and tail == ["comments"]:
+        assert "--paginate" in args and "--slurp" in args
+        finish([pr["comments"]])
+    assert kind == "pulls" and not tail
+    finish(pr)
+if kind == "issues" and tail == ["comments"] and method == "POST":
+    pr["comments"].append({"user":{"login":data["login"]},"body":payload["body"],
+                         "created_at":"2026-12-05T11:00:00Z","html_url":"https://example.test/comment"})
+    finish(pr["comments"][-1], pr.pop("commentErrorAfterSend", None))
+if kind == "pulls" and tail == ["reviews"] and method == "POST":
+    if pr.get("reviewError"):
+        finish(error=pr["reviewError"])
+    assert payload["commit_id"] == pr["head"]["sha"]
+    pr["requested_reviewers"] = []
+    finish({"html_url":"https://example.test/review"}, pr.pop("reviewErrorAfterSend", None))
+if kind == "pulls" and tail == ["requested_reviewers"] and method == "DELETE":
+    assert payload == {"reviewers":[data["login"]]}
+    pr["requested_reviewers"] = []
+    finish({})
+raise AssertionError(args)

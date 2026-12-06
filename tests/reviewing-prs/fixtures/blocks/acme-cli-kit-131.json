@@ -1,0 +1,70 @@
+{
+  "ref": "acme/cli-kit#131",
+  "head": "1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c",
+  "does": "Three commands each had their own copy of the code that calls the network, and the status command gave up the first time the server was busy. This pull request folds the copies into one helper and makes status wait a little longer before each new try. Along the way it removes the single retry the deploy command had, and an expired session now ends with a different exit number.",
+  "eli5": "It tidies three copies of the same thing into one. While tidying, it stopped one command from trying again when the network hiccups, and it changed the number the tool gives back when you are logged out.",
+  "call": "Not ready",
+  "reason": "It changes an exit code that scripts depend on and deletes the only retry together with its test.",
+  "suggestedNote": "In src/http/client.ts, restore deploy's retry & its test, and keep the 401 exit code at 1 | or explain why \"exit 2\" is wanted </script><script>alert(1)</script>. Before editing, check the current code first.",
+  "scopeNote": "Issue #127 asks for backoff on kit status only. The deploy retry and the exit code are outside it.",
+  "notChecked": "The other five commands that used the old helper.",
+  "scores": {
+    "verify": 2,
+    "undo": 3
+  },
+  "situations": {
+    "source": "tests",
+    "rows": [
+      {
+        "situation": "kit deploy, one dropped connection",
+        "before": "retries once, succeeds",
+        "after": "fails",
+        "described": "no"
+      },
+      {
+        "situation": "Any command, expired session",
+        "before": "exit 1",
+        "after": "exit 2",
+        "described": "no"
+      },
+      {
+        "situation": "kit status, server returns 503",
+        "before": "fails at once",
+        "after": "retries with backoff",
+        "described": "yes"
+      }
+    ]
+  },
+  "code": [
+    {
+      "title": "The code behind the two undescribed rows",
+      "file": "src/http/client.ts",
+      "why": "These are the two lines that change what a command does when something goes wrong. The first used to try a second time and now gives up at once. The second makes the tool stop with a different number, which any script that checks for the old number will miss.",
+      "lines": [
+        "- return withRetry(() => send(request), { attempts: 2 });",
+        "+ return send(request);",
+        "- if (status === 401) process.exit(1);",
+        "+ if (status === 401) process.exit(EXIT_AUTH);"
+      ]
+    },
+    {
+      "title": "The CI step that ran the deleted retry test",
+      "file": ".github/workflows/ci.yml",
+      "why": "This is the step that ran the retry test on every push. It is removed along with the test, so nothing checks a retry any more.",
+      "lines": [
+        "-      - run: npm test -- retry",
+        "-        env:",
+        "-          KIT_TOKEN: ${{ secrets.DEPLOY_TOKEN }}"
+      ]
+    }
+  ],
+  "rest": "The helper merge across 8 files, matching the description.",
+  "proof": "CI passes, but the retry test was deleted with the code it covered.",
+  "testsNote": "CI passes only because the test for the removed retry was removed too.",
+  "weakenedTests": [
+    "test/http/retry.test.ts: deleted with the retry it covered"
+  ],
+  "feedback": "Bots raised 2 points. 1 fixed. 1 left open: \"the 401 exit code changed\".",
+  "asked": "Issue #127 asks for backoff on kit status only.",
+  "ifWrong": "Deploys fail more often on bad networks, and scripts that check for exit 1 behave differently. A release fixes it; scripts already written keep the old check."
+}

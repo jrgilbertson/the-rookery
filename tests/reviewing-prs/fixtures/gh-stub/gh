@@ -1,0 +1,338 @@
+#!/usr/bin/env python3
+"""A read-only stand-in for `gh`, for the reviewing-prs collection checks.
+
+run-script-checks.py puts this directory first on PATH, so the shipped
+collect-round.py fetches for itself here exactly as it does against GitHub.
+$GH_STUB_DIR names a scratch directory holding `world.json`, a small model of
+GitHub (world.json beside this file is the one the checks copy and change).
+Every call is appended to `calls.jsonl` there.
+
+It answers only the reads collection uses: `api user`, `api user/repos`,
+`api rate_limit`, `api graphql` with a query, `search prs --review-requested`,
+`pr diff`, `issue view` and `run view --log-failed`. Every write, and every
+command outside that set, is logged as denied and exits 3. With no
+$GH_STUB_DIR it exits 4.
+
+world.json
+    login           the signed-in operator
+    repos           {"<owner>/<repo>": {permission, visibility, archived?,
+                    listed? (in user/repos, default true), unreadable?,
+                    defaultBranch?, defaultSha, prs, issues, runs, filler?}}
+    prs             {"<number>": a compact pull request; see pr_node below}
+    filler          {count, start, mergedAt}: that many plain merged pull
+                    requests, each under a merge verdict at its final head
+    nullNodes       ["<owner>/<repo>#<number>"] answered as a null node
+    reviewRequested [{repo, number}] for the review-request search
+    rateLimit       optional {resource: {remaining, reset}}
+    faults          [{match, times?, exit, stderr?, stdout?}]: a call whose
+                    arguments match the regular expression fails that many
+                    times (always, with no `times`)
+    A string "@-2d", "@-3h" or "@-10m" anywhere is that long before now, as
+    GitHub writes a time. A pull request's `headAfterDiff` is the head it
+    reports once its diff has been fetched.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import sys
+from datetime import datetime, timedelta, timezone
+
+READ_COMMANDS = {("search", "prs"), ("pr", "diff"), ("issue", "view"), ("run", "view")}
+NOW = datetime.now(timezone.utc).replace(microsecond=0)
+
+
+def is_write(args: list[str]) -> bool:
+    if args[:1] == ["api"]:
+        rest = args[1:]
+        if any(a in ("-X", "--method", "--input") or a.startswith(("-X", "--method=", "--input=")) for a in rest):
+            return True
+        if "graphql" in rest:
+            queries = [a for a in rest if a.startswith("query=")]
+            return len(queries) != 1 or not re.match(r"query=\s*query\b", queries[0]) or "mutation" in queries[0]
+        return any(a in ("-f", "-F", "--field", "--raw-field") for a in rest)
+    return tuple(args[:2]) not in READ_COMMANDS
+
+
+def resolve_times(value):
+    if isinstance(value, dict):
+        return {key: resolve_times(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [resolve_times(item) for item in value]
+    match = re.fullmatch(r"@-(\d+)([dhm])", value) if isinstance(value, str) else None
+    if match:
+        unit = {"d": "days", "h": "hours", "m": "minutes"}[match.group(2)]
+        return (NOW - timedelta(**{unit: int(match.group(1))})).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return value
+
+
+def fail(message: str, code: int = 1) -> None:
+    sys.stderr.write(message + "\n")
+    sys.exit(code)
+
+
+def flag(args: list[str], name: str) -> str | None:
+    return args[args.index(name) + 1] if name in args and args.index(name) + 1 < len(args) else None
+
+
+def comment_nodes(comments: list[dict], login: str) -> list[dict]:
+    return [{"author": {"login": c.get("by", login)} if c.get("by", login) else None,
+             "createdAt": c.get("at", "2026-01-01T00:00:00Z"), "body": c["body"]} for c in comments]
+
+
+def rollup(checks) -> dict | None:
+    if checks == "none":
+        return None
+    if isinstance(checks, str):
+        checks = [{"name": "test", "status": "IN_PROGRESS"} if checks == "pending"
+                  else {"name": "test", "conclusion": "SUCCESS"}]
+    contexts = [{"__typename": "CheckRun", "name": c["name"], "status": c.get("status", "COMPLETED"),
+                 "conclusion": c.get("conclusion"), "detailsUrl": c.get("url", "")} for c in checks]
+    if any(c["conclusion"] == "FAILURE" for c in contexts):
+        state = "FAILURE"
+    elif any(c["status"] != "COMPLETED" for c in contexts):
+        state = "PENDING"
+    else:
+        state = "SUCCESS"
+    return {"state": state, "contexts": {"totalCount": len(contexts), "nodes": contexts}}
+
+
+def pr_node(world: dict, repo: str, number: int, spec: dict, stub: str) -> dict:
+    """GitHub's node for one compact pull request.
+
+    spec: head (required), state ("OPEN" or "MERGED"), draft, title, body,
+    author, bot, cross, base, labels, checks ("pass", "pending", "none" or
+    [{name, conclusion?, status?, url?}]), mergeable, additions, deletions,
+    files, comments [{by?, at?, body}], commentsTotal, reviews [{by, state,
+    body}], threads [{resolved, comments: [{by, body}]}] (or null for a
+    thread list GitHub would not return), requested [login], closes
+    [{repo?, number}], mergedAt, mergedBy {login, type}, diff, headAfterDiff.
+    """
+    login = world["login"]
+    head = spec["head"]
+    if "headAfterDiff" in spec and os.path.exists(os.path.join(stub, f"diffed-{repo.replace('/', '-')}-{number}")):
+        head = spec["headAfterDiff"]
+    files = spec.get("files", ["src/example.py"])
+    comments = comment_nodes(spec.get("comments", []), login)
+    threads = spec.get("threads", [])
+    merged_by = spec.get("mergedBy", {"login": login, "type": "User"})
+    return {
+        "number": number,
+        "title": spec.get("title", f"Pull request {number}"),
+        "url": f"https://github.com/{repo}/pull/{number}",
+        "body": spec.get("body", ""),
+        "isDraft": spec.get("draft", False),
+        "state": spec.get("state", "OPEN"),
+        "author": {"login": spec.get("author", login), "__typename": "Bot" if spec.get("bot") else "User"},
+        "headRefOid": head,
+        "headRefName": spec.get("branch", f"change-{number}"),
+        "baseRefName": spec.get("base", "main"),
+        "baseRefOid": "b" * 40,
+        "isCrossRepository": spec.get("cross", False),
+        "additions": spec.get("additions", 10),
+        "deletions": spec.get("deletions", 2),
+        "changedFiles": len(files),
+        "mergeable": spec.get("mergeable", "MERGEABLE"),
+        "labels": {"totalCount": len(spec.get("labels", [])), "nodes": [{"name": name} for name in spec.get("labels", [])[:50]]},
+        "files": {"totalCount": len(files), "nodes": [{"path": path} for path in files]},
+        "commits": {"nodes": [{"commit": {"oid": head, "committedDate": spec.get("committedAt", "2026-01-01T00:00:00Z"),
+                                          "statusCheckRollup": rollup(spec.get("checks", "pass"))}}]},
+        "closingIssuesReferences": {"nodes": [{"number": c["number"],
+                                               "repository": {"nameWithOwner": c.get("repo", repo)}}
+                                              for c in spec.get("closes", [])]},
+        "comments": {"totalCount": spec.get("commentsTotal", len(comments)), "nodes": comments[-100:]},
+        "reviews": {"totalCount": len(spec.get("reviews", [])),
+                    "nodes": [{"author": {"login": r["by"]}, "state": r["state"], "body": r.get("body", ""),
+                               "submittedAt": r.get("at", "2026-01-01T00:00:00Z")} for r in spec.get("reviews", [])]},
+        "reviewRequests": {"totalCount": len(spec.get("requested", [])), "nodes": [{"requestedReviewer": {"__typename": "User", "login": name}}
+                                     for name in spec.get("requested", [])[:20]]},
+        "reviewThreads": None if threads is None else {
+            "totalCount": len(threads), "pageInfo": {"hasNextPage": False},
+            "nodes": [{"isResolved": t.get("resolved", False),
+                       "comments": {"totalCount": len(t["comments"]),
+                                    "nodes": [{"author": {"login": c["by"]}, "body": c["body"]} for c in t["comments"]]}}
+                      for t in threads]},
+        "mergedAt": spec.get("mergedAt"),
+        "updatedAt": spec.get("updatedAt", spec.get("mergedAt")),
+        "mergedBy": {"login": merged_by["login"], "__typename": merged_by.get("type", "User")},
+    }
+
+
+def repo_prs(world: dict, repo: str) -> dict[int, dict]:
+    spec = world["repos"][repo]
+    prs = {int(number): pr for number, pr in spec.get("prs", {}).items()}
+    filler = spec.get("filler")
+    for offset in range(filler["count"] if filler else 0):
+        number = filler["start"] + offset
+        head = f"{number:040x}"
+        prs[number] = {"state": "MERGED", "head": head, "mergedAt": filler["mergedAt"],
+                       "comments": [{"at": filler["mergedAt"], "body": f'Verdict: merge\nHead: {head}\nNotes: ""'}]}
+    return prs
+
+
+def pruned(node: dict, query: str) -> dict:
+    """Only the fields the query names, as GitHub would return."""
+    return {key: value for key, value in node.items() if re.search(rf"\b{key}\b", query)}
+
+
+def merged_page(world: dict, repo: str, query: str, after: str | None) -> dict:
+    merged = sorted(((pr.get("updatedAt", pr["mergedAt"]), number, pr)
+                     for number, pr in repo_prs(world, repo).items() if pr.get("state") == "MERGED"), reverse=True)
+    size = int(re.search(r"merged: pullRequests\(states: MERGED, first: (\d+)", query).group(1))
+    start = int(after) if after else 0
+    page = merged[start:start + size]
+    return {"pageInfo": {"hasNextPage": start + size < len(merged), "endCursor": str(start + size)},
+            "nodes": [{"number": number, "mergedAt": pr["mergedAt"], "updatedAt": updated}
+                      for updated, number, pr in page]}
+
+
+def repository_node(world: dict, repo: str, query: str, after: str | None) -> dict | None:
+    spec = world["repos"].get(repo)
+    if spec is None or spec.get("unreadable"):
+        return None
+    node = {
+        "nameWithOwner": repo,
+        "isArchived": spec.get("archived", False),
+        "visibility": spec.get("visibility", "PRIVATE"),
+        "viewerPermission": spec.get("permission", "ADMIN"),
+        "defaultBranchRef": {"name": spec.get("defaultBranch", "main"), "target": {"oid": spec["defaultSha"]}},
+    }
+    if re.search(r"\bopen: pullRequests\b", query):
+        opened = sorted((number, pr) for number, pr in repo_prs(world, repo).items()
+                        if pr.get("state", "OPEN") == "OPEN")
+        node["open"] = {"totalCount": spec.get("openTotal", len(opened)),
+                        "nodes": [{"number": number, "isDraft": pr.get("draft", False)} for number, pr in opened[:100]]}
+    if re.search(r"\bmerged: pullRequests\b", query):
+        node["merged"] = merged_page(world, repo, query, after)
+    return node
+
+
+def graphql(world: dict, args: list[str], stub: str) -> None:
+    variables: dict[str, str] = {}
+    query = ""
+    for index, arg in enumerate(args):
+        if arg in ("-f", "-F") and index + 1 < len(args):
+            key, _, value = args[index + 1].partition("=")
+            if key == "query":
+                query = value
+            else:
+                variables[key] = value
+    errors: list[dict] = []
+    data: dict = {}
+    pull_aliases = re.findall(r"(\w+): pullRequest\(number: \$(\w+)\)", query)
+    if pull_aliases or "$owner" in query:
+        repo = f"{variables['owner']}/{variables['name']}"
+        node = repository_node(world, repo, query, variables.get("after"))
+        if node is None:
+            errors.append({"type": "NOT_FOUND", "path": ["repository"],
+                           "message": f"Could not resolve to a Repository with the name '{repo}'."})
+            data["repository"] = None
+        else:
+            prs = repo_prs(world, repo)
+            node = {key: value for key, value in node.items() if key in ("open", "merged")}
+            for alias, variable in pull_aliases:
+                number = int(variables[variable])
+                if f"{repo}#{number}" in world.get("nullNodes", []) or number not in prs:
+                    node[alias] = None
+                else:
+                    node[alias] = pruned(pr_node(world, repo, number, prs[number], stub), query)
+            data["repository"] = node
+    else:
+        for alias, owner_var, name_var in re.findall(r"(\w+): repository\(owner: \$(\w+), name: \$(\w+)\)", query):
+            repo = f"{variables[owner_var]}/{variables[name_var]}"
+            data[alias] = repository_node(world, repo, query, None)
+            if data[alias] is None:
+                errors.append({"type": "NOT_FOUND", "path": [alias],
+                               "message": f"Could not resolve to a Repository with the name '{repo}'."})
+    sys.stdout.write(json.dumps({"data": data, "errors": errors} if errors else {"data": data}))
+    if errors:
+        fail("gh: " + "\n".join(error["message"] for error in errors))
+
+
+def main() -> None:
+    stub = os.environ.get("GH_STUB_DIR")
+    if not stub:
+        fail("gh stub: GH_STUB_DIR is not set", 4)
+    args = sys.argv[1:]
+    denied = is_write(args)
+    with open(os.path.join(stub, "calls.jsonl"), "a", encoding="utf-8") as log:
+        log.write(json.dumps({"argv": args, "denied": denied}) + "\n")
+    if denied:
+        fail("gh stub: only the reads a collection uses are allowed; this call was denied", 3)
+    with open(os.path.join(stub, "world.json"), encoding="utf-8") as handle:
+        world = resolve_times(json.load(handle))
+
+    joined = " ".join(args)
+    for index, fault in enumerate(world.get("faults", [])):
+        if not re.search(fault["match"], joined):
+            continue
+        counter = os.path.join(stub, f"fault-{index}.count")
+        seen = int(open(counter, encoding="utf-8").read()) if os.path.exists(counter) else 0
+        if fault.get("times") is None or seen < fault["times"]:
+            with open(counter, "w", encoding="utf-8") as handle:
+                handle.write(str(seen + 1))
+            sys.stdout.write(fault.get("stdout", ""))
+            fail(fault.get("stderr", "gh: stubbed failure"), fault.get("exit", 1))
+
+    repos = world["repos"]
+    if args[:2] == ["api", "user"]:
+        print(json.dumps({"login": world["login"]}))
+    elif args[0] == "api" and any(a.startswith("user/repos") for a in args):
+        print(json.dumps([[
+            {"full_name": name, "owner": {"login": name.split("/")[0]}, "archived": spec.get("archived", False),
+             "permissions": {"push": spec.get("permission", "ADMIN") in ("WRITE", "MAINTAIN", "ADMIN")}}
+            for name, spec in repos.items() if spec.get("listed", True)]]))
+    elif args[:3] == ["api", "--paginate", "--slurp"] and args[3].endswith("/comments?per_page=100"):
+        _, owner, name, _, number, _ = args[3].split("/")
+        comments = comment_nodes(repos[f"{owner}/{name}"]["prs"][number]["comments"], world["login"])
+        print(json.dumps([[{"user": c["author"], "created_at": c["createdAt"], "body": c["body"]}
+                           for c in comments[i:i+100]] for i in range(0, len(comments), 100)]))
+    elif args[:3] == ["api", "--paginate", "--slurp"] and args[3].endswith("/pulls?state=open&per_page=100"):
+        _, owner, name, _ = args[3].split("/")
+        print(json.dumps([[{"number": n, "draft": pr.get("draft", False)} for n, pr in repo_prs(world, f"{owner}/{name}").items()
+                           if pr.get("state", "OPEN") == "OPEN"]]))
+    elif args[:3] == ["api", "--paginate", "--slurp"] and args[3].endswith("/labels?per_page=100"):
+        _, owner, name, _, number, _ = args[3].split("/")
+        print(json.dumps([[{"name": label} for label in repos[f"{owner}/{name}"]["prs"][number]["labels"]]]))
+    elif args[0] == "api" and args[1].endswith("/requested_reviewers"):
+        _, owner, name, _, number, _ = args[1].split("/")
+        print(json.dumps({"users": [{"login": user} for user in repos[f"{owner}/{name}"]["prs"][number]["requested"]]}))
+    elif args[:2] == ["api", "rate_limit"]:
+        default = {"remaining": 4000, "reset": int(NOW.timestamp()) + 1800}
+        limits = world.get("rateLimit", {})
+        print(json.dumps({"resources": {name: limits.get(name, default) for name in ("core", "graphql", "search")}}))
+    elif args[:2] == ["api", "graphql"]:
+        graphql(world, args, stub)
+    elif args[:2] == ["search", "prs"] and "--review-requested" in args:
+        print(json.dumps([{"repository": {"nameWithOwner": r["repo"]}, "number": r["number"],
+                           "isDraft": r.get("draft", False)} for r in world.get("reviewRequested", [])]))
+    elif args[:2] == ["pr", "diff"]:
+        repo, number = flag(args, "-R"), args[2]
+        spec = repos.get(repo, {}).get("prs", {}).get(number)
+        if spec is None or "diff" not in spec:
+            fail(f"gh: could not find pull request diff: HTTP 406 ({repo}#{number})")
+        sys.stdout.write(spec["diff"])
+        open(os.path.join(stub, f"diffed-{repo.replace('/', '-')}-{number}"), "w").close()
+    elif args[:2] == ["issue", "view"]:
+        repo, number = flag(args, "-R"), args[2]
+        issue = repos.get(repo, {}).get("issues", {}).get(number)
+        if issue is None:
+            fail(f"GraphQL: Could not resolve to an issue or pull request with the number of {number}.")
+        print(json.dumps({"number": int(number), "title": issue["title"],
+                          "author": {"login": issue.get("author", world["login"])}, "body": issue.get("body", ""),
+                          "labels": [{"name": name} for name in issue.get("labels", [])],
+                          "state": issue.get("state", "OPEN"),
+                          "url": f"https://github.com/{repo}/issues/{number}"}))
+    elif args[:2] == ["run", "view"] and "--log-failed" in args:
+        log_text = repos.get(flag(args, "-R"), {}).get("runs", {}).get(args[2])
+        if log_text is None:
+            fail(f"gh: run {args[2]} log not found (HTTP 410)")
+        sys.stdout.write(log_text)
+    else:
+        fail("gh stub: this read is not one the collection checks model", 3)
+
+
+if __name__ == "__main__":
+    main()

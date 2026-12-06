@@ -1,0 +1,11 @@
+{
+  "ref": "acme/docs-site#61",
+  "head": "aaaaaaaabbbbbbbbccccccccddddddddeeeeeeee",
+  "scores": {
+    "verify": 1,
+    "undo": 2
+  },
+  "sensitiveKind": [
+    "CI workflow"
+  ]
+}

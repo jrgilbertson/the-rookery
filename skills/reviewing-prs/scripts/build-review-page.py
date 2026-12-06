@@ -38,6 +38,7 @@ Exit codes
 from __future__ import annotations
 
 import argparse
+import fcntl
 import json
 import os
 import re
@@ -152,8 +153,21 @@ def audit_advances(round_data: dict[str, Any], recorded: dict[str, str]) -> dict
     return advances
 
 
-def write_audit_state(state_path: Path, times: dict[str, str]) -> None:
+def advance_audit_state(state_path: Path, round_data: dict[str, Any]) -> None:
     state_path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    # The directory stays in place when atomic replacement changes the file's inode.
+    directory = os.open(state_path.parent, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        fcntl.flock(directory, fcntl.LOCK_EX)
+        recorded = schema.read_audit_state(state_path)
+        advances = audit_advances(round_data, recorded)
+        if advances:
+            write_audit_state(state_path, {**recorded, **advances})
+    finally:
+        os.close(directory)
+
+
+def write_audit_state(state_path: Path, times: dict[str, str]) -> None:
     tmp_fd, tmp_name = tempfile.mkstemp(prefix=".audit-state-", suffix=".tmp", dir=state_path.parent)
     try:
         with os.fdopen(tmp_fd, "w", encoding="utf-8") as handle:
@@ -320,8 +334,8 @@ def build_and_verify(
 
     if advances:
         try:
-            write_audit_state(state_path, {**recorded, **advances})
-        except OSError as error:
+            advance_audit_state(state_path, expected_data)
+        except (ValueError, OSError) as error:
             raise BuildError(
                 f"built {output_path}, but could not record the audit state in {state_path}: {error}"
             ) from error

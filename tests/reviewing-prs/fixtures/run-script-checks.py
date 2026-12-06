@@ -17,12 +17,14 @@ touches the real one. Nothing here reaches the network or a model.
 from __future__ import annotations
 
 import copy
+import importlib.util
 import json
 import os
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
@@ -285,6 +287,32 @@ def old_shape_round() -> dict:
     }
 
 
+def check_overlapping_builds(root: Path, sample: dict) -> None:
+    # Finish a second real build while the first is rendering its page.
+    spec = importlib.util.spec_from_file_location("review_page_builder", BUILD)
+    builder = importlib.util.module_from_spec(spec)
+    state_home = root / "shared-state"
+    with mock.patch.object(sys, "path", [str(SCRIPTS), *sys.path]):
+        spec.loader.exec_module(builder)
+    later = copy.deepcopy(sample)
+    later["merged"][0]["windowEnd"] = "2026-12-06T00:00:00Z"
+    later["merged"][2]["complete"] = True
+    later_path = write(root / "later.json", later)
+    render = builder.render_page
+
+    def render_during_other_build(*args):
+        other = run(BUILD, later_path, root / "later.html", state_home=state_home)
+        check(other.returncode == 0, f"overlapping build failed: {other.stderr}")
+        return render(*args)
+
+    with mock.patch.dict(os.environ, {"XDG_STATE_HOME": str(state_home)}), \
+            mock.patch.object(builder, "render_page", side_effect=render_during_other_build):
+        builder.build_and_verify(write(root / "first.json", sample), root / "first.html")
+    expected = {entry["repo"]: entry["windowEnd"] for entry in later["merged"]}
+    check(load(state_file(state_home))["auditedThrough"] == expected,
+          "overlapping builds must preserve other repositories and their latest audit times")
+
+
 def check_build_and_state() -> None:
     sample = load(SAMPLE) if SAMPLE.is_file() else None
     check(sample is not None, f"missing sample round: {SAMPLE}")
@@ -332,6 +360,7 @@ def check_build_and_state() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         state_home = root / "state"
+        check_overlapping_builds(root, sample)
         round_path = write(root / "round.json", sample)
         result, page = build(round_path, state_home)
         check(result.returncode == 0 and page.is_file(), f"the sample round must build: {result.stderr.strip()!r}")

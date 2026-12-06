@@ -169,12 +169,15 @@ def _head_problem(receipt: Receipt, final_head: str) -> str:
 
 def merge_authority(comments: list[dict[str, Any]], operator: str, final_head: str) -> Authority:
     """The contract's merge-authority test for a merged pull request at its final head."""
-    events = operator_events(comments, operator)
-    verdict_at = max((i for i, e in enumerate(events) if isinstance(e, Verdict)), default=None)
-    verdict = events[verdict_at] if verdict_at is not None else None
-    later = [e for e in events[verdict_at + 1:] if isinstance(e, Receipt)] if verdict_at is not None else []
-    receipts = later if verdict else [e for e in events if isinstance(e, Receipt)]
-    newest = receipts[-1] if receipts else None
+    verdict = None
+    later: list[Receipt] = []
+    for event in operator_events(comments, operator):
+        if isinstance(event, Verdict):
+            verdict = event
+            later.clear()
+        else:
+            later.append(event)
+    newest = later[-1] if later else None
 
     if verdict is None:
         if newest is None:

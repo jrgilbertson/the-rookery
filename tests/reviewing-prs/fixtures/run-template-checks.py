@@ -352,7 +352,7 @@ def check_filled(page: str, data: str, original: dict) -> None:
 def render(page: str, scratch: Path, actions: list | None = None, stored: dict | None = None, storage: bool = True) -> list:
     (scratch / "render.js").write_text(RENDER)
     (scratch / "page.html").write_text(page)
-    result = subprocess.run([shutil.which("node"), str(scratch / "render.js"), str(scratch / "page.html"), json.dumps(actions or []),
+    result = subprocess.run(["node", str(scratch / "render.js"), str(scratch / "page.html"), json.dumps(actions or []),
                              json.dumps((stored or {}) if storage else None)], capture_output=True, text=True, check=False)
     if result.returncode != 0:
         raise ValueError(f"the page's script failed to run: {result.stderr.strip()[:600]}")
@@ -826,20 +826,19 @@ def check_build_script(original: dict) -> None:
         target = tricky["prs"][0]
         target_key, real_head = f"{target['repo']}#{target['number']}", target["head"]
 
-        def changed(**fields: object) -> dict:
+        def changed_head(value: str | None) -> dict:
             bad_round = copy.deepcopy(tricky)
-            for field, value in fields.items():
-                if field == "prs":
-                    bad_round["prs"] = value
-                elif value is None:
-                    bad_round["prs"][0].pop(field)
-                else:
-                    bad_round["prs"][0][field] = value
+            if value is None:
+                del bad_round["prs"][0]["head"]
+            else:
+                bad_round["prs"][0]["head"] = value
             return bad_round
         for label, bad_round, token in (
-            ("a truncated head", changed(head=real_head[:10]), target_key), ("an uppercase head", changed(head=real_head.upper()), target_key),
-            ("a missing head", changed(head=None), target_key), ("a prs that is not a list", changed(prs="not-a-list"), "prs"),
-            ("a prs entry that is not an object", changed(prs=["not-an-object"]), "prs[0]"),
+            ("a truncated head", changed_head(real_head[:10]), target_key),
+            ("an uppercase head", changed_head(real_head.upper()), target_key),
+            ("a missing head", changed_head(None), target_key),
+            ("a prs that is not a list", {**tricky, "prs": "not-a-list"}, "prs"),
+            ("a prs entry that is not an object", {**tricky, "prs": ["not-an-object"]}, "prs[0]"),
         ):
             bad, out = root / "head.json", root / "head.html"
             bad.write_text(json.dumps(bad_round), encoding="utf-8")
@@ -859,7 +858,7 @@ def check_build_script(original: dict) -> None:
         check(result.returncode == 0 and (root / "review-empty.html").is_file(), f"the build failed on a round with no card and an empty --heads: {result.stderr.strip()}")
         drifted_head = real_head[:10] + ("0" * 30 if real_head[10:] != "0" * 30 else "f" * 30)
         drifted = root / "round-drifted.json"
-        drifted.write_text(json.dumps(changed(head=drifted_head)), encoding="utf-8")
+        drifted.write_text(json.dumps(changed_head(drifted_head)), encoding="utf-8")
         result = build(drifted, root / "review-drifted.html", "--heads", heads)
         check(result.returncode != 0 and not (root / "review-drifted.html").exists() and all(part in result.stderr for part in (target_key, drifted_head, real_head)),
               f"the build must refuse a head whose tail drifted, naming the pull request and both heads: {result.stderr.strip()!r}")

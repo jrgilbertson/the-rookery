@@ -339,6 +339,7 @@ def old_shape_round() -> dict:
 def check_overlapping_builds(root: Path, sample: dict) -> None:
     # Finish a second real build while the first is rendering its page.
     spec = importlib.util.spec_from_file_location("review_page_builder", BUILD)
+    assert spec is not None and spec.loader is not None, f"cannot load page builder at {BUILD}"
     builder = importlib.util.module_from_spec(spec)
     state_home = root / "shared-state"
     with mock.patch.object(sys, "path", [str(SCRIPTS), *sys.path]):
@@ -872,7 +873,7 @@ def check_receipts() -> None:
     sys.path.insert(0, str(SCRIPTS))
     sys.dont_write_bytecode = True  # keep the skill's scripts directory free of caches
     try:
-        import receipts
+        receipts = importlib.import_module("receipts")
     except ImportError as error:
         check(False, f"receipts.py must be importable from the scripts directory: {error}")
         return

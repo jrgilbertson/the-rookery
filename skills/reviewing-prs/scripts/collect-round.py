@@ -814,8 +814,9 @@ class Collector:
                                           **({"notes": pr["posted"].notes} if pr["posted"].notes.strip() else {})}
             collected_prs.append(entry)
             heads[ref] = pr["head"]
-            diff = f"diffs/{name}.diff" if pr["diff"] is not None else None
-            if diff:
+            diff = None
+            if pr["diff"] is not None:
+                diff = f"diffs/{name}.diff"
                 files[diff] = pr["diff"]
             pin = self.pins[pr["repo"]]
             reader = {

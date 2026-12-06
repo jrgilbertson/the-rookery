@@ -106,6 +106,13 @@ def assemble_entry(pr: dict[str, Any], block: dict[str, Any]) -> dict[str, Any]:
     return entry
 
 
+def collected_ref(pr: dict[str, Any]) -> str:
+    ref = schema.ref_of(pr)
+    if ref is None:
+        raise AssembleError("collected pull request has no valid repository and number")
+    return ref
+
+
 def mark_posted(cards: list[dict[str, Any]], results: dict[str, Any]) -> int:
     """Set postedVerdict on each card whose head a confirmed posted comment names."""
     posted: dict[tuple[str, str], dict[str, str]] = {}
@@ -117,7 +124,7 @@ def mark_posted(cards: list[dict[str, Any]], results: dict[str, Any]) -> int:
             posted[(entry["ref"], entry["head"])] = verdict
     marked = 0
     for card in cards:
-        verdict = posted.get((schema.ref_of(card), card["head"]))
+        verdict = posted.get((collected_ref(card), card["head"]))
         if verdict is not None:
             card["postedVerdict"] = verdict
             marked += 1
@@ -133,7 +140,7 @@ def assemble(collected_path: Path, blocks_dir: Path, output_path: Path, results_
     if results is not None:
         refusals.extend(schema.validate_results(results))
 
-    prs = {schema.ref_of(pr): pr for pr in collected["prs"]}
+    prs = {collected_ref(pr): pr for pr in collected["prs"]}
     blocks = read_blocks(blocks_dir, prs, refusals)
     if refusals:
         raise AssembleError("\n".join(refusals))

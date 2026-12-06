@@ -115,9 +115,12 @@ preserves the existing checkpoint.
 Open the page when possible. Give the operator its full path and ask for
 their verdicts. If no browser is available, show the same decisions in chat.
 The page orders cards by recommendation and then by verification effort
-times undo cost. The four verdicts start unselected. Browser storage keeps
-choices and notes by reviewed head; mention this when notes may be private.
-The operator can clear those saved choices on the page.
+times undo cost. The four verdicts start unselected. “Request changes with
+this note” selects Request changes and appends the suggested note to any
+existing text. Selections stay local. The operator copies the verdicts, pastes
+them into this session and confirms the prepared actions before anything posts.
+Browser storage keeps choices and notes by reviewed head. Mention this when
+notes may be private. The operator can clear saved choices on the page.
 
 ## 5. Confirm and post
 

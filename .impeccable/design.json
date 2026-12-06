@@ -791,9 +791,9 @@
       "name": "Card",
       "kind": "card",
       "refersTo": "chart-card",
-      "description": "Sheet and rank for one review decision.",
+      "description": "A sheet for one review decision, with a serif title and a plain-language description capped at 56ch.",
       "html": "<article class=\"ds-card\"><h2>Fix proration on mid-cycle changes</h2><p>Downgrading partway through a month now produces a credit.</p></article>",
-      "css": ".ds-card {background:var(--sheet, #FBF9F2);color:var(--ink, #0F1B33);border:1px solid var(--line, #CDCBBD);border-radius:2px;padding:20px 28px;font:1rem/1.5 system-ui} .ds-card h2 {font:400 1.375rem/1.25 Palatino,Georgia,serif}"
+      "css": ".ds-card {background:var(--sheet, #FBF9F2);color:var(--ink, #0F1B33);border:1px solid var(--line, #CDCBBD);border-radius:2px;padding:20px 28px;font:1rem/1.5 system-ui} .ds-card h2 {font:400 1.375rem/1.25 Palatino,Georgia,serif} .ds-card p {max-width:56ch}"
     },
     {
       "name": "Control",

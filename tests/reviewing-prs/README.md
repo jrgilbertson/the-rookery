@@ -25,7 +25,7 @@ a reader failure, a weakened test, and all three calls. The runner then checks:
   minimal stand-in for the DOM. Every card has the same parts in the same
   order, cards sort by call and then by verification effort times undo cost,
   no verdict starts selected, and text strangers wrote is drawn as text. It
-  presses `Use this note`, the copy controls, the verdict buttons, the
+  presses `Request changes with this note`, the copy controls, the verdict buttons, the
   keyboard shortcuts and `Clear saved`, and reads back the notes, the
   announcements, the copied text and what the browser keeps. It checks the
   in-flight rows, the merged audit, a round with no card, and rounds of 20

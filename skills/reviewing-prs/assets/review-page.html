@@ -8,364 +8,241 @@
 <link rel="icon" href="data:,">
 <title>Review Round</title>
 <style>
+/* Every colour is a token set once here, light first and dark second. */
 :root {
   color-scheme: light dark;
-  --paper: light-dark(#F6F7FA, #14161B); --sheet: light-dark(#FFFFFF, #1B1E25); --mist: light-dark(#E3E9F7, #242A36);
-  --stake: light-dark(#E3E9F7, #34415C); --dispatch: light-dark(#F0EBE5, #29251F);
-  --hairline: light-dark(rgb(71 87 122 / 0.32), rgb(167 175 192 / 0.30)); --hairline-soft: light-dark(rgb(71 87 122 / 0.16), rgb(167 175 192 / 0.15));
-  --control-border: light-dark(#7C87A0, #686E7A);
-  --ink: light-dark(#042458, #ECEEF3); --ink-soft: light-dark(#47577A, #A7AFC0); --route: light-dark(#0050CC, #93AEEF);
-  --signal: light-dark(#DC6C36, #E08A5E); --signal-ink: light-dark(#963E12, #F0A57E);
-  --add: light-dark(#0B5D3B, #9BD3B5); --add-wash: light-dark(#EAF3EE, #1C2A23); --del: light-dark(#8F2A1F, #F0A99D); --del-wash: light-dark(#F7E9E6, #33201D);
-  --chosen: var(--ink); --on-chosen: var(--paper);
-  --display: Didot, "Bodoni 72", "Bodoni MT", Georgia, serif;
-  --serif: Baskerville, "Libre Baskerville", "Baskerville Old Face", Georgia, serif;
-  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --ground: light-dark(#F2F0E6, #0A1021); --sheet: light-dark(#FCFBF6, #16233D); --raised: light-dark(#ECEEF2, #1D2C4B);
+  --ink: light-dark(#0F1B33, #F2F2E9); --muted: light-dark(#49556C, #AEB9CC);
+  --line: light-dark(#CBD0DA, #2E3E5E); --control: light-dark(#6B7890, #7C8FB3);
+  --link: light-dark(#1D4FA8, #FFB36B); --focus: light-dark(#1D4FA8, #FFB36B);
+  /* Where the operator is, and the main action. */
+  --accent: light-dark(#B8300E, #FF4D2E); --accent-ink: light-dark(#FFFFFF, #0A1021);
+  /* What needs the operator. It always comes with words. */
+  --attention: light-dark(#8A4B00, #FFD166);
+  --notready: light-dark(#A82C0D, #FF6A4D); --yourcall: light-dark(#7D4A00, #FFB36B); --ready: light-dark(#1B6042, #8FD3B4);
+  --state-ink: light-dark(#FFFFFF, #0A1021);
+  --add: light-dark(#0B5D3B, #9BD3B5); --add-wash: light-dark(#E6F1EA, #14302B); --del: light-dark(#8F2A1F, #F0A99D); --del-wash: light-dark(#F6E7E3, #3A2028);
+  --title: "Palatino Nova", Palatino, "Book Antiqua", Georgia, serif;
+  --ui: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  /* The one reading width for prose. It is in rem because a width in ch follows each block's own font, and stacked blocks would end at different edges. */
-  --measure: 30rem;
+  --r: 2px;
+  --pad: 28px;
 }
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html { background: var(--paper); scrollbar-color: var(--ink-soft) var(--paper); scroll-padding-top: calc(var(--bar-h, 60px) + 12px); }
-body { margin: 0; background: var(--paper); font: 16px/1.5 var(--serif); color: var(--ink); font-variant-numeric: lining-nums tabular-nums; }
-::selection { background: var(--mist); color: var(--ink); }
-h1, h2, h3, p, dl, dd { margin: 0; }
-h1 { font: 400 2.6rem/1.08 var(--display); letter-spacing: -0.01em; text-wrap: balance; }
-h2 { font: 600 1.2rem/1.3 var(--serif); }
-p, li, dd { text-wrap: pretty; }
-a { color: var(--route); text-underline-offset: 3px; text-decoration-thickness: 1px; }
-button, input, textarea { font: inherit; color: inherit; caret-color: var(--route); }
+html { background: var(--ground); scrollbar-color: var(--muted) var(--ground); scroll-padding-top: calc(var(--bar-h, 60px) + 12px); }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.5 var(--ui); font-variant-numeric: tabular-nums; }
+h1, h2, h3, p, ol, ul, dl, dd, figure { margin: 0; }
+ol, ul { padding: 0; list-style: none; }
+h1 { font: 400 2.4rem/1.1 var(--title); letter-spacing: -0.01em; text-wrap: balance; }
+h2 { font: 400 1.375rem/1.25 var(--title); text-wrap: balance; overflow-wrap: anywhere; }
+h3 { font: 600 0.8125rem/1.3 var(--ui); color: var(--muted); margin-bottom: 4px; }
+p, li, dd { text-wrap: pretty; overflow-wrap: break-word; }
+a { color: var(--link); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+button, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
-:focus-visible { outline: 2px solid var(--route); outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 [tabindex="-1"]:focus:not(:focus-visible) { outline: none; }
 main:focus-visible { outline: none; }
-.skip { position: fixed; top: 8px; left: 8px; z-index: 10; padding: 8px 14px; background: var(--sheet); border: 1px solid var(--control-border); border-radius: 2px; font: 600 0.85rem/1.4 var(--sans); transform: translateY(-200%); }
+.skip { position: fixed; top: 8px; left: 8px; z-index: 10; padding: 8px 14px; background: var(--sheet); border: 1px solid var(--control); border-radius: var(--r); font-weight: 600; transform: translateY(-200%); }
 .skip:focus { transform: none; }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-pre { margin: 6px 0 0; padding: 10px 12px; background: var(--sheet); border: 1px solid var(--hairline); border-radius: 2px; white-space: pre-wrap; overflow-wrap: anywhere; font: 0.8rem/1.55 var(--mono); }
+.none, .meta, .source { color: var(--muted); }
+.meta, .source { font-size: 0.8125rem; }
+/* The mark for what needs the operator. The words beside it say why. */
+.needs { display: inline-block; flex: none; width: 8px; height: 8px; margin-right: 8px; background: var(--attention); transform: translateY(-1px) rotate(45deg); }
+/* A named, empty place for raven art. It takes no room until something is put in it. */
+.raven-slot:empty { display: none; }
+
+.ctl { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 5px 12px; border: 1px solid var(--control); border-radius: var(--r); background: var(--sheet); color: var(--ink); font-size: 0.875rem; font-weight: 500; line-height: 1.2; text-decoration: none; }
+.ctl:hover { background: var(--raised); }
+.ctl[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--ground); font-weight: 600; }
+.ctl.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+/* A control with nothing to act on stays focusable and says why when pressed. */
+.ctl[aria-disabled="true"] { background: none; border-color: var(--control); color: var(--muted); font-weight: 400; }
+
+.bar { position: sticky; top: 0; z-index: 9; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; min-height: 60px; padding: 10px var(--pad); background: var(--ground); border-bottom: 1px solid var(--line); }
+.brand { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; font: 400 1.25rem/1 var(--title); }
+.bar-note { flex: 1 1 0; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--muted); font-size: 0.8125rem; }
+.bar-progress { display: inline-flex; align-items: center; min-height: 36px; margin-left: auto; font-size: 0.875rem; font-weight: 600; }
+.bar-cue { color: var(--muted); font-size: 0.8125rem; }
+.short { display: none; }
+.help-toggle { justify-content: center; min-width: 36px; padding-inline: 0; font-weight: 600; }
+.help { position: absolute; top: 100%; right: var(--pad); width: min(460px, calc(100vw - 24px)); max-height: calc(100vh - var(--bar-h, 60px) - 16px); overflow-y: auto; margin-top: 8px; padding: 16px 18px; background: var(--sheet); border: 1px solid var(--control); border-radius: var(--r); font-size: 0.875rem; }
+.help h2 { font: 600 0.8125rem/1.3 var(--ui); color: var(--muted); margin: 0 0 6px; }
+.help section + section { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.help dl { display: grid; grid-template-columns: minmax(0, max-content) minmax(0, 1fr); gap: 6px 14px; }
+.help dt { font-weight: 600; }
+.help dt, .help dd { overflow-wrap: anywhere; }
+.help kbd { display: inline-block; min-width: 1.9em; padding: 0 5px; border: 1px solid var(--control); border-radius: var(--r); background: var(--ground); font: 0.75rem/1.5 var(--mono); text-align: center; }
+.help-note { margin-top: 10px; color: var(--muted); }
+
+.shell { max-width: 1440px; margin: 0 auto; }
+.rail { display: none; }
+main { min-width: 0; padding: 30px var(--pad) 80px; }
+.lede { max-width: 1020px; margin-bottom: 22px; }
+.lede p { max-width: 68ch; margin-top: 8px; color: var(--muted); }
+.notices { display: grid; gap: 6px; max-width: 1020px; margin-top: 14px; }
+.notices li { display: flex; align-items: baseline; padding: 8px 14px; border: 1px solid var(--line); border-radius: var(--r); background: var(--sheet); font-size: 0.9375rem; }
+
+/* The edge width is a variable so the active card's heavier border moves nothing. */
+.card { --edge: 1px; max-width: 1020px; margin-bottom: 22px; background: var(--sheet); border: var(--edge) solid var(--line); border-radius: var(--r); }
+.card.active { --edge: 2px; border-color: var(--accent); }
+.card-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 14px; align-items: start; padding: calc(20px - var(--edge)) calc(var(--pad) - var(--edge)) 16px; border-bottom: 1px solid var(--line); }
+.rank { grid-row: span 2; display: grid; place-items: center; width: 30px; height: 30px; margin-top: 1px; border: 1px solid var(--control); border-radius: 50%; font-size: 0.875rem; font-weight: 600; }
+.card-head .meta { grid-column: 2; }
+.card-head > .ctl { grid-column: 3; grid-row: 1 / span 2; }
+.posted { color: var(--ink); font-weight: 600; }
+.by-hand { grid-column: 1 / -1; width: 100%; min-height: 6em; margin-top: 8px; padding: 8px 10px; border: 1px solid var(--control); border-radius: var(--r); background: var(--ground); font: 0.8125rem/1.5 var(--mono); resize: vertical; }
+.card-body { display: grid; grid-template-columns: minmax(0, 1fr) 264px; gap: 12px 36px; padding: 20px calc(var(--pad) - var(--edge)) 18px; }
+.card-prose { display: grid; gap: 14px; align-content: start; min-width: 0; }
+.does { max-width: 62ch; font-size: 1.0625rem; line-height: 1.55; }
+.eli5 { max-width: 62ch; color: var(--muted); font-size: 0.96875rem; line-height: 1.55; }
+.facts { min-width: 0; font-size: 0.84375rem; line-height: 1.45; }
+.facts dt, .detail dt { color: var(--muted); font-size: 0.8125rem; font-weight: 600; }
+.facts dd { margin-bottom: 12px; }
+.rec { margin: 0 calc(var(--pad) - var(--edge)); padding: 16px 20px 18px; background: var(--raised); border: 1px solid var(--line); border-radius: var(--r); }
+.rec-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin-bottom: 6px; }
+.rec-head h3 { margin: 0; font-size: 0.875rem; }
+.state { display: inline-flex; align-items: center; min-height: 26px; padding: 0 10px; border-radius: var(--r); background: var(--state, var(--yourcall)); color: var(--state-ink); font-size: 0.8125rem; font-weight: 600; }
+[data-call="notready"] { --state: var(--notready); }
+[data-call="yourcall"] { --state: var(--yourcall); }
+[data-call="ready"] { --state: var(--ready); }
+.reason { max-width: 64ch; font-size: 1.125rem; font-weight: 500; line-height: 1.4; }
+.note { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 18px; align-items: start; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.note h3 { grid-column: 1 / -1; }
+.note-text { max-width: 70ch; font-size: 0.90625rem; }
+.note-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.verdict { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 14px; padding: 16px calc(var(--pad) - var(--edge)); }
+.seg { display: inline-flex; border: 1px solid var(--control); border-radius: var(--r); background: var(--sheet); }
+.seg button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 38px; padding: 6px 14px; border: 0; border-right: 1px solid var(--control); background: none; font-size: 0.875rem; font-weight: 500; }
+.seg button:last-child { border-right: 0; }
+.seg button:hover { background: var(--raised); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--ground); font-weight: 600; }
+.suggested { font-size: 0.75rem; font-weight: 400; color: var(--muted); }
+.seg button[aria-pressed="true"] .suggested { color: inherit; }
+/* The field grows with what it holds, so a note put there by Use this note is in view. Two rows stand in where a browser cannot size a field by its content. */
+.notes { flex: 1 1 260px; min-width: 0; min-height: 38px; max-height: 20em; field-sizing: content; padding: 7px 12px; border: 1px solid var(--control); border-radius: var(--r); background: var(--sheet); font-size: 0.875rem; line-height: 1.5; resize: vertical; }
+.notes::placeholder, .verdicts textarea::placeholder { color: var(--muted); }
+.hint { flex-basis: 100%; color: var(--muted); font-size: 0.8125rem; }
+.detail { border-top: 1px solid var(--line); }
+.detail summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; min-height: 40px; padding: 10px calc(var(--pad) - var(--edge)); cursor: pointer; list-style: none; font-size: 0.875rem; font-weight: 500; }
+.detail summary::-webkit-details-marker { display: none; }
+.detail summary::before { content: ""; align-self: center; flex: none; width: 7px; height: 7px; margin-right: 2px; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: rotate(-45deg); transition: transform 0.15s ease; }
+.detail[open] summary::before { transform: rotate(45deg); }
+@media (prefers-reduced-motion: reduce) {
+  .detail summary::before { transition: none; }
+}
+.detail summary:hover { background: var(--raised); }
+.detail-hint { color: var(--muted); font-weight: 400; }
+.detail-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 4px calc(var(--pad) - var(--edge)) 20px; font-size: 0.9375rem; }
+.detail-body p { max-width: 70ch; }
+.detail dl { display: grid; gap: 2px; max-width: 70ch; }
+.detail dd + dt { margin-top: 10px; }
+.off { display: flex; align-items: baseline; }
+.frame-table { border: 1px solid var(--line); border-radius: var(--r); }
+.sit { width: 100%; border-collapse: collapse; }
+.sit th { padding: 8px 10px; border-bottom: 1px solid var(--line); background: var(--ground); color: var(--muted); font-size: 0.8125rem; font-weight: 600; text-align: left; }
+.sit td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
+.sit tbody tr:last-child td { border-bottom: 0; }
+.sit td.now { font-weight: 600; }
+.sit tr.quiet td { color: var(--muted); }
+.sides { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.side { min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--ground); }
+.side img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); }
+.side .addr { display: block; margin-top: 6px; font-size: 0.8125rem; overflow-wrap: anywhere; }
+.cap { margin-bottom: 6px; color: var(--muted); font-size: 0.8125rem; font-weight: 600; }
+.side mark { background: none; color: inherit; text-decoration: underline 2px var(--accent); text-underline-offset: 3px; }
+.code-file { margin: 0; overflow-wrap: anywhere; }
+pre { margin: 6px 0 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--ground); white-space: pre-wrap; overflow-wrap: anywhere; font: 0.8125rem/1.55 var(--mono); }
 pre span { display: block; padding: 2px 8px 2px 2.3em; text-indent: -1.6em; }
 pre .add { color: var(--add); background: var(--add-wash); }
 pre .del { color: var(--del); background: var(--del-wash); }
-pre .ctx { color: var(--ink-soft); }
+pre .ctx { color: var(--muted); }
 
-.sec-title, .meta, .source, .where, .legend, .cap, .key, .state, .scores small, .vu small,
-.read dt, .feedback b, .part small, .bar-note, .bar-progress, .bar-cue, .ctl, .seg button, .notes, .copy,
-.over-head small, .rail, .xnote b, .sysnote b, .chip, .size, .count, .hint, .filters, .drawer summary, .card-toggle { font-family: var(--sans); }
-.meta, .source { color: var(--ink-soft); font-size: 0.82rem; }
-.source { margin-top: 6px; }
-.empty { color: var(--ink-soft); font-style: italic; }
-.sec-title { font-size: 0.72rem; font-weight: 650; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-soft); margin: 0 0 6px; line-height: 1.4; overflow-wrap: anywhere; text-wrap: balance; }
-.sec-title.spaced { margin-top: 18px; }
+.sheet { max-width: 1020px; margin-bottom: 22px; padding: 18px var(--pad) 20px; background: var(--sheet); border: 1px solid var(--line); border-radius: var(--r); }
+.sheet-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 6px; }
+.verdicts textarea { display: block; width: 100%; min-height: 4.5em; margin-top: 10px; padding: 8px 10px; border: 1px solid var(--control); border-radius: var(--r); background: var(--ground); font: 0.8125rem/1.5 var(--mono); resize: vertical; }
+.rows li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2px 18px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 0.9375rem; }
+.rows li > * { min-width: 0; overflow-wrap: anywhere; }
+.row-title { display: block; font-weight: 500; }
+.audit-repo { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.audit-repo h3 { color: var(--ink); font-size: 0.9375rem; }
+.audit-repo .rows { margin-top: 8px; }
 
-.seal, .ring, .route-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; flex: none; }
-.seal { background: var(--signal); }
-.ring { border: 1.5px solid var(--ink-soft); }
-.route-dot { border: 1.5px solid var(--route); }
-.chip { display: inline-flex; align-items: center; gap: 5px; padding: 1px 7px; border: 1px solid var(--hairline); border-radius: 2px; font-size: 0.72rem; font-weight: 650; line-height: 1.5; color: var(--ink-soft); max-width: 100%; overflow-wrap: anywhere; }
-.chip.bad { border-color: var(--ink); color: var(--ink); }
-.chip.moving { border-color: var(--route); color: var(--route); }
-.chip.alert { color: var(--signal-ink); }
-.chip.vu-chip { border-color: var(--ink-soft); color: var(--ink); }
-.chip.verdict-badge { border-color: var(--chosen); background: var(--chosen); color: var(--on-chosen); }
-.chip .seal { width: 8px; height: 8px; }
-.size { font-size: 0.76rem; color: var(--ink-soft); }
-.count { font-size: 0.82rem; font-weight: 400; color: var(--ink-soft); }
-
-.bar { position: sticky; top: 0; z-index: 9; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 18px; padding: 12px 28px; background: var(--paper); border-bottom: 1px solid var(--hairline); }
-.bar strong { font: 400 1.25rem/1 var(--display); }
-.bar-note { color: var(--ink-soft); font-size: 0.8rem; flex: 1 1 0; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.bar-progress { display: inline-flex; align-items: center; min-height: 36px; margin-left: auto; font-size: 0.85rem; font-weight: 600; }
-.bar-cue { color: var(--ink-soft); font-size: 0.78rem; }
-.short { display: none; }
-.ctl { border: 1px solid var(--control-border); background: var(--sheet); color: var(--ink); border-radius: 2px; padding: 5px 12px; font-size: 0.8rem; min-height: 36px; }
-.home { display: inline-flex; align-items: center; text-decoration: none; font-family: var(--sans); }
-.ctl:hover { background: var(--mist); }
-.ctl[aria-pressed="true"] { background: var(--chosen); border-color: var(--chosen); color: var(--on-chosen); font-weight: 650; }
-/* A control with nothing to act on stays focusable and says why when pressed. */
-.ctl[aria-disabled="true"] { color: var(--ink-soft); }
-.ctl[aria-disabled="true"]:hover { background: var(--sheet); }
-.help-toggle { min-width: 36px; padding-left: 0; padding-right: 0; font-weight: 650; }
-.help { position: absolute; top: 100%; right: 28px; width: min(440px, calc(100vw - 32px)); max-height: calc(100vh - var(--bar-h, 60px) - 16px); overflow-y: auto; margin-top: 8px; padding: 16px 18px; background: var(--sheet); border: 1px solid var(--hairline); border-radius: 2px; font: 0.82rem/1.5 var(--sans); }
-.help dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 14px; margin: 0; }
-.help dt { font-weight: 650; }
-.help dt, .help dd { overflow-wrap: anywhere; }
-.help kbd { display: inline-block; min-width: 1.9em; text-align: center; font: 0.75rem/1.5 var(--mono); border: 1px solid var(--hairline); border-radius: 2px; padding: 0 5px; background: var(--paper); }
-.help-note { margin-top: 10px; color: var(--ink-soft); }
-.help section + section { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--hairline-soft); }
-.help .terms { grid-template-columns: minmax(0, min(8.5em, 40%)) minmax(0, 1fr); }
-.help .flag { color: var(--signal-ink); }
-.help dt.quiet { color: var(--ink-soft); }
-.help .seal, .help .ring, .help .route-dot { width: 8px; height: 8px; margin-right: 7px; }
-.help dt:has(> .seal, > .ring, > .route-dot) { padding-left: 15px; text-indent: -15px; }
-
-.shell { max-width: 1320px; margin: 0 auto; padding: 0 28px; }
-.rail { display: none; }
-main { padding: 40px 0 80px; min-width: 0; }
-.lede { max-width: var(--measure); margin-bottom: 30px; }
-.lede p { margin-top: 12px; color: var(--ink-soft); font-size: 1.05rem; }
-.notices { margin: 16px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
-.notices li { display: flex; align-items: baseline; gap: 10px; padding: 9px 14px; border: 1px solid var(--hairline); background: var(--sheet); font-size: 0.97rem; }
-.notices .seal { transform: translateY(-1px); }
-.audit { width: 100%; border-collapse: collapse; margin: 0 0 24px; background: var(--sheet); overflow-wrap: anywhere; }
-.audit caption { text-align: left; font: 600 1.15rem/1.4 var(--serif); padding-bottom: 6px; }
-.audit th, .audit td { padding: 7px 10px; text-align: left; vertical-align: baseline; border-bottom: 1px solid var(--hairline-soft); }
-.audit thead th { background: var(--paper); border-bottom-color: var(--hairline); font: 650 0.76rem/1.4 var(--sans); color: var(--ink-soft); }
-.audit tbody th { width: 18%; font-weight: 400; }
-.audit td:first-of-type { width: 22%; font: 500 0.82rem/1.4 var(--sans); }
-.audit .seal { margin-right: 6px; }
-@media (max-width: 600px) {
-  .audit th, .audit td { padding: 7px 4px; }
-  .audit tbody th { width: 23%; }
-  .audit td:first-of-type { width: 26%; }
-}
-
-.filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 10px; font-size: 0.82rem; }
-.tabs { display: flex; flex-wrap: wrap; gap: 6px; }
-.flt { border: 1px solid var(--control-border); background: var(--sheet); border-radius: 2px; padding: 6px 12px; min-height: 36px; }
-.flt:hover { background: var(--mist); }
-.flt[aria-pressed="true"] { background: var(--chosen); border-color: var(--chosen); color: var(--on-chosen); font-weight: 650; }
-.toggle { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; cursor: pointer; }
-.toggle input { width: 18px; height: 18px; margin: 0; accent-color: var(--chosen); }
-.filter-status { color: var(--ink-soft); }
-.filter-empty { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 0 16px; padding: 12px 20px; background: var(--sheet); border: 1px solid var(--hairline); border-radius: 2px; }
-.over { background: var(--sheet); border: 1px solid var(--hairline); border-radius: 2px; margin-bottom: 16px; }
-.over.flight, .block.flight:not(.active) { border-style: dashed; border-color: var(--ink-soft); }
-.over-head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; padding: 14px 20px 12px; border-bottom: 1px solid var(--hairline); }
-.over-head small { font-size: 0.82rem; color: var(--ink-soft); }
-.over > .empty { padding: 12px 20px; }
-.orows { list-style: none; margin: 0; padding: 0; }
-.orow { display: grid; grid-template-columns: 60px minmax(0, 1.2fr) minmax(0, 1.5fr) 320px; gap: 18px; padding: 14px 20px; border-top: 1px solid var(--hairline-soft); align-items: center; }
-.orow:first-child { border-top: 0; }
-.orow > * { min-width: 0; overflow-wrap: anywhere; }
-.vu { display: grid; place-items: center; align-content: center; width: 52px; height: 52px; border-radius: 50%; border: 1.5px solid var(--ink-soft); font: 400 1.55rem/1 var(--display); color: var(--ink-soft); text-align: center; }
-.over.hold .vu { border-color: var(--ink); color: var(--ink); }
-.vu small { display: block; margin-top: 2px; font-size: 0.7rem; font-weight: 600; color: var(--ink-soft); }
-.orow a.title { display: block; font-weight: 600; line-height: 1.3; color: var(--ink); text-decoration: none; }
-.orow a.title:hover { text-decoration: underline; }
-.where { display: block; margin-top: 2px; font-size: 0.8rem; color: var(--ink-soft); }
-.state { display: inline-block; margin-top: 4px; font-size: 0.78rem; font-weight: 650; }
-.kind { display: flex; align-items: center; gap: 7px; margin-top: 4px; font: 650 0.78rem/1.4 var(--sans); color: var(--signal-ink); }
-.kind::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--signal); }
-.state:empty { display: none; }
-.ready { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 5px; }
-.orow p { font-size: 0.95rem; }
-.scores { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.25fr); gap: 4px; text-align: center; }
-.scores span { border: 1px solid var(--hairline-soft); border-radius: 2px; padding: 3px 0 2px; font-weight: 600; font-size: 0.95rem; }
-.scores span small { display: block; font-size: 0.7rem; font-weight: 600; color: var(--ink-soft); }
-.scores span.three { background: var(--stake); border-color: var(--ink-soft); font-weight: 700; }
-.scores span.three small { color: var(--ink); }
-.scores span.lev { border-color: var(--hairline); }
-.key { margin: 0 0 12px; color: var(--ink-soft); font-size: 0.8rem; max-width: var(--measure); }
-.across { display: flex; gap: 10px; flex-wrap: wrap; margin: 0 0 30px; font-size: 0.95rem; }
-.across span { background: var(--dispatch); border: 1px solid var(--hairline-soft); padding: 8px 12px; max-width: var(--measure); }
-
-/* The edge width is a variable so the active card's heavier border moves nothing. */
-.block { --edge: 1px; background: var(--sheet); border: var(--edge) solid var(--hairline); border-radius: 2px; padding: calc(23px - var(--edge)) calc(25px - var(--edge)) calc(25px - var(--edge)); margin-bottom: 20px; }
-.block.active { --edge: 2px; border-style: solid; border-color: var(--route); }
-.frame { max-width: var(--measure); }
-.frame p { margin-top: 12px; color: var(--ink-soft); font-size: 1.05rem; }
-.block-head { display: flex; align-items: center; gap: 8px 14px; flex-wrap: wrap; }
-.block-head h2 { flex: 1 1 320px; min-width: 0; display: flex; align-items: center; gap: 12px; overflow-wrap: anywhere; }
-.rank { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid var(--ink-soft); font: 400 1rem/1 var(--display); color: var(--ink-soft); }
-.block.hold .rank { border-color: var(--ink); color: var(--ink); }
-/* The verdict container draws no box, so its buttons sit beside the title and its notes and hint each take a row of the card head. It stays one part for a collapsed card to hide. */
-.verdict { display: contents; }
-.seg { display: inline-flex; margin-left: auto; border: 1px solid var(--control-border); border-radius: 2px; background: var(--sheet); }
-.seg button { border: 0; background: none; padding: 6px 13px; min-height: 36px; font-size: 0.82rem; border-right: 1px solid var(--control-border); }
-.seg button:last-child { border-right: 0; }
-.seg button:hover { background: var(--mist); }
-.seg button[aria-pressed="true"] { background: var(--chosen); color: var(--on-chosen); font-weight: 650; }
-.notes { flex: 1 1 100%; width: 100%; min-height: 5em; padding: 10px 12px; border: 1px solid var(--control-border); border-radius: 2px; background: var(--sheet); font-size: 0.9rem; line-height: 1.5; resize: vertical; }
-.notes::placeholder { color: var(--ink-soft); }
-.hint { flex-basis: 100%; font-size: 0.76rem; color: var(--ink-soft); }
-.block-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 10px 0 0; }
-.card-toggle { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--control-border); background: var(--sheet); border-radius: 2px; padding: 6px 12px; min-height: 36px; font-size: 0.82rem; }
-.card-toggle:hover { background: var(--mist); }
-.card-factors { display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 8px 0 0; }
-.pill { display: inline-flex; align-items: baseline; gap: 5px; padding: 1px 7px; border: 1px solid var(--hairline); border-radius: 2px; font: 0.72rem/1.5 var(--sans); color: var(--ink-soft); }
-.pill b { font-size: 0.8rem; font-weight: 600; color: var(--ink); }
-.pill.three { background: var(--stake); border-color: var(--ink-soft); color: var(--ink); }
-.pill.three b { font-weight: 700; }
-/* The lead prose opens the main column, so the side column starts beside it. Whichever part comes first takes no top margin, and the two columns start level. */
-.card-lead > :first-child { margin-top: 0; }
-.summary p { max-width: var(--measure); color: var(--ink); overflow-wrap: anywhere; }
-.summary + .driver, .summary + .sysnote { margin-top: 12px; }
-.driver { margin-top: 10px; max-width: var(--measure); }
-.xnote { padding: 8px 12px; background: var(--dispatch); border: 1px solid var(--hairline-soft); max-width: var(--measure); font-size: 0.95rem; }
-.sysnote { margin-top: 10px; padding: 8px 12px; border: 1px dashed var(--ink-soft); max-width: var(--measure); font-size: 0.95rem; }
-.xnote b, .sysnote b { font-size: 0.72rem; font-weight: 650; color: var(--ink-soft); margin-right: 8px; }
-.cols { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 28px; align-items: start; margin-top: 14px; padding-top: 16px; border-top: 1px solid var(--hairline-soft); }
-/* Both columns hold text strangers wrote. A track that can shrink and a word that can break keep a long token inside its column. */
-.main-col, .side-col { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; min-width: 0; overflow-wrap: break-word; }
-.panel { padding-top: 10px; border-top: 1px solid var(--hairline-soft); font-size: 0.95rem; }
-.panel p { max-width: var(--measure); }
-.main-col p { max-width: var(--measure); }
-.code-why { margin: 0 0 8px; font-size: 0.95rem; color: var(--ink); overflow-wrap: anywhere; }
-.code pre + .sec-title { margin-top: 18px; }
-.panel.risk .sec-title { display: flex; align-items: center; gap: 8px; color: var(--signal-ink); }
-.panel.risk .sec-title::before { content: ""; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--signal); }
-.frame-table { border: 1px solid var(--hairline); }
-.sit { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
-.sit th { text-align: left; font: 600 0.7rem/1.3 var(--sans); letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-soft); padding: 8px 10px; border-bottom: 1px solid var(--hairline); background: var(--paper); }
-.sit td { padding: 8px 10px; border-bottom: 1px solid var(--hairline-soft); vertical-align: top; }
-.sit tbody tr:last-child td { border-bottom: 0; }
-.sit td.now { font-weight: 700; }
-.sit td.no { font: 650 0.85rem/1.4 var(--sans); color: var(--signal-ink); white-space: nowrap; }
-.sit td.no::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--signal); margin-right: 7px; vertical-align: 1px; }
-.sit tr.quiet td { color: var(--ink-soft); }
-.screens, .beforeafter { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
-.screen, .ba { border: 1px solid var(--hairline); padding: 12px; background: var(--paper); font-size: 0.92rem; min-width: 0; }
-.screen.after, .ba.after { background: var(--sheet); border-color: var(--ink-soft); }
-.cap { font-size: 0.7rem; font-weight: 650; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-soft); margin-bottom: 8px; }
-.screen img { display: block; max-width: 100%; height: auto; border: 1px solid var(--hairline); }
-.screen .addr { display: block; margin-top: 6px; font: 0.75rem/1.4 var(--sans); overflow-wrap: anywhere; }
-.w-heading { font-weight: 600; margin: 4px 0; }
-.w-text { margin: 4px 0; }
-.w-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; border: 1px solid var(--hairline-soft); padding: 8px 10px; background: var(--sheet); margin-top: 6px; }
-.w-row > span { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.w-btn { display: inline-block; padding: 3px 12px; border-radius: 2px; font: 600 0.78rem/1.6 var(--sans); border: 1px solid var(--route); color: var(--route); }
-.w-btn.primary { background: var(--route); color: var(--sheet); }
-.w-btn.new { border: 1.5px dashed var(--signal); color: var(--signal-ink); }
-.w-badge { display: inline-block; padding: 0 7px; border-radius: 999px; font: 650 0.7rem/1.6 var(--sans); border: 1px solid var(--ink-soft); color: var(--ink-soft); }
-.w-input { display: block; border: 1px solid var(--hairline); padding: 4px 8px; color: var(--ink-soft); background: var(--sheet); font: 0.8rem/1.4 var(--sans); margin: 4px 0; }
-.w-image { display: grid; place-items: center; height: 56px; border: 1px dashed var(--hairline); color: var(--ink-soft); font: 0.75rem/1.4 var(--sans); margin: 4px 0; }
-.changed { outline: 2px solid var(--route); outline-offset: 2px; }
-.ba mark { background: none; color: inherit; font-weight: 700; text-decoration: underline 2px var(--route); text-underline-offset: 3px; }
-.walk { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; list-style: none; margin: 0; padding: 0; }
-.walk li { flex: 1 1 120px; display: flex; align-items: center; gap: 6px; }
-.walk li > span { flex: 1; border: 1px solid var(--hairline); padding: 8px 10px; background: var(--paper); font-size: 0.88rem; align-self: stretch; }
-.walk li.on > span { border: 2px solid var(--route); background: var(--sheet); font-weight: 600; }
-.walk i { color: var(--route); font-style: normal; font-family: var(--sans); }
-.parts { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 0.9rem; }
-.part { border: 1px solid var(--hairline); padding: 7px 12px; background: var(--paper); }
-.part.added, .part.changed-part { border-color: var(--route); background: var(--sheet); }
-.part.gone { color: var(--ink-soft); }
-.part.gone .name { text-decoration: line-through; }
-.part small { display: block; font-size: 0.7rem; font-weight: 650; color: var(--ink-soft); }
-.swatches { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 4px; font: 0.72rem/1.4 var(--mono); color: var(--ink-soft); }
-.swatches span { display: inline-flex; align-items: center; gap: 5px; }
-.swatches i { width: 16px; height: 16px; border: 1px solid var(--hairline); }
-.read { background: var(--dispatch); border: 1px solid var(--hairline-soft); padding: 12px 14px; font-size: 0.95rem; }
-.read dl { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 6px 10px; }
-.read dt { font-size: 0.72rem; font-weight: 650; color: var(--ink-soft); padding-top: 3px; }
-.read dd.judgment { font-weight: 600; }
-.feedback { padding: 9px 14px; background: var(--dispatch); border: 1px solid var(--hairline-soft); max-width: var(--measure); font-size: 0.95rem; }
-.feedback b { font-size: 0.72rem; font-weight: 650; color: var(--ink-soft); margin-right: 10px; }
-.rest-line { color: var(--ink-soft); font-size: 0.9rem; }
-.legend { margin-top: 4px; color: var(--ink-soft); font-size: 0.76rem; max-width: var(--measure); }
-
-.closing { background: var(--sheet); border: 1px solid var(--hairline); border-radius: 2px; padding: 18px 22px; margin-bottom: 16px; }
-.closing h2 { margin-bottom: 4px; }
-.closing h3 { font: 600 1rem/1.3 var(--serif); margin: 14px 0 2px; }
-.crows { list-style: none; margin: 0; padding: 0; }
-.crow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 4px 18px; padding: 8px 0; font-size: 0.95rem; }
-.crow + .crow { border-top: 1px solid var(--hairline-soft); }
-.crow .where { display: inline; }
-.crow .seal { margin-right: 8px; }
-.drawer { margin-top: 8px; }
-.drawer summary { display: flex; align-items: center; gap: 10px; width: fit-content; max-width: 100%; min-height: 36px; padding: 6px 12px; border: 1px solid var(--control-border); border-radius: 2px; cursor: pointer; list-style: none; font-size: 0.85rem; font-weight: 600; }
-.drawer summary:hover { background: var(--mist); }
-.drawer summary::-webkit-details-marker { display: none; }
-.drawer summary::before, .card-toggle::before { content: ""; flex: none; width: 7px; height: 7px; margin: 0 3px; border-right: 1.5px solid var(--ink-soft); border-bottom: 1.5px solid var(--ink-soft); transform: rotate(-45deg); transition: transform 0.15s ease; }
-.drawer[open] summary::before, .card-toggle[aria-expanded="true"]::before { transform: rotate(45deg); }
-@media (prefers-reduced-motion: reduce) {
-  .drawer summary::before, .card-toggle::before { transition: none; }
-}
-.verdicts { background: var(--sheet); border: 1px solid var(--ink-soft); border-radius: 2px; padding: 16px 20px; margin: 26px 0 16px; }
-.verdicts textarea { display: block; width: 100%; min-height: 4.5em; margin-top: 10px; padding: 8px 10px; border: 1px solid var(--control-border); border-radius: 2px; background: var(--paper); font: 0.8rem/1.5 var(--mono); resize: vertical; }
-.verdicts-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
-.copy { border: 1px solid var(--chosen); background: var(--chosen); color: var(--on-chosen); border-radius: 2px; padding: 6px 16px; min-height: 36px; font-weight: 650; font-size: 0.85rem; }
-.copy:hover { opacity: 0.9; }
-/* With nothing chosen the button stays focusable and says why it does nothing. */
-.copy[aria-disabled="true"] { background: none; border-color: var(--control-border); color: var(--ink-soft); font-weight: 400; }
-.verdicts textarea::placeholder { color: var(--ink-soft); font-family: var(--sans); }
-
-@media (min-width: 1200px) {
-  .help { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: min(1120px, calc(100vw - 56px)); padding: 18px 0; }
-  .help section { padding: 0 22px; }
-  .help section + section { margin-top: 0; padding-top: 0; border-top: 0; border-left: 1px solid var(--hairline-soft); }
-}
-@media (min-width: 1320px) {
-  .shell { max-width: 1600px; display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 32px; }
-  .rail { display: block; position: sticky; top: var(--bar-h, 58px); align-self: start; max-height: calc(100vh - var(--bar-h, 58px)); overflow-y: auto; padding: 28px 4px 24px 0; font-size: 0.82rem; }
-  .rail .filters { position: sticky; top: 0; z-index: 1; background: var(--paper); padding: 8px 0; border-bottom: 1px solid var(--hairline); }
-  .rail .tabs { display: grid; grid-template-columns: repeat(2, 1fr); width: 100%; }
-  .rail .r-head { font: 650 0.72rem/1.4 var(--sans); letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-soft); margin: 16px 0 6px; display: flex; align-items: center; gap: 8px; }
-  .rail .r-head:first-child { margin-top: 0; }
-  .rail ol { list-style: none; margin: 0; padding: 0; }
-  .rail[hidden] + main { grid-column: 1 / -1; }
-  .rail a { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-content: center; gap: 2px 8px; min-height: 36px; padding: 5px 7px; border: 1px solid transparent; color: var(--ink); text-decoration: none; border-radius: 2px; }
-  .rail a:hover { background: var(--mist); }
-  .rail a[aria-current="true"] { background: var(--mist); border-color: var(--hairline); }
-  .rail .r-rank { font: 600 0.8rem/1.5 var(--sans); color: var(--ink-soft); }
-  .rail .r-title { font: 0.85rem/1.3 var(--serif); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .rail .r-state { grid-column: 2; font-size: 0.72rem; color: var(--ink-soft); }
-  .rail .r-state.done { color: var(--ink); font-weight: 650; }
-  .rail .r-links { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--hairline-soft); display: grid; gap: 2px; }
-  .rail .r-links a { display: flex; align-items: center; color: var(--route); text-decoration: underline; text-underline-offset: 3px; }
+@media (min-width: 1100px) {
+  .shell { display: grid; grid-template-columns: 300px minmax(0, 1fr); }
+  .rail { display: block; position: sticky; top: var(--bar-h, 60px); align-self: start; max-height: calc(100vh - var(--bar-h, 60px)); overflow-y: auto; padding: 20px 0; border-right: 1px solid var(--line); font-size: 0.875rem; }
+  .rail a { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 2px 10px; min-height: 36px; padding: 8px 20px; color: var(--ink); text-decoration: none; }
+  .rail a:hover, .rail a[aria-current="true"] { background: var(--sheet); }
+  /* A star's size follows verification effort times undo cost. The script sets --m. */
+  .star { width: var(--m, 10px); height: var(--m, 10px); margin: calc(10px - var(--m, 10px) / 2) 0 0 calc(14px - var(--m, 10px) / 2); border-radius: 50%; background: var(--ink); }
+  .star.unscored { background: none; border: 1.5px solid var(--ink); }
+  .rail a[aria-current="true"] .star { outline: 1.5px solid var(--accent); outline-offset: 3px; }
+  .r-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-weight: 500; line-height: 1.35; }
+  .r-state { grid-column: 2; color: var(--state, var(--muted)); font-size: 0.78125rem; }
+  .r-links { display: grid; gap: 2px; margin: 14px 20px 0; padding-top: 12px; border-top: 1px solid var(--line); }
+  .r-links a { display: flex; align-items: center; padding: 6px 0; color: var(--link); text-decoration: underline; }
+  .r-links a:hover { background: none; }
 }
 /* Below the rail's width the bar has no room for its resting cue; the verdicts box says the same in full. */
-@media (max-width: 1319px) {
+@media (max-width: 1099px) {
   .bar-cue { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 @media (max-width: 980px) {
-  .bar { padding: 8px 16px; gap: 6px 10px; }
+  :root { --pad: 16px; }
+  .bar { gap: 6px 10px; }
   .bar-note { display: none; }
-  .shell { padding: 0 16px; }
-  main { padding: 26px 0 60px; }
-  h1 { font-size: 2.1rem; }
-  .block { padding: calc(17px - var(--edge)) calc(15px - var(--edge)) calc(19px - var(--edge)); }
-  .help { right: 16px; }
-  .orow { grid-template-columns: 56px minmax(0, 1fr); padding: 12px 14px; }
-  .orow > p, .orow > .scores { grid-column: 1 / -1; }
-  .cols, .screens, .beforeafter, .crow { grid-template-columns: minmax(0, 1fr); }
-  .seg { margin-left: 0; }
+  h1 { font-size: 2rem; }
+  .card-body, .note, .rows li, .sides { grid-template-columns: minmax(0, 1fr); }
+  .facts dd:last-child { margin-bottom: 0; }
   /* A field under 16px makes a phone zoom the page when it takes focus. */
   .notes { font-size: 1rem; }
-  .seg button, .notes, .copy, .ctl, .bar-progress, .flt, .toggle, .drawer summary, .card-toggle { min-height: 44px; }
+  .ctl, .seg button, .notes, .bar-progress, .detail summary { min-height: 44px; }
   .help-toggle { min-width: 44px; }
-  .read dl { grid-template-columns: minmax(0, 1fr); gap: 2px; }
-  .read dd + dt { margin-top: 6px; }
 }
 @media (max-width: 720px) {
   .bar { gap: 4px; padding-inline: 8px; }
-  .bar strong, .long { display: none; }
+  .brand, .long { display: none; }
   .short { display: inline; }
-  .bar .copy, .ctl:not(.help-toggle) { padding-inline: 8px; }
+  .bar .ctl:not(.help-toggle) { padding-inline: 8px; }
+  .help { right: 8px; }
+  .card-head { grid-template-columns: auto minmax(0, 1fr); }
+  .card-head > .ctl { grid-column: 1 / -1; grid-row: auto; justify-self: start; margin-top: 6px; }
+  .rec { padding: 14px; }
 }
 @media (max-width: 560px) {
   .seg { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); width: 100%; }
-  .seg button { padding: 6px 4px; border-bottom: 1px solid var(--hairline); overflow-wrap: anywhere; }
+  .seg button { flex-wrap: wrap; gap: 0 6px; padding: 6px 4px; border-bottom: 1px solid var(--control); overflow-wrap: anywhere; }
   .seg button:nth-child(2n) { border-right: 0; }
   .seg button:nth-last-child(-n+2) { border-bottom: 0; }
   .sit thead { display: block; position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .sit tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2px 12px; padding: 10px; border-bottom: 1px solid var(--hairline-soft); }
+  .sit tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2px 12px; padding: 10px; border-bottom: 1px solid var(--line); }
   .sit tbody tr:last-child { border-bottom: 0; }
   .sit td { display: block; padding: 0; border: 0; }
-  .sit td:first-child { grid-column: 1 / -1; font-weight: 600; margin-bottom: 4px; }
-  .sit td[data-label]::before { content: attr(data-label); display: block; font: 600 0.7rem/1.4 var(--sans); letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-soft); }
+  .sit td:first-child, .sit td:last-child { grid-column: 1 / -1; }
+  .sit td:first-child { margin-bottom: 4px; font-weight: 600; }
+  .sit td[data-label]::before { content: attr(data-label); display: block; color: var(--muted); font-size: 0.8125rem; font-weight: 600; }
   .sit td:first-child::before { display: none; }
-  /* The cell's ::before is its column label here, so the orange seal moves to ::after and is ordered back in front of the word. */
-  .sit td.no { grid-column: 1 / -1; margin-top: 4px; display: flex; flex-wrap: wrap; align-items: center; }
-  .sit td.no::before { order: -2; flex: 0 0 100%; width: auto; height: auto; border-radius: 0; background: none; margin: 0; }
-  .sit td.no::after { content: ""; order: -1; width: 8px; height: 8px; border-radius: 50%; background: var(--signal); margin-right: 7px; }
 }
-@media (max-width: 320px) {
-  .scores { grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); }
+@media (max-width: 340px) {
+  :root { --pad: 12px; }
+  .rec { padding: 12px; }
+  .rank { width: 26px; height: 26px; }
+  .card-head { gap: 4px 10px; }
 }
 </style>
 </head>
 <body>
 <a class="skip" href="#page">Skip to the round</a>
-<header class="bar" id="bar"><a class="ctl home" href="#page" aria-label="Home, round overview">Home</a><strong>Review Round</strong><span class="bar-note" id="bar-note"></span><a class="bar-progress" id="bar-progress" href="#verdicts"></a><span class="bar-cue" id="bar-cue"></span><button type="button" class="copy" id="bar-copy">Copy verdicts</button>
+<header class="bar" id="bar"><a class="brand" href="#page"><span class="raven-slot" id="huginn-slot" aria-hidden="true"></span>Review Round</a><span class="bar-note" id="bar-note"></span><a class="bar-progress" id="bar-progress" href="#verdicts"></a><span class="bar-cue" id="bar-cue"></span><button type="button" class="ctl primary" id="bar-copy">Copy verdicts</button>
 <button type="button" class="ctl" id="shortcuts" aria-pressed="true"><span class="long">Keyboard shortcuts</span><span class="short">Keys</span></button>
-<button type="button" class="ctl help-toggle" id="shortcut-help-toggle" aria-expanded="false" aria-controls="shortcut-help" aria-label="Help: keyboard shortcuts, verdicts, and what the marks on this page mean">?</button>
-<div class="help" id="shortcut-help" role="region" aria-label="Help: keyboard shortcuts, verdicts, and page marks" tabindex="0" hidden>
+<button type="button" class="ctl help-toggle" id="shortcut-help-toggle" aria-expanded="false" aria-controls="shortcut-help" aria-label="Help: keyboard shortcuts, verdicts, and the words this page uses">?</button>
+<div class="help" id="shortcut-help" role="region" aria-label="Help: keyboard shortcuts, verdicts, and page words" tabindex="0" hidden>
 <section>
-<h2 class="sec-title">Keyboard shortcuts</h2>
+<h2>Keyboard shortcuts</h2>
 <dl>
 <dt><kbd>j</kbd></dt><dd>Next pull request</dd>
 <dt><kbd>k</kbd></dt><dd>Previous pull request</dd>
@@ -376,8 +253,10 @@ main { padding: 40px 0 80px; min-width: 0; }
 <dt><kbd>x</kbd></dt><dd>Not applicable</dd>
 <dt><kbd>Esc</kbd></dt><dd>Close this panel</dd>
 </dl>
-<p class="help-note">A verdict key acts on the card with the blue border. It does nothing while you type, while a button, a link, or this panel has focus, or on a collapsed card. The shortcuts switch in the bar turns every key off.</p>
-<h2 class="sec-title spaced">What each verdict means</h2>
+<p class="help-note">A verdict key acts on the card with the heavier border. It does nothing while you type, or while a button, a link, a detail row, or this panel has focus. The shortcuts switch in the bar turns every key off.</p>
+</section>
+<section>
+<h2>What each verdict means</h2>
 <dl>
 <dt>Merge</dt><dd>Posts a merge verdict at the head you reviewed.</dd>
 <dt>Request changes</dt><dd>Posts your notes as a request for changes.</dd>
@@ -386,38 +265,13 @@ main { padding: 40px 0 80px; min-width: 0; }
 </dl>
 </section>
 <section>
-<h2 class="sec-title">The Described? column</h2>
-<dl class="terms">
-<dt>Yes</dt><dd>The title, body, or linked issue mentions this behavior.</dd>
-<dt class="flag"><span class="seal" aria-hidden="true"></span>No</dt><dd>The diff does this and nothing mentions it. Read these rows first.</dd>
-<dt class="flag"><span class="seal" aria-hidden="true"></span>Unclear</dt><dd>The marker could not be read, so the row counts as not described.</dd>
-<dt class="quiet">unchanged</dt><dd>A boundary row: behavior the change leaves as it was.</dd>
-</dl>
-<h2 class="sec-title spaced">Scores</h2>
-<dl class="terms">
-<dt>I · impact</dt><dd>How much better it makes things for users.</dd>
-<dt>C · confidence</dt><dd>How sure we are that it delivers that impact.</dd>
-<dt>V · verify</dt><dd>Verification effort: how hard the result is to confirm.</dd>
-<dt>U · undo</dt><dd>Undo cost: what it takes to undo.</dd>
-<dt>V × U</dt><dd>Verification effort times undo cost. At 3 or more the pull request is held for review. It sets the order within a group.</dd>
-<dt>Leverage</dt><dd>(I × C) ÷ (V × U), shown for reference.</dd>
-</dl>
-<p class="help-note">Each factor scores 1 to 3. A 3 on impact, verify, or undo is shaded.</p>
-</section>
-<section>
-<h2 class="sec-title flag"><span class="seal" aria-hidden="true"></span>Orange marks what needs you</h2>
-<dl class="terms">
-<dt>U = 3</dt><dd>A revert does not undo the change. The If it is wrong panel turns orange.</dd>
-<dt>Hold violation</dt><dd>It meets a hold test, yet it sits in a merge queue or is ready to merge without review:held.</dd>
-<dt>Sensitive kind</dt><dd>It touches a kind of change that is held whatever it scores.</dd>
-<dt>Changed after your verdict</dt><dd>It merged at a head you did not review. Merged without you takes the same mark.</dd>
-</dl>
-<h2 class="sec-title spaced">Groups</h2>
-<dl class="terms">
-<dt><span class="seal" aria-hidden="true"></span>Held for review</dt><dd>Its owner holds it, a score is missing, V × U is 3 or more, or it touches a sensitive kind. The seal shows while any are held.</dd>
-<dt><span class="ring" aria-hidden="true"></span>Under the hold line</dt><dd>Every score is present, V × U is 2 or less, and no sensitive kind. These cards start collapsed.</dd>
-<dt><span class="ring" aria-hidden="true"></span>Dependency bots</dt><dd>Opened by a dependency bot. Failing and conflicting ones come first.</dd>
-<dt><span class="route-dot" aria-hidden="true"></span>In flight</dt><dd>A fleet owner may still be changing it. Decide one only to step in early.</dd>
+<h2>The recommendation</h2>
+<dl>
+<dt>Not ready</dt><dd>The reader found something to fix, and wrote a note you can send as it is.</dd>
+<dt>Your call</dt><dd>It needs your judgment, or no reader finished it.</dd>
+<dt>Ready to merge</dt><dd>Checks pass, nothing conflicts, and the reader found nothing to fix.</dd>
+<dt>suggested</dt><dd>The verdict the recommendation points to. Nothing is chosen until you choose it.</dd>
+<dt>Scores</dt><dd>Verification effort and undo cost, each 1 to 3. Cards with the same call are ordered by one times the other, highest first.</dd>
 </dl>
 </section>
 </div>
@@ -441,7 +295,7 @@ main { padding: 40px 0 80px; min-width: 0; }
   // One polite region speaks for the whole page. A message repeated word for
   // word gets a trailing space, so it is read again.
   const announcer = document.getElementById("announcer");
-  const announce = (text) => { announcer.textContent = text && announcer.textContent === text ? text + "\u00a0" : text; };
+  const announce = (text) => { announcer.textContent = text && announcer.textContent === text ? text + " " : text; };
 
   // Verdicts are kept in this browser only, keyed to the reviewed head, so a
   // moved head starts blank. Nothing leaves the machine. The theme and the
@@ -515,11 +369,6 @@ main { padding: 40px 0 80px; min-width: 0; }
     showHelp(false);
     helpButton.focus();
   });
-  // A page with nothing to decide shows no control that would do nothing.
-  const hideRoundControls = () => {
-    showHelp(false);
-    for (const control of [progress, barCopy, shortcutsButton, helpButton]) control.hidden = true;
-  };
 
   const el = (tag, cls, text) => {
     const node = document.createElement(tag);
@@ -532,21 +381,20 @@ main { padding: 40px 0 80px; min-width: 0; }
     return parent;
   };
   const hidden = (text) => el("span", "vh", text);
-  // Drawn for the eye only: the words beside it, visible or visually hidden, say the same to a screen reader.
+  // Drawn for the eye only: the words beside it say the same to a screen reader.
   const unspoken = (node) => {
     node.setAttribute("aria-hidden", "true");
     return node;
   };
-  // Seals, rings, and route dots repeat what the words beside them say.
-  const mark = (cls) => unspoken(el("span", cls));
-  const chip = (cls, text) => el("span", cls ? "chip " + cls : "chip", text);
+  // The mark for what needs the operator. Every use puts words beside it.
+  const needs = () => unspoken(el("span", "needs"));
   const str = (value) => (typeof value === "string" ? value.trim() : "");
+  const oneLine = (value) => str(value).replace(/\s+/g, " ");
   const list = (value) => (Array.isArray(value) ? value : []);
   const records = (value) => list(value).filter((row) => row && typeof row === "object");
   const plural = (count, one, many) => count + " " + (count === 1 ? one : many);
-  // "A" or "an" goes by the first sound, not the first letter: an operator, but a user, a unit, a utility.
-  // A leading u or eu that says "you" takes "a". This reads spelling, so a rare word can still come out wrong.
-  const aOrAn = (noun) => (/^(?:[aio]|e(?!u)|u(?![bcfgkrstvz][aeiou]|ni(?![mnd])))/i.test(noun) ? "an" : "a");
+  const joinNames = (names) => names.length < 2 ? names.join("") : names.slice(0, -1).join(", ") + " and " + names[names.length - 1];
+  const sentence = (text) => text.charAt(0).toUpperCase() + text.slice(1) + ".";
 
   let round;
   try {
@@ -555,15 +403,16 @@ main { padding: 40px 0 80px; min-width: 0; }
   } catch (error) {
     const problem = el("p", "", "Its data is not valid, so nothing is shown. Ask the agent to rebuild the page.");
     problem.setAttribute("role", "alert");
-    page.replaceChildren(add(el("section", "block frame"), el("h1", "", "This round could not be read"), problem));
-    hideRoundControls();
+    page.replaceChildren(add(el("section", "sheet"), el("h1", "", "This round could not be read"), problem));
+    // A page with nothing to show offers no control that would do nothing.
+    showHelp(false);
+    for (const control of [progress, barCopy, shortcutsButton, helpButton]) control.hidden = true;
     rail.hidden = true;
     return;
   }
 
   const IMAGE_HOSTS = new Set(["github.com", "user-images.githubusercontent.com", "private-user-images.githubusercontent.com"]);
   const DATA_IMAGE = /^data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+/=]+$/;
-  const HEX = /^#[0-9a-fA-F]{3,8}$/;
   const httpsUrl = (value) => {
     try {
       const url = new URL(String(value));
@@ -581,30 +430,9 @@ main { padding: 40px 0 80px; min-width: 0; }
     anchor.rel = "noopener noreferrer";
     return anchor;
   };
-  // A routine card starts collapsed, a filter can hide a card, and the merged
-  // lists sit in a drawer that starts closed on a large round. Every link, key,
-  // and address goes through here, which opens the way and returns the target
-  // when it had to change anything.
-  let mergedBox = null, mergedDrawer = null;
-  const cards = new Map();
-  const reveal = (id) => {
-    const item = cards.get(id);
-    if (item) {
-      const closed = item.node.hidden || item.collapsed;
-      if (item.node.hidden) clearFilter();
-      if (item.collapsed) setCollapsed(item, false);
-      return closed ? item.node : null;
-    }
-    if (!mergedDrawer || mergedDrawer.open) return null;
-    const target = document.getElementById(id);
-    if (!target || !(target === mergedBox || mergedBox.contains(target))) return null;
-    mergedDrawer.open = true;
-    return target;
-  };
-  const inPage = (text, id, cls) => {
-    const anchor = el("a", cls || "", text);
+  const inPage = (text, id) => {
+    const anchor = el("a", "", text);
     anchor.href = "#" + id;
-    anchor.addEventListener("click", () => reveal(id));
     return anchor;
   };
   const imageSource = (address) => {
@@ -614,54 +442,51 @@ main { padding: 40px 0 80px; min-width: 0; }
     return url && IMAGE_HOSTS.has(url.hostname) ? url.href : null;
   };
 
+  // What a reader scored and named, for a card or an in-flight row alike.
   const score = (value) => (Number.isInteger(value) && value >= 1 && value <= 3 ? value : null);
-  const prs = records(round.prs).map((pr, index) => {
-    const s = pr.scores || {};
-    const impact = score(s.impact), confidence = score(s.confidence), verify = score(s.verify), undo = score(s.undo);
-    const complete = Boolean(impact && confidence && verify && undo);
-    const product = verify && undo ? verify * undo : null;
-    const leverage = complete ? (impact * confidence) / product : null;
-    // A sensitive kind holds a pull request whatever its score (the first hold test).
-    const sensitiveKinds = (typeof pr.sensitiveKind === "string" ? [pr.sensitiveKind] : list(pr.sensitiveKind)).map(str).filter(Boolean);
-    const hold = !complete || product >= 3 || sensitiveKinds.length > 0;
-    // The round's bucket picks the group for a dependency bot or an in-flight
-    // fleet pull request, and holds one that carries review:held whatever it
-    // scores. Everything else falls to the hold tests.
-    const bucket = str(pr.bucket).toLowerCase();
-    const group = bucket === "bot" ? "bots" : bucket === "in-flight" ? "flight" : hold || bucket === "held" ? "hold" : "under";
-    // An unknown word for the checks fails safe: it is shown and counted as broken.
-    const checks = str(pr.checks).toLowerCase();
-    const failing = Boolean(checks) && checks !== "pass" && checks !== "pending";
-    const conflict = pr.conflict === true || str(pr.conflict).toLowerCase() === "true";
-    return { pr, index, impact, confidence, verify, undo, complete, product, leverage, sensitiveKinds, hold, group, checks, failing, conflict,
-      tab: group === "bots" || group === "flight" ? group : "ready",
-      broken: failing || conflict, violation: str(pr.holdViolation) };
-  });
-  const byProduct = (a, b) => a.complete - b.complete || b.product - a.product || (b.leverage ?? Infinity) - (a.leverage ?? Infinity) || a.index - b.index;
-  const brokenFirst = (a, b) => b.broken - a.broken || byProduct(a, b);
-  const GROUPS = [
-    { key: "hold", name: "Held for review", none: "None held for review.",
-      note: "its owner holds it with review:held or a Fleet: hold receipt, or verification effort × undo cost is 3 or more, or the change touches a sensitive kind" },
-    { key: "under", name: "Under the hold line", none: "None under the hold line.",
-      note: "verification effort × undo cost is 2 or less, and no sensitive kind" },
-    { key: "bots", name: "Dependency bots", note: "opened by a dependency bot; failing and conflicting ones first" },
-    { key: "flight", name: "In-flight fleet pull requests", note: "a fleet owner may still be changing these; decide one only to step in early" },
-  ];
-  for (const group of GROUPS) group.items = prs.filter((item) => item.group === group.key).sort(group.key === "bots" ? brokenFirst : byProduct);
-  // Held and Under are always drawn, so an empty one says so. The other two appear only when used.
-  const drawn = GROUPS.filter((group) => group.items.length || group.none);
-  const held = GROUPS[0].items;
-  const ordered = GROUPS.flatMap((group) => group.items);
+  const reading = (entry) => {
+    const scores = entry.scores && typeof entry.scores === "object" ? entry.scores : {};
+    const verify = score(scores.verify), undo = score(scores.undo);
+    return { verify, undo, product: verify && undo ? verify * undo : null,
+      kinds: list(entry.sensitiveKind).map(str).filter(Boolean), failed: entry.readerFailed === true };
+  };
+  // The contract's two hold tests, named for whichever of them a reading meets.
+  const holdTests = (read) => [
+    read.kinds.length ? "a sensitive kind (" + read.kinds.join(", ") + ")" : "",
+    read.product >= 3 ? "verification effort times undo cost of " + read.product : "",
+  ].filter(Boolean);
+
+  // A call the page does not know is drawn as Your call, so nothing is ever recommended by a word it cannot read.
+  const CALLS = ["Not ready", "Your call", "Ready to merge"];
+  const CALL_KEYS = { "Not ready": "notready", "Your call": "yourcall", "Ready to merge": "ready" };
+  const RECOMMENDS = { "Not ready": "request changes", "Your call": "your judgment", "Ready to merge": "merge" };
+  const SUGGESTS = { "Not ready": "changes", "Ready to merge": "merge" };
+  const VERDICTS = { merge: "Merge", changes: "Request changes", defer: "Defer", na: "Not applicable" };
+  // Cards go Not ready, Your call, Ready to merge, and inside each by verification effort times undo cost, highest first.
+  // A card nobody scored goes ahead of the scored ones in its call.
+  const ordered = records(round.prs)
+    .map((pr, index) => ({ pr, index, ...reading(pr), call: CALLS.includes(pr.call) ? pr.call : "Your call" }))
+    .sort((a, b) => CALLS.indexOf(a.call) - CALLS.indexOf(b.call) || (b.product ?? 10) - (a.product ?? 10) || a.index - b.index);
+  const cards = new Map();
   ordered.forEach((item, position) => {
     item.rank = position + 1;
     item.id = "pr-" + item.rank;
+    // A Ready to merge card never carries a suggested note, whatever the data holds.
+    item.note = item.call === "Ready to merge" ? "" : str(item.pr.suggestedNote);
     cards.set(item.id, item);
   });
+  const total = ordered.length;
+  const inFlight = records(round.inFlight);
+  const audits = records(round.merged);
+  const failingMerges = audits.reduce((sum, audit) => sum + records(audit.failing).length, 0);
 
   const shortRepo = (repo) => str(repo).split("/").pop() || str(repo);
   const label = (pr) => shortRepo(pr.repo) + " #" + (pr.number ?? "?");
   const fullRef = (pr) => str(pr.repo) + "#" + (pr.number ?? "");
-  const joinNames = (names) => names.length < 2 ? names.join("") : names.slice(0, -1).join(", ") + " and " + names[names.length - 1];
+  const sizeText = (pr) => {
+    const size = pr.size || {};
+    return "+" + (size.additions ?? "?") + " −" + (size.deletions ?? "?") + (size.files ? " · " + plural(size.files, "file", "files") : "");
+  };
 
   document.getElementById("bar-note").textContent = [str(round.scope), str(round.generated)].filter(Boolean).join(" · ");
 
@@ -704,193 +529,24 @@ main { padding: 40px 0 80px; min-width: 0; }
     }
   }
 
-  const merged = round.merged && typeof round.merged === "object" ? round.merged : {};
-  const mergedWithout = records(merged.without);
-  const changedAfter = records(merged.changedAfter);
-  const autoMerged = records(merged.autoMerged);
-  mergedWithout.forEach((row, i) => { row.id = "merged-" + (i + 1); });
-  changedAfter.forEach((row, i) => { row.id = "changed-" + (i + 1); });
-  autoMerged.forEach((row, i) => { row.id = "auto-" + (i + 1); });
-  // Past this many, the merges without the operator share one notice, and the merged lists start closed.
-  const MANY = 5;
-
+  // Past this many cards the page says so; it never drops one.
+  const MANY = 40;
   const lede = el("header", "lede");
-  const total = ordered.length;
-  let headline;
-  if (total === 0) headline = "No open pull requests in this round.";
-  else if (held.length === 0) headline = total === 1 ? "The one pull request is not held for review." : "None of the " + total + " is held for review.";
-  else if (held.length === total) headline = total === 1 ? "The one pull request is held for review." : "All " + total + " are held for review.";
-  else headline = held.length + " of " + total + (held.length === 1 ? " is" : " are") + " held for review.";
-  const impactNames = ordered.filter((item) => item.impact === 3).map((item) => label(item.pr));
-  const impactText = impactNames.length === 0 ? "None scores 3 on impact."
-    : joinNames(impactNames) + (impactNames.length === 1 ? " scores" : " score") + " 3 on impact.";
-  const shipped = [];
-  if (mergedWithout.length) shipped.push(plural(mergedWithout.length, "pull request", "pull requests") + " merged without you");
-  if (changedAfter.length) shipped.push(plural(changedAfter.length, "pull request", "pull requests") + " changed after your verdict");
-  if (autoMerged.length) shipped.push(plural(autoMerged.length, "routine pull request", "routine pull requests") + " auto-merged");
-  const shippedText = shipped.length ? " Recently, " + joinNames(shipped) + "." : "";
-  add(lede, el("h1", "", headline), el("p", "", "Each group is ranked by verification effort times undo cost, highest first. " + impactText + shippedText));
+  const counted = CALLS.map((call) => ordered.filter((item) => item.call === call).length);
+  const headline = total === 0 ? "No pull request needs a ruling in this round."
+    : total === 1 ? "One pull request needs a ruling." : total + " pull requests need a ruling.";
+  const told = [];
+  if (total) told.push(counted[0] + " not ready, " + counted[1] + (counted[1] === 1 ? " needs" : " need") + " your judgment, "
+    + counted[2] + (counted[2] === 1 ? " looks" : " look") + " ready to merge.");
+  if (inFlight.length) told.push(plural(inFlight.length, "more is", "more are") + " in flight and " + (inFlight.length === 1 ? "asks" : "ask") + " for no verdict.");
+  told.push(failingMerges ? "The merged audit lists " + plural(failingMerges, "merge", "merges") + " to look at." : "The merged audit lists nothing to look at.");
+  add(lede, el("h1", "", headline), el("p", "", told.join(" ")));
   const notices = el("ul", "notices");
-  const notice = (...body) => {
-    const li = el("li");
-    add(li, mark("seal"), add(el("span"), ...body));
-    notices.append(li);
-  };
-  for (const text of list(round.notices).map(str).filter(Boolean)) notice(document.createTextNode(text));
-  if (notices.children.length) lede.append(notices);
+  const noticeTexts = list(round.notices).map(str).filter(Boolean);
+  if (total > MANY) noticeTexts.push("This round has " + total + " pull requests to rule on, more than " + MANY + ". You can rule on some, copy those verdicts, and come back.");
+  for (const text of noticeTexts) notices.append(add(el("li"), needs(), el("span", "", text)));
+  if (noticeTexts.length) lede.append(notices);
   page.replaceChildren(lede);
-  if (changedAfter.length || mergedWithout.length) {
-    const table = el("table", "audit");
-    const headings = el("tr");
-    for (const title of ["Pull request", "Review status", "What happened"]) {
-      const th = el("th", "", title);
-      th.setAttribute("scope", "col");
-      headings.append(th);
-    }
-    const rows = el("tbody", "audit-rows");
-    const auditRow = (ref, id, status, text) => {
-      const name = add(el("th"), inPage(ref, id));
-      name.setAttribute("scope", "row");
-      rows.append(add(el("tr"), name, add(el("td"), mark("seal"), document.createTextNode(status)), el("td", "", text)));
-    };
-    for (const row of changedAfter) auditRow(label(row), row.id, "Changed after approval", str(row.takeaway) || str(row.summary) || str(row.title));
-    if (mergedWithout.length > MANY) {
-      auditRow(mergedWithout.length + " pull requests", "merged", "No matching approval", "See the reason recorded for each merge.");
-    } else {
-      for (const row of mergedWithout) auditRow(label(row), row.id, "No matching approval", str(row.takeaway) || str(row.reason) || str(row.title));
-    }
-    page.append(add(table, el("caption", "", "Recent merges to review"), add(el("thead"), headings), rows));
-  }
-
-  const SCORE_NAMES = [["impact", true], ["confidence", false], ["verify", true], ["undo", true]];
-  const VERDICTS = { merge: "Merge", changes: "Request changes", defer: "Defer", na: "Not applicable" };
-  // An orange seal is kept for the held group; the in-flight group takes Route Cobalt, the ink for what is moving.
-  const groupMark = (group) => mark(group.key === "hold" && group.items.length ? "seal" : group.key === "flight" ? "route-dot" : "ring");
-  const sizeText = (pr) => {
-    const size = pr.size || {};
-    return "+" + (size.additions ?? "?") + " −" + (size.deletions ?? "?") + (size.files ? " · " + plural(size.files, "file", "files") : "");
-  };
-  // What the operator needs beside the verdict controls: the same chips on the Overview row and on the card.
-  const readiness = (item) => {
-    const chips = [];
-    if (item.group === "flight") chips.push(chip("moving", "In flight · moving target"));
-    if (item.failing) chips.push(chip("bad", "checks " + item.checks));
-    if (item.conflict) chips.push(chip("bad", "conflict"));
-    if (item.checks === "pending") chips.push(chip("", "checks pending"));
-    if (item.violation) chips.push(add(chip("alert"), mark("seal"), document.createTextNode("Hold violation: " + item.violation)));
-    return chips;
-  };
-  const vuWords = (item) => "Verification effort times undo cost: " + (item.product ?? "unknown");
-  const overviewGroup = (group) => {
-    const items = group.items;
-    const section = el("section", "over " + group.key);
-    group.section = section;
-    group.count = el("span", "count");
-    const head = el("div", "over-head");
-    add(head, groupMark(group), add(el("h2", "", group.name + " "), group.count), el("small", "", group.note));
-    section.append(head);
-    if (!items.length) {
-      section.append(el("p", "empty", group.none));
-      return section;
-    }
-    const rows = el("ol", "orows");
-    for (const item of items) {
-      const row = el("li", "orow");
-      item.row = row;
-      const figure = unspoken(add(el("div", "vu", item.product ?? "?"), el("small", "", "V × U")));
-      const vu = add(el("div"), figure, hidden(vuWords(item)));
-      const name = el("div");
-      item.overviewState = el("span", "state");
-      add(name, inPage(str(item.pr.title) || "Untitled", item.id, "title"), el("span", "where", label(item.pr) + " · " + (str(item.pr.owner) || "No owner")));
-      if (item.sensitiveKinds.length) name.append(el("span", "kind", "Sensitive kind: " + item.sensitiveKinds.join(", ")));
-      add(name, add(el("div", "ready"), ...readiness(item), el("span", "size", sizeText(item.pr))), item.overviewState);
-      const scores = el("div", "scores");
-      const spoken = [];
-      for (const [key, tint] of SCORE_NAMES) {
-        const value = item[key];
-        const cell = el("span", tint && value === 3 ? "three" : "", value ?? "?");
-        cell.append(el("small", "", key));
-        cell.setAttribute("aria-hidden", "true");
-        scores.append(cell);
-        spoken.push(key + " " + (value ?? "unknown"));
-      }
-      const lev = el("span", "lev", item.leverage === null ? "?" : item.leverage.toFixed(2));
-      lev.append(el("small", "", "leverage"));
-      lev.setAttribute("aria-hidden", "true");
-      scores.append(lev);
-      scores.setAttribute("role", "img");
-      scores.setAttribute("aria-label", spoken.join(", ") + ", leverage " + (item.leverage === null ? "unknown" : item.leverage.toFixed(2)));
-      add(row, vu, name, el("p", "", str(item.pr.driver)), scores);
-      rows.append(row);
-    }
-    section.append(rows);
-    return section;
-  };
-  // Bucket tabs are exclusive, so their counts add up to the total; the broken toggle narrows whichever is chosen.
-  const filter = { tab: "all", broken: false };
-  const tabButtons = [];
-  const brokenToggles = [];
-  const brokenCount = ordered.filter((item) => item.broken).length;
-  const splits = ordered.some((item) => item.tab !== "ready");
-  const filterStatus = el("span", "filter-status");
-  const makeFilters = (prefix) => {
-    const filters = el("div", "filters");
-    filters.id = prefix + "filters";
-    if (splits) {
-      const tabs = el("div", "tabs");
-      tabs.setAttribute("role", "group");
-      tabs.setAttribute("aria-label", "Show pull requests");
-      for (const [key, name] of [["all", "All"], ["ready", "Ready"], ["bots", "Bots"], ["flight", "In-flight"]]) {
-        const button = el("button", "flt", name + " " + ordered.filter((item) => key === "all" || item.tab === key).length);
-        button.type = "button";
-        button.dataset.filter = key;
-        button.addEventListener("click", () => { filter.tab = key; applyFilter(); });
-        tabButtons.push(button);
-        tabs.append(button);
-      }
-      filters.append(tabs);
-    }
-    if (brokenCount) {
-      const brokenToggle = el("input");
-      brokenToggles.push(brokenToggle);
-      brokenToggle.type = "checkbox";
-      brokenToggle.id = prefix + "filter-broken";
-      brokenToggle.addEventListener("change", () => { filter.broken = brokenToggle.checked; applyFilter(); });
-      filters.append(add(el("label", "toggle"), brokenToggle, document.createTextNode("Broken / conflicting only (" + brokenCount + ")")));
-    }
-    return filters;
-  };
-  if (splits || brokenCount) {
-    filterStatus.id = "filter-status";
-    page.append(add(makeFilters(""), filterStatus));
-    rail.append(makeFilters("rail-"));
-  }
-  if (total) page.append(el("p", "key", "V × U is verification effort times undo cost, each scored 1 to 3; it sets the order within a group. Leverage, impact times confidence divided by V × U, is shown for reference."));
-  for (const group of drawn) page.append(overviewGroup(group));
-  const filterEmpty = el("div", "filter-empty");
-  filterEmpty.id = "filter-empty";
-  filterEmpty.hidden = true;
-  const showAll = el("button", "flt", "Show all");
-  showAll.type = "button";
-  const clearFilter = () => {
-    filter.tab = "all";
-    filter.broken = false;
-    applyFilter();
-  };
-  showAll.addEventListener("click", clearFilter);
-  add(page, add(filterEmpty, el("span", "empty", "No pull requests match this filter."), showAll));
-
-  const across = list(round.across).filter((note) => note && str(note.text));
-  if (across.length) {
-    const box = el("div", "across");
-    for (const note of across) {
-      const span = el("span");
-      if (str(note.label)) span.append(el("b", "", str(note.label) + ": "));
-      span.append(document.createTextNode(str(note.text)));
-      box.append(span);
-    }
-    page.append(box);
-  }
 
   const SOURCES = {
     tests: "Taken from the pull request's test or CI output.",
@@ -901,183 +557,42 @@ main { padding: 40px 0 80px; min-width: 0; }
     const key = Object.hasOwn(SOURCES, part.source) ? part.source : "diff";
     return el("p", "source", [SOURCES[key], str(part.sourceNote)].filter(Boolean).join(" "));
   };
-  const panel = (title, text, risk) => {
-    const box = el("section", risk ? "panel risk" : "panel");
-    const body = str(text);
-    add(box, el("h3", "sec-title", title), el("p", body ? "" : "empty", body || "Nothing to report."));
-    return box;
+  // A group of parts drawn only when it holds something.
+  const group = (cls, ...parts) => {
+    const shown = parts.filter(Boolean);
+    return shown.length ? add(el("div", cls), ...shown) : null;
   };
 
-  const DESCRIBED = { yes: "Yes", no: "No", unchanged: "unchanged" };
+  const DESCRIBED = { yes: "Yes", no: "No", unchanged: "Unchanged" };
   const situations = (part) => {
-    const frag = document.createDocumentFragment();
-    const frame = el("div", "frame-table");
     const table = el("table", "sit");
-    const thead = el("thead"), headRow = el("tr"), tbody = el("tbody");
-    const names = ["Situation", "Before", "After", "Described?"];
+    const headRow = el("tr"), tbody = el("tbody");
+    const names = ["Situation", "Before", "After", "In the description?"];
     for (const name of names) {
       const th = el("th", "", name);
       th.scope = "col";
       headRow.append(th);
     }
-    thead.append(headRow);
-    for (const row of list(part.rows)) {
+    for (const row of records(part.rows)) {
       // An unknown marker fails safe: it is shown as not described.
       const raw = str(row.described).toLowerCase();
       const described = Object.hasOwn(DESCRIBED, raw) ? raw : "unclear";
       const tr = el("tr", described === "unchanged" ? "quiet" : "");
       const changed = described !== "unchanged" && str(row.before) !== str(row.after);
       const flagged = described === "no" || described === "unclear";
-      const cells = [
-        el("td", "", str(row.situation)), el("td", "", str(row.before)),
-        el("td", changed ? "now" : "", str(row.after)),
-        el("td", flagged ? "no" : "", described === "unclear" ? "Unclear" : DESCRIBED[described]),
-      ];
+      const last = el("td", flagged ? "undescribed" : "");
+      if (flagged) last.append(needs());
+      last.append(document.createTextNode(described === "unclear" ? "Unclear" : DESCRIBED[described]));
+      const cells = [el("td", "", str(row.situation)), el("td", "", str(row.before)), el("td", changed ? "now" : "", str(row.after)), last];
       cells.forEach((cell, i) => {
         cell.setAttribute("data-label", names[i]);
         tr.append(cell);
       });
       tbody.append(tr);
     }
-    add(table, thead, tbody);
-    frame.append(table);
-    add(frag, frame, sourceLine(part));
-    return frag;
+    return group("situations", add(el("div", "frame-table"), add(table, add(el("thead"), headRow), tbody)), sourceLine(part));
   };
-
-  const widget = (item, marks) => {
-    if (!item || typeof item !== "object") return null;
-    let node;
-    switch (item.kind) {
-      case "heading": node = el("p", "w-heading", str(item.text)); break;
-      case "text": node = el("p", "w-text", str(item.text)); break;
-      case "badge": node = el("span", "w-badge", str(item.text)); break;
-      case "input": node = el("span", "w-input", str(item.text) || "Input"); break;
-      case "image": node = el("div", "w-image", str(item.text) || "Image"); break;
-      case "button": {
-        const variant = ["primary", "new"].includes(item.variant) ? " " + item.variant : "";
-        node = el("span", "w-btn" + variant, str(item.text) || "Button");
-        if (item.variant === "new") {
-          node.append(hidden(" (a style the design system does not have)"));
-          marks.add("new");
-        }
-        break;
-      }
-      case "row": {
-        node = el("div", "w-row");
-        const left = el("span"), right = el("span");
-        const kids = list(item.items).map((kid) => widget(kid, marks)).filter(Boolean);
-        const split = Number.isInteger(item.split) ? item.split : Math.max(kids.length - 1, 1);
-        kids.forEach((kid, i) => (i < split ? left : right).append(kid));
-        add(node, left, right);
-        break;
-      }
-      default: return null;
-    }
-    if (item.changed === true) {
-      node.classList.add("changed");
-      node.append(hidden(" (changed)"));
-      marks.add("changed");
-    }
-    return node;
-  };
-
-  // An image address can carry a long access token in its query, and an embedded
-  // image is nothing but data. Neither is worth reading, so the page shows the part that names the file.
-  const shortAddress = (address) => address.startsWith("data:") ? "embedded image data"
-    : address.split("?")[0] + (address.includes("?") ? "?…" : "");
-  const screenSide = (side, caption, after, marks) => {
-    const box = el("div", after ? "screen after" : "screen");
-    const data = side && typeof side === "object" ? side : {};
-    const shot = str(data.image);
-    const source = shot ? imageSource(shot) : null;
-    box.append(el("p", "cap", caption + (source ? " · screenshot" : " · redrawn")));
-    box.dataset.shown = source ? "screenshot" : "redrawn";
-    if (source) {
-      const img = el("img");
-      img.alt = caption + " screenshot from the pull request";
-      img.referrerPolicy = "no-referrer";
-      img.loading = "lazy";
-      const embedded = source.startsWith("data:");
-      img.addEventListener("error", () => img.replaceWith(el("p", "empty",
-        embedded ? "The embedded screenshot did not load." : "The screenshot did not load here. Its address is below.")));
-      img.src = source;
-      box.append(img);
-      if (!embedded) {
-        const addr = link(shortAddress(source), source);
-        addr.classList.add("addr");
-        box.append(addr);
-      }
-    } else {
-      for (const item of list(data.items)) {
-        const node = widget(item, marks);
-        if (node) box.append(node);
-      }
-      if (shot) box.append(el("span", "addr", "Screenshot not shown as an image: " + shortAddress(shot)));
-    }
-    return box;
-  };
-  const sideShown = (side) => Boolean(side && typeof side === "object" && (str(side.image) || list(side.items).length));
-  const hasScreens = (part) => Boolean(part && typeof part === "object" && (sideShown(part.before) || sideShown(part.after)));
-  const hasText = (part) => Boolean(part && typeof part === "object" && (str(part.none) || str(part.before) || str(part.after)));
-
-  const screens = (part) => {
-    const frag = document.createDocumentFragment();
-    const marks = new Set();
-    const grid = el("div", "screens");
-    const before = screenSide(part.before, "Before", false, marks), after = screenSide(part.after, "After", true, marks);
-    add(grid, before, after);
-    frag.append(grid);
-    const shots = [before, after].filter((side) => side.dataset.shown === "screenshot").length;
-    const shownText = shots === 2 ? SOURCES.screenshot
-      : shots === 0 ? "Redrawn from the diff, not from a screenshot."
-      : "One side is a screenshot attached to the pull request; the other is redrawn from the diff.";
-    frag.append(el("p", "source", [shownText, str(part.sourceNote)].filter(Boolean).join(" ")));
-    const legend = [];
-    if (marks.has("changed")) legend.push("Blue ring: changed by this pull request.");
-    if (marks.has("new")) legend.push("Dashed orange: a style the design system does not have.");
-    if (legend.length) frag.append(el("p", "legend", legend.join(" ")));
-    const steps = list(part.path).filter((step) => step && str(step.step));
-    if (steps.length) {
-      frag.append(el("h3", "sec-title spaced", "Where it sits in the path"));
-      const walk = el("ol", "walk");
-      steps.forEach((step, i) => {
-        const li = el("li", step.changed === true ? "on" : "");
-        if (i) li.append(el("i", "", "→"));
-        const box = el("span", "", str(step.step));
-        if (step.changed === true) box.append(hidden(" (the step this changes)"));
-        li.append(box);
-        walk.append(li);
-      });
-      frag.append(walk);
-    }
-    const parts = list(part.components).filter((c) => c && str(c.name));
-    if (parts.length) {
-      frag.append(el("h3", "sec-title spaced", "Components"));
-      const box = el("div", "parts");
-      const NAMES = { kept: "Kept", dropped: "No longer used here", added: "New", changed: "Changed" };
-      for (const c of parts) {
-        const status = Object.hasOwn(NAMES, c.status) ? c.status : "changed";
-        const chip = el("div", { added: "part added", changed: "part changed-part", dropped: "part gone" }[status] || "part");
-        add(chip, el("small", "", str(c.note) || NAMES[status]), el("span", "name", str(c.name)));
-        const colors = list(c.swatches).filter((color) => HEX.test(color));
-        if (colors.length) {
-          const sw = el("span", "swatches");
-          for (const color of colors) {
-            const swatch = el("span");
-            const dot = el("i");
-            dot.style.backgroundColor = color;
-            add(swatch, dot, document.createTextNode(color));
-            sw.append(swatch);
-          }
-          chip.append(sw);
-        }
-        box.append(chip);
-      }
-      frag.append(box);
-    }
-    return frag;
-  };
+  const undescribed = (part) => records(part.rows).filter((row) => !["yes", "unchanged"].includes(str(row.described).toLowerCase())).length;
 
   const differingWords = (before, after) => {
     const a = before.split(/(\s+)/), b = after.split(/(\s+)/);
@@ -1094,58 +609,129 @@ main { padding: 40px 0 80px; min-width: 0; }
     p.append(document.createTextNode(tokens.slice(Math.max(to, from)).join("")));
     return p;
   };
+  const hasText = (part) => Boolean(part && typeof part === "object" && (str(part.none) || str(part.before) || str(part.after)));
   const textChange = (part) => {
-    const frag = document.createDocumentFragment();
-    if (str(part.none)) {
-      frag.append(el("p", "", str(part.none)));
-    } else {
-      const [beforeMarks, afterMarks] = differingWords(str(part.before), str(part.after));
-      const grid = el("div", "beforeafter");
-      const before = el("div", "ba"), after = el("div", "ba after");
-      add(before, el("p", "cap", "Before"), markedText(beforeMarks));
-      add(after, el("p", "cap", "After"), markedText(afterMarks));
-      add(grid, before, after);
-      frag.append(grid);
-    }
-    frag.append(sourceLine(part));
-    return frag;
+    if (str(part.none)) return group("wording", el("p", "", str(part.none)), sourceLine(part));
+    const [beforeMarks, afterMarks] = differingWords(str(part.before), str(part.after));
+    const sides = add(el("div", "sides"),
+      add(el("div", "side"), el("p", "cap", "Before"), markedText(beforeMarks)),
+      add(el("div", "side"), el("p", "cap", "After"), markedText(afterMarks)));
+    return group("wording", sides, sourceLine(part));
   };
 
-  const placementText = (item) => {
-    const kinds = item.sensitiveKinds.join(", ");
-    // A dependency bot or in-flight pull request keeps its own group, so its line says which hold test it meets, not where it sits.
-    if (item.group === "bots" || item.group === "flight") {
-      if (!item.complete) return "A score is missing, which meets a hold test.";
-      if (!item.hold) return "Meets no hold test, V × U " + item.product + ".";
-      return "Meets a hold test: " + [item.product >= 3 ? "V × U " + item.product : "", kinds ? "sensitive kind " + kinds : ""].filter(Boolean).join(", ") + ".";
+  // An image address can carry a long access token in its query, and an embedded
+  // image is nothing but data. Neither is worth reading, so the page shows the part that names the file.
+  const shortAddress = (address) => address.startsWith("data:") ? "embedded image data"
+    : address.split("?")[0] + (address.includes("?") ? "?…" : "");
+  // A side is a real screenshot or the words that say there is none. Nothing is redrawn.
+  const shot = (address, caption) => {
+    const box = add(el("figure", "side"), el("figcaption", "cap", caption));
+    const given = str(address);
+    const source = imageSource(given);
+    if (!source) {
+      box.append(el("p", "none", "Missing visual evidence"));
+      if (given) box.append(el("span", "addr", "Not shown as an image: " + shortAddress(given)));
+      return box;
     }
-    if (!item.complete) return ["Held because a score is missing.", item.product === null ? "" : "V × U is " + item.product + ".",
-      kinds ? "It touches a sensitive kind: " + kinds + "." : ""].filter(Boolean).join(" ");
-    if (!item.hold && item.group === "hold") return "Held for review by a review:held label or a Fleet: hold receipt, though V × U is " + item.product + " and it touches no sensitive kind.";
-    if (!item.hold) return "Under the hold line, V × U " + item.product + ".";
-    if (item.product < 3) return "Held for a sensitive kind, " + kinds + ", though V × U is " + item.product + ".";
-    if (kinds) return "Over the hold line, V × U " + item.product + ", and it touches a sensitive kind: " + kinds + ".";
-    return "Over the hold line, V × U " + item.product + ".";
+    const img = el("img");
+    img.alt = caption + " screenshot from the pull request";
+    img.referrerPolicy = "no-referrer";
+    img.loading = "lazy";
+    const embedded = source.startsWith("data:");
+    img.addEventListener("error", () => img.replaceWith(el("p", "none",
+      embedded ? "The embedded screenshot did not load." : "The screenshot did not load here. Its address is below.")));
+    img.src = source;
+    box.append(img);
+    if (!embedded) {
+      const addr = link(shortAddress(source), source);
+      addr.classList.add("addr");
+      box.append(addr);
+    }
+    return box;
+  };
+  const hasShots = (part) => Boolean(part && typeof part === "object" && (str(part.before) || str(part.after)));
+  const screenshots = (part) => group("screenshots",
+    add(el("div", "sides"), shot(part.before, "Before"), shot(part.after, "After")),
+    str(part.sourceNote) ? el("p", "source", str(part.sourceNote)) : null);
+
+  const excerpt = (code) => {
+    const pre = el("pre");
+    for (const line of list(code.lines)) {
+      const text = String(line);
+      pre.append(el("span", text.startsWith("+") ? "add" : text.startsWith("-") ? "del" : "ctx", text));
+    }
+    return group("code", el("h3", "code-file", [str(code.title) || "The code behind it", str(code.file)].filter(Boolean).join(" · ")),
+      str(code.why) ? el("p", "code-why", str(code.why)) : null, pre);
+  };
+  // Labelled lines. A line that is off takes the mark and its own row.
+  const lines = (rows) => {
+    const shown = rows.filter(([, text]) => str(text));
+    if (!shown.length) return null;
+    const dl = el("dl");
+    for (const [name, text, off] of shown) {
+      const dd = el("dd", off ? "off" : "");
+      if (off) dd.append(needs());
+      dd.append(el("span", "", str(text)));
+      add(dl, el("dt", "", name), dd);
+    }
+    return dl;
+  };
+  const detail = (name, hint, ...parts) => {
+    const shown = parts.filter(Boolean);
+    const summary = add(el("summary"), el("span", "detail-name", name), hint ? el("span", "detail-hint", hint) : null);
+    return add(el("details", "detail"), summary, add(el("div", "detail-body"), ...(shown.length ? shown : [el("p", "none", "Nothing reported.")])));
   };
 
-  const notesFor = (pr) => across.filter((note) => list(note.refs).map(str).includes(fullRef(pr)));
+  const UNREAD = "No reader finished this pull request. Open it on GitHub before you rule.";
+  const heldFor = (item) => {
+    const why = holdTests(item);
+    if (str(item.pr.bucket) === "held") why.push("a hold its owner placed");
+    const unchecked = item.failed ? "Its hold tests were not checked." : "";
+    if (why.length) return [sentence(joinNames(why)), unchecked].filter(Boolean).join(" ");
+    return unchecked || "Neither hold test is met." + (str(item.pr.bucket) === "bot" ? " A dependency bot opened it." : "");
+  };
+  const scopeLine = (item) => oneLine(item.pr.scopeNote) || (item.failed ? "Not read." : "No drift or added complexity noted.");
+  const notChecked = (item) => oneLine(item.pr.notChecked) || (item.failed ? "The whole pull request." : "Nothing noted.");
+  // Every line opens with a fixed label, so no line of a summary can open with a reference, " @ " and a head the way a verdict line does.
+  const summaryText = (item) => [
+    ["Pull request", oneLine(item.pr.title) || "Untitled"],
+    ["Link", oneLine(item.pr.url)],
+    ["Head", str(item.pr.head).slice(0, 7)],
+    ["What it does", oneLine(item.pr.does) || UNREAD],
+    ["Call", item.call + ". " + oneLine(item.pr.reason)],
+    ["Held for", heldFor(item)],
+    ["Scope", scopeLine(item)],
+    ["Not checked", notChecked(item)],
+  ].map(([name, text]) => name + ": " + text).join("\n");
 
   const choices = new Map();
   const verdictBox = el("textarea");
-  const copy = el("button", "copy");
+  const copy = el("button", "ctl primary");
   const status = el("span", "meta copy-status");
   const railStates = new Map();
   let lastCopied = "";
-  let visible = ordered;
   let quotesChanged = false;
   let flashTimer = 0;
+  // Every copy on the page goes through here. Where the browser refuses, the text lands in a field, selected, to copy by hand.
+  const copyText = async (text, field) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch (error) {
+      field.value = text;
+      field.hidden = false;
+      field.focus();
+      field.select();
+      return false;
+    }
+  };
   const nextUndecided = (after) => {
-    const start = after ? visible.indexOf(after) + 1 : 0;
-    return visible.slice(start).concat(visible.slice(0, start)).find((item) => !choices.get(item).verdict) || null;
+    const start = after ? ordered.indexOf(after) + 1 : 0;
+    return ordered.slice(start).concat(ordered.slice(0, start)).find((item) => !choices.get(item).verdict) || null;
   };
   // The resting words are read on screen, not announced: only a result of something the operator did is spoken.
   const restingCue = () => {
-    barCue.textContent = storage ? "Kept in this browser until you copy them" : "This browser keeps nothing: copy before closing";
+    barCue.textContent = !total ? "" : storage ? "Kept in this browser until you copy them" : "This browser keeps nothing: copy before closing";
     status.textContent = storage
       ? "Your choices stay in this browser, so a reload loses nothing. Copy them into the conversation when you are done."
       : "This browser keeps nothing, so copy your verdicts before closing the page.";
@@ -1172,7 +758,7 @@ main { padding: 40px 0 80px; min-width: 0; }
     return Object.hasOwn(POSTED, word) ? { verdict: POSTED[word], notes: cleanNotes(str(posted.notes)) } : null;
   };
   const refreshVerdicts = () => {
-    const lines = [];
+    const made = [];
     quotesChanged = false;
     for (const item of ordered) {
       const choice = choices.get(item);
@@ -1182,51 +768,30 @@ main { padding: 40px 0 80px; min-width: 0; }
       else choice.notes.setAttribute("aria-describedby", choice.hint.id);
       if (!choice.verdict) continue;
       if (typed.includes('"')) quotesChanged = true;
-      lines.push(fullRef(item.pr) + " @ " + str(item.pr.head) + " | " + VERDICTS[choice.verdict].toLowerCase() + " | " + cleanNotes(typed));
+      made.push(fullRef(item.pr) + " @ " + str(item.pr.head) + " | " + VERDICTS[choice.verdict].toLowerCase() + " | " + cleanNotes(typed));
     }
-    verdictBox.value = lines.join("\n");
+    verdictBox.value = made.join("\n");
     labelCopy();
     labelClear();
     // Anything edited since the last copy makes "Copied" untrue, and any edit ends what Clear saved last said.
-    if (told || verdictBox.value !== lastCopied) restingCue();
-    told = false;
+    if (clearTold || verdictBox.value !== lastCopied) restingCue();
+    clearTold = false;
   };
+  let progressTarget = "verdicts";
   const refreshProgress = () => {
     let decided = 0;
     for (const item of ordered) {
-      const choice = choices.get(item);
-      const word = choice.verdict ? VERDICTS[choice.verdict] : "";
+      const word = choices.get(item).verdict ? VERDICTS[choices.get(item).verdict] : "";
       if (word) decided += 1;
-      item.overviewState.textContent = word ? "Your verdict: " + word : "";
-      // A collapsed card hides its verdict buttons, so the badge shows what was chosen or recalled.
-      item.badge.textContent = item.overviewState.textContent;
-      item.badge.hidden = !(word && item.collapsed);
-      const railState = railStates.get(item);
-      if (railState) {
-        railState.textContent = word || "Undecided";
-        railState.classList.toggle("done", Boolean(word));
-      }
+      railStates.get(item).textContent = word ? "Your verdict: " + word : item.call;
     }
-    // Next follows the filter: the first undecided pull request still showing, or the verdicts when none is.
     const next = nextUndecided(null);
     const where = next ? "Next ↓" : "Verdicts ↓";
     progress.replaceChildren();
+    progress.hidden = !total;
     if (total) add(progress, el("span", "long", decided + " of " + total + " decided · " + where), el("span", "short", decided + "/" + total + " · " + where));
     progressTarget = next ? next.id : "verdicts";
     progress.href = "#" + progressTarget;
-  };
-  let progressTarget = "verdicts";
-  progress.addEventListener("click", () => reveal(progressTarget));
-  const setCollapsed = (item, collapsed) => {
-    item.collapsed = collapsed;
-    for (const part of item.folded) part.hidden = collapsed;
-    item.toggle.setAttribute("aria-expanded", String(!collapsed));
-    item.badge.hidden = !(collapsed && choices.get(item).verdict);
-  };
-  const FACTOR_WORDS = { impact: "Impact", confidence: "Confidence", verify: "Verification effort", undo: "Undo cost" };
-  const pill = (name, shown, spoken, three) => {
-    const face = unspoken(add(el("span", "", name + " "), el("b", "", shown)));
-    return add(el("span", three ? "pill three" : "pill"), face, hidden(spoken));
   };
   const setChoice = (item, verdict, notes) => {
     const choice = choices.get(item);
@@ -1242,11 +807,25 @@ main { padding: 40px 0 80px; min-width: 0; }
     refreshVerdicts();
     refreshProgress();
   };
+  // Use this note chooses Request changes and puts the suggested note in the notes. It adds the note after
+  // anything already typed, never in its place, and a note that is already there is not added twice.
+  const useNote = (item) => {
+    const choice = choices.get(item);
+    const was = choice.verdict, typed = choice.notes.value;
+    const present = typed.includes(item.note);
+    cleared = null;
+    setChoice(item, "changes", present ? typed : typed.trim() ? typed.replace(/\s+$/, "") + "\n\n" + item.note : item.note);
+    refreshVerdicts();
+    refreshProgress();
+    const name = label(item.pr);
+    announce((was && was !== "changes" ? "Request changes replaced " + VERDICTS[was] + " for " + name + ". " : "Request changes set for " + name + ". ")
+      + (present ? "The suggested note was already in the notes." : typed.trim() ? "The suggested note was added after your notes." : "The suggested note is in the notes."));
+  };
   // Clear saved empties this round's choices here and in the browser. One press
   // brings them back, until the operator's next edit makes the page theirs again.
   const clear = el("button", "ctl");
   let cleared = null;
-  let told = false;
+  let clearTold = false;
   const holds = (choice) => Boolean(choice.verdict || choice.notes.value);
   const labelClear = () => {
     clear.textContent = cleared ? "Undo clear" : "Clear saved";
@@ -1273,28 +852,76 @@ main { padding: 40px 0 80px; min-width: 0; }
     refreshProgress();
     status.textContent = said;
     announce(said);
-    told = true;
+    clearTold = true;
   };
 
-  const block = (item) => {
-    const pr = item.pr;
-    const article = el("article", "block" + (item.group === "hold" ? " hold" : "") + (item.group === "flight" ? " flight" : ""));
+  // A copy control on a card. Its name carries the pull request, and it answers on its own face and through the live region.
+  const copyControl = (item, face, more, what, text) => {
+    const shown = el("span", "", face);
+    const button = add(el("button", "ctl"), shown, hidden(" " + more + " " + label(item.pr)));
+    button.type = "button";
+    button.addEventListener("click", async () => {
+      const copied = await copyText(text(), item.byHand);
+      shown.textContent = copied ? "Copied" : "Copy failed";
+      setTimeout(() => { shown.textContent = face; }, 2000);
+      announce(copied ? "Copied " + what + " for " + label(item.pr) + "."
+        : "Copy did not work here. The text is selected on the card for " + label(item.pr) + "; copy it by hand.");
+    });
+    return button;
+  };
+  const prose = (cls, heading, text) => add(el("section", cls), el("h3", "", heading),
+    el("p", text ? "" : "none", text || UNREAD));
+
+  // Every card has the same five parts in the same order, whatever its call: the head, the body, the recommendation,
+  // the verdict, and the three detail rows.
+  const card = (item) => {
+    const pr = item.pr, name = label(pr);
+    const article = el("article", "card");
     article.id = item.id;
-    const head = el("div", "block-head");
-    const title = el("h2");
-    title.tabIndex = -1;
     item.node = article;
+
+    const title = el("h2", "", str(pr.title) || "Untitled");
+    title.tabIndex = -1;
     item.heading = title;
-    add(title, el("span", "rank", item.rank), document.createTextNode(str(pr.title) || "Untitled"));
+    const meta = el("p", "meta", [name, str(pr.owner), sizeText(pr), str(pr.status)].filter(Boolean).join(" · ") + " · ");
+    meta.append(link("Open on GitHub", pr.url));
+    item.byHand = el("textarea", "by-hand");
+    item.byHand.readOnly = true;
+    item.byHand.hidden = true;
+    item.byHand.setAttribute("aria-label", "Text to copy by hand for " + name);
+    const head = add(el("header", "card-head"), el("span", "rank", item.rank), title, meta,
+      copyControl(item, "Copy summary", "of", "the summary", () => summaryText(item)), item.byHand);
+
+    const facts = el("dl", "facts");
+    for (const [term, text] of [["Held for", heldFor(item)], ["Scope", scopeLine(item)], ["Not checked", notChecked(item)]]) add(facts, el("dt", "", term), el("dd", "", text));
+    const aside = add(el("aside"), facts);
+    aside.setAttribute("aria-label", "Facts about " + name);
+    const body = add(el("div", "card-body"),
+      add(el("div", "card-prose"), prose("does", "What it does", str(pr.does)), prose("eli5", "Explain like I'm 5", str(pr.eli5))), aside);
+
+    const rec = el("section", "rec");
+    const state = el("span", "state", item.call);
+    state.dataset.call = CALL_KEYS[item.call];
+    add(rec, add(el("div", "rec-head"), state, el("h3", "", "Recommendation: " + RECOMMENDS[item.call])),
+      el("p", "reason", str(pr.reason) || "No reason was given."));
+    if (item.note) {
+      const use = add(el("button", "ctl"), el("span", "", "Use this note"), hidden(" for " + name));
+      use.type = "button";
+      use.addEventListener("click", () => useNote(item));
+      rec.append(add(el("div", "note"),
+        el("h3", "", item.call === "Not ready" ? "Suggested note" : "Suggested note, if you request changes"),
+        el("p", "note-text", item.note),
+        add(el("div", "note-actions"), copyControl(item, "Copy", "the suggested note for", "the suggested note", () => item.note), use)));
+    }
+
     const verdict = el("div", "verdict");
-    verdict.id = item.id + "-verdict";
     const seg = el("div", "seg");
     seg.setAttribute("role", "group");
-    seg.setAttribute("aria-label", "Verdict for " + label(pr));
+    seg.setAttribute("aria-label", "Verdict for " + name);
     const notes = el("textarea", "notes");
-    notes.rows = 3;
-    notes.placeholder = "Notes for the verdict";
-    notes.setAttribute("aria-label", "Notes for " + label(pr));
+    notes.rows = 2;
+    notes.placeholder = "Notes for the verdict (optional)";
+    notes.setAttribute("aria-label", "Notes for " + name);
     const hint = el("span", "hint", "Pick a verdict to include this note");
     hint.id = item.id + "-hint";
     hint.hidden = true;
@@ -1306,6 +933,8 @@ main { padding: 40px 0 80px; min-width: 0; }
       remember(pr, null, "");
       saved = null;
     }
+    if (posted) add(meta, document.createTextNode(" · "), el("span", "posted", "Already posted: " + VERDICTS[posted.verdict]));
+    // Nothing is chosen for the operator: a verdict is pressed only when this browser saved it or they press it now.
     const choice = { verdict: saved && Object.hasOwn(VERDICTS, saved.verdict) ? saved.verdict : null, notes, hint, buttons: [] };
     notes.value = saved && typeof saved.notes === "string" ? saved.notes : "";
     choices.set(item, choice);
@@ -1313,6 +942,8 @@ main { padding: 40px 0 80px; min-width: 0; }
       const button = el("button", "", text);
       button.type = "button";
       button.dataset.verdict = key;
+      // The recommendation's verdict is marked in words, and stays unpressed.
+      if (SUGGESTS[item.call] === key) add(button, document.createTextNode(" "), el("small", "suggested", "suggested"));
       button.setAttribute("aria-pressed", String(choice.verdict === key));
       button.addEventListener("click", () => choose(item, key));
       choice.buttons.push(button);
@@ -1324,165 +955,48 @@ main { padding: 40px 0 80px; min-width: 0; }
       refreshVerdicts();
     });
     add(verdict, seg, notes, hint);
-    // A routine card, one under the hold line or from a dependency bot that meets
-    // no hold test and breaks no hold, starts collapsed. Its title, rank, chips,
-    // and factors stay in view; the toggle opens the verdict controls and the rest.
-    const body = el("div", "block-body");
-    body.id = item.id + "-body";
-    item.folded = [verdict, body];
-    item.collapsed = false;
-    item.badge = chip("verdict-badge");
-    item.badge.hidden = true;
-    const routine = (item.group === "under" || item.group === "bots") && !item.hold && !item.violation;
-    if (routine) {
-      item.toggle = el("button", "card-toggle", "Details");
-      item.toggle.type = "button";
-      item.toggle.append(hidden(" for " + label(pr)));
-      item.toggle.setAttribute("aria-controls", verdict.id + " " + body.id);
-      item.toggle.addEventListener("click", () => setCollapsed(item, !item.collapsed));
-      setCollapsed(item, true);
-    }
-    add(head, title, item.toggle, verdict);
-    // The risk the Overview showed stays in view where the verdict is chosen.
-    const meta = el("div", "block-meta");
-    add(meta, add(chip("vu-chip"), unspoken(el("span", "", "V × U " + (item.product ?? "?"))), hidden(vuWords(item))), item.badge);
-    if (posted) meta.append(chip("", "Already posted: " + VERDICTS[posted.verdict]));
-    if (item.sensitiveKinds.length) meta.append(add(chip("alert"), mark("seal"), document.createTextNode("Sensitive kind: " + item.sensitiveKinds.join(", "))));
-    add(meta, ...readiness(item));
-    const facts = el("span", "meta", [label(pr), str(pr.owner) || "No owner", sizeText(pr), str(pr.status)].filter(Boolean).join(" · ") + " · ");
-    facts.append(link("Open on GitHub", pr.url));
-    const factors = el("div", "card-factors");
-    for (const [key, tint] of SCORE_NAMES) {
-      const value = item[key];
-      factors.append(pill(key, value ?? "?", FACTOR_WORDS[key] + (value ? " " + value + " of 3. " : " unknown. "), tint && value === 3));
-    }
-    const leverage = item.leverage === null ? null : item.leverage.toFixed(2);
-    factors.append(pill("leverage", leverage ?? "?", "Leverage " + (leverage ?? "unknown") + ".", false));
-    add(article, head, add(meta, facts), factors, body);
-    // The body is the two columns from its first line. The main column says what the pull request changes; the side column
-    // holds what people and the agent wrote about it, so the two start level and neither leaves a half-empty row above the other.
-    const cols = el("div", "cols");
-    const main = el("div", "main-col");
-    const side = el("div", "side-col");
-    const lead = el("div", "card-lead");
-    // The plain summary comes first, so the reader knows what the pull request is for before the page explains its scores.
-    const summary = str(pr.summary);
-    if (summary) lead.append(add(el("section", "summary"), el("h3", "sec-title", "In plain words"), el("p", "", summary)));
-    // Dispatch Paper is for words someone wrote; the page's own notice about a moving target is plain.
-    if (item.group === "flight") {
-      lead.append(add(el("p", "sysnote"), el("b", "", "In flight"),
-        document.createTextNode("A worker may still be updating this pull request, so its head can move after you decide. Leave it for its owner unless you want to step in early.")));
-    }
-    lead.append(el("p", "driver", [placementText(item), str(pr.driver)].filter(Boolean).join(" ")));
-    main.append(lead);
-    for (const note of notesFor(pr)) {
-      const box = el("p", "xnote");
-      add(box, el("b", "", str(note.label) || "Across the round"), document.createTextNode(str(note.text)));
-      side.append(box);
-    }
 
-    const changes = el("section");
-    const audience = str(pr.audience) || "user";
-    changes.append(el("h3", "sec-title", "What is different for " + aOrAn(audience) + " " + audience));
-    let shown = false;
-    if (pr.situations && list(pr.situations.rows).length) { changes.append(situations(pr.situations)); shown = true; }
-    if (hasScreens(pr.screens)) {
-      if (shown) changes.append(el("h3", "sec-title spaced", "On screen"));
-      changes.append(screens(pr.screens));
-      shown = true;
-    }
-    if (hasText(pr.text)) { changes.append(textChange(pr.text)); shown = true; }
-    if (!shown) changes.append(el("p", "empty", "Nothing reported."));
-    main.append(changes);
-    const code = list(pr.code).filter((c) => c && list(c.lines).length);
-    const codeBox = el("section", "code");
-    if (!code.length) add(codeBox, el("h3", "sec-title", "The code behind it"), el("p", "empty", "Nothing singled out."));
-    for (const c of code) {
-      codeBox.append(el("h3", "sec-title", [str(c.title) || "The code behind it", str(c.file)].filter(Boolean).join(" · ")));
-      // An older payload has no explanation, and then the diff follows its label.
-      const why = str(c.why);
-      if (why) codeBox.append(el("p", "code-why", why));
-      const pre = el("pre");
-      for (const line of list(c.lines)) {
-        const text = String(line);
-        pre.append(el("span", text.startsWith("+") ? "add" : text.startsWith("-") ? "del" : "ctx", text));
-      }
-      codeBox.append(pre);
-    }
-    main.append(codeBox);
-    if (str(pr.rest)) main.append(el("p", "rest-line", "Rest of the diff: " + str(pr.rest)));
+    const rows = records(pr.situations && pr.situations.rows);
+    const missed = rows.length ? undescribed(pr.situations) : 0;
+    const excerpts = records(pr.code).filter((code) => list(code.lines).length);
+    const changesHint = [rows.length ? plural(rows.length, "situation", "situations") + (missed ? ", " + missed + " not in the description" : "") : "",
+      excerpts.length ? plural(excerpts.length, "code excerpt", "code excerpts") : ""].filter(Boolean).join(" · ");
+    const changes = detail("What it changes", changesHint,
+      rows.length ? situations(pr.situations) : null,
+      hasText(pr.text) ? textChange(pr.text) : null,
+      hasShots(pr.screenshots) ? screenshots(pr.screenshots) : null,
+      ...excerpts.map(excerpt),
+      str(pr.rest) ? el("p", "rest", "Rest of the diff: " + str(pr.rest)) : null);
 
-    const read = el("section", "read");
-    const r = pr.read || {};
-    const dl = el("dl");
-    for (const [key, name] of [["judgment", "Judgment"], ["check", "Check yourself"], ["notExamined", "Not examined"]]) {
-      const value = str(r[key]);
-      add(dl, el("dt", "", name), el("dd", value ? (key === "judgment" ? "judgment" : "") : "empty", value || "Nothing."));
-    }
-    add(read, el("h3", "sec-title", "The agent's read"), dl);
-    add(side, read,
-      panel(item.undo === 3 ? "If it is wrong · a revert does not undo it" : "If it is wrong", pr.ifWrong, item.undo === 3),
-      panel("What proves it", pr.proof), panel("Asked for?", pr.asked));
-    if (str(pr.feedback)) {
-      const feedback = el("p", "feedback");
-      add(feedback, el("b", "", "Review feedback"), document.createTextNode(str(pr.feedback)));
-      side.append(feedback);
-    }
-    add(cols, main, side);
-    body.append(cols);
-    return article;
+    // A tests or checks line is drawn only when something is off. Each weakened or removed test takes its own line.
+    const weakened = list(pr.weakenedTests).map(str).filter(Boolean);
+    const checksOff = str(pr.checks) !== "pass" || pr.conflict === true;
+    const evidenceHint = [weakened.length ? plural(weakened.length, "test", "tests") + " weakened or removed" : "",
+      str(pr.testsNote) ? "a note on the tests" : "",
+      str(pr.checks) !== "pass" ? "checks " + (str(pr.checks) || "unknown") : "", pr.conflict === true ? "conflicts with its base" : ""].filter(Boolean).join(" · ");
+    const evidence = detail("Evidence", evidenceHint, lines([
+      ["What proves it", pr.proof],
+      ...weakened.map((line) => ["Weakened or removed test", line, true]),
+      ["Tests", pr.testsNote, true],
+      ["Checks", checksOff ? str(pr.status) || "checks " + (str(pr.checks) || "unknown") : "", true],
+      ["Review feedback", pr.feedback],
+      ["What the issue asked for", pr.asked],
+    ]));
+
+    // The page shows these two scores and no other.
+    const risk = detail("Risk", item.product === null ? "not scored" : "verification effort " + item.verify + " · undo cost " + item.undo, lines([
+      ["If it is wrong", pr.ifWrong],
+      ["Verification effort", item.verify ? item.verify + " of 3" : "Not scored"],
+      ["Undo cost", item.undo ? item.undo + " of 3" + (item.undo === 3 ? ": a revert does not undo it" : "") : "Not scored", item.undo === 3],
+      ["Sensitive kind", item.kinds.join(", "), true],
+    ]));
+    return add(article, head, body, rec, verdict, add(el("div", "more"), changes, evidence, risk));
   };
-  for (const item of ordered) page.append(block(item));
+  for (const item of ordered) page.append(card(item));
 
-  const closingList = (rows, detail, none, sealed) => {
-    const frag = document.createDocumentFragment();
-    if (!rows.length) {
-      frag.append(el("p", "empty", none));
-      return frag;
-    }
-    const ul = el("ul", "crows");
-    for (const row of rows) {
-      const li = el("li", "crow");
-      if (row.id) li.id = row.id;
-      const name = el("div");
-      if (sealed) name.append(mark("seal"));
-      add(name, link(str(row.title) || "Untitled", row.url), el("span", "where", " · " + label(row)));
-      add(li, name, el("div", str(row[detail]) ? "" : "empty", str(row[detail]) || "Nothing to add."));
-      ul.append(li);
-    }
-    frag.append(ul);
-    return frag;
-  };
-  const inProgress = records(round.inProgress);
-  const progressBox = el("section", "closing");
-  progressBox.id = "in-progress";
-  add(progressBox, el("h2", "", "Still in progress"), closingList(inProgress, "note", "None in progress.", false));
-  // Only a merge the operator did not decide, or one that changed after they
-  // did, takes the orange seal. A routine auto-merge is listed without one.
-  const mergedList = (title, rows, detail, none, sealed) => add(el("section", "mlist"), el("h3", "", title), closingList(rows, detail, none, sealed));
-  const mergedTotal = changedAfter.length + mergedWithout.length + autoMerged.length;
-  mergedBox = el("section", "closing");
-  mergedBox.id = "merged";
-  mergedDrawer = el("details", "drawer");
-  mergedDrawer.open = mergedTotal <= MANY;
-  const mergedCounts = [changedAfter.length + " changed after your verdict", mergedWithout.length + " merged without you"];
-  if (autoMerged.length) mergedCounts.push(autoMerged.length + " auto-merged as routine");
-  add(mergedDrawer, el("summary", "", plural(mergedTotal, "merged pull request", "merged pull requests") + ": " + mergedCounts.join(", ")),
-    mergedList("Changed after your verdict", changedAfter, "summary", "None changed after your verdict.", true),
-    mergedList("Merged without you", mergedWithout, "reason", "None merged without you.", true),
-    autoMerged.length ? mergedList("Auto-merged as routine", autoMerged, "reason", "", false) : null);
-  add(mergedBox, el("h2", "", "Merged recently"), el("p", "meta", str(merged.window) || "The window was not stated."), mergedDrawer);
-  // A jump that did not come from a link on this page, such as a typed address or Back, can land on a closed drawer,
-  // a collapsed card, or a card the filter has since hidden. Whatever was in the way gives way to the address.
-  const arrive = () => {
-    const target = reveal(window.location.hash.slice(1));
-    if (target) target.scrollIntoView({ block: "start" });
-  };
-  window.addEventListener("hashchange", arrive);
-
-  const box = el("section", "verdicts");
+  const box = el("section", "sheet verdicts");
   box.id = "verdicts";
-  const boxHead = el("div", "verdicts-head");
+  const boxHead = el("div", "sheet-head");
   copy.type = "button";
   // The bar hides its cue on a narrow screen, so both buttons answer for a moment.
   const answer = (short, cue, long) => {
@@ -1493,21 +1007,20 @@ main { padding: 40px 0 80px; min-width: 0; }
     clearTimeout(flashTimer);
     flashTimer = setTimeout(labelCopy, 2000);
   };
+  // With nothing to copy the button does nothing and says why.
   const copyVerdicts = async () => {
+    if (!total) { answer("Nothing to copy", "No pull request to rule on.", "This round has no pull request to rule on, so there are no verdicts to copy."); return; }
     if (!verdictBox.value) { answer("None chosen yet", "No verdicts chosen yet.", "No verdicts chosen yet. Pick one on a card first."); return; }
     const text = verdictBox.value;
-    try {
-      await navigator.clipboard.writeText(text);
+    // The operator may be far up the page, so the text they must copy by hand comes to them.
+    if (await copyText(text, verdictBox)) {
       lastCopied = text;
       // A verdict changed while the browser was still copying leaves the resting cue in place.
       if (verdictBox.value !== text) return;
       answer("Copied", "Copied. Paste them into the conversation.", "Copied. Paste them into the conversation."
         + (quotesChanged ? " Double quotes in your notes became single quotes, so each Notes line stays whole." : ""));
-    } catch (error) {
-      // The operator may be far up the page, so the text they must copy by hand comes to them.
+    } else {
       box.scrollIntoView({ block: "start" });
-      verdictBox.focus({ preventScroll: true });
-      verdictBox.select();
       answer("Copy failed", "Copy did not work here.", "Copy did not work here. The text is selected; copy it by hand.");
     }
   };
@@ -1523,12 +1036,9 @@ main { padding: 40px 0 80px; min-width: 0; }
   // Nothing is saved where the browser offers no storage, so there is nothing to clear.
   clear.hidden = !storage;
   clear.addEventListener("click", clearSaved);
-  add(boxHead, boxHeading, copy, clear, status);
-  add(box, boxHead, verdictBox);
-  // A round with no pull requests has nothing to decide, so it shows no verdicts box and no round controls.
+  add(box, add(boxHead, boxHeading, copy, clear, status), verdictBox);
+  // A round with no card has nothing to decide, so it shows no verdicts box.
   if (total) page.append(box);
-  else hideRoundControls();
-  add(page, mergedBox, progressBox);
   window.addEventListener("beforeunload", (event) => {
     if (verdictBox.value && verdictBox.value !== lastCopied) {
       event.preventDefault();
@@ -1536,51 +1046,113 @@ main { padding: 40px 0 80px; min-width: 0; }
     }
   });
 
-  // The rail comes before the page's h1, so its group names are labels, not headings.
-  const railGroup = (group) => {
-    const frag = document.createDocumentFragment();
-    if (!group.items.length) return frag;
-    const h = el("p", "r-head");
-    h.id = "rail-" + group.key;
-    add(h, groupMark(group), document.createTextNode(group.name));
-    const ol = el("ol");
-    ol.setAttribute("aria-labelledby", h.id);
-    group.railParts = [h, ol];
-    for (const item of group.items) {
-      const li = el("li");
-      item.railItem = li;
-      const a = inPage("", item.id);
-      const state = el("span", "r-state");
-      railStates.set(item, state);
-      item.railLink = a;
-      add(a, el("span", "r-rank", item.rank), el("span", "r-title", str(item.pr.title) || "Untitled"), state);
-      li.append(a);
-      ol.append(li);
+  // An in-flight pull request is one row with no verdict controls. Its row says which hold test it meets.
+  const rowsBox = el("section", "sheet");
+  rowsBox.id = "in-flight";
+  if (inFlight.length) {
+    const flightRows = el("ul", "rows");
+    for (const row of inFlight) {
+      const read = reading(row), met = holdTests(read);
+      const where = el("div");
+      const title = link(str(row.title) || "Untitled", row.url);
+      title.classList.add("row-title");
+      add(where, title, el("span", "meta", [label(row), str(row.owner), sizeText(row), str(row.status)].filter(Boolean).join(" · ")));
+      const test = el("p", "hold-test" + (read.failed || met.length ? " off" : " none"));
+      if (read.failed || met.length) test.append(needs());
+      test.append(el("span", "", read.failed ? "Hold tests not checked: no reader finished this pull request."
+        : met.length ? "Meets a hold test: " + joinNames(met) + "." : "Meets neither hold test."));
+      flightRows.append(add(el("li"), where, test));
     }
-    add(frag, h, ol);
-    return frag;
+    add(rowsBox, add(el("div", "sheet-head"), el("h2", "", "In flight")),
+      el("p", "meta", "Their owners are still working on these, so none asks for a verdict. Each got a short read against the two hold tests."), flightRows);
+    page.append(rowsBox);
+  }
+
+  // The merged audit closes the page. It lists only the merges that fail the merge-authority test, and it always
+  // says which window it covered, where the window came from, and how many merges it checked.
+  const WINDOW_SOURCES = {
+    "last audit": "it starts where the last audit ended",
+    "7-day default": "the 7-day default, with no earlier audit on record",
+    operator: "a period you named",
   };
+  const when = (value) => {
+    const time = el("time", "", str(value));
+    const date = new Date(str(value));
+    if (!Number.isNaN(date.getTime())) {
+      time.dateTime = str(value);
+      time.textContent = date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+    }
+    return time;
+  };
+  const auditBox = el("section", "sheet");
+  auditBox.id = "merged";
+  const muninn = unspoken(el("span", "raven-slot"));
+  muninn.id = "muninn-slot";
+  add(auditBox, add(el("div", "sheet-head"), muninn, el("h2", "", "Merged audit")),
+    el("p", "meta", audits.length ? "Merges in each repository's window that fail the merge-authority test."
+      : "No repository's merges were audited in this round."));
+  for (const audit of audits) {
+    const failing = records(audit.failing);
+    const checked = Number.isInteger(audit.checked) ? audit.checked : 0;
+    const section = add(el("section", "audit-repo"), el("h3", "", str(audit.repo)));
+    const source = str(audit.windowSource);
+    const window_ = add(el("p", "meta audit-window"), document.createTextNode("Window: "), when(audit.windowStart), document.createTextNode(" to "), when(audit.windowEnd),
+      el("span", "audit-source", " · " + (Object.hasOwn(WINDOW_SOURCES, source) ? WINDOW_SOURCES[source] : source || "its source was not stated")),
+      el("span", "audit-checked", " · " + plural(checked, "merge", "merges") + " checked"));
+    section.append(window_);
+    if (audit.complete !== true) section.append(add(el("p", "off audit-gap"), needs(), el("span", "", "Incomplete: not every merge in this window could be read.")));
+    if (failing.length) {
+      const failingRows = el("ul", "rows");
+      for (const row of failing) {
+        const title = link(str(row.title) || "Untitled", row.url);
+        title.classList.add("row-title");
+        failingRows.append(add(el("li"),
+          add(el("div"), title, el("span", "meta", shortRepo(audit.repo) + " #" + (row.number ?? "?"))),
+          add(el("p", "off"), needs(), el("span", "", str(row.reason) || "No reason was recorded."))));
+      }
+      section.append(failingRows);
+    } else {
+      section.append(el("p", "none", checked ? "None of the " + plural(checked, "merge", "merges") + " checked fails the merge-authority test." : "No merge was checked in this window."));
+    }
+    auditBox.append(section);
+  }
+  page.append(auditBox);
+
+  // The rail lists every card as a star. A star's size follows verification effort times undo cost, 1 to 9.
+  const starSize = (product) => 6 + Math.round((product - 1) * 1.5);
+  const railList = el("ol");
+  for (const item of ordered) {
+    const anchor = inPage("", item.id);
+    const star = unspoken(el("span", item.product === null ? "star unscored" : "star"));
+    star.style.setProperty("--m", (item.product === null ? 12 : starSize(item.product)) + "px");
+    const state = el("span", "r-state");
+    state.dataset.call = CALL_KEYS[item.call];
+    railStates.set(item, state);
+    item.railLink = anchor;
+    add(anchor, star, el("span", "r-title", str(item.pr.title) || "Untitled"), state,
+      hidden(item.product === null ? ", not scored" : ", verification effort times undo cost " + item.product));
+    railList.append(add(el("li"), anchor));
+  }
   const railLinks = el("div", "r-links");
   if (total) railLinks.append(inPage("Your verdicts", "verdicts"));
-  if (mergedTotal) railLinks.append(inPage("Merged recently", "merged"));
-  if (railLinks.children.length) add(rail, ...GROUPS.map(railGroup), railLinks);
-  else rail.hidden = true;
+  if (inFlight.length) railLinks.append(inPage("In flight", "in-flight"));
+  railLinks.append(inPage("Merged audit", "merged"));
+  add(rail, total ? railList : null, railLinks);
 
-  // Keys, the active card, and Next all work on what the filter leaves showing: a hidden block measures as zero.
   const current = () => {
     const line = window.innerHeight * 0.3;
     let found = null;
-    for (const item of visible) {
+    for (const item of ordered) {
       if (item.node.getBoundingClientRect().top <= line) found = item;
     }
     return found;
   };
   // A card counts as on the reading line only while it still spans it, so the
-  // closing sections and the verdicts box below the last card set nothing.
+  // sections below the last card set nothing.
   const spansLine = (item) => Boolean(item) && item.node.getBoundingClientRect().bottom > window.innerHeight * 0.3;
   const inView = (item) => {
     const edges = item.node.getBoundingClientRect();
-    return !item.node.hidden && edges.bottom > bar.offsetHeight && edges.top < window.innerHeight;
+    return edges.bottom > bar.offsetHeight && edges.top < window.innerHeight;
   };
   // The page has one active card, the one the verdict keys act on. A card that
   // holds the focus wins while any of it is in view; scrolling it away ends its
@@ -1607,8 +1179,8 @@ main { padding: 40px 0 80px; min-width: 0; }
     marked = here;
   };
   document.addEventListener("focusin", (event) => {
-    const card = event.target instanceof Element ? event.target.closest("article") : null;
-    focused = (card && cards.get(card.id)) || null;
+    const owner = event.target instanceof Element ? event.target.closest("article") : null;
+    focused = (owner && cards.get(owner.id)) || null;
     markActive();
   });
   let queued = false;
@@ -1622,32 +1194,12 @@ main { padding: 40px 0 80px; min-width: 0; }
   }, { passive: true });
   const go = (item) => {
     if (!item) return;
-    reveal(item.id);
     item.node.scrollIntoView({ block: "start" });
     item.heading.focus({ preventScroll: true });
   };
-  function applyFilter(quiet) {
-    const filtered = filter.tab !== "all" || filter.broken;
-    visible = ordered.filter((item) => (filter.tab === "all" || item.tab === filter.tab) && (!filter.broken || item.broken));
-    const showing = new Set(visible);
-    for (const item of ordered) item.row.hidden = item.node.hidden = item.railItem.hidden = !showing.has(item);
-    for (const group of drawn) {
-      const shown = group.items.filter((item) => showing.has(item)).length;
-      group.count.textContent = "(" + (filtered ? shown + " of " : "") + group.items.length + ")";
-      group.section.hidden = filtered && shown === 0;
-      for (const part of group.railParts || []) part.hidden = group.section.hidden;
-    }
-    for (const button of tabButtons) button.setAttribute("aria-pressed", String(button.dataset.filter === filter.tab));
-    for (const toggle of brokenToggles) toggle.checked = filter.broken;
-    filterEmpty.hidden = !(filtered && visible.length === 0);
-    filterStatus.textContent = filtered ? "Showing " + visible.length + " of " + total + " pull requests." : "";
-    if (!quiet) announce(filterStatus.textContent || "Showing all " + plural(total, "pull request", "pull requests") + ".");
-    refreshProgress();
-    markActive();
-  }
   const MOVES = {
-    j: (here) => go(visible[Math.min(visible.indexOf(here) + 1, visible.length - 1)]),
-    k: (here) => go(visible[Math.max(visible.indexOf(here) - 1, 0)]),
+    j: (here) => go(ordered[Math.min(ordered.indexOf(here) + 1, total - 1)]),
+    k: (here) => go(ordered[Math.max(ordered.indexOf(here) - 1, 0)]),
     n: (here) => {
       const next = nextUndecided(here);
       if (next) return go(next);
@@ -1657,12 +1209,12 @@ main { padding: 40px 0 80px; min-width: 0; }
   };
   const VERDICT_KEYS = { m: "merge", c: "changes", d: "defer", x: "na" };
   document.addEventListener("keydown", (event) => {
-    if (!shortcutsActive || event.metaKey || event.ctrlKey || event.altKey || !visible.length) return;
+    if (!shortcutsActive || event.metaKey || event.ctrlKey || event.altKey || !total) return;
     const move = Object.hasOwn(MOVES, event.key) ? MOVES[event.key] : null;
     const verdict = Object.hasOwn(VERDICT_KEYS, event.key) ? VERDICT_KEYS[event.key] : null;
     if (!move && !verdict) return;
     const target = event.target instanceof Element ? event.target : null;
-    if (target && target.closest('input:not([type="checkbox"]), textarea, select, [contenteditable]')) return;
+    if (target && target.closest("input, textarea, select, [contenteditable]")) return;
     if (move) {
       event.preventDefault();
       // Movement starts from the active card, or from the last card passed when the reader is below them all.
@@ -1670,10 +1222,10 @@ main { padding: 40px 0 80px; min-width: 0; }
       return;
     }
     if (event.repeat && ["m", "c", "d", "x"].includes(event.key)) return;
-    // A letter pressed on a button, link, or disclosure belongs to that control, one pressed while reading the help decides nothing, and a collapsed card shows nothing to decide on.
+    // A letter pressed on a button, link, or detail row belongs to that control, and one pressed while reading the help decides nothing.
     if (target && target.closest("button, a, summary, #shortcut-help")) return;
     const here = activeCard();
-    if (!here || here.collapsed) return;
+    if (!here) return;
     event.preventDefault();
     choose(here, verdict);
     announce(choices.get(here).verdict ? VERDICTS[verdict] + " set for " + label(here.pr) + "." : "Verdict cleared for " + label(here.pr) + ".");
@@ -1686,9 +1238,9 @@ main { padding: 40px 0 80px; min-width: 0; }
 
   restingCue();
   refreshVerdicts();
-  applyFilter(true);
+  refreshProgress();
+  markActive();
   fitBar();
-  arrive();
 })();
 </script>
 </body>

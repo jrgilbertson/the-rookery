@@ -1,32 +1,34 @@
 # Reviewing PRs checks
 
 `fixtures/run-template-checks.py` checks the review page template in
-`skills/reviewing-prs/assets/` and the build-and-verify script in
-`skills/reviewing-prs/scripts/build-review-page.py`. It fills the template with
-`fixtures/sample-round.json`, whose titles include a hostile one, using the
-same command the skill prescribes, and exercises the build script on valid
-tricky inputs (`${{ ... }}`, `</script>`, `&`, `<`, `>`), `0600` permissions,
-fresh nonces, `prs[].head` 40-character lowercase hex validation, `--heads`
-byte-for-byte verification against `heads.json` (valid map, hallucinated tail
-mismatch, missing pull request, and malformed `--heads` files), invalid or
-missing JSON inputs, and corrupted templates. It then
-confirms the security policy and its nonce, that the template builds no HTML
-from strings and loads nothing external, and that the page's data block matches
-the escaped JSON byte for byte and still parses. It then runs the page's own script in
-Node against a minimal stand-in for the DOM and checks where each pull request
-lands: which side of the hold line, in what order, and whether a sensitive
-kind is named. It checks that each card opens its body with the pull
-request's summary as text, hostile markup included, and draws nothing for a
-pull request without one. It checks that the card body holds only the two
-columns, with the summary and the hold-line sentence opening the main column
-and the notes people wrote in the side column, and that a code excerpt's `why`
-is drawn as text between its label and its diff, with nothing drawn when it is
-missing. It seeds the browser's storage and checks that a
-saved choice equal to a pull request's `postedVerdict` is dropped while any
-other is recalled, and that `Clear saved` empties this round's choices and
-brings them back. It also clicks Not applicable on the first block and
-checks the Verdict line the page builds. It needs `node` on `PATH`, and it cannot tell whether the page
-looks right.
+`skills/reviewing-prs/assets/` and the build script in
+`skills/reviewing-prs/scripts/build-review-page.py`. It checks behavior and
+protected boundaries, not style rules or wording that a rewrite may change.
+
+It builds the page from `fixtures/sample-round.json` with the command the
+skill prescribes. The sample holds a hostile title, a hostile suggested note,
+a reader failure, a weakened test, and all three calls. The runner then checks:
+
+- **The build.** Tricky valid input (`${{ ... }}`, `</script>`, `&`, `<`,
+  `>`), mode `0600`, a fresh nonce per build, head validation with and without
+  `--heads`, unreadable input, and corrupted templates.
+- **The template's rules.** One security policy with its nonce, one script, no
+  HTML built from strings, nothing loaded from outside, and one live region.
+- **The page as drawn.** It runs the page's own script in Node against a
+  minimal stand-in for the DOM. Every card has the same parts in the same
+  order, cards sort by call and then by verification effort times undo cost,
+  no verdict starts selected, and text strangers wrote is drawn as text. It
+  presses `Use this note`, the copy controls, the verdict buttons, the
+  keyboard shortcuts and `Clear saved`, and reads back the notes, the
+  announcements, the copied text and what the browser keeps. It checks the
+  in-flight rows, the merged audit, a round with no card, and rounds of 20
+  and 41 cards.
+- **Failing safe.** Data the build refuses, such as an unknown call or a link
+  that is not `https`, still draws safely.
+
+Every build the runner performs records its audit state under a temporary
+`XDG_STATE_HOME`, so it never touches the real state file. It needs `node` on
+`PATH`, and it cannot tell whether the page looks right.
 
 Run it through the complete repository gate:
 
@@ -39,11 +41,11 @@ The gate tests the shipped review page template and runs the offline
 [`tests/evals/fixtures/run-eval-checks.py`](../evals/README.md). It does not
 show that an agent obeys the skill, and nothing here runs a model.
 
-To capture before-and-after renders of a built review page without writing a
-screenshot script, use Playwright's built-in CLI (`1280,900` for desktop or
-`390,844` for mobile, `light` for Chalk or `dark` for Night, and optional
-`--full-page`), then attach the PNGs to a pull request via `ce-commit-push-pr`:
+To look at a built page, build the sample into a temporary directory with a
+temporary `XDG_STATE_HOME`, then use Playwright's built-in CLI. Check 1440,
+390 and 285 pixels wide, in `light` and `dark`:
 
 ```sh
-npx playwright screenshot --viewport-size=1280,900 --color-scheme=light file:///path/to/review-page.html out.png
+XDG_STATE_HOME=$(mktemp -d) python3 skills/reviewing-prs/scripts/build-review-page.py tests/reviewing-prs/fixtures/sample-round.json /path/to/review.html
+npx playwright screenshot --viewport-size=1440,900 --color-scheme=dark --full-page file:///path/to/review.html out.png
 ```

@@ -8,11 +8,14 @@ import hashlib
 import json
 import os
 import re
+import secrets
 import subprocess
 import sys
 import tempfile
 from dataclasses import asdict
 from pathlib import Path
+
+sys.dont_write_bytecode = True
 
 from receipts import newest_verdict, ownership
 from round_schema import HEAD_RE, ref_of, validate_results
@@ -65,8 +68,13 @@ def api(endpoint, *options, method=None, payload=None):
         definite = re.search(r"\bHTTP 4\d\d\b", reply.stderr)
         error = Unknown if method and not definite else Refused
         raise error(f"GitHub could not confirm {method or 'GET'} {endpoint}: {plain(reply.stderr.strip())}")
+    return reply.stdout
+
+
+def api_json(endpoint, *options, method=None, payload=None):
+    text = api(endpoint, *options, method=method, payload=payload)
     try:
-        return json.loads(reply.stdout) if reply.stdout.strip() else None
+        return json.loads(text)
     except ValueError as exc:
         raise (Unknown if method else Refused)(f"Unreadable GitHub response for {endpoint}.") from exc
 
@@ -79,12 +87,12 @@ def plain(value):
 def facts(entry, operator):
     repo, number = entry["ref"].split("#")
     path = f"repos/{repo}"
-    pages = api(f"{path}/issues/{number}/comments?per_page=100", "--paginate", "--slurp")
+    pages = api_json(f"{path}/issues/{number}/comments?per_page=100", "--paginate", "--slurp")
     comments = [{"author": {"login": c["user"]["login"]} if c["user"] else None,
                  "createdAt": c["created_at"], "body": c["body"]} for page in pages for c in page]
     newest = newest_verdict(comments, operator)
     # Read the branch, ownership and requested reviewers last, immediately before writing.
-    pr = api(f"{path}/pulls/{number}")
+    pr = api_json(f"{path}/pulls/{number}")
     if pr["state"] != "open":
         raise Refused("The pull request closed.")
     base, head_repo = pr["base"], pr["head"]["repo"]
@@ -122,11 +130,16 @@ def report_next(entry):
 
 
 def prepare(root, lines):
-    cards = {ref_of(pr): pr for pr in load(root / "round.json")["prs"]}
+    cards = {}
+    for pr in load(root / "round.json")["prs"]:
+        ref = ref_of(pr)
+        if not ref or ref in cards:
+            raise Refused("Round contains a missing or duplicate pull request reference.")
+        cards[ref] = pr
     heads = load(root / "heads.json")
     index = load(root / "reader-inputs.json")
     operator = index["operator"]
-    if api("user")["login"] != operator:
+    if api_json("user")["login"] != operator:
         raise Refused("The authenticated login differs from the collecting operator.")
     entries, rejected, seen, echoes = [], [], set(), []
     for i, line in enumerate(lines.read_text(encoding="utf-8").splitlines(), 1):
@@ -140,7 +153,7 @@ def prepare(root, lines):
             match = LINE.fullmatch(address)
             if not match:
                 raise Refused("Expected owner/repo#number @ full head.")
-            ref, head = match.groups()
+            ref, head = match.group(1), match.group(2)
             if ref not in cards:
                 raise Refused("Unknown pull request or no verdict card.")
             if heads.get(ref) != head or cards[ref]["head"] != head:
@@ -200,11 +213,48 @@ def prepare(root, lines):
             echoes.append("\n".join(detail))
         except (ValueError, KeyError, TypeError, OSError) as exc:
             rejected.append(f"Rejected line {i}: {plain(exc)}")
-    plan_id = save(root / "plan.json", {"operator": operator, "entries": entries})
+    plan_id = save(root / "plan.json", {"confirmation": secrets.token_hex(16), "operator": operator, "entries": entries})
     for block in [*echoes, *rejected]:
         print(block, end="\n\n")
     print(f"Prepared {len(entries)}. Rejected {len(rejected)}. Plan SHA-256 {plan_id}")
     return 0 if entries else 1
+
+
+def answer_request(entry, operator, body, live, earlier, result, path, results):
+    """Consume this confirmation once, even if GitHub later requests another review."""
+    previous = next((r["review"] for r in reversed(earlier)
+                     if r.get("review") in {"submitted", "removed reviewer", "no request remains", "unknown"}), None)
+    if previous in {"submitted", "removed reviewer", "no request remains"}:
+        result["review"] = previous
+        if live["requested"]:
+            result["difference"] = "New review request left open; the confirmed action already finished."
+        return False
+    if not live["requested"]:
+        result["review"] = "no request remains"
+        return False
+    if previous == "unknown":
+        raise Refused("The previous review action may have succeeded. Prepare and confirm a new echo for the open request.")
+
+    # If the process dies during the request, a retry must reconcile an unknown outcome.
+    result["review"] = "unknown"
+    save(path, results)
+    repo, number = entry["ref"].split("#")
+    endpoint = f"repos/{repo}/pulls/{number}"
+    try:
+        if entry["remove"]:
+            api(endpoint + "/requested_reviewers", method="DELETE", payload={"reviewers": [operator]})
+            result["review"] = "removed reviewer"
+        else:
+            api(endpoint + "/reviews", method="POST",
+                payload={"body": body, "commit_id": entry["head"],
+                         "event": "APPROVE" if entry["verdict"] == "merge" else "REQUEST_CHANGES"})
+            result["review"] = "submitted"
+    except Unknown:
+        raise
+    except (Refused, OSError):
+        result["review"] = "refused"
+        raise
+    return True
 
 
 def apply(root, plan_id):
@@ -213,7 +263,7 @@ def apply(root, plan_id):
         raise Refused("Plan differs from the confirmed echo.")
     plan = json.loads(data)
     operator = plan["operator"]
-    if api("user")["login"] != operator:
+    if api_json("user")["login"] != operator:
         raise Refused("The authenticated login changed.")
     heads = load(root / "heads.json")
     bodies = {}
@@ -239,6 +289,8 @@ def apply(root, plan_id):
         prefix = f"repos/{repo}"
         result = {k: entry[k] for k in ("ref", "head", "verdict", "notes")}
         result.update(posted=False, comment="none", review="none", next=report_next(entry))
+        result["plan"] = plan_id
+        earlier = [r for r in results["results"] if r.get("plan") == plan_id and r["ref"] == ref]
         results["results"].append(result)
         step = None
         try:
@@ -251,10 +303,10 @@ def apply(root, plan_id):
                 if same_comment(live["newest"], entry):
                     result.update(posted=True, comment="already posted")
                 else:
-                    if live["newest"] != entry["prior"]:
+                    if live["newest"] != entry["prior"] or any(r["posted"] for r in earlier):
                         raise Refused("The verdict history changed. Prepare and confirm a new echo.")
                     step = "comment"
-                    sent = api(f"{prefix}/issues/{number}/comments", method="POST", payload={"body": bodies[ref]})
+                    sent = api_json(f"{prefix}/issues/{number}/comments", method="POST", payload={"body": bodies[ref]})
                     any_write = True
                     result.update(posted=True, comment="posted", url=sent["html_url"])
                     step = None
@@ -265,20 +317,10 @@ def apply(root, plan_id):
                         result["difference"] = "Head moved. Leave the review request open."
                     elif not same_comment(live["newest"], entry):
                         raise Refused("Verdict changed before submitting the review.")
-                    elif live["requested"]:
-                        step = "review"
-                        api(f"{prefix}/pulls/{number}/reviews", method="POST",
-                            payload={"body": bodies[ref], "commit_id": entry["head"],
-                                     "event": "APPROVE" if action == "merge" else "REQUEST_CHANGES"})
-                        any_write = True
-                        result["review"] = "submitted"
                     else:
-                        result["review"] = "no request remains"
-            elif action == "not applicable" and entry["remove"] and live["requested"] and not moved:
-                step = "review"
-                api(f"{prefix}/pulls/{number}/requested_reviewers", method="DELETE", payload={"reviewers": [operator]})
-                any_write = True
-                result["review"] = "removed reviewer"
+                        any_write |= answer_request(entry, operator, bodies[ref], live, earlier, result, path, results)
+            elif action == "not applicable" and entry["remove"] and not moved:
+                any_write |= answer_request(entry, operator, None, live, earlier, result, path, results)
             if live["team"]:
                 result["team"] = "Team request stays open."
         except (ValueError, KeyError, TypeError, OSError) as exc:
@@ -286,7 +328,7 @@ def apply(root, plan_id):
             result["error"] = plain(exc)
             if step:
                 result[step] = "unknown" if isinstance(exc, Unknown) else "refused"
-                any_write |= isinstance(exc, Unknown)
+            any_write |= isinstance(exc, Unknown)
         try:
             save(path, results)
         except OSError as exc:

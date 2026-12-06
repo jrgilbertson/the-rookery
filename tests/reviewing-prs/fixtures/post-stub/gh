@@ -41,7 +41,7 @@ if kind == "pulls" and tail == ["reviews"] and method == "POST":
         finish(error=pr["reviewError"])
     assert payload["commit_id"] == pr["head"]["sha"]
     pr["requested_reviewers"] = []
-    finish({"html_url":"https://example.test/review"})
+    finish({"html_url":"https://example.test/review"}, pr.pop("reviewErrorAfterSend", None))
 if kind == "pulls" and tail == ["requested_reviewers"] and method == "DELETE":
     assert payload == {"reviewers":[data["login"]]}
     pr["requested_reviewers"] = []

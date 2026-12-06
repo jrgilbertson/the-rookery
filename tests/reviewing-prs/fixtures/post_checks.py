@@ -63,6 +63,10 @@ def check_post():
         put("round.json", {"prs":cards})
         put("heads.json",{ref:HEAD for ref in refs})
         put(world, {"login":"octo","prs":remote,"calls":[]})
+        put("round.json", {"prs": [cards[0], {}]})
+        (root / "lines.txt").write_text(line(REF, "merge"))
+        assert "missing" in run("prepare", str(root / "lines.txt"), want=1)
+        put("round.json", {"prs": cards})
         good = line(REF, "request changes", NOTE)
         echo, digest = prepare(good, line(REF2,"approve"), line(REF2,"merge").replace(HEAD,"b"*40), good)
         assert echo.count("Rejected") >= 1 and all(term in echo.lower() for term in ("duplicate","head","unknown"))
@@ -109,6 +113,14 @@ def check_post():
         assert "team" in echo.lower()
         run("apply",digest)
         assert writes()[-1][0] == "DELETE"
+        count = len(writes())
+        update(2,requested_reviewers=[{"login":"octo"}])
+        run("apply",digest)
+        assert len(writes()) == count, "Retry removed the newly requested reviewer"
+        _, fresh = prepare(line(REF2,"not applicable"))
+        assert fresh != digest, "An identical new echo needs a distinct confirmation"
+        run("apply",fresh)
+        assert len(writes()) == count + 1
         echo, digest = prepare(line(REF2,"merge","fresh"))
         before = len(writes())
         update(2,body="Owner: runner · Author: worker · Operator: octo")
@@ -122,7 +134,34 @@ def check_post():
         update(2,requested_reviewers=[{"login":"octo"}])
         run("apply",digest)
         assert [w[1].split("/")[-1] for w in writes()[before:]] == ["comments"]
+        # The first PR succeeded; only the second PR's review needs a retry.
+        update(1,state="open",requested_reviewers=[{"login":"octo"}])
+        update(2,reviewError="HTTP 422 review refused")
+        _, digest = prepare(line(REF,"merge"),line(REF2,"merge"))
+        run("apply",digest,want=2)
+        update(1,requested_reviewers=[{"login":"octo"}])
+        update(2,reviewError=None)
         before = len(writes())
+        run("apply",digest)
+        assert [w[1] for w in writes()[before:]] == ["repos/acme/shop/pulls/2/reviews"]
+
+        # If a lost reply leaves a request outstanding, it might be a new one.
+        update(1,reviewErrorAfterSend="timeout")
+        _, digest = prepare(line(REF,"merge"))
+        run("apply",digest,want=2)
+        update(1,requested_reviewers=[{"login":"octo"}])
+        before = len(writes())
+        text = run("apply",digest,want=1)
+        assert "new echo" in text and len(writes()) == before
+        update(1,requested_reviewers=[])
+        run("apply",digest)
+        update(1,requested_reviewers=[{"login":"octo"}])
+        run("apply",digest)
+        assert len(writes()) == before
+        # Removing a confirmed comment does not authorize the old plan to recreate it.
+        update(1,comments=[])
+        run("apply",digest,want=1)
+        assert len(writes()) == before
         change = get(world)
         change["authError"] = "HTTP 401"
         put(world,change)

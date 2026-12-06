@@ -288,6 +288,8 @@ def check_template(text: str) -> None:
     check(policy is not None and "default-src 'none'" in policy.group(1) and "connect-src 'none'" in policy.group(1)
           and "script-src 'nonce-{{NONCE}}'" in policy.group(1) and "form-action 'none'" in policy.group(1) and "base-uri 'none'" in policy.group(1),
           "the policy lost default-src 'none', connect-src 'none', form-action 'none', base-uri 'none', or its nonce")
+    check(policy is not None and "img-src data:" in [rule.strip() for rule in policy.group(1).split(";")],
+          "the browser must refuse all network image loads even when evidence is expanded")
     check(len(re.findall(r"aria-live", text)) == 1 and 'id="announcer" role="status" aria-live="polite"' in text,
           "the page must have exactly one live region, the polite announcer")
     check('role="dialog"' not in text and "showModal" not in text and "<dialog" not in text, "the help must stay non-modal")
@@ -476,9 +478,23 @@ def check_cards(page: str, scratch: Path, original: dict) -> None:
     check([entry["label"] for entry in risk["lines"]] == ["If it is wrong", "Verification effort", "Undo cost", "Sensitive kind"]
           and risk["lines"][1]["text"].startswith("2") and risk["lines"][2]["text"].startswith("3") and risk["lines"][2]["marked"],
           f"Risk must hold what goes wrong, the two scores, and the sensitive kind: {risk['lines']}")
-    shots = row(card(drawn, by_number(original, 436)["title"]), "What it changes")
-    check(shots["images"] == ["https://user-images.githubusercontent.com/1/plan-card-before.png"] and "Missing visual evidence" in shots["text"],
-          f"a screenshot is shown only from an allowed host, and a side without one says so: {shots['images']}")
+    visual_pr = by_number(original, 436)
+    visual_card = card(drawn, visual_pr["title"])
+    shots = row(visual_card, "What it changes")
+    check(not shots["images"] and shots["text"].count("Missing visual evidence") == 2
+          and any(a["href"] == visual_pr["screenshots"]["before"] for a in visual_card["links"]),
+          "a remote screenshot must be an explicit link and neither side has embedded pixels")
+    embedded = copy.deepcopy(original)
+    # A real 1px PNG, and an untrusted host that cannot supply an image or a link.
+    png = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl7xAAAAABJRU5ErkJggg=="
+    remote = "https://example.org/after.png"
+    by_number(embedded, 436)["screenshots"].update(before=png, after=remote)
+    (rendered,) = render(fill(json.dumps(embedded), scratch)[0], scratch)
+    visual_card = card(rendered, visual_pr["title"])
+    shots = row(visual_card, "What it changes")
+    check(shots["images"] == [png] and "Missing visual evidence" in shots["text"]
+          and all(a["href"] != remote for a in visual_card["links"]),
+          "only embedded raster images render, and unknown hosts cannot supply screenshot links")
     check(card(drawn, by_number(original, 436)["title"])["posted"] is not None, "a card whose verdict was already posted must say so")
 
     # The rail lists the cards in order, and a star grows with verification effort times undo cost.

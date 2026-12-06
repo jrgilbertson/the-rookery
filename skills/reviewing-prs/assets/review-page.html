@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-{{NONCE}}'; connect-src 'none'; img-src 'self' data: https://github.com https://user-images.githubusercontent.com https://private-user-images.githubusercontent.com; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-{{NONCE}}'; connect-src 'none'; img-src data:; form-action 'none'; base-uri 'none'">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
@@ -556,13 +556,6 @@ pre .ctx { color: var(--muted); }
     anchor.href = "#" + id;
     return anchor;
   };
-  const imageSource = (address) => {
-    const value = str(address);
-    if (DATA_IMAGE.test(value)) return value;
-    const url = httpsUrl(value);
-    return url && IMAGE_HOSTS.has(url.hostname) ? url.href : null;
-  };
-
   // What a reader scored and named, for a card or an in-flight row alike.
   const score = (value) => (Number.isInteger(value) && value >= 1 && value <= 3 ? value : null);
   const reading = (entry) => {
@@ -742,33 +735,25 @@ pre .ctx { color: var(--muted); }
     return group("wording", sides, sourceLine(part));
   };
 
-  // An image address can carry a long access token in its query, and an embedded
-  // image is nothing but data. Neither is worth reading, so the page shows the part that names the file.
-  const shortAddress = (address) => address.startsWith("data:") ? "embedded image data"
-    : address.split("?")[0] + (address.includes("?") ? "?…" : "");
   // A side is a real screenshot or the words that say there is none. Nothing is redrawn.
   const shot = (address, caption) => {
     const box = add(el("figure", "side"), el("figcaption", "cap", caption));
     const given = str(address);
-    const source = imageSource(given);
-    if (!source) {
+    if (DATA_IMAGE.test(given)) {
+      const img = el("img");
+      img.alt = caption + " screenshot from the pull request";
+      img.loading = "lazy";
+      img.addEventListener("error", () => img.replaceWith(el("p", "none", "Missing visual evidence")));
+      img.src = given;
+      box.append(img);
+    } else {
       box.append(el("p", "none", "Missing visual evidence"));
-      if (given) box.append(el("span", "addr", "Not shown as an image: " + shortAddress(given)));
-      return box;
-    }
-    const img = el("img");
-    img.alt = caption + " screenshot from the pull request";
-    img.referrerPolicy = "no-referrer";
-    img.loading = "lazy";
-    const embedded = source.startsWith("data:");
-    img.addEventListener("error", () => img.replaceWith(el("p", "none",
-      embedded ? "The embedded screenshot did not load." : "The screenshot did not load here. Its address is below.")));
-    img.src = source;
-    box.append(img);
-    if (!embedded) {
-      const addr = link(shortAddress(source), source);
-      addr.classList.add("addr");
-      box.append(addr);
+      const url = httpsUrl(given);
+      if (url && IMAGE_HOSTS.has(url.hostname)) {
+        const anchor = link("Open " + caption.toLowerCase() + " screenshot", url.href);
+        anchor.classList.add("addr");
+        box.append(anchor);
+      }
     }
     return box;
   };

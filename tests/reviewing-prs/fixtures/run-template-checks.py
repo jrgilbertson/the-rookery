@@ -11,7 +11,7 @@ and checks the result as text.
 It then runs the page's own script in Node against a minimal stand-in for the
 browser's DOM and checks what the page draws and does: every card's parts and
 their order, the sort, the recommendation and its suggested note, the verdict
-controls and `Use this note`, the copy controls, what the browser keeps, the
+controls and `Request changes with this note`, the copy controls, what the browser keeps, the
 keyboard shortcuts, the in-flight rows, and the merged audit. It checks
 behavior and protected boundaries, not style rules or incidental wording. It
 cannot tell whether the page looks right; that takes a browser.
@@ -158,6 +158,7 @@ const cardOf = (a) => {
   return {
     id: a.id, title: tagged(a, "h2")[0]?.textContent ?? "", titleBuilt: built(tagged(a, "h2")[0]), rank: one(a, "rank")?.textContent ?? null,
     parts: names(a), head: names(head), body: names(one(a, "card-body")), prose: names(one(a, "card-prose")),
+    compactCall: one(head, "compact-call")?.textContent ?? null,
     meta: one(head, "meta")?.textContent ?? "", posted: one(head, "posted")?.textContent ?? null, links: anchors(a),
     does: { text: tagged(one(a, "does"), "p")[0]?.textContent ?? null, built: built(tagged(one(a, "does"), "p")[0]) },
     eli5: { text: tagged(one(a, "eli5"), "p")[0]?.textContent ?? null, built: built(tagged(one(a, "eli5"), "p")[0]) },
@@ -392,6 +393,7 @@ def check_cards(page: str, scratch: Path, original: dict) -> None:
     check(len({c["state"] for c in cards}) == 3, "the sample must exercise all three calls")
     for c in cards:
         where = c["title"][:40]
+        check(c["compactCall"] == c["state"], f"{where}: the narrow card header must repeat its current recommendation")
         check(c["parts"] == PARTS, f"{where}: every card has the same parts in the same order, whatever its call: {c['parts']}")
         check(c["head"][:3] == ["rank", "h2", "meta"] and c["body"] == ["card-prose", "aside"] and c["prose"] == ["does", "eli5"],
               f"{where}: a card opens with its title and one metadata line, then What it does, then Explain like I'm 5, beside its facts: {c['head']} {c['body']} {c['prose']}")
@@ -433,8 +435,9 @@ def check_cards(page: str, scratch: Path, original: dict) -> None:
             check(shown["note"] is None, f"a Ready to merge card must draw no suggested note: {pr['number']}")
         elif "suggestedNote" in pr:
             check(shown["note"] is not None and shown["note"]["text"] == pr["suggestedNote"]
-                  and [name.split(" ")[0] for name in shown["note"]["buttons"]] == ["Copy", "Use"],
-                  f"a suggested note must be drawn with Copy and Use this note: {pr['number']} {shown['note']}")
+                  and shown["note"]["buttons"][0].startswith("Copy ")
+                  and shown["note"]["buttons"][1].startswith("Request changes with this note for "),
+                  f"a suggested note must be drawn with Copy and Request changes with this note: {pr['number']} {shown['note']}")
     plain = card(drawn, by_number(original, 421)["title"])["note"]["label"]
     conditional = card(drawn, by_number(original, 432)["title"])["note"]["label"]
     check("request changes" in conditional and conditional != plain,
@@ -580,22 +583,22 @@ def check_use_this_note(page: str, scratch: Path, original: dict) -> None:
     start, used, again = render(page, scratch, [["use", title], ["use", title]])
     shown = card(used, title)
     check(pressed(shown) == ["changes"] and shown["notes"]["value"] == note and used["box"]["value"] == line + note,
-          f"Use this note on empty notes must fill them and select Request changes: {pressed(shown)} {shown['notes']['value']!r}")
-    check(json.loads(used["storage"][key_of(pr)])["verdict"] == "changes", "Use this note must save the choice like any other")
+          f"Request changes with this note on empty notes must fill them and select Request changes: {pressed(shown)} {shown['notes']['value']!r}")
+    check(json.loads(used["storage"][key_of(pr)])["verdict"] == "changes", "Request changes with this note must save the choice like any other")
     check(card(again, title)["notes"]["value"] == note and pressed(card(again, title)) == ["changes"],
-          f"Use this note twice must not duplicate the note: {card(again, title)['notes']['value']!r}")
+          f"Request changes with this note twice must not duplicate the note: {card(again, title)['notes']['value']!r}")
 
     typed = "Mine first."
     steps = render(page, scratch, [["notes", title, typed], ["verdict", title, "merge"], ["use", title], ["use", title]])
     merged, switched, twice = steps[2], steps[3], steps[4]
-    check(pressed(card(merged, title)) == ["merge"], "the check needs Merge chosen before Use this note")
+    check(pressed(card(merged, title)) == ["merge"], "the check needs Merge chosen before Request changes with this note")
     value = card(switched, title)["notes"]["value"]
     check(value.startswith(typed) and value.endswith(note) and value.count(note) == 1 and len(value) > len(typed) + len(note),
-          f"Use this note over typed text must append after it, never replace it: {value!r}")
+          f"Request changes with this note over typed text must append after it, never replace it: {value!r}")
     check(pressed(card(switched, title)) == ["changes"] and "Merge" in switched["announced"] and "Request changes" in switched["announced"],
-          f"Use this note over a chosen Merge must switch the verdict and announce what it replaced: {switched['announced']!r}")
-    check(card(twice, title)["notes"]["value"] == value, "Use this note twice over typed text must not duplicate the note")
-    check("Merge" not in used["announced"], f"Use this note with no verdict chosen has nothing to announce as replaced: {used['announced']!r}")
+          f"Request changes with this note over a chosen Merge must switch the verdict and announce what it replaced: {switched['announced']!r}")
+    check(card(twice, title)["notes"]["value"] == value, "Request changes with this note twice over typed text must not duplicate the note")
+    check("Merge" not in used["announced"], f"Request changes with this note with no verdict chosen has nothing to announce as replaced: {used['announced']!r}")
 
 
 def check_copying(page: str, scratch: Path, original: dict) -> None:
@@ -727,6 +730,10 @@ def check_keyboard(page: str, scratch: Path, original: dict) -> None:
     check(steps[15]["scrolled"] == "pr-3", f"n must move to the next undecided card: {steps[15]['scrolled']}")
     check(steps[16]["bar"]["help"] == {"hidden": False, "expanded": "true"} and steps[17]["bar"]["help"] == {"hidden": True, "expanded": "false"}
           and steps[17]["focus"] == "shortcut-help-toggle", "the ? button opens the help, and Escape closes it and returns focus")
+    in_help = render(page, scratch, [["focus", first], ["press", "shortcut-help-toggle"]]
+                     + [["key", key, False, "help"] for key in ["j", "k", "n", "m", "c", "d", "x"]])
+    check(all(step["scrolled"] is None and not pressed(card(step, first)) for step in in_help),
+          "reading Help must never navigate cards or set a verdict")
     opened, closed = render(page, scratch, [["press", "rail-toggle"], ["key", "Escape"]])[1:]
     check(opened["rail"]["open"] and opened["rail"]["expanded"] == "true", "Jump must open the list")
     check(not closed["rail"]["open"] and closed["rail"]["expanded"] == "false" and closed["focus"] == "rail-toggle",

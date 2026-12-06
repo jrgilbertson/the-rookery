@@ -172,13 +172,14 @@ main { min-width: 0; padding: 34px var(--pad) 80px; }
 .card.active { --edge: 2px; border-color: var(--accent); }
 .card-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 14px; align-items: start; padding: calc(20px - var(--edge)) calc(var(--pad) - var(--edge)) 16px; border-bottom: 1px solid var(--line); }
 .rank { grid-row: span 2; display: grid; place-items: center; width: 30px; height: 30px; margin-top: 1px; border: 1px solid var(--control); border-radius: 50%; font-size: 0.875rem; font-weight: 500; }
+.compact-call { display: none; }
 .card-head .meta { grid-column: 2; }
 .card-head > .ctl { grid-column: 3; grid-row: 1 / span 2; }
 .posted { color: var(--ink); font-weight: 500; }
 .by-hand { grid-column: 1 / -1; width: 100%; min-height: 6em; margin-top: 8px; padding: 8px 10px; border: 1px solid var(--control); border-radius: var(--r); background: var(--ground); font: 0.8125rem/1.5 var(--mono); resize: vertical; }
 .card-body { display: grid; grid-template-columns: minmax(0, 1fr) 264px; gap: 14px 36px; padding: 20px calc(var(--pad) - var(--edge)) 20px; }
 .card-prose { display: grid; gap: 14px; align-content: start; min-width: 0; }
-.does { max-width: 62ch; font-size: 1.0625rem; line-height: 1.55; }
+.does { max-width: 56ch; font-size: 1.0625rem; line-height: 1.55; }
 .eli5 { max-width: 62ch; color: var(--muted); font-size: 0.96875rem; line-height: 1.55; }
 .facts { min-width: 0; font-size: 0.84375rem; line-height: 1.45; }
 .facts dt, .detail dt { color: var(--muted); font-size: 0.8125rem; font-weight: 500; }
@@ -205,7 +206,7 @@ main { min-width: 0; padding: 34px var(--pad) 80px; }
 .seg button[aria-pressed="true"] { background: var(--ink); color: var(--ground); }
 .suggested { font-size: 0.75rem; font-weight: 400; color: var(--muted); }
 .seg button[aria-pressed="true"] .suggested { color: inherit; }
-/* The field grows with what it holds, so a note put there by Use this note is in view. Two rows stand in where a browser cannot size a field by its content. */
+/* The field grows to keep an inserted note in view. Two rows stand in where a browser cannot size a field by its content. */
 .notes { flex: 1 1 260px; min-width: 0; min-height: calc(var(--hit) + 4px); max-height: 20em; field-sizing: content; padding: 8px 12px; border: 1px solid var(--control); border-radius: var(--r); background: var(--sheet); font-size: 0.875rem; line-height: 1.5; resize: vertical; }
 @media (pointer: coarse) { .notes { font-size: 1rem; } }
 .notes::placeholder, .verdicts textarea::placeholder { color: var(--muted); opacity: 1; }
@@ -292,6 +293,9 @@ pre .ctx { color: var(--muted); }
   .card-body, .note, .rows li, .sides { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 720px) {
+  .bar a, .bar > button { min-width: 44px; min-height: 44px; }
+  .compact-call { display: inline-flex; grid-column: 1 / -1; justify-self: start; align-items: center; gap: 8px; margin-top: 6px; color: var(--state); font-size: 0.875rem; font-weight: 500; }
+  .compact-call::before { content: ""; width: 0.5em; height: 0.5em; border-radius: 50%; background: currentColor; }
   .long { display: none; }
   .short { display: inline; }
   .help { right: 8px; }
@@ -308,7 +312,7 @@ pre .ctx { color: var(--muted); }
   .bar .ctl { padding-inline: 10px; }
   .brand { grid-column: 1 / span 2; font-size: 1.125rem; }
   .brand .raven-slot { --raven: 36px; }
-  .bar-progress { grid-column: 3 / span 2; justify-self: end; min-height: 28px; margin: 0; }
+  .bar-progress { grid-column: 3 / span 2; justify-self: end; margin: 0; }
   .card-head { gap: 4px 10px; }
   .rank { width: 26px; height: 26px; font-size: 0.8125rem; }
   .rec { padding: 12px; }
@@ -316,7 +320,7 @@ pre .ctx { color: var(--muted); }
   .seg button { flex-wrap: wrap; gap: 0 6px; padding: 6px 4px; border-bottom: 1px solid var(--control); overflow-wrap: anywhere; }
   .seg button:nth-child(2n) { border-right: 0; }
   .seg button:nth-last-child(-n+2) { border-bottom: 0; }
-  .note-actions .ctl { flex: 1 1 auto; }
+  .note-actions .ctl { flex: 1 1 auto; white-space: normal; }
   .sit thead { display: block; position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .sit tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2px 12px; padding: 10px; border-bottom: 1px solid var(--line); }
   .sit tbody tr:last-child { border-bottom: 0; }
@@ -340,6 +344,10 @@ pre .ctx { color: var(--muted); }
 <p id="round-context"></p>
 </section>
 <section>
+<h2>How to send your verdicts</h2>
+<p>Your choices stay in this browser. Choose Copy verdicts to put them on the clipboard. Paste them into the agent chat, review the list, then confirm which actions to send to GitHub.</p>
+</section>
+<section>
 <h2>Keyboard shortcuts</h2>
 <dl>
 <dt><kbd>j</kbd></dt><dd>Next pull request</dd>
@@ -351,11 +359,11 @@ pre .ctx { color: var(--muted); }
 <dt><kbd>x</kbd></dt><dd>Not applicable</dd>
 <dt><kbd>Esc</kbd></dt><dd>Close this panel</dd>
 </dl>
-<p class="help-note">A verdict key acts on the card with the heavier border. It does nothing while you type, or while a button, a link, a detail row, or this panel has focus. This switch turns every key off.</p>
+<p class="help-note">A verdict key acts on the card with the heavier border. It does nothing while you type, or while a button, a link, a detail row, or this panel has focus. Card shortcuts pause while you read Help. This switch turns them off across the page.</p>
 <button type="button" class="switch" id="shortcuts" aria-pressed="true">Keyboard shortcuts</button>
 </section>
 <section>
-<h2>What each verdict means</h2>
+<h2>After you confirm</h2>
 <dl>
 <dt>Merge</dt><dd>Posts a merge verdict at the head you reviewed.</dd>
 <dt>Request changes</dt><dd>Posts your notes as a request for changes.</dd>
@@ -476,6 +484,7 @@ pre .ctx { color: var(--muted); }
     if (open) showJump(false);
     helpPanel.hidden = !open;
     helpButton.setAttribute("aria-expanded", String(open));
+    if (open) helpPanel.focus();
   };
   helpButton.addEventListener("click", () => showHelp(helpPanel.hidden));
   // Escape closes the panel whether or not the shortcuts are switched on.
@@ -915,7 +924,7 @@ pre .ctx { color: var(--muted); }
     refreshVerdicts();
     refreshProgress();
   };
-  // Use this note chooses Request changes and puts the suggested note in the notes. It adds the note after
+  // Choosing the suggested note sets Request changes and adds the note after
   // anything already typed, never in its place, and a note that is already there is not added twice.
   const useNote = (item) => {
     const choice = choices.get(item);
@@ -997,7 +1006,9 @@ pre .ctx { color: var(--muted); }
     item.byHand.readOnly = true;
     item.byHand.hidden = true;
     item.byHand.setAttribute("aria-label", "Text to copy by hand for " + name);
-    const head = add(el("header", "card-head"), el("span", "rank", item.rank), title, meta,
+    const compactCall = el("span", "compact-call", item.call);
+    compactCall.dataset.call = CALL_KEYS[item.call];
+    const head = add(el("header", "card-head"), el("span", "rank", item.rank), title, meta, compactCall,
       copyControl(item, "Copy summary", "of", "the summary", () => summaryText(item)), item.byHand);
 
     const facts = el("dl", "facts");
@@ -1013,7 +1024,7 @@ pre .ctx { color: var(--muted); }
     add(rec, add(el("div", "rec-head"), state, el("h3", "", "Recommendation: " + RECOMMENDS[item.call])),
       el("p", "reason", str(pr.reason) || "No reason was given."));
     if (item.note) {
-      const use = add(el("button", "ctl"), el("span", "", "Use this note"), hidden(" for " + name));
+      const use = add(el("button", "ctl"), el("span", "", "Request changes with this note"), hidden(" for " + name));
       use.type = "button";
       use.addEventListener("click", () => useNote(item));
       rec.append(add(el("div", "note"),
@@ -1338,7 +1349,7 @@ pre .ctx { color: var(--muted); }
     const verdict = Object.hasOwn(VERDICT_KEYS, event.key) ? VERDICT_KEYS[event.key] : null;
     if (!move && !verdict) return;
     const target = event.target instanceof Element ? event.target : null;
-    if (target && target.closest("input, textarea, select, [contenteditable]")) return;
+    if (target && target.closest("input, textarea, select, [contenteditable], #shortcut-help")) return;
     if (move) {
       event.preventDefault();
       // Movement starts from the active card, or from the last card passed when the reader is below them all.
@@ -1347,7 +1358,7 @@ pre .ctx { color: var(--muted); }
     }
     if (event.repeat && ["m", "c", "d", "x"].includes(event.key)) return;
     // A letter pressed on a button, link, or detail row belongs to that control, and one pressed while reading the help decides nothing.
-    if (target && target.closest("button, a, summary, #shortcut-help")) return;
+    if (target && target.closest("button, a, summary")) return;
     const here = activeCard();
     if (!here) return;
     event.preventDefault();

@@ -333,8 +333,12 @@ pre .ctx { color: var(--muted); }
 <header class="bar" id="bar"><a class="brand" href="#page"><span class="raven-slot" id="huginn-slot" aria-hidden="true"></span>Review Round</a><span class="bar-note" id="bar-note"></span><a class="bar-progress" id="bar-progress" href="#verdicts"></a><span class="bar-cue" id="bar-cue"></span>
 <button type="button" class="ctl rail-toggle" id="rail-toggle" aria-expanded="false" aria-controls="rail" aria-label="Jump to a pull request">Jump<span class="chevron" aria-hidden="true"></span></button>
 <button type="button" class="ctl primary" id="bar-copy">Copy verdicts</button>
-<button type="button" class="ctl help-toggle" id="shortcut-help-toggle" aria-expanded="false" aria-controls="shortcut-help" aria-label="Help: keyboard shortcuts, verdicts, and the words this page uses">?</button>
-<div class="help" id="shortcut-help" role="region" aria-label="Help: keyboard shortcuts, verdicts, and page words" tabindex="0" hidden>
+<button type="button" class="ctl help-toggle" id="shortcut-help-toggle" aria-expanded="false" aria-controls="shortcut-help" aria-label="Help and round details">?</button>
+<div class="help" id="shortcut-help" role="region" aria-label="Help and round details" tabindex="0" hidden>
+<section>
+<h2>This round</h2>
+<p id="round-context"></p>
+</section>
 <section>
 <h2>Keyboard shortcuts</h2>
 <dl>
@@ -605,7 +609,9 @@ pre .ctx { color: var(--muted); }
     return "+" + (size.additions ?? "?") + " −" + (size.deletions ?? "?") + (size.files ? " · " + plural(size.files, "file", "files") : "");
   };
 
-  document.getElementById("bar-note").textContent = [str(round.scope), str(round.generated)].filter(Boolean).join(" · ");
+  const roundContext = [str(round.scope), str(round.generated)].filter(Boolean).join(" · ");
+  document.getElementById("bar-note").textContent = roundContext;
+  document.getElementById("round-context").textContent = roundContext;
 
   const storeKey = (pr) => STORE + fullRef(pr) + "@" + str(pr.head);
   const recall = (pr) => {

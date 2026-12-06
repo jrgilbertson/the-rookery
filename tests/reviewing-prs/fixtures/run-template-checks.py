@@ -115,7 +115,7 @@ const bring = (shown) => { for (const a of walk(fixed.page)) if (a.tagName === "
 const fixed = { "round-data": Object.assign(new Node("script"), { _text: data }) };
 for (const [id, tag] of [["page", "main"], ["rail", "nav"], ["theme", "button"], ["bar", "header"], ["bar-note", "span"],
   ["rail-toggle", "button"], ["bar-progress", "a"], ["bar-copy", "button"], ["bar-cue", "span"], ["shortcuts", "button"], ["shortcut-help-toggle", "button"],
-  ["shortcut-help", "div"], ["announcer", "div"]]) fixed[id] = Object.assign(new Node(tag), { id });
+  ["shortcut-help", "div"], ["round-context", "p"], ["announcer", "div"]]) fixed[id] = Object.assign(new Node(tag), { id });
 // The template ships the help panel closed.
 fixed["shortcut-help"].hidden = true;
 const store = new Map(Object.entries(seeded ?? {}));
@@ -203,6 +203,7 @@ const snap = () => {
         gap: one(box, "audit-gap")?.textContent ?? null,
         failing: tagged(box, "li").map((li) => ({ title: one(li, "row-title")?.textContent ?? "", text: li.textContent, marked: marked(li), links: anchors(li) })),
         none: within(box, "none").map((n) => n.textContent) })) },
+    roundContext: fixed["round-context"].textContent,
     bar: { copy: fixed["bar-copy"].textContent, cue: fixed["bar-cue"].textContent, copyDisabled: fixed["bar-copy"].attributes["aria-disabled"] ?? null,
       progress: fixed["bar-progress"].textContent, href: fixed["bar-progress"].href ?? null, progressHidden: fixed["bar-progress"].hidden,
       shortcuts: fixed.shortcuts.attributes["aria-pressed"], hidden: Object.keys(fixed).filter((id) => fixed[id].hidden),
@@ -683,6 +684,9 @@ def check_storage(page: str, scratch: Path, original: dict) -> None:
 
 
 def check_keyboard(page: str, scratch: Path, original: dict) -> None:
+    opened = render(page, scratch, [["press", "shortcut-help-toggle"]])[-1]
+    check(not opened["bar"]["help"]["hidden"] and opened["roundContext"] == original["scope"] + " · " + original["generated"],
+          "Help must show the complete round scope and collection time")
     first, second, third = (c["title"] for c in render(page, scratch)[0]["cards"][:3])
     last = render(page, scratch)[0]["cards"][-1]["title"]
     steps = render(page, scratch, [

@@ -84,3 +84,14 @@ Write in plain language with specific words, concrete detail, and active verbs. 
 Make every sentence earn its place, but do not gut the meaning to sound sharp. Keep the facts, the logic, and the example that proves the point. A slightly longer correct sentence beats a shorter incomplete one. Never invent detail to replace what you removed.
 
 Do not rewrite a sentence only to make it sound smoother. Change it when it is vague, padded, false, or hard to follow. Leave it when it is already clear, specific, and true.
+
+<!-- impeccable start -->
+For design or UI work, use the impeccable skill (/impeccable).
+Before UI work: taste.get with focus web, slides or motion (or impeccable taste --focus <kind>). Record the person's design calls with taste.note (or impeccable taste note).
+New UI: show three or four quick directions that differ in idea, let the person pick, then build only that one.
+Before calling UI done, check it in a real browser at 1440 and 390 px wide.
+Use DESIGN.md's tokens and components, not one-off colors, sizes or components.
+Ask the person through Loop: loop.post (Impeccable) for decisions, approvals and steps only they can do, not chat or a question tool.
+Write interface copy in the voice PRODUCT.md describes.
+Keep UI at WCAG 2.2 AA: contrast, visible focus, keyboard use, labelled controls.
+<!-- impeccable end -->

@@ -175,7 +175,7 @@ def prepare(root, lines):
             live = facts(entry, operator)
             prior = live["newest"]
             moved = live["head"] != head
-            entry.update(prior=prior, review=live["requested"] and not moved and action in COMMENTS,
+            entry.update(prior=prior, requested=live["requested"], review=live["requested"] and not moved and action in COMMENTS,
                          remove=live["requested"] and action == "not applicable" and not moved)
             detail = [f"{ref}  {plain(live['title'])}",
                       f"Author {plain(entry['author'])} · {plain(entry['owner'])} · base {plain(entry['base'])}",
@@ -197,9 +197,11 @@ def prepare(root, lines):
                     detail.append("Post this comment.")
                 detail.append(body)
             elif action == "defer":
-                detail.append("No write." + (" Defer does not retract the posted Merge." if prior and prior["verdict"] == "merge" else ""))
+                detail.append("No write.")
             else:
                 detail.append("No verdict comment.")
+            if action not in COMMENTS and prior and prior["verdict"] == "merge":
+                detail.append(f"{action.capitalize()} does not retract the posted Merge.")
             if entry["review"]:
                 detail.append("Submit an approval review." if action == "merge" else "Submit a request-changes review.")
             elif entry["remove"]:
@@ -321,6 +323,9 @@ def apply(root, plan_id):
                         any_write |= answer_request(entry, operator, bodies[ref], live, earlier, result, path, results)
             elif action == "not applicable" and entry["remove"] and not moved:
                 any_write |= answer_request(entry, operator, None, live, earlier, result, path, results)
+            if live["requested"] and result["review"] == "none":
+                result["request"] = ("The direct review request appeared after preparation and stays open."
+                                     if entry.get("requested") is False else "The direct review request stays open.")
             if live["team"]:
                 result["team"] = "Team request stays open."
         except (ValueError, KeyError, TypeError, OSError) as exc:

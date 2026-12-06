@@ -94,7 +94,8 @@ def check_post():
         update(2,head={"sha":"b"*40,"repo":{"full_name":"acme/shop"}})
         run("apply",digest,want=2)
         assert writes()[-1][1].endswith("issues/2/comments") and HEAD in writes()[-1][2]["body"]
-        assert "moved" in str(get("results.json")).lower()
+        moved = get("results.json")["results"][-1]
+        assert "moved" in moved["difference"].lower() and "open" in moved["request"].lower()
         update(2,head={"sha":HEAD,"repo":{"full_name":"acme/shop"}})
         echo, digest = prepare(line(REF2,"defer").rstrip())
         count = len(writes())
@@ -110,7 +111,7 @@ def check_post():
         assert [c[1].split("/")[-1] for c in writes()[count:]] == ["comments","reviews"]
         update(2,requested_reviewers=[{"login":"octo"}])
         echo, digest = prepare(line(REF2,"not applicable"))
-        assert "team" in echo.lower()
+        assert "team" in echo.lower() and "retract the posted Merge" in echo
         run("apply",digest)
         assert writes()[-1][0] == "DELETE"
         count = len(writes())
@@ -134,6 +135,7 @@ def check_post():
         update(2,requested_reviewers=[{"login":"octo"}])
         run("apply",digest)
         assert [w[1].split("/")[-1] for w in writes()[before:]] == ["comments"]
+        assert "after preparation" in get("results.json")["results"][-1]["request"]
         # The first PR succeeded; only the second PR's review needs a retry.
         update(1,state="open",requested_reviewers=[{"login":"octo"}])
         update(2,reviewError="HTTP 422 review refused")

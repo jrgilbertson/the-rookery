@@ -301,6 +301,12 @@ one sitting: every one in a repository they can merge in, and every one that
 asks for their review. Each is fixed at the head commit it was read at. The
 operator answers a round with one set of [verdicts](#verdict).
 
+### Recommendation call
+
+The reader’s judgment about a pull request at its reviewed head, with one
+reason: `Ready to merge`, `Not ready`, or `Your call`. The operator can choose
+any of the four verdicts regardless of that recommendation.
+
 ### Verdict
 
 The operator's decision on one pull request in a [Review Round](#review-round),

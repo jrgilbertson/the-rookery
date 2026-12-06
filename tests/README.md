@@ -117,13 +117,9 @@ enforces:
   `HOME_PATH_EXAMPLES`, and directory-scoped home-path examples that reach
   outside their directory or go unused).
 - [`tests/reviewing-prs/fixtures/run-script-checks.py`](reviewing-prs/fixtures/run-script-checks.py):
-  runs the shipped `skills/reviewing-prs/scripts/assemble-round.py` and
-  `build-review-page.py` against `collected.json`, the reader blocks in
-  `blocks/`, and `sample-round.json`, which must be exactly what assembling
-  those two produces. It checks each refusal the round schema makes, that a
-  results file marks only the posted verdicts, and when a build advances the
-  merged-audit state file, which every run keeps in a temporary
-  `XDG_STATE_HOME`.
+  exercises the [Review Round scripts](reviewing-prs/README.md) against synthetic
+  GitHub responses, reviewed diffs, reader blocks and verdicts. Each run uses
+  temporary audit state and records writes in a local stub.
 - [`tests/reviewing-prs/fixtures/run-template-checks.py`](reviewing-prs/fixtures/run-template-checks.py)
   ([Reviewing PRs checks](reviewing-prs/README.md)): exercises the review page
   template, CSP/nonce checks, DOM rendering, and saved-verdict behavior in

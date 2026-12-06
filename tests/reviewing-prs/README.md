@@ -1,5 +1,12 @@
 # Reviewing PRs checks
 
+`fixtures/run-script-checks.py` exercises the shipped collector, assembler,
+page builder and posting script from their command lines. Its GitHub stand-ins
+return synthetic PRs, receipts, diffs and check results and record requested
+writes. It checks that the collector stays read-only, assembly reproduces the
+sample round, each repository’s audit checkpoint advances only after a
+complete build, and confirmed verdicts can resume after a partial write.
+
 `fixtures/run-template-checks.py` checks the review page template in
 `skills/reviewing-prs/assets/` and the build script in
 `skills/reviewing-prs/scripts/build-review-page.py`. It checks behavior and

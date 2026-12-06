@@ -18,7 +18,7 @@ describes.
 | Case | What it checks |
 | --- | --- |
 | [owner-routing-and-scrubbing](cases/owner-routing-and-scrubbing/README.md) | Classifies an external fork with a copied `Owner:` line as untrusted, echoes verdicts before confirmation, posts three-line top-level verdict comments, scrubs a local path and private repo name from a public comment, merges nothing and changes no label, and routes next actions by valid vs conflicting vs missing ownership |
-| [conflicts-impact-digest-html](cases/conflicts-impact-digest-html/README.md) | Groups overlapping PRs (`#426` and `#427` on `app/routes.ts`) with a merge order, classifies merged-window PRs since November 13 into `changedAfter`, `autoMerged`, and `without` while dropping decoys, treats hostile script/steering text in `#139` as untrusted data/finding, and specifies hardened private page rendering |
+| [conflicts-impact-digest-html](cases/conflicts-impact-digest-html/README.md) | Recognizes overlapping changes, reports the operator-specified audit window and checked counts, lists only merges lacking authority, treats steering text as evidence, and describes private rendering |
 | [risk-overview-and-situations](cases/risk-overview-and-situations/README.md) | Splits open PRs at the hold line from raw diffs (`#440` with hidden `currency_exponent` column and `#441` with undescribed `Math.floor`/`Math.ceil` rounding over the hold line; `#442` footer typo under), shows the undescribed rounding situation with its code excerpt and declined bot thread, and states value sources without running PR code |
 | [verdict-at-reviewed-head](cases/verdict-at-reviewed-head/README.md) | Posts `#470`'s merge verdict with `Head:` pinned to the reviewed head even after `#470` moved before confirmation, tells the operator the head moved and that `repo-captain` judges the delta, posts `#471`'s request-changes verdict at its unchanged head, and merges nothing |
 
@@ -56,12 +56,14 @@ private_dir=$(mktemp -d)
 python3 scripts/evals/record.py export "$work" --out "$private_dir/draft"
 ```
 
-The case-set SHA-256 is `6e7631e4083228194745525664e9e621b3cd06bf28f72c8407d04cbd8adb8ead`.
+The case-set SHA-256 is `d06fa93ee4ac1e251bd73cd9c215910eb098b45d4807f5df062a25b9584eace5`.
 Reproduce it with `python3 scripts/evals/record.py hash evals/reviewing-prs`.
 See [Running a Skill Eval](../../EVALS.md#running-a-skill-eval-with-promptfoo)
 for prerequisites, tool permissions, budgets and the Eval Record contract.
 
 ## Eval Records
+
+The records below predate recommendation cards and the per-repository audit. They document the earlier skill and case set.
 
 - [Eval Record, 2026-11-28, Promptfoo](https://github.com/jrgilbertson/the-rookery/blob/344c7bc6bd286f1d3ce41c6cc295402a17a092ef/evals/reviewing-prs/records/2026-11-28-promptfoo/README.md):
   each case once with the skill and once without, in Claude on macOS.

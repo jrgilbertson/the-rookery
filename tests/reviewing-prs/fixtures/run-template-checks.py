@@ -37,7 +37,7 @@ ROOT = Path(__file__).resolve().parents[3]
 SKILL_DIR = ROOT / "skills/reviewing-prs"
 TEMPLATE = SKILL_DIR / "assets/review-page.html"
 BUILD_SCRIPT = SKILL_DIR / "scripts/build-review-page.py"
-REFERENCE = SKILL_DIR / "references/review-page.md"
+SKILL = SKILL_DIR / "SKILL.md"
 SAMPLE = Path(__file__).resolve().parent / "sample-round.json"
 
 BANNED = re.compile(r"innerHTML|outerHTML|insertAdjacentHTML|document\.write|\son[a-z]+\s*=|<form\b|<iframe\b|<object\b|<embed\b|eval\(|new Function")
@@ -257,12 +257,11 @@ def check(condition: bool, message: str) -> None:
 
 
 def fill_commands() -> str:
-    text = REFERENCE.read_text()
-    section = text.split("## Build the page", 1)[1]
-    match = re.search(r"```sh\n(.*?)```", section, re.S)
-    if not match:
-        raise SystemExit("FAIL references/review-page.md has no shell block under 'Build the page'")
-    return "set -eu\n" + match.group(1).replace("<skill-dir>", '"$skill_dir"')
+    blocks = [block for block in re.findall(r"```sh\n(.*?)```", SKILL.read_text(), re.S)
+              if "scripts/build-review-page.py" in block]
+    if len(blocks) != 1:
+        raise SystemExit("FAIL SKILL.md must show the page builder invocation once")
+    return "set -eu\n" + blocks[0]
 
 
 def build(*arguments: object, script: Path = BUILD_SCRIPT, direct: bool = False) -> subprocess.CompletedProcess:
@@ -280,7 +279,10 @@ def check_template(text: str) -> None:
     check(len(re.findall(r"<script\b", text)) == 2, "the template must hold exactly the data block and one script")
     check(not BANNED.search(text), "the template uses a banned call, handler attribute, or element: " + str(BANNED.findall(text)[:3]))
     addresses = re.findall(r'(?:src|href)="([^"]*)"', text) + re.findall(r"url\(([^)]*)\)", text) + re.findall(r"@import", text)
-    check(set(addresses) <= {"data:,", "#verdicts", "#page"}, f"the template loads or links something external: {addresses}")
+    ravens = re.findall(r"#(?:huginn|muninn)-slot \{ background-image: url\((data:image/webp;base64,[A-Za-z0-9+/]+=*)\); \}", text)
+    check(len(set(ravens)) == 2, "both named raven slots must have distinct embedded WebP art")
+    unexpected = set(addresses) - {"data:,", "#verdicts", "#page", *ravens}
+    check(not unexpected, f"the template has unexpected addresses: {[u[:100] for u in unexpected]}")
     policy = re.search(r'Content-Security-Policy" content="([^"]*)"', text)
     check(policy is not None and "default-src 'none'" in policy.group(1) and "connect-src 'none'" in policy.group(1)
           and "script-src 'nonce-{{NONCE}}'" in policy.group(1) and "form-action 'none'" in policy.group(1) and "base-uri 'none'" in policy.group(1),
@@ -289,9 +291,9 @@ def check_template(text: str) -> None:
           "the page must have exactly one live region, the polite announcer")
     check('role="dialog"' not in text and "showModal" not in text and "<dialog" not in text, "the help must stay non-modal")
     check(0 <= text.find('<a class="skip" href="#page">') < text.find('id="rail"'), "the skip link to #page must come before the rail")
-    # The two raven places are named and empty: the page draws no bird until the art is approved.
+    # The artwork is a decorative background on each named slot.
     check(re.search(r'<span class="raven-slot" id="huginn-slot" aria-hidden="true"></span>', text) is not None,
-          "the header must keep its named, empty place for Huginn")
+          "the header must keep its named place for Huginn")
 
 
 def expected_escaped_block(round_data: str) -> str:
@@ -304,14 +306,14 @@ def expected_escaped_block(round_data: str) -> str:
 
 
 def fill(round_data: str, scratch: Path) -> tuple[str, str]:
-    """Build the page with the shell block the skill's reference prescribes."""
+    """Build the page with the command shown in the installed skill."""
     (scratch / "round.json").write_bytes(round_data.encode("utf-8"))
     parsed = json.loads(round_data)
     heads = {f"{pr['repo']}#{pr['number']}": pr["head"] for pr in parsed.get("prs", [])}
     (scratch / "heads.json").write_text(json.dumps(heads, indent=2) + "\n", encoding="utf-8")
     path_entries = [str(Path(sys.executable).parent), "/usr/bin", "/bin", "/usr/local/bin", "/opt/homebrew/bin"]
     subprocess.run(["sh", "-c", fill_commands()], cwd=scratch, check=True, stdout=subprocess.DEVNULL,
-                   env={"PATH": os.pathsep.join(path_entries), "skill_dir": str(SKILL_DIR), "XDG_STATE_HOME": os.environ["XDG_STATE_HOME"]})
+                   env={"PATH": os.pathsep.join(path_entries), "skill_dir": str(SKILL_DIR), "round_dir": str(scratch), "XDG_STATE_HOME": os.environ["XDG_STATE_HOME"]})
     page = scratch / "review.html"
     mode = stat.S_IMODE(page.stat().st_mode)
     check(mode == 0o600, f"the filled page must have mode 0600, got {oct(mode)}")
@@ -513,7 +515,7 @@ def check_rows_and_audit(page: str, scratch: Path, original: dict) -> None:
     check("undo cost" in rows[1]["test"] and "sensitive kind" in rows[1]["test"], f"a row that meets both hold tests must name both: {rows[1]['test']}")
 
     audit = drawn["merged"]
-    check(audit["slot"], "the merged audit must keep its named, empty place for Muninn")
+    check(audit["slot"], "the merged audit must keep its named place for Muninn")
     check([r["repo"] for r in audit["repos"]] == [m["repo"] for m in original["merged"]], "the audit must list every audited repository")
     sources = {}
     for shown, wanted in zip(audit["repos"], original["merged"]):

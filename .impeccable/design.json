@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-28T23:48:00Z",
+  "generatedAt": "2026-12-06T00:29:42Z",
   "title": "Design System: The Rookery",
   "extensions": {
     "colorMeta": {
@@ -200,34 +200,6 @@
           "oklch(95% 0.01 78)"
         ]
       },
-      "night-emphasis": {
-        "role": "neutral",
-        "displayName": "Night Emphasis",
-        "tonalRamp": [
-          "oklch(15% 0.05 264)",
-          "oklch(25% 0.05 264)",
-          "oklch(35% 0.05 264)",
-          "oklch(45% 0.05 264)",
-          "oklch(58% 0.05 264)",
-          "oklch(70% 0.05 264)",
-          "oklch(83% 0.05 264)",
-          "oklch(95% 0.05 264)"
-        ]
-      },
-      "white-sheet": {
-        "role": "neutral",
-        "displayName": "White Sheet",
-        "tonalRamp": [
-          "oklch(15% 0 0)",
-          "oklch(25% 0 0)",
-          "oklch(35% 0 0)",
-          "oklch(45% 0 0)",
-          "oklch(58% 0 0)",
-          "oklch(70% 0 0)",
-          "oklch(83% 0 0)",
-          "oklch(95% 0 0)"
-        ]
-      },
       "signal-ink": {
         "role": "secondary",
         "displayName": "Signal Ink",
@@ -240,76 +212,6 @@
           "oklch(70% 0.13 43)",
           "oklch(83% 0.13 43)",
           "oklch(95% 0.13 43)"
-        ]
-      },
-      "control-border": {
-        "role": "neutral",
-        "displayName": "Control Border",
-        "tonalRamp": [
-          "oklch(15% 0.04 266)",
-          "oklch(25% 0.04 266)",
-          "oklch(35% 0.04 266)",
-          "oklch(45% 0.04 266)",
-          "oklch(58% 0.04 266)",
-          "oklch(70% 0.04 266)",
-          "oklch(83% 0.04 266)",
-          "oklch(95% 0.04 266)"
-        ]
-      },
-      "add": {
-        "role": "tertiary",
-        "displayName": "Diff Added",
-        "tonalRamp": [
-          "oklch(15% 0.09 159)",
-          "oklch(25% 0.09 159)",
-          "oklch(35% 0.09 159)",
-          "oklch(45% 0.09 159)",
-          "oklch(58% 0.09 159)",
-          "oklch(70% 0.09 159)",
-          "oklch(83% 0.09 159)",
-          "oklch(95% 0.09 159)"
-        ]
-      },
-      "add-wash": {
-        "role": "tertiary",
-        "displayName": "Diff Added Wash",
-        "tonalRamp": [
-          "oklch(15% 0.01 162)",
-          "oklch(25% 0.01 162)",
-          "oklch(35% 0.01 162)",
-          "oklch(45% 0.01 162)",
-          "oklch(58% 0.01 162)",
-          "oklch(70% 0.01 162)",
-          "oklch(83% 0.01 162)",
-          "oklch(95% 0.01 162)"
-        ]
-      },
-      "del": {
-        "role": "tertiary",
-        "displayName": "Diff Removed",
-        "tonalRamp": [
-          "oklch(15% 0.14 30)",
-          "oklch(25% 0.14 30)",
-          "oklch(35% 0.14 30)",
-          "oklch(45% 0.14 30)",
-          "oklch(58% 0.14 30)",
-          "oklch(70% 0.14 30)",
-          "oklch(83% 0.14 30)",
-          "oklch(95% 0.14 30)"
-        ]
-      },
-      "del-wash": {
-        "role": "tertiary",
-        "displayName": "Diff Removed Wash",
-        "tonalRamp": [
-          "oklch(15% 0.02 32)",
-          "oklch(25% 0.02 32)",
-          "oklch(35% 0.02 32)",
-          "oklch(45% 0.02 32)",
-          "oklch(58% 0.02 32)",
-          "oklch(70% 0.02 32)",
-          "oklch(83% 0.02 32)",
-          "oklch(95% 0.02 32)"
         ]
       },
       "night-mist": {
@@ -340,119 +242,547 @@
           "oklch(95% 0.10 48)"
         ]
       },
-      "night-control-border": {
+      "chart-day-ground": {
         "role": "neutral",
-        "displayName": "Night Control Border",
+        "displayName": "Chart Day Ground",
         "tonalRamp": [
-          "oklch(15% 0.02 264)",
-          "oklch(25% 0.02 264)",
-          "oklch(35% 0.02 264)",
-          "oklch(45% 0.02 264)",
-          "oklch(58% 0.02 264)",
-          "oklch(70% 0.02 264)",
-          "oklch(83% 0.02 264)",
-          "oklch(95% 0.02 264)"
+          "oklch(15% 0.008 92.7)",
+          "oklch(25% 0.012 92.7)",
+          "oklch(35% 0.015 92.7)",
+          "oklch(45% 0.018 92.7)",
+          "oklch(58% 0.018 92.7)",
+          "oklch(70% 0.014 92.7)",
+          "oklch(83% 0.011 92.7)",
+          "oklch(95% 0.004 92.7)"
         ]
       },
-      "night-add": {
-        "role": "tertiary",
-        "displayName": "Night Diff Added",
+      "chart-night-ground": {
+        "role": "neutral",
+        "displayName": "Chart Night Ground",
         "tonalRamp": [
-          "oklch(15% 0.07 161)",
-          "oklch(25% 0.07 161)",
-          "oklch(35% 0.07 161)",
-          "oklch(45% 0.07 161)",
-          "oklch(58% 0.07 161)",
-          "oklch(70% 0.07 161)",
-          "oklch(83% 0.07 161)",
-          "oklch(95% 0.07 161)"
+          "oklch(15% 0.016 267.9)",
+          "oklch(25% 0.024 267.9)",
+          "oklch(35% 0.031 267.9)",
+          "oklch(45% 0.036 267.9)",
+          "oklch(58% 0.036 267.9)",
+          "oklch(70% 0.029 267.9)",
+          "oklch(83% 0.022 267.9)",
+          "oklch(95% 0.009 267.9)"
         ]
       },
-      "night-add-wash": {
-        "role": "tertiary",
-        "displayName": "Night Diff Added Wash",
+      "chart-day-sheet": {
+        "role": "neutral",
+        "displayName": "Chart Day Sheet",
         "tonalRamp": [
-          "oklch(15% 0.02 163)",
-          "oklch(25% 0.02 163)",
-          "oklch(35% 0.02 163)",
-          "oklch(45% 0.02 163)",
-          "oklch(58% 0.02 163)",
-          "oklch(70% 0.02 163)",
-          "oklch(83% 0.02 163)",
-          "oklch(95% 0.02 163)"
+          "oklch(15% 0.004 93.6)",
+          "oklch(25% 0.006 93.6)",
+          "oklch(35% 0.008 93.6)",
+          "oklch(45% 0.009 93.6)",
+          "oklch(58% 0.009 93.6)",
+          "oklch(70% 0.008 93.6)",
+          "oklch(83% 0.006 93.6)",
+          "oklch(95% 0.002 93.6)"
         ]
       },
-      "night-del": {
-        "role": "tertiary",
-        "displayName": "Night Diff Removed",
+      "chart-night-sheet": {
+        "role": "neutral",
+        "displayName": "Chart Night Sheet",
         "tonalRamp": [
-          "oklch(15% 0.09 30)",
-          "oklch(25% 0.09 30)",
-          "oklch(35% 0.09 30)",
-          "oklch(45% 0.09 30)",
-          "oklch(58% 0.09 30)",
-          "oklch(70% 0.09 30)",
-          "oklch(83% 0.09 30)",
-          "oklch(95% 0.09 30)"
+          "oklch(15% 0.024 263.1)",
+          "oklch(25% 0.034 263.1)",
+          "oklch(35% 0.045 263.1)",
+          "oklch(45% 0.052 263.1)",
+          "oklch(58% 0.052 263.1)",
+          "oklch(70% 0.042 263.1)",
+          "oklch(83% 0.031 263.1)",
+          "oklch(95% 0.013 263.1)"
         ]
       },
-      "night-del-wash": {
-        "role": "tertiary",
-        "displayName": "Night Diff Removed Wash",
+      "chart-day-raised": {
+        "role": "neutral",
+        "displayName": "Chart Day Raised",
         "tonalRamp": [
-          "oklch(15% 0.03 29)",
-          "oklch(25% 0.03 29)",
-          "oklch(35% 0.03 29)",
-          "oklch(45% 0.03 29)",
-          "oklch(58% 0.03 29)",
-          "oklch(70% 0.03 29)",
-          "oklch(83% 0.03 29)",
-          "oklch(95% 0.03 29)"
+          "oklch(15% 0.004 242.8)",
+          "oklch(25% 0.006 242.8)",
+          "oklch(35% 0.008 242.8)",
+          "oklch(45% 0.009 242.8)",
+          "oklch(58% 0.009 242.8)",
+          "oklch(70% 0.007 242.8)",
+          "oklch(83% 0.006 242.8)",
+          "oklch(95% 0.002 242.8)"
+        ]
+      },
+      "chart-night-raised": {
+        "role": "neutral",
+        "displayName": "Chart Night Raised",
+        "tonalRamp": [
+          "oklch(15% 0.027 263.6)",
+          "oklch(25% 0.039 263.6)",
+          "oklch(35% 0.051 263.6)",
+          "oklch(45% 0.060 263.6)",
+          "oklch(58% 0.060 263.6)",
+          "oklch(70% 0.048 263.6)",
+          "oklch(83% 0.036 263.6)",
+          "oklch(95% 0.015 263.6)"
+        ]
+      },
+      "chart-day-ink": {
+        "role": "neutral",
+        "displayName": "Chart Day Ink",
+        "tonalRamp": [
+          "oklch(15% 0.022 262.9)",
+          "oklch(25% 0.032 262.9)",
+          "oklch(35% 0.042 262.9)",
+          "oklch(45% 0.050 262.9)",
+          "oklch(58% 0.050 262.9)",
+          "oklch(70% 0.040 262.9)",
+          "oklch(83% 0.030 262.9)",
+          "oklch(95% 0.012 262.9)"
+        ]
+      },
+      "chart-night-ink": {
+        "role": "neutral",
+        "displayName": "Chart Night Ink",
+        "tonalRamp": [
+          "oklch(15% 0.005 106.6)",
+          "oklch(25% 0.008 106.6)",
+          "oklch(35% 0.010 106.6)",
+          "oklch(45% 0.012 106.6)",
+          "oklch(58% 0.012 106.6)",
+          "oklch(70% 0.010 106.6)",
+          "oklch(83% 0.007 106.6)",
+          "oklch(95% 0.003 106.6)"
+        ]
+      },
+      "chart-day-muted": {
+        "role": "neutral",
+        "displayName": "Chart Day Muted",
+        "tonalRamp": [
+          "oklch(15% 0.015 261.3)",
+          "oklch(25% 0.022 261.3)",
+          "oklch(35% 0.029 261.3)",
+          "oklch(45% 0.034 261.3)",
+          "oklch(58% 0.034 261.3)",
+          "oklch(70% 0.027 261.3)",
+          "oklch(83% 0.021 261.3)",
+          "oklch(95% 0.009 261.3)"
+        ]
+      },
+      "chart-night-muted": {
+        "role": "neutral",
+        "displayName": "Chart Night Muted",
+        "tonalRamp": [
+          "oklch(15% 0.013 261.5)",
+          "oklch(25% 0.019 261.5)",
+          "oklch(35% 0.025 261.5)",
+          "oklch(45% 0.030 261.5)",
+          "oklch(58% 0.030 261.5)",
+          "oklch(70% 0.024 261.5)",
+          "oklch(83% 0.018 261.5)",
+          "oklch(95% 0.007 261.5)"
+        ]
+      },
+      "chart-day-line": {
+        "role": "neutral",
+        "displayName": "Chart Day Line",
+        "tonalRamp": [
+          "oklch(15% 0.009 100.2)",
+          "oklch(25% 0.012 100.2)",
+          "oklch(35% 0.016 100.2)",
+          "oklch(45% 0.019 100.2)",
+          "oklch(58% 0.019 100.2)",
+          "oklch(70% 0.015 100.2)",
+          "oklch(83% 0.012 100.2)",
+          "oklch(95% 0.005 100.2)"
+        ]
+      },
+      "chart-night-line": {
+        "role": "neutral",
+        "displayName": "Chart Night Line",
+        "tonalRamp": [
+          "oklch(15% 0.027 263.4)",
+          "oklch(25% 0.039 263.4)",
+          "oklch(35% 0.051 263.4)",
+          "oklch(45% 0.059 263.4)",
+          "oklch(58% 0.059 263.4)",
+          "oklch(70% 0.048 263.4)",
+          "oklch(83% 0.036 263.4)",
+          "oklch(95% 0.015 263.4)"
+        ]
+      },
+      "chart-day-control": {
+        "role": "neutral",
+        "displayName": "Chart Day Control",
+        "tonalRamp": [
+          "oklch(15% 0.018 264.2)",
+          "oklch(25% 0.026 264.2)",
+          "oklch(35% 0.034 264.2)",
+          "oklch(45% 0.040 264.2)",
+          "oklch(58% 0.040 264.2)",
+          "oklch(70% 0.032 264.2)",
+          "oklch(83% 0.024 264.2)",
+          "oklch(95% 0.010 264.2)"
+        ]
+      },
+      "chart-night-control": {
+        "role": "neutral",
+        "displayName": "Chart Night Control",
+        "tonalRamp": [
+          "oklch(15% 0.026 263.0)",
+          "oklch(25% 0.038 263.0)",
+          "oklch(35% 0.050 263.0)",
+          "oklch(45% 0.058 263.0)",
+          "oklch(58% 0.058 263.0)",
+          "oklch(70% 0.047 263.0)",
+          "oklch(83% 0.035 263.0)",
+          "oklch(95% 0.015 263.0)"
+        ]
+      },
+      "chart-day-accent": {
+        "role": "primary",
+        "displayName": "Chart Day Accent",
+        "tonalRamp": [
+          "oklch(15% 0.080 34.0)",
+          "oklch(25% 0.115 34.0)",
+          "oklch(35% 0.151 34.0)",
+          "oklch(45% 0.178 34.0)",
+          "oklch(58% 0.178 34.0)",
+          "oklch(70% 0.142 34.0)",
+          "oklch(83% 0.107 34.0)",
+          "oklch(95% 0.044 34.0)"
+        ]
+      },
+      "chart-night-accent": {
+        "role": "primary",
+        "displayName": "Chart Night Accent",
+        "tonalRamp": [
+          "oklch(15% 0.099 32.3)",
+          "oklch(25% 0.142 32.3)",
+          "oklch(35% 0.186 32.3)",
+          "oklch(45% 0.219 32.3)",
+          "oklch(58% 0.219 32.3)",
+          "oklch(70% 0.175 32.3)",
+          "oklch(83% 0.131 32.3)",
+          "oklch(95% 0.055 32.3)"
+        ]
+      },
+      "chart-day-accent-ink": {
+        "role": "neutral",
+        "displayName": "Chart Day Accent Ink",
+        "tonalRamp": [
+          "oklch(15% 0.000 89.9)",
+          "oklch(25% 0.000 89.9)",
+          "oklch(35% 0.000 89.9)",
+          "oklch(45% 0.000 89.9)",
+          "oklch(58% 0.000 89.9)",
+          "oklch(70% 0.000 89.9)",
+          "oklch(83% 0.000 89.9)",
+          "oklch(95% 0.000 89.9)"
+        ]
+      },
+      "chart-night-accent-ink": {
+        "role": "neutral",
+        "displayName": "Chart Night Accent Ink",
+        "tonalRamp": [
+          "oklch(15% 0.016 267.9)",
+          "oklch(25% 0.024 267.9)",
+          "oklch(35% 0.031 267.9)",
+          "oklch(45% 0.036 267.9)",
+          "oklch(58% 0.036 267.9)",
+          "oklch(70% 0.029 267.9)",
+          "oklch(83% 0.022 267.9)",
+          "oklch(95% 0.009 267.9)"
+        ]
+      },
+      "chart-day-attention": {
+        "role": "secondary",
+        "displayName": "Chart Day Attention",
+        "tonalRamp": [
+          "oklch(15% 0.051 59.9)",
+          "oklch(25% 0.073 59.9)",
+          "oklch(35% 0.096 59.9)",
+          "oklch(45% 0.112 59.9)",
+          "oklch(58% 0.112 59.9)",
+          "oklch(70% 0.090 59.9)",
+          "oklch(83% 0.067 59.9)",
+          "oklch(95% 0.028 59.9)"
+        ]
+      },
+      "chart-night-attention": {
+        "role": "secondary",
+        "displayName": "Chart Night Attention",
+        "tonalRamp": [
+          "oklch(15% 0.056 63.1)",
+          "oklch(25% 0.081 63.1)",
+          "oklch(35% 0.107 63.1)",
+          "oklch(45% 0.125 63.1)",
+          "oklch(58% 0.125 63.1)",
+          "oklch(70% 0.100 63.1)",
+          "oklch(83% 0.075 63.1)",
+          "oklch(95% 0.031 63.1)"
+        ]
+      },
+      "chart-day-notready": {
+        "role": "secondary",
+        "displayName": "Chart Day Notready",
+        "tonalRamp": [
+          "oklch(15% 0.072 291.1)",
+          "oklch(25% 0.104 291.1)",
+          "oklch(35% 0.136 291.1)",
+          "oklch(45% 0.159 291.1)",
+          "oklch(58% 0.159 291.1)",
+          "oklch(70% 0.128 291.1)",
+          "oklch(83% 0.096 291.1)",
+          "oklch(95% 0.040 291.1)"
+        ]
+      },
+      "chart-night-notready": {
+        "role": "secondary",
+        "displayName": "Chart Night Notready",
+        "tonalRamp": [
+          "oklch(15% 0.048 299.3)",
+          "oklch(25% 0.069 299.3)",
+          "oklch(35% 0.091 299.3)",
+          "oklch(45% 0.107 299.3)",
+          "oklch(58% 0.107 299.3)",
+          "oklch(70% 0.085 299.3)",
+          "oklch(83% 0.064 299.3)",
+          "oklch(95% 0.027 299.3)"
+        ]
+      },
+      "chart-day-yourcall": {
+        "role": "secondary",
+        "displayName": "Chart Day Yourcall",
+        "tonalRamp": [
+          "oklch(15% 0.053 250.4)",
+          "oklch(25% 0.077 250.4)",
+          "oklch(35% 0.101 250.4)",
+          "oklch(45% 0.118 250.4)",
+          "oklch(58% 0.118 250.4)",
+          "oklch(70% 0.095 250.4)",
+          "oklch(83% 0.071 250.4)",
+          "oklch(95% 0.030 250.4)"
+        ]
+      },
+      "chart-night-yourcall": {
+        "role": "secondary",
+        "displayName": "Chart Night Yourcall",
+        "tonalRamp": [
+          "oklch(15% 0.040 251.4)",
+          "oklch(25% 0.058 251.4)",
+          "oklch(35% 0.075 251.4)",
+          "oklch(45% 0.089 251.4)",
+          "oklch(58% 0.089 251.4)",
+          "oklch(70% 0.071 251.4)",
+          "oklch(83% 0.053 251.4)",
+          "oklch(95% 0.022 251.4)"
+        ]
+      },
+      "chart-day-ready": {
+        "role": "secondary",
+        "displayName": "Chart Day Ready",
+        "tonalRamp": [
+          "oklch(15% 0.038 160.6)",
+          "oklch(25% 0.055 160.6)",
+          "oklch(35% 0.072 160.6)",
+          "oklch(45% 0.085 160.6)",
+          "oklch(58% 0.085 160.6)",
+          "oklch(70% 0.068 160.6)",
+          "oklch(83% 0.051 160.6)",
+          "oklch(95% 0.021 160.6)"
+        ]
+      },
+      "chart-night-ready": {
+        "role": "secondary",
+        "displayName": "Chart Night Ready",
+        "tonalRamp": [
+          "oklch(15% 0.037 164.3)",
+          "oklch(25% 0.053 164.3)",
+          "oklch(35% 0.070 164.3)",
+          "oklch(45% 0.082 164.3)",
+          "oklch(58% 0.082 164.3)",
+          "oklch(70% 0.065 164.3)",
+          "oklch(83% 0.049 164.3)",
+          "oklch(95% 0.020 164.3)"
+        ]
+      },
+      "chart-day-add": {
+        "role": "secondary",
+        "displayName": "Chart Day Add",
+        "tonalRamp": [
+          "oklch(15% 0.042 159.1)",
+          "oklch(25% 0.060 159.1)",
+          "oklch(35% 0.079 159.1)",
+          "oklch(45% 0.093 159.1)",
+          "oklch(58% 0.093 159.1)",
+          "oklch(70% 0.074 159.1)",
+          "oklch(83% 0.056 159.1)",
+          "oklch(95% 0.023 159.1)"
+        ]
+      },
+      "chart-night-add": {
+        "role": "secondary",
+        "displayName": "Chart Night Add",
+        "tonalRamp": [
+          "oklch(15% 0.032 160.9)",
+          "oklch(25% 0.047 160.9)",
+          "oklch(35% 0.061 160.9)",
+          "oklch(45% 0.072 160.9)",
+          "oklch(58% 0.072 160.9)",
+          "oklch(70% 0.057 160.9)",
+          "oklch(83% 0.043 160.9)",
+          "oklch(95% 0.018 160.9)"
+        ]
+      },
+      "chart-day-add-wash": {
+        "role": "neutral",
+        "displayName": "Chart Day Add Wash",
+        "tonalRamp": [
+          "oklch(15% 0.007 158.2)",
+          "oklch(25% 0.010 158.2)",
+          "oklch(35% 0.013 158.2)",
+          "oklch(45% 0.015 158.2)",
+          "oklch(58% 0.015 158.2)",
+          "oklch(70% 0.012 158.2)",
+          "oklch(83% 0.009 158.2)",
+          "oklch(95% 0.004 158.2)"
+        ]
+      },
+      "chart-night-add-wash": {
+        "role": "neutral",
+        "displayName": "Chart Night Add Wash",
+        "tonalRamp": [
+          "oklch(15% 0.016 180.6)",
+          "oklch(25% 0.023 180.6)",
+          "oklch(35% 0.030 180.6)",
+          "oklch(45% 0.035 180.6)",
+          "oklch(58% 0.035 180.6)",
+          "oklch(70% 0.028 180.6)",
+          "oklch(83% 0.021 180.6)",
+          "oklch(95% 0.009 180.6)"
+        ]
+      },
+      "chart-day-del": {
+        "role": "secondary",
+        "displayName": "Chart Day Del",
+        "tonalRamp": [
+          "oklch(15% 0.062 29.8)",
+          "oklch(25% 0.090 29.8)",
+          "oklch(35% 0.117 29.8)",
+          "oklch(45% 0.138 29.8)",
+          "oklch(58% 0.138 29.8)",
+          "oklch(70% 0.110 29.8)",
+          "oklch(83% 0.083 29.8)",
+          "oklch(95% 0.034 29.8)"
+        ]
+      },
+      "chart-night-del": {
+        "role": "secondary",
+        "displayName": "Chart Night Del",
+        "tonalRamp": [
+          "oklch(15% 0.039 29.8)",
+          "oklch(25% 0.056 29.8)",
+          "oklch(35% 0.073 29.8)",
+          "oklch(45% 0.086 29.8)",
+          "oklch(58% 0.086 29.8)",
+          "oklch(70% 0.069 29.8)",
+          "oklch(83% 0.052 29.8)",
+          "oklch(95% 0.022 29.8)"
+        ]
+      },
+      "chart-day-del-wash": {
+        "role": "neutral",
+        "displayName": "Chart Day Del Wash",
+        "tonalRamp": [
+          "oklch(15% 0.008 35.3)",
+          "oklch(25% 0.011 35.3)",
+          "oklch(35% 0.015 35.3)",
+          "oklch(45% 0.017 35.3)",
+          "oklch(58% 0.017 35.3)",
+          "oklch(70% 0.014 35.3)",
+          "oklch(83% 0.010 35.3)",
+          "oklch(95% 0.004 35.3)"
+        ]
+      },
+      "chart-night-del-wash": {
+        "role": "neutral",
+        "displayName": "Chart Night Del Wash",
+        "tonalRamp": [
+          "oklch(15% 0.019 0.3)",
+          "oklch(25% 0.027 0.3)",
+          "oklch(35% 0.036 0.3)",
+          "oklch(45% 0.042 0.3)",
+          "oklch(58% 0.042 0.3)",
+          "oklch(70% 0.034 0.3)",
+          "oklch(83% 0.025 0.3)",
+          "oklch(95% 0.010 0.3)"
         ]
       }
     },
     "typographyMeta": {
       "display": {
         "displayName": "Display",
-        "purpose": "Didot for banner titles and a working page's headline and numerals, at 1rem or larger only."
+        "purpose": "Banner titles."
       },
       "title": {
         "displayName": "Title",
-        "purpose": "Baskerville Semibold for subtitles, diagram labels, and card titles."
+        "purpose": "Plate subtitles and diagram labels."
       },
       "body": {
         "displayName": "Body",
-        "purpose": "Baskerville for a working page's body text, held to the 30rem reading measure."
+        "purpose": "Longer explanation on plates."
       },
       "label": {
         "displayName": "Label",
-        "purpose": "Compact system sans for section labels and chips, never smaller than 0.7rem."
+        "purpose": "Compact plate captions."
       },
       "control": {
         "displayName": "Control",
-        "purpose": "Compact system sans for buttons, filters, fields, and metadata."
+        "purpose": "Compact sans labels."
       },
       "mono": {
         "displayName": "Mono",
         "purpose": "System monospace for code diffs and key caps."
+      },
+      "chart-title": {
+        "displayName": "Chart Title",
+        "purpose": "The round headline and card titles."
+      },
+      "chart-body": {
+        "displayName": "Chart Body",
+        "purpose": "Working-page explanation and ELI5."
       }
     },
-    "shadows": [],
+    "shadows": [
+      {
+        "name": "chart-help",
+        "value": "0 12px 28px -10px var(--shadow)",
+        "purpose": "Separates the help panel from the sheet below."
+      }
+    ],
     "motion": [
       {
-        "name": "chevron-turn",
-        "value": "transform 0.15s ease",
-        "purpose": "Turns a disclosure chevron when its card or drawer opens; off under reduced motion."
+        "name": "detail-chevron",
+        "value": "rotate 0.15s cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Turns on disclosure; disabled for reduced motion."
       }
     ],
     "breakpoints": [
       {
-        "name": "narrow",
+        "name": "persistent rail",
+        "value": "1100px"
+      },
+      {
+        "name": "single-column facts",
         "value": "980px"
       },
       {
-        "name": "wide",
-        "value": "1200px"
+        "name": "stacked details",
+        "value": "720px"
+      },
+      {
+        "name": "phone controls",
+        "value": "560px"
       }
     ]
   },
@@ -460,95 +790,55 @@
     {
       "name": "Card",
       "kind": "card",
-      "refersTo": "card",
-      "description": "A white sheet carrying one item to decide: rank, title, metadata chips including any posted mark, and a hairline opening two level columns that lead with a plain-language Summary held to 30rem.",
-      "html": "<article class=\"ds-card\"><h2><span class=\"ds-rank\">1</span>Add the frontier chart</h2><div class=\"ds-card-meta\"><span class=\"ds-chip\">3 files</span><span class=\"ds-chip\">Already posted: Merge</span></div><div class=\"ds-card-body\"><div class=\"ds-summary\"><div class=\"ds-sec-title\">Summary</div><p>Plots the frontier band beneath every line and circles each routed setting on it, held to the 30rem reading measure on the card's own sheet.</p></div></div></article>",
-      "css": ".ds-card { background: #FFFFFF; color: #042458; border: 1px solid rgb(71 87 122 / 0.32); border-radius: 2px; padding: 22px 24px 24px; font: 1rem/1.5 Baskerville, 'Libre Baskerville', 'Baskerville Old Face', Georgia, serif; } .ds-card h2 { margin: 0; display: flex; align-items: center; gap: 12px; font: 600 1.2rem/1.3 Baskerville, 'Libre Baskerville', 'Baskerville Old Face', Georgia, serif; } .ds-rank { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid #47577A; color: #47577A; font: 400 1rem/1 Didot, 'Bodoni 72', 'Bodoni MT', Georgia, serif; } .ds-card-meta { display: flex; flex-wrap: wrap; gap: 6px 8px; margin-top: 10px; } .ds-chip { display: inline-flex; align-items: center; gap: 5px; padding: 1px 7px; border: 1px solid rgb(71 87 122 / 0.32); border-radius: 2px; color: #47577A; font: 650 0.72rem/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; } .ds-card-body { margin-top: 14px; padding-top: 16px; border-top: 1px solid rgb(71 87 122 / 0.16); } .ds-sec-title { margin: 0 0 6px; color: #47577A; font: 650 0.72rem/1.4 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; letter-spacing: 0.04em; text-transform: uppercase; } .ds-summary p { margin: 0; max-width: 30rem; color: #042458; }"
+      "refersTo": "chart-card",
+      "description": "Sheet and rank for one review decision.",
+      "html": "<article class=\"ds-card\"><h2>Fix proration on mid-cycle changes</h2><p>Downgrading partway through a month now produces a credit.</p></article>",
+      "css": ".ds-card {background:var(--sheet, #FBF9F2);color:var(--ink, #0F1B33);border:1px solid var(--line, #CDCBBD);border-radius:2px;padding:20px 28px;font:1rem/1.5 system-ui} .ds-card h2 {font:400 1.375rem/1.25 Palatino,Georgia,serif}"
     },
     {
-      "name": "Active Card",
-      "kind": "card",
-      "refersTo": "card",
-      "description": "The one card keyboard shortcuts act on, marked by a 2px Route Cobalt border in place of the hairline.",
-      "html": "<article class=\"ds-card ds-card-active\"><h2><span class=\"ds-rank\">2</span>Refresh the routing data</h2><p>Cobalt shows where the reader is on the route.</p></article>",
-      "css": ".ds-card { background: #FFFFFF; color: #042458; border: 1px solid rgb(71 87 122 / 0.32); border-radius: 2px; padding: 22px 24px 24px; font: 1rem/1.5 Baskerville, 'Libre Baskerville', 'Baskerville Old Face', Georgia, serif; } .ds-card h2 { margin: 0; display: flex; align-items: center; gap: 12px; font: 600 1.2rem/1.3 Baskerville, 'Libre Baskerville', 'Baskerville Old Face', Georgia, serif; } .ds-rank { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid #47577A; color: #47577A; font: 400 1rem/1 Didot, 'Bodoni 72', 'Bodoni MT', Georgia, serif; } .ds-card p { margin: 10px 0 0; max-width: 30rem; } .ds-card-active { border: 2px solid #0050CC; padding: 21px 23px 23px; }"
-    },
-    {
-      "name": "Collapsible Routine Card",
-      "kind": "card",
-      "refersTo": "card",
-      "description": "A routine card that starts collapsed; title, rank, metadata, and any posted mark stay visible outside the toggle.",
-      "html": "<article class=\"ds-card\"><h2><span class=\"ds-rank\">7</span>Bump a dependency</h2><div class=\"ds-card-meta\"><span class=\"ds-chip\">Already posted: Merge</span></div><details class=\"ds-collapse\"><summary>Show the change</summary><p>Under the hold line, with no hold and no violation.</p></details></article>",
-      "css": ".ds-card { background: #FFFFFF; color: #042458; border: 1px solid rgb(71 87 122 / 0.32); border-radius: 2px; padding: 22px 24px 24px; font: 1rem/1.5 Baskerville, 'Libre Baskerville', 'Baskerville Old Face', Georgia, serif; } .ds-card h2 { margin: 0; display: flex; align-items: center; gap: 12px; font: 600 1.2rem/1.3 Baskerville, 'Libre Baskerville', 'Baskerville Old Face', Georgia, serif; } .ds-rank { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid #47577A; color: #47577A; font: 400 1rem/1 Didot, 'Bodoni 72', 'Bodoni MT', Georgia, serif; } .ds-card-meta { display: flex; flex-wrap: wrap; gap: 6px 8px; margin-top: 10px; } .ds-chip { display: inline-flex; align-items: center; gap: 5px; padding: 1px 7px; border: 1px solid rgb(71 87 122 / 0.32); border-radius: 2px; color: #47577A; font: 650 0.72rem/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; } .ds-card p { margin: 10px 0 0; max-width: 30rem; } .ds-collapse { margin-top: 10px; } .ds-collapse summary { display: inline-flex; align-items: center; gap: 10px; min-height: 36px; padding: 6px 12px; cursor: pointer; list-style: none; background: #FFFFFF; border: 1px solid #7C87A0; border-radius: 2px; font: 600 0.82rem/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; } .ds-collapse summary::-webkit-details-marker { display: none; } .ds-collapse summary::before { content: \"\"; flex: none; width: 7px; height: 7px; margin: 0 3px; border-right: 1.5px solid #47577A; border-bottom: 1.5px solid #47577A; transform: rotate(-45deg); transition: transform 0.15s ease; } .ds-collapse[open] summary::before { transform: rotate(45deg); } .ds-collapse summary:hover { background: #E3E9F7; } .ds-collapse summary:focus-visible { outline: 2px solid #0050CC; outline-offset: 2px; } @media (prefers-reduced-motion: reduce) { .ds-collapse summary::before { transition: none; } }"
-    },
-    {
-      "name": "Control Button",
+      "name": "Control",
       "kind": "button",
-      "refersTo": "control",
-      "description": "Primary filled action beside a plain control edged in Control Border (3:1 against paper); an empty-state control stays focusable in Drafting Graphite ink.",
-      "html": "<div class=\"ds-actions\"><button class=\"ds-primary\">Copy verdicts</button><button class=\"ds-control\">Clear saved</button><button class=\"ds-control\" aria-disabled=\"true\">Nothing saved</button></div>",
-      "css": ".ds-actions { display: inline-flex; flex-wrap: wrap; gap: 8px; } .ds-primary { min-height: 36px; padding: 6px 16px; background: #042458; color: #F6F7FA; border: 1px solid #042458; border-radius: 2px; font: 650 0.85rem/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; cursor: pointer; } .ds-primary:hover { opacity: 0.9; } .ds-primary:focus-visible { outline: 2px solid #0050CC; outline-offset: 2px; } .ds-control { min-height: 36px; padding: 6px 12px; background: #FFFFFF; color: #042458; border: 1px solid #7C87A0; border-radius: 2px; font: 0.82rem/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; cursor: pointer; } .ds-control:hover { background: #E3E9F7; } .ds-control[aria-disabled=\"true\"] { color: #47577A; } .ds-control[aria-disabled=\"true\"]:hover { background: #FFFFFF; } .ds-control:focus-visible { outline: 2px solid #0050CC; outline-offset: 2px; }"
+      "refersTo": "chart-control",
+      "description": "Copies one card’s account.",
+      "html": "<button class=\"ds-control\">Copy summary</button>",
+      "css": ".ds-control {border:1px solid var(--control, #66728A);border-radius:2px;padding:5px 12px;min-height:36px;font:500 0.875rem/1.2 system-ui;background:var(--sheet, #FBF9F2);color:var(--ink, #0F1B33)} .ds-control:hover {background:color-mix(in oklab,var(--sheet, #FBF9F2) 90%,var(--ink, #0F1B33))} .ds-control:active {background:color-mix(in oklab,var(--sheet, #FBF9F2) 80%,var(--ink, #0F1B33))} .ds-control:focus-visible {outline: 2px solid var(--accent, #B8300E); outline-offset:2px}"
     },
     {
-      "name": "Segmented Control",
+      "name": "Primary",
       "kind": "button",
-      "refersTo": "control-chosen",
-      "description": "Records one choice; the chosen option is a Raven Navy fill with Chalk text.",
-      "html": "<div class=\"ds-seg\" role=\"group\" aria-label=\"Verdict\"><button aria-pressed=\"true\">Merge</button><button aria-pressed=\"false\">Change</button><button aria-pressed=\"false\">Defer</button></div>",
-      "css": ".ds-seg { display: inline-flex; background: #FFFFFF; border: 1px solid #7C87A0; border-radius: 2px; } .ds-seg button { min-height: 36px; padding: 6px 13px; border: 0; border-right: 1px solid #7C87A0; background: none; color: #042458; font: 0.82rem/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; cursor: pointer; } .ds-seg button:last-child { border-right: 0; } .ds-seg button:hover { background: #E3E9F7; } .ds-seg button[aria-pressed=\"true\"] { background: #042458; color: #F6F7FA; font-weight: 650; } .ds-seg button:focus-visible { outline: 2px solid #0050CC; outline-offset: 2px; }"
+      "refersTo": "chart-primary",
+      "description": "Copies the operator’s chosen verdicts.",
+      "html": "<button class=\"ds-primary\">Copy verdicts</button>",
+      "css": ".ds-primary {border:1px solid var(--control, #66728A);border-radius:2px;padding:5px 12px;min-height:36px;font:500 0.875rem/1.2 system-ui;background:var(--accent, #B8300E);color:var(--accent-ink, #FFFFFF)} .ds-primary:hover {background:color-mix(in oklab,var(--accent, #B8300E) 90%,var(--accent-ink, #FFFFFF))} .ds-primary:active {background:color-mix(in oklab,var(--accent, #B8300E) 80%,var(--accent-ink, #FFFFFF))} .ds-primary:focus-visible {outline: 2px solid var(--accent, #B8300E); outline-offset:2px}"
     },
     {
-      "name": "Text Field",
+      "name": "Notes",
       "kind": "input",
-      "refersTo": "text-field",
-      "description": "A multi-line note field across its card, three lines tall, with the same edge as the other controls; it resizes vertically.",
-      "html": "<textarea class=\"ds-field\" rows=\"3\" aria-label=\"Note\" placeholder=\"Add a note\"></textarea>",
-      "css": ".ds-field { display: block; box-sizing: border-box; width: 100%; min-height: 5em; padding: 10px 12px; background: #FFFFFF; color: #042458; caret-color: #0050CC; border: 1px solid #7C87A0; border-radius: 2px; resize: vertical; font: 0.9rem/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; } .ds-field::placeholder { color: #47577A; } .ds-field:hover { border-color: #47577A; } .ds-field:focus-visible { outline: 2px solid #0050CC; outline-offset: 2px; }"
+      "refersTo": "chart-notes",
+      "description": "Editable note accompanying a verdict.",
+      "html": "<textarea class=\"ds-notes\" aria-label=\"Notes for the verdict\" placeholder=\"Notes for the verdict (optional)\"></textarea>",
+      "css": ".ds-notes {border:1px solid var(--control, #66728A);border-radius:2px;padding:5px 12px;min-height:36px;font:500 0.875rem/1.2 system-ui;padding:8px 12px;background:var(--sheet, #FBF9F2);color:var(--ink, #0F1B33);resize:vertical} .ds-notes:focus-visible {outline: 2px solid var(--accent, #B8300E); outline-offset:2px}"
     },
     {
-      "name": "Chip and Seal",
+      "name": "Call",
       "kind": "chip",
-      "refersTo": "chip",
-      "description": "Metadata chips including the plain graphite Posted mark (never orange), alongside the small Signal Orange seal that marks what needs the operator in Signal Ink.",
-      "html": "<div class=\"ds-chip-row\"><span class=\"ds-chip\">3 files</span><span class=\"ds-chip\">Already posted: Merge</span><span class=\"ds-kind\">Changes behavior it did not describe</span></div>",
-      "css": ".ds-chip-row { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; } .ds-chip { display: inline-flex; align-items: center; gap: 5px; padding: 1px 7px; border: 1px solid rgb(71 87 122 / 0.32); border-radius: 2px; color: #47577A; font: 650 0.72rem/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; } .ds-kind { display: inline-flex; align-items: center; gap: 7px; color: #963E12; font: 650 0.78rem/1.4 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; } .ds-kind::before { content: \"\"; flex: none; width: 8px; height: 8px; border-radius: 50%; background: #DC6C36; }"
+      "refersTo": "chart-call",
+      "description": "The reader’s recommendation, written in full.",
+      "html": "<span class=\"ds-call\">Not ready</span>",
+      "css": ".ds-call {display:inline-flex;align-items:center;min-height:26px;padding:0 10px;border-radius:2px;background:var(--notready, #5A3EA6);color:var(--state-ink, #FFFFFF);font:600 .8125rem system-ui}"
     },
     {
-      "name": "Factor Pills",
-      "kind": "chip",
-      "refersTo": "factor-pill",
-      "description": "An item's leverage factors as small pills; a factor that scores three takes the Mist Paper highlight.",
-      "html": "<div class=\"ds-factors\"><span class=\"ds-three\">3<small>Impact</small></span><span>2<small>Confidence</small></span><span>1<small>Effort</small></span><span>1<small>Undo</small></span></div>",
-      "css": ".ds-factors { display: inline-flex; gap: 4px; text-align: center; color: #042458; font: 600 0.95rem/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; } .ds-factors span { min-width: 76px; padding: 3px 8px 2px; border: 1px solid rgb(71 87 122 / 0.32); border-radius: 2px; } .ds-factors small { display: block; color: #47577A; font-size: 0.7rem; font-weight: 600; } .ds-factors .ds-three { background: #E3E9F7; border-color: #47577A; font-weight: 700; }"
-    },
-    {
-      "name": "Shortcut Help",
-      "kind": "custom",
-      "refersTo": "shortcut-help",
-      "description": "Non-modal ? panel listing shortcuts, verdicts, and a key to the page's marks: three columns at 1200px and wider, one scrolling 440px column below that.",
-      "html": "<button class=\"ds-help-btn\" aria-expanded=\"true\" aria-controls=\"ds-help\" aria-label=\"Keyboard shortcuts\">?</button><div class=\"ds-help\" id=\"ds-help\" tabindex=\"-1\"><section><div class=\"ds-help-head\">Shortcuts</div><dl><dt><kbd>j</kbd> <kbd>k</kbd></dt><dd>Next and previous card</dd><dt><kbd>m</kbd></dt><dd>Merge: ship the change as it stands</dd><dt><kbd>Esc</kbd></dt><dd>Close this panel</dd></dl></section><section><div class=\"ds-help-head\">Page key</div><dl><dt class=\"ds-help-flag\"><span class=\"ds-help-seal\"></span>Orange seal</dt><dd>Needs the operator's decision</dd></dl></section></div>",
-      "css": ".ds-help-btn { min-width: 36px; min-height: 36px; background: #FFFFFF; color: #042458; border: 1px solid #7C87A0; border-radius: 2px; font: 650 0.82rem/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; cursor: pointer; } .ds-help-btn:hover { background: #E3E9F7; } .ds-help-btn:focus-visible { outline: 2px solid #0050CC; outline-offset: 2px; } .ds-help { margin-top: 8px; max-width: 440px; max-height: 360px; overflow-y: auto; padding: 16px 18px; background: #FFFFFF; color: #042458; border: 1px solid rgb(71 87 122 / 0.32); border-radius: 2px; font: 0.82rem/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; } .ds-help section + section { margin-top: 16px; padding-top: 14px; border-top: 1px solid rgb(71 87 122 / 0.16); } .ds-help-head { margin: 0 0 6px; color: #47577A; font: 650 0.72rem/1.4 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; letter-spacing: 0.04em; text-transform: uppercase; } .ds-help dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 14px; margin: 0; } .ds-help dt { font-weight: 650; } .ds-help dd { margin: 0; } .ds-help kbd { display: inline-block; min-width: 1.9em; text-align: center; padding: 0 5px; background: #F6F7FA; border: 1px solid rgb(71 87 122 / 0.32); border-radius: 2px; font: 0.75rem/1.5 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; } .ds-help-flag { display: inline-flex; align-items: center; gap: 7px; color: #963E12; } .ds-help-seal { width: 8px; height: 8px; border-radius: 50%; background: #DC6C36; flex: none; }"
-    },
-    {
-      "name": "Dispatch Note",
-      "kind": "custom",
-      "refersTo": "dispatch-note",
-      "description": "A note someone wrote, such as an agent's read or review feedback, on Dispatch Paper held to the 30rem reading measure.",
-      "html": "<p class=\"ds-note\"><b>Note</b>Ships with the routing refresh; review them together.</p>",
-      "css": ".ds-note { margin: 0; max-width: 30rem; padding: 8px 12px; background: #F0EBE5; color: #042458; border: 1px solid rgb(71 87 122 / 0.16); font: 0.95rem/1.5 Baskerville, 'Libre Baskerville', 'Baskerville Old Face', Georgia, serif; } .ds-note b { margin-right: 8px; color: #47577A; font: 650 0.72rem/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }"
-    },
-    {
-      "name": "Diff Lines",
-      "kind": "custom",
-      "refersTo": "diff-added",
-      "description": "A code excerpt with a sans file label, a Baskerville 0.95rem explanation held to 30rem, and added/removed code lines reaching 7:1.",
-      "html": "<div class=\"ds-excerpt\"><div class=\"ds-sec-title\">scripts/review.py</div><p class=\"ds-code-why\">Raises the default batch cap so a full round loads without truncation.</p><pre class=\"ds-diff\"><span class=\"ds-del\">- limit = 20</span><span class=\"ds-add\">+ limit = 50</span></pre></div>",
-      "css": ".ds-sec-title { margin: 0 0 6px; color: #47577A; font: 650 0.72rem/1.4 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; letter-spacing: 0.04em; text-transform: uppercase; } .ds-code-why { margin: 0 0 8px; max-width: 30rem; color: #042458; font: 0.95rem/1.5 Baskerville, 'Libre Baskerville', 'Baskerville Old Face', Georgia, serif; } .ds-diff { margin: 0; padding: 10px 12px; background: #FFFFFF; border: 1px solid rgb(71 87 122 / 0.32); border-radius: 2px; white-space: pre-wrap; font: 0.8rem/1.55 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; } .ds-diff span { display: block; padding: 2px 8px 2px 2.3em; text-indent: -1.6em; } .ds-add { background: #EAF3EE; color: #0B5D3B; } .ds-del { background: #F7E9E6; color: #8F2A1F; }"
+      "name": "Rail",
+      "kind": "nav",
+      "refersTo": "chart-rail",
+      "description": "A navigation stop with a named recommendation and a position marker.",
+      "html": "<a class=\"ds-stop\" href=\"#card\"><span class=\"ds-star\" aria-hidden=\"true\"></span><span>Update invoice rounding<br><small>Not ready</small></span></a>",
+      "css": ".ds-stop {display:flex;gap:10px;padding:8px 20px;background:var(--ground, #F1EDE0);color:var(--ink, #0F1B33);font:0.875rem/1.35 system-ui;text-decoration:none} .ds-stop:hover {background:var(--sheet, #FBF9F2)} .ds-star {margin-top:4px;width:14px;height:14px;border-radius:50%;background:var(--ink, #0F1B33);outline:1.5px solid var(--accent, #B8300E);outline-offset:4px} .ds-stop small {color:var(--notready, #5A3EA6)} .ds-stop:focus-visible {outline: 2px solid var(--accent, #B8300E); outline-offset:2px}"
     }
   ],
   "narrative": {
     "northStar": "The Returning Field Dispatch",
-    "overview": "The Rookery looks like a natural-history field manual laid over a working draft table. Cool mist-blue paper, engraved navy corvids, graphite mechanisms, and measured construction lines make the work feel studied and practical rather than mythical or corporate. The result should make the technical system clear while retaining the warmth and memory of a hand-kept field guide.\n\nEvery illustration explains an operation. Huginn and Muninn carry, inspect, install, select, or return knowledge; they do not pose beside an abstract idea. Routes and mechanisms show the order of work, where observation happens, and how feedback returns. One restrained orange signal marks the intervention, dispatch, or return that matters most. Scenes may change across repository-owned explanatory visuals. Each should show the same connected system, with evidence moving forward and distinct feedback paths improving future work.",
+    "overview": "The Rookery looks like a natural-history field manual laid over a working draft table. Cool mist-blue paper, engraved navy corvids, graphite mechanisms, and measured construction lines make the work feel studied and practical rather than mythical or corporate. The result should make the technical system clear while retaining the warmth and memory of a hand-kept field guide.\n\nOn an explanatory plate, every illustration explains an operation. Huginn and Muninn carry, inspect, install, select, or return knowledge; they do not pose beside an abstract idea. Routes and mechanisms show the order of work, where observation happens, and how feedback returns. One restrained orange signal marks the intervention, dispatch, or return that matters most. Scenes may change across repository-owned explanatory visuals. Each should show the same connected system, with evidence moving forward and distinct feedback paths improving future work.\n\nThe Review Round uses a working-page variant called Night Flight Chart. The operator reads a diff at a particular commit, considers a recommendation and records a verdict. The interface uses the same two ravens as the plates. Huginn opens the round and Muninn marks the record of past merges.",
     "keyCharacteristics": [
       "Cool drafting paper with faint grain, registration marks, and construction geometry.",
       "Natural-history corvid engraving paired with graphite field mechanisms.",
@@ -559,7 +849,7 @@
     "rules": [
       {
         "name": "The Orange Means Intervention Rule",
-        "body": "Orange identifies the action, handoff, or return that changes the state of the workflow; it is never a general-purpose accent.",
+        "body": "On a plate, orange identifies the action, handoff, or return that changes the state of the workflow; it is never a general-purpose accent.",
         "section": "colors"
       },
       {
@@ -570,6 +860,11 @@
       {
         "name": "The Two Papers Rule",
         "body": "Mist Paper carries a scene; Chalk Paper carries data. A figure whose job is to be read, not looked at, goes on Chalk. Text inks must reach 4.5:1 on their paper, and Drafting Graphite does on both.",
+        "section": "colors"
+      },
+      {
+        "name": "The Working-Page Signal Rule",
+        "body": "The amber accent marks the active card, its position in the rail, keyboard focus and the primary action. A separate diamond and a written reason mark something requiring attention. Violet, blue and green distinguish the three recommendation calls, each with its name visible.",
         "section": "colors"
       },
       {
@@ -593,13 +888,8 @@
         "section": "layout"
       },
       {
-        "name": "The Reduced-Size Test",
-        "body": "At ordinary GitHub content width, the five-job delivery order, repository-wide improvement path, and return of a better question to Research must remain understandable before a reader zooms into the engraving detail.",
-        "section": "layout"
-      },
-      {
         "name": "The Drawn Depth Rule",
-        "body": "Create depth with physical overlap, perspective, and line density; do not simulate it with product-UI drop shadows or glow.",
+        "body": "On plates, create depth with physical overlap, perspective, and line density; do not simulate it with product-UI drop shadows or glow.",
         "section": "elevation"
       },
       {
@@ -609,7 +899,7 @@
       }
     ],
     "dos": [
-      "Do give Huginn or Muninn an action essential to the explanation, such as carrying a dispatch, operating a mechanism, inspecting a handoff, or returning a signal.",
+      "Do give a raven on an explanatory plate a job. Show Huginn or Muninn carrying a dispatch, operating a mechanism, inspecting a handoff, or returning a signal.",
       "Do use Route Cobalt and shape or direction together, so paths remain understandable without color.",
       "Do distinguish the Delivery Sequence, Repository Learning Loop, and Personal Learning Loop by position, labels, direction, and mechanism as well as color.",
       "Do keep Signal Orange scarce and attach it to one meaningful intervention or return.",
@@ -619,8 +909,8 @@
     "donts": [
       "Don't turn the workflow into a generic equal-card flowchart or consulting-deck diagram.",
       "Don't present Research, Plan, Design, Build, Ship, Maintain, and Learn as one seven-step serial loop; Maintain and Learn are distinct feedback loops with different destinations.",
-      "Don't pose a raven beside an idea it is not performing; removing the bird should break the explanation.",
-      "Don't use broad orange fills, multiple competing accents, glossy gradients, or interface-style shadows.",
+      "Don't pose a raven on an explanatory plate beside an idea it is not performing; removing the bird should break the explanation.",
+      "Don't use broad orange fills on a plate, multiple competing accents, glossy gradients, or interface-style shadows.",
       "Don't drift into novelty mascot art or Norse-fantasy ornament that overwhelms the technical mechanism.",
       "Don't imply that the system learns autonomously; the return mythology supports the operator's deliberate learning loop."
     ]

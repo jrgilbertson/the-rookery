@@ -1,6 +1,6 @@
 ---
 name: The Rookery
-description: A cool-paper field system where corvids carry knowledge through a five-job delivery sequence and two distinct feedback currents.
+description: Engraved field-guide plates explain the delivery sequence and its feedback paths. The Night Flight Chart guides pull request decisions.
 colors:
   raven-navy: "#042458"
   route-cobalt: "#0050CC"
@@ -16,21 +16,43 @@ colors:
   night-cobalt: "#93AEEF"
   night-signal: "#E08A5E"
   night-dispatch: "#29251F"
-  night-emphasis: "#34415C"
-  white-sheet: "#FFFFFF"
   signal-ink: "#963E12"
-  control-border: "#7C87A0"
-  add: "#0B5D3B"
-  add-wash: "#EAF3EE"
-  del: "#8F2A1F"
-  del-wash: "#F7E9E6"
   night-mist: "#242A36"
   night-signal-ink: "#F0A57E"
-  night-control-border: "#686E7A"
-  night-add: "#9BD3B5"
-  night-add-wash: "#1C2A23"
-  night-del: "#F0A99D"
-  night-del-wash: "#33201D"
+  chart-day-ground: "#F1EDE0"
+  chart-day-sheet: "#FBF9F2"
+  chart-day-raised: "#E6ECF1"
+  chart-day-ink: "#0F1B33"
+  chart-day-muted: "#4A5568"
+  chart-day-line: "#CDCBBD"
+  chart-day-control: "#66728A"
+  chart-day-accent: "#B8300E"
+  chart-day-accent-ink: "#FFFFFF"
+  chart-day-attention: "#8A4B00"
+  chart-day-notready: "#5A3EA6"
+  chart-day-yourcall: "#1B5E9B"
+  chart-day-ready: "#1B6042"
+  chart-day-add: "#0B5D3B"
+  chart-day-add-wash: "#E6F1EA"
+  chart-day-del: "#8F2A1F"
+  chart-day-del-wash: "#F6E7E3"
+  chart-night-ground: "#0A1021"
+  chart-night-sheet: "#16233D"
+  chart-night-raised: "#1D2C4B"
+  chart-night-ink: "#F2F2E9"
+  chart-night-muted: "#AEB9CC"
+  chart-night-line: "#2E3E5E"
+  chart-night-control: "#7C8FB3"
+  chart-night-accent: "#FF4D2E"
+  chart-night-accent-ink: "#0A1021"
+  chart-night-attention: "#FFB36B"
+  chart-night-notready: "#CDB4FF"
+  chart-night-yourcall: "#9CCBFF"
+  chart-night-ready: "#8FD3B4"
+  chart-night-add: "#9BD3B5"
+  chart-night-add-wash: "#14302B"
+  chart-night-del: "#F0A99D"
+  chart-night-del-wash: "#3A2028"
 typography:
   display:
     fontFamily: "Didot, 'Bodoni 72', 'Bodoni MT', Georgia, serif"
@@ -64,6 +86,16 @@ typography:
     fontSize: "0.8rem"
     fontWeight: 400
     lineHeight: 1.55
+  chart-title:
+    fontFamily: "'Palatino Nova', Palatino, 'Book Antiqua', Georgia, serif"
+    fontSize: "1.375rem"
+    fontWeight: 400
+    lineHeight: 1.25
+  chart-body:
+    fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+    fontSize: "1rem"
+    fontWeight: 400
+    lineHeight: 1.5
 rounded:
   card: "2px"
   circle: "50%"
@@ -76,68 +108,35 @@ spacing:
   gutter: "28px"
   measure: "30rem"
 components:
-  card:
-    backgroundColor: "{colors.white-sheet}"
-    textColor: "{colors.raven-navy}"
-    typography: "{typography.body}"
+  chart-card:
+    backgroundColor: "{colors.chart-day-sheet}"
+    textColor: "{colors.chart-day-ink}"
+    typography: "{typography.chart-body}"
     rounded: "{rounded.card}"
-    padding: "22px 24px 24px"
-  control:
-    backgroundColor: "{colors.white-sheet}"
-    textColor: "{colors.raven-navy}"
-    typography: "{typography.control}"
+  chart-control:
+    backgroundColor: "{colors.chart-day-sheet}"
+    textColor: "{colors.chart-day-ink}"
     rounded: "{rounded.card}"
-    padding: "6px 12px"
-    height: "36px"
-  control-chosen:
-    backgroundColor: "{colors.raven-navy}"
-    textColor: "{colors.chalk-paper}"
-    typography: "{typography.control}"
+    padding: "5px 12px"
+  chart-primary:
+    backgroundColor: "{colors.chart-day-accent}"
+    textColor: "{colors.chart-day-accent-ink}"
     rounded: "{rounded.card}"
-    padding: "6px 12px"
-    height: "36px"
-  text-field:
-    backgroundColor: "{colors.white-sheet}"
-    textColor: "{colors.raven-navy}"
-    typography: "{typography.control}"
+    padding: "5px 12px"
+  chart-notes:
+    backgroundColor: "{colors.chart-day-sheet}"
+    textColor: "{colors.chart-day-ink}"
     rounded: "{rounded.card}"
-    padding: "10px 12px"
-    height: "5em"
-    width: "100%"
-  chip:
-    textColor: "{colors.drafting-graphite}"
-    rounded: "{rounded.card}"
-    padding: "1px 7px"
-  factor-pill:
-    textColor: "{colors.raven-navy}"
-    rounded: "{rounded.card}"
-  factor-pill-three:
-    backgroundColor: "{colors.mist-paper}"
-    textColor: "{colors.raven-navy}"
-    rounded: "{rounded.card}"
-  shortcut-help:
-    backgroundColor: "{colors.white-sheet}"
-    textColor: "{colors.raven-navy}"
-    typography: "{typography.control}"
-    rounded: "{rounded.card}"
-  dispatch-note:
-    backgroundColor: "{colors.dispatch-paper}"
-    textColor: "{colors.raven-navy}"
     padding: "8px 12px"
-  seal:
-    backgroundColor: "{colors.signal-orange}"
-    rounded: "{rounded.circle}"
-    size: "10px"
-  diff-added:
-    backgroundColor: "{colors.add-wash}"
-    textColor: "{colors.add}"
-    typography: "{typography.mono}"
-    padding: "2px 8px 2px 2.3em"
-  diff-removed:
-    backgroundColor: "{colors.del-wash}"
-    textColor: "{colors.del}"
-    typography: "{typography.mono}"
-    padding: "2px 8px 2px 2.3em"
+  chart-call:
+    backgroundColor: "{colors.chart-day-notready}"
+    textColor: "{colors.chart-day-accent-ink}"
+    rounded: "{rounded.card}"
+    padding: "0 10px"
+  chart-rail:
+    backgroundColor: "{colors.chart-day-ground}"
+    textColor: "{colors.chart-day-ink}"
+    padding: "8px 20px"
 ---
 
 # Design System: The Rookery
@@ -148,7 +147,9 @@ components:
 
 The Rookery looks like a natural-history field manual laid over a working draft table. Cool mist-blue paper, engraved navy corvids, graphite mechanisms, and measured construction lines make the work feel studied and practical rather than mythical or corporate. The result should make the technical system clear while retaining the warmth and memory of a hand-kept field guide.
 
-Every illustration explains an operation. Huginn and Muninn carry, inspect, install, select, or return knowledge; they do not pose beside an abstract idea. Routes and mechanisms show the order of work, where observation happens, and how feedback returns. One restrained orange signal marks the intervention, dispatch, or return that matters most. Scenes may change across repository-owned explanatory visuals. Each should show the same connected system, with evidence moving forward and distinct feedback paths improving future work.
+On an explanatory plate, every illustration explains an operation. Huginn and Muninn carry, inspect, install, select, or return knowledge; they do not pose beside an abstract idea. Routes and mechanisms show the order of work, where observation happens, and how feedback returns. One restrained orange signal marks the intervention, dispatch, or return that matters most. Scenes may change across repository-owned explanatory visuals. Each should show the same connected system, with evidence moving forward and distinct feedback paths improving future work.
+
+The Review Round uses a working-page variant called Night Flight Chart. The operator reads a diff at a particular commit, considers a recommendation and records a verdict. The interface uses the same two ravens as the plates. Huginn opens the round and Muninn marks the record of past merges.
 
 **Key Characteristics:**
 
@@ -160,7 +161,7 @@ Every illustration explains an operation. Huginn and Muninn carry, inspect, inst
 
 ## Colors
 
-Navy signals authority, cobalt shows the sequence, and blue-gray defines supporting structure. Reserve orange for the moment that changes the state of the work.
+On explanatory plates, navy signals authority, cobalt shows the sequence, and blue-gray defines supporting structure. Reserve orange for the moment that changes the state of the work.
 
 ### Primary
 
@@ -178,11 +179,10 @@ Navy signals authority, cobalt shows the sequence, and blue-gray defines support
 - **Chalk Paper:** The ground for charts, tables, and diagrams. It is Mist Paper lifted almost to white, so the data is the darkest thing in view and small labels stay readable inside a GitHub page. A 1px Drafting Graphite hairline at 32% opacity holds the plate on a white page.
 - **Drafting Graphite:** Use for secondary mechanisms, hatching, folds, measurements, small labels, and quiet construction detail.
 - **Dispatch Paper:** Use for carried notes, envelopes, and evidence artifacts that need to separate from the cool ground.
-- **Control Border** (`#7C87A0`): The edge of an interactive control on a working page. It is Drafting Graphite at 70% over Chalk Paper, and it reaches 3.36:1 on Chalk Paper and 3.60:1 on a white sheet.
 
 ### Named Rules
 
-**The Orange Means Intervention Rule.** Orange identifies the action, handoff, or return that changes the state of the workflow; it is never a general-purpose accent.
+**The Orange Means Intervention Rule.** On a plate, orange identifies the action, handoff, or return that changes the state of the workflow; it is never a general-purpose accent.
 
 **The Ink Hierarchy Rule.** Raven Navy explains the subject, Route Cobalt explains movement, and Drafting Graphite explains supporting structure.
 
@@ -190,7 +190,13 @@ Navy signals authority, cobalt shows the sequence, and blue-gray defines support
 
 ### Night Paper
 
-An interactive page that people read at night, such as the review page the `reviewing-prs` skill ships, may follow the reader's dark setting. Night Paper keeps every role of the palette on a near-neutral graphite ground. Its ground is a near-neutral graphite (`#14161B`, with sheets at `#1B1E25`) and its main ink is Chalk (`#ECEEF3`). Drafting Graphite lifts to `#A7AFC0`, Route Cobalt to `#93AEEF`, Signal Orange to `#E08A5E`, and Signal Ink to `#F0A57E`. Dispatch Paper darkens to a warm `#29251F` and Mist Paper to `#242A36`. Control Border becomes `#686E7A`, Night Graphite at 55% over the sheet, which reaches 3.26:1 on the sheet and 3.53:1 on the ground. Each role keeps its meaning, and every text ink still reaches 4.5:1 on its paper. Saturation stays low, so the ground does not read as blue and orange stays scarce.
+Night Paper is the graphite-ground variant for explanatory plates. Keep chalk ink, graphite structure, cobalt routes and the orange intervention mark readable against it.
+
+### Night Flight Chart
+
+Working pages follow the system theme until the operator chooses one. The day chart has a warm paper ground and a lighter sheet. The night chart has a navy ground and a lighter navy sheet with chalk ink. Use the chart's raised surface for the recommendation. Hairlines divide related content; controls use the stronger edge.
+
+**The Working-Page Signal Rule.** The amber accent marks the active card, its position in the rail, keyboard focus and the primary action. A separate diamond and a written reason mark something requiring attention. Violet, blue and green distinguish the three recommendation calls, each with its name visible.
 
 ## Typography
 
@@ -234,7 +240,13 @@ The testing diagrams use HTML sources in `docs/assets/testing-flow.html` and `do
 - **Best-value mark.** A model's best-value effort sits in a soft tint of its line's color, edged with a 1px ring of the same color, so the mark belongs to its model rather than adding a navy layer over the lines. The tint goes under every line and point and the ring over them. The key shows the same mark in Raven Navy.
 - **Frontier chart.** The frontier chart marks the frontier instead of best-value efforts: a soft Raven Navy band with a dashed navy line runs under every line and point, and a 1.6px navy ring circles each setting on it. Models the routing page routes keep their provider colors; every other model is a Drafting Graphite dotted line, keyed as not routed here. A name is bold when its model has a setting on the frontier.
 
+### Working-page type
+
+Use the local Palatino stack for the round heading and PR titles. Use upright system sans for explanations, including the ELI5, labels and controls. Set labels in sentence case. Diff excerpts and shortcut keys use the local monospace stack. The page loads no fonts.
+
 ## Layout
+
+On a wide chart, a 300px navigation rail sits beside cards up to 1020px wide. The card puts the explanation beside the facts, with the recommendation and verdict controls below. At widths below 1100px the rail opens from Jump. At 980px and below, facts follow the explanation in a single column. At phone widths the verdict choices form a two-by-two grid and the notes field spans the card.
 
 The README introduces Huginn and Muninn with the card-cabinet scene in `docs/assets/huginn-and-muninn.svg`. Huginn waits with one more field note while Muninn pulls open a drawer in an overstuffed cabinet to make room for it. The SVG links the text-free plate `docs/assets/huginn-and-muninn-artwork.png` and keeps their names, roles, and caption as editable Baskerville text. The README shows `docs/assets/huginn-and-muninn.webp`, a lossless 1672 × 1121 render of that SVG. Update the vector text for copy changes, preserve the separate artwork plate, and export the WebP again.
 
@@ -252,7 +264,7 @@ The approved workflow banner uses an aerial ropeway. Five posts carry one instru
 
 The illustrations show physical depth without glossy card shadows, bloom, or floating UI layers. Depth comes from engraved hatching, paper folds, perspective, overlap, line-weight changes, and the contrast between dark subjects and pale field geometry.
 
-**The Drawn Depth Rule.** Create depth with physical overlap, perspective, and line density; do not simulate it with product-UI drop shadows or glow.
+**The Drawn Depth Rule.** On plates, create depth with physical overlap, perspective, and line density; do not simulate it with product-UI drop shadows or glow.
 
 ## Shapes
 
@@ -262,52 +274,20 @@ Organic corvid silhouettes break against precise field geometry. Circular route 
 
 ## Components
 
-These components belong to working pages. A working page is an interactive page someone uses to decide something, such as the review page the `reviewing-prs` skill ships. It keeps the plates' palette, type families, and paper roles; the rules below cover the parts a plate does not have.
+### Review Round working page
 
-### Papers and type
-
-- **Papers.** Chalk Paper is the ground, and each section sits on a white sheet held by a Drafting Graphite hairline. Dispatch Paper carries notes someone wrote, such as an agent's read, a note across items, or review feedback. Data that needs attention does not use Dispatch Paper.
-- **Reading measure.** Prose takes one width, `--measure` (30rem, about 75 characters of body text): the lede, the key under the filters, a card's summary, the sentence about the hold line, a code excerpt's explanation, notes on Dispatch Paper, panel paragraphs, and a table's legend. Blocks stacked in one column therefore end at the same edge. The measure is set in rem, not ch, because a width in ch follows each block's own font and gives two type sizes two widths. Tables, code diffs, screenshots, the two-column grid, and controls are not capped; a paragraph in a column narrower than the measure ends at its column.
-- **Type.** Didot sets the page headline and numerals at 1rem or larger only, because its hairlines thin out at small sizes and on Night Paper. Baskerville sets body text and titles. A compact system sans sets labels, buttons, and metadata, never smaller than 0.7rem (11px). A working page loads no web fonts, so the Georgia fallback for both serifs is intended.
-
-### Controls
-
-- **Parts.** Containers and controls take a 2px radius, the corner of cut card stock; circles are kept for route nodes, ranks, and seals. A segmented control shows its chosen option as a Raven Navy fill with Chalk text, reversed at night. Focus is a 2px Route Cobalt ring. Controls are at least 36px tall, and 44px on narrow screens. Nothing casts a shadow.
-- **Control borders.** A button, segmented control, filter, toggle, text field, or disclosure button is edged in Control Border, so a reader can find it by its edge alone. Control Border reaches at least 3:1 against the paper behind it: `#7C87A0` is 3.36:1 on Chalk Paper and 3.60:1 on a white sheet, and at night `#686E7A` is 3.26:1 on Night Sheet and 3.53:1 on Night Paper. The Drafting Graphite hairline reaches only 1.63:1 on Chalk Paper, so it holds sheets, dividers, and other parts nobody operates, and never a control.
-
-- **Primary and plain actions.** A group of actions has one filled button, such as `Copy verdicts`. An action that undoes work sits beside it as a plain control: a white sheet, the Control Border, and the main ink. `Clear saved` in the verdicts box is the model. It reads `Undo clear` after it runs, until the reader's next edit, in place of a confirmation step. With nothing to act on, a control stays focusable, takes the Drafting Graphite ink, and says why when pressed; it is never removed from the tab order.
-
-### Cards
-
-- **Card.** A card is a white sheet with a hairline edge, a 2px radius, and no shadow. It carries one item to decide: a rank in a circle, a Baskerville title, metadata chips, and the controls that record the decision.
-- **Summary.** A card that carries a plain-language summary opens its body with it, above the sentence that explains the hold line. It is Baskerville body text in the main ink on the card's own sheet, held to the reading measure under a sans label. It takes no box and no Dispatch Paper, so the notes on a card stay distinct from it. A card without a summary draws nothing in its place.
-- **Card body.** Under the card's head, a hairline opens two columns that start level. The main column says what the change is: the summary, the sentence about the hold line, what is different, the code behind it, and the rest of the diff. The side column holds what people and the agent wrote about it: notes across the round, the agent's read, the three panels, and review feedback, so every note on Dispatch Paper sits in one column. Nothing in the body sits above the columns, because prose held to the reading measure there leaves half the card empty. On a narrow screen the main column comes first and the side column follows it. Both columns hold text strangers wrote, so a long unbroken word wraps inside its column and never widens the page.
-- **Code excerpts.** Each excerpt is a sans label with its file, an explanation, and the diff. The explanation is Baskerville body text in the main ink at 0.95rem, held to the reading measure: up to three plain sentences that say what the lines are and why they were pulled out. It is not a muted caption, because the reader needs it to follow the diff. An excerpt without one draws its label directly above its diff. A second excerpt's label sits 18px clear of the diff above it.
-- **Verdict notes.** The notes field is a multi-line text field on its own row across the card, under the title and the segmented control. It shows three lines, resizes vertically only, and sits on the card's own sheet with the Control Border, while the read-only verdicts box takes Chalk Paper, so the field you type in is the white one. Its text is the sans at 0.9rem, and 1rem on narrow screens so a phone does not zoom when it takes focus. The hint that a note needs a verdict sits left-aligned under the field. A collapsed card hides the field with the segmented control.
-- **Posted mark.** A card whose verdict was already posted at its reviewed head says so in a plain chip in its metadata row, `Already posted: Merge`. It takes the chip's graphite edge and ink, never orange: it reports what happened and asks for nothing. It stays in view on a collapsed card.
-- **Active card.** The page has one active card at a time, the card its keyboard shortcuts act on. `<main>` marks it with a 2px Route Cobalt border in place of the hairline, and the rail marks the same card as current. Cobalt shows where the reader is on the route; it does not mean the card needs attention.
-- **Collapsible routine cards.** A routine card starts collapsed: one under the hold line or from a dependency bot, with no hold and no violation. Its title, rank, metadata, and recalled-verdict badge stay visible outside the toggle. A card that is held or carries a violation never starts collapsed, and any link or shortcut that goes to a collapsed card opens it. The toggle is a control with a small Drafting Graphite chevron that turns when the card opens, without animation when the reader asks for reduced motion.
-- **Factor pills.** `.card-factors` shows an item's leverage factors as a row of small pills: a 2px radius, a hairline edge, and a sans figure. Each pill carries a visually hidden label that names its factor. A factor that scores three takes the `.three` highlight, a Mist Paper fill with a Drafting Graphite edge and a bolder figure, so the fill never carries the meaning alone.
-
-### Shortcut help
-
-- **Disclosure panel.** A `?` button opens `#shortcut-help`, a non-modal panel that lists each keyboard shortcut, explains each verdict in one line, and holds a key to the page's marks. It is a white sheet with a hairline edge and a 2px radius, with no shadow and no scrim, and the page behind it stays usable. Escape closes it and returns focus to the `?` button.
-- **Keys.** Each key sits in a small monospace cap with a 2px radius. The toggle that turns shortcuts on or off is a control, and shows its pressed state the way a segmented control shows its chosen option.
-- **Page key.** The same panel explains the page's own marks: each value of the `Described?` column, the score factors with the hold line and the leverage formula, what orange marks, and the four groups. A term that the page draws with a seal, a ring, or a route dot carries the same mark in the key, and the words beside an orange seal take Signal Ink. The key holds one seal for each thing the page seals, so orange stays scarce.
-- **Layout.** At 1200px and wider the panel sets three parts side by side, divided by a soft hairline: shortcuts and verdicts, then `Described?` and scores, then orange marks and groups. Below that it is one 440px column that scrolls inside itself, so it never grows wider than the screen. The panel takes keyboard focus while it is open, so the arrow keys scroll it.
-
-### Signals
-
-- **Orange.** A small Signal Orange seal marks what needs the operator: behavior a change did not describe, a change a revert cannot undo, a notice that leaves the work incomplete, anything that shipped without the operator's decision or changed after it, and a style outside the design system in a redrawn screen. Orange never fills an area and never marks an empty state; an empty group takes the graphite ring. Each orange mark also says what it means in words, set in Signal Ink.
-- **Movement.** Route Cobalt marks what a change moved: a ring around a changed element and a heavier border on the changed step of a path.
-- **Diff colors.** Code diffs use green and red, a deliberate departure like the routing chart's provider colors, because readers expect them. Added lines are `#0B5D3B` on `#EAF3EE` and removed lines `#8F2A1F` on `#F7E9E6`; at night they are `#9BD3B5` on `#1C2A23` and `#F0A99D` on `#33201D`. Each pair reaches 7:1.
-- **Emphasis at night.** An emphasized cell uses Night Emphasis (`#34415C`) at night, because Mist Paper's night value sits too close to the sheet to read as a step.
+- **Header.** Huginn flies beside the round title in the sticky bar. Progress, copy, keyboard help and the theme switch remain within reach while reading. The small ticks below the bar hold the chart edge as cards scroll underneath.
+- **Flight line.** Each PR occupies one stop on a vertical line, with its title and call. The circle grows with verification effort times undo cost. An unscored PR gets an open circle. The active stop carries an outer accent ring.
+- **Decision card.** Show the PR title, metadata, what it does and its ELI5. Keep the recommendation and its reason directly above the four verdicts. Choosing a verdict gives that button a solid ink fill. Use the active border for keyboard position. A suggestion alone selects nothing.
+- **Evidence.** What it changes, Evidence and Risk each open independently. Keep the description, ELI5 and recommendation visible while their details are closed. Label additions and deletions in code with signs as well as diff colors.
+- **Controls.** Use a narrow edge, a 2px radius and a visible focus outline. Controls are at least 36px tall for a pointer and 44px for touch. Let the notes field grow with its contents. A floating navigation or help panel gets a restrained shadow.
+- **Merged audit.** Muninn perches at the audit heading. Counts and dates describe what was checked, and each listed merge explains why the recorded authority failed.
 
 ## Do's and Don'ts
 
 ### Do:
 
-- **Do** give Huginn or Muninn an action essential to the explanation, such as carrying a dispatch, operating a mechanism, inspecting a handoff, or returning a signal.
+- **Do** give a raven on an explanatory plate a job. Show Huginn or Muninn carrying a dispatch, operating a mechanism, inspecting a handoff, or returning a signal.
 - **Do** use Route Cobalt and shape or direction together, so paths remain understandable without color.
 - **Do** distinguish the Delivery Sequence, Repository Learning Loop, and Personal Learning Loop by position, labels, direction, and mechanism as well as color.
 - **Do** keep Signal Orange scarce and attach it to one meaningful intervention or return.
@@ -318,7 +298,7 @@ These components belong to working pages. A working page is an interactive page 
 
 - **Don't** turn the workflow into a generic equal-card flowchart or consulting-deck diagram.
 - **Don't** present Research, Plan, Design, Build, Ship, Maintain, and Learn as one seven-step serial loop; Maintain and Learn are distinct feedback loops with different destinations.
-- **Don't** pose a raven beside an idea it is not performing; removing the bird should break the explanation.
-- **Don't** use broad orange fills, multiple competing accents, glossy gradients, or interface-style shadows.
+- **Don't** pose a raven on an explanatory plate beside an idea it is not performing; removing the bird should break the explanation.
+- **Don't** use broad orange fills on a plate, multiple competing accents, glossy gradients, or interface-style shadows.
 - **Don't** drift into novelty mascot art or Norse-fantasy ornament that overwhelms the technical mechanism.
 - **Don't** imply that the system learns autonomously; the return mythology supports the operator's deliberate learning loop.

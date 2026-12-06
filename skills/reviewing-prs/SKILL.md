@@ -167,7 +167,11 @@ removes only the operator's direct review request when applicable.
 
 Report each outcome, including comment links, unanswered requests, moved
 heads and partial or unknown writes. For an interrupted confirmed batch,
-retry apply with the same digest; it checks GitHub to determine what remains.
+retry apply with the same digest. It rereads GitHub and skips completed
+reviewer actions, including when the author has since requested another
+review. If a review or removal had an unknown outcome and no direct request
+remains, report it as settled. If a request is still open, prepare again and
+confirm the new echo before acting: the author may have made a new request.
 With no trusted owner, the operator decides who takes the next action.
 
 Keep the private directory while a held, unclassified or review-requested

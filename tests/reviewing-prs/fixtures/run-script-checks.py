@@ -452,12 +452,12 @@ class Collection:
         state_file(self.state_home).parent.mkdir(parents=True, exist_ok=True)
         write(state_file(self.state_home), {"auditedThrough": times})
 
-    def collect(self, *args: str, out: Path | None = None) -> subprocess.CompletedProcess:
+    def collect(self, *args: str, out: Path | None = None, timeout: int | None = None) -> subprocess.CompletedProcess:
         write(self.stub / "world.json", self.world)
         env = {**os.environ, "XDG_STATE_HOME": str(self.state_home), "PYTHONDONTWRITEBYTECODE": "1",
                "GH_STUB_DIR": str(self.stub), "PATH": f"{GH_STUB}{os.pathsep}{os.environ.get('PATH', '')}"}
         return subprocess.run([sys.executable, str(COLLECT), str(out or self.out), *args],
-                              capture_output=True, text=True, check=False, env=env)
+                              capture_output=True, text=True, check=False, env=env, timeout=timeout)
 
     def calls(self) -> list[dict]:
         log = self.stub / "calls.jsonl"
@@ -498,6 +498,30 @@ class Collection:
             return assembled, None
         built, _page = build(round_path, self.state_home, self.out / "heads.json")
         return assembled, built
+
+
+def check_reader_path_collisions(scratch: Collection) -> None:
+    # All three mapped to a used name when '-' separated owner, repo, and number.
+    repos = ["a-b/c", "a-b/c-2", "a/b-c"]
+    base = scratch.world["repos"]["acme/cli-kit"]
+    for repo in repos:
+        pr = {"head": "a" * 40, "title": repo, "diff": repo, "author": OPERATOR}
+        scratch.world["repos"][repo] = {**base, "prs": {"2": pr}}
+    args = [item for repo in repos for item in ("--repo", repo)]
+    try:
+        result = scratch.collect(*args, timeout=15)
+    except subprocess.TimeoutExpired:
+        check(False, "collector hung on three pull requests whose flattened filenames collide")
+        return
+    check(result.returncode == 0, f"collector refused colliding paths: {result.stderr}")
+    if result.returncode == 0:
+        for repo in repos:
+            ref = f"{repo}#2"
+            entry = scratch.index()["prs"][ref]
+            check(scratch.reader_input(ref)["ref"] == ref and (scratch.out / entry["diff"]).read_text() == repo,
+                  f"the collected input and diff for {ref} must belong to that pull request")
+        blocks = {entry["block"] for entry in scratch.index()["prs"].values()}
+        check(len(blocks) == len(repos), "each reader needs its own block path")
 
 
 def scratch_collection(body) -> None:
@@ -953,6 +977,7 @@ def main() -> int:
         check_receipts()
         scratch_collection(check_stub_denies_writes)
         scratch_collection(check_refused_runs)
+        scratch_collection(check_reader_path_collisions)
         scratch_collection(check_collected_round)
         scratch_collection(check_no_state_file)
         scratch_collection(check_limited_round)

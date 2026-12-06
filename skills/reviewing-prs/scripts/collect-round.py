@@ -797,13 +797,10 @@ class Collector:
 
         files: dict[str, str] = {}
         collected_prs, heads, index = [], {}, {}
-        names: set[str] = set()
         for pr in self.prs:
             ref = pr["ref"]
-            name = base = re.sub(r"[/#]", "-", ref)
-            while name in names:  # owner-a/b and owner/a-b share a name
-                name = f"{base}-{len(names)}"
-            names.add(name)
+            # '+' cannot appear in either component of a GitHub repository name.
+            name = ref.replace("/", "+").replace("#", "-")
             card = pr["bucket"] != schema.ROW_BUCKET
             entry = {"repo": pr["repo"], "number": pr["number"], "url": f"https://github.com/{pr['repo']}/pull/{pr['number']}",
                      "title": pr["title"], "head": pr["head"], "owner": pr["owner"], "bucket": pr["bucket"],

@@ -35,6 +35,8 @@ import sys
 import tempfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+
+from post_checks import check_post
 from unittest import mock
 
 HERE = Path(__file__).resolve().parent
@@ -956,6 +958,7 @@ def main() -> int:
         scratch_collection(check_incomplete_audits)
         scratch_collection(check_merged_list_cut_short)
         check_rate_limit()
+    check_post()
     if failures:
         for failure in failures:
             print(f"FAIL {failure}")

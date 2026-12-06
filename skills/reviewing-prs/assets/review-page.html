@@ -8,153 +8,197 @@
 <link rel="icon" href="data:,">
 <title>Review Round</title>
 <style>
-/* Every colour is a token set once here, light first and dark second. */
+/* Every colour is a token set once here, light first and dark second. Dark is a night chart: a navy ground and chalk.
+   Light is the same chart by day: paper, ink, and a pale water tint. Warm colours are about the operator, cool ones about the pull request. */
 :root {
   color-scheme: light dark;
-  --ground: light-dark(#F2F0E6, #0A1021); --sheet: light-dark(#FCFBF6, #16233D); --raised: light-dark(#ECEEF2, #1D2C4B);
-  --ink: light-dark(#0F1B33, #F2F2E9); --muted: light-dark(#49556C, #AEB9CC);
-  --line: light-dark(#CBD0DA, #2E3E5E); --control: light-dark(#6B7890, #7C8FB3);
-  --link: light-dark(#1D4FA8, #FFB36B); --focus: light-dark(#1D4FA8, #FFB36B);
-  /* Where the operator is, and the main action. */
-  --accent: light-dark(#B8300E, #FF4D2E); --accent-ink: light-dark(#FFFFFF, #0A1021);
+  --ground: light-dark(#F1EDE0, #0A1021); --sheet: light-dark(#FBF9F2, #16233D); --raised: light-dark(#E6ECF1, #1D2C4B);
+  --ink: light-dark(#0F1B33, #F2F2E9); --muted: light-dark(#4A5568, #AEB9CC);
+  --line: light-dark(#CDCBBD, #2E3E5E); --control: light-dark(#66728A, #7C8FB3);
+  /* Amber: where the operator is (the active card, its star, the focus ring) and the main action. Nothing else. */
+  --accent: light-dark(#B8300E, #FF4D2E); --accent-ink: light-dark(#FFFFFF, #0A1021); --focus: light-dark(#B8300E, #FF4D2E);
   /* What needs the operator. It always comes with words. */
-  --attention: light-dark(#8A4B00, #FFD166);
-  --notready: light-dark(#A82C0D, #FF6A4D); --yourcall: light-dark(#7D4A00, #FFB36B); --ready: light-dark(#1B6042, #8FD3B4);
+  --attention: light-dark(#8A4B00, #FFB36B);
+  /* The three calls, kept cool so none reads as amber or as an error. Each always comes with its words. */
+  --notready: light-dark(#5A3EA6, #CDB4FF); --yourcall: light-dark(#1B5E9B, #9CCBFF); --ready: light-dark(#1B6042, #8FD3B4);
   --state-ink: light-dark(#FFFFFF, #0A1021);
   --add: light-dark(#0B5D3B, #9BD3B5); --add-wash: light-dark(#E6F1EA, #14302B); --del: light-dark(#8F2A1F, #F0A99D); --del-wash: light-dark(#F6E7E3, #3A2028);
+  /* The disc a raven stands on, pale in both themes so a dark bird reads at night. */
+  --plate: light-dark(#E6ECF1, #F2F2E9);
+  --shadow: light-dark(#0F1B3329, #00000080);
   --title: "Palatino Nova", Palatino, "Book Antiqua", Georgia, serif;
   --ui: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --r: 2px;
   --pad: 28px;
+  /* The height of a control: 36px under a mouse, 44px under a finger. */
+  --hit: 36px;
 }
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }
+@media (pointer: coarse) {
+  :root { --hit: 44px; }
+}
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html { background: var(--ground); scrollbar-color: var(--muted) var(--ground); scroll-padding-top: calc(var(--bar-h, 60px) + 12px); }
-body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.5 var(--ui); font-variant-numeric: tabular-nums; }
+html { background: var(--ground); scrollbar-color: var(--control) var(--ground); scroll-padding-top: calc(var(--bar-h, 60px) + 12px); }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.5 var(--ui); font-variant-numeric: tabular-nums; caret-color: var(--accent); }
+::selection { background: var(--ink); color: var(--ground); }
 h1, h2, h3, p, ol, ul, dl, dd, figure { margin: 0; }
 ol, ul { padding: 0; list-style: none; }
-h1 { font: 400 2.4rem/1.1 var(--title); letter-spacing: -0.01em; text-wrap: balance; }
+h1 { font: 400 2.625rem/1.1 var(--title); letter-spacing: -0.01em; text-wrap: balance; }
 h2 { font: 400 1.375rem/1.25 var(--title); text-wrap: balance; overflow-wrap: anywhere; }
-h3 { font: 600 0.8125rem/1.3 var(--ui); color: var(--muted); margin-bottom: 4px; }
+h3 { font: 500 0.8125rem/1.3 var(--ui); color: var(--muted); margin-bottom: 4px; }
 p, li, dd { text-wrap: pretty; overflow-wrap: break-word; }
-a { color: var(--link); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+a { color: var(--ink); text-underline-offset: 3px; text-decoration-thickness: 1px; text-decoration-color: var(--control); }
+a:hover { text-decoration-color: currentColor; }
 button, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 [tabindex="-1"]:focus:not(:focus-visible) { outline: none; }
 main:focus-visible { outline: none; }
-.skip { position: fixed; top: 8px; left: 8px; z-index: 10; padding: 8px 14px; background: var(--sheet); border: 1px solid var(--control); border-radius: var(--r); font-weight: 600; transform: translateY(-200%); }
+.skip { position: fixed; top: 8px; left: 8px; z-index: 10; padding: 8px 14px; background: var(--sheet); border: 1px solid var(--control); border-radius: var(--r); font-weight: 500; transform: translateY(-200%); }
 .skip:focus { transform: none; }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .none, .meta, .source { color: var(--muted); }
 .meta, .source { font-size: 0.8125rem; }
-/* The mark for what needs the operator. The words beside it say why. */
-.needs { display: inline-block; flex: none; width: 8px; height: 8px; margin-right: 8px; background: var(--attention); transform: translateY(-1px) rotate(45deg); }
-/* A named, empty place for raven art. It takes no room until something is put in it. */
+/* The mark for what needs the operator. The words beside it say why. It is sized in em and sits on the baseline, so its centre is the middle of the lowercase letters at any text size. */
+.needs { display: inline-block; flex: none; width: 0.5em; height: 0.5em; margin: 0 0.55em 0 0.1em; background: var(--attention); vertical-align: 0.02em; rotate: 45deg; }
+/* A named place for raven art, a transparent cutout set inside it as one image. It takes no room until something is put in it. */
+.raven-slot { flex: none; display: grid; place-items: center; width: var(--raven, 32px); height: var(--raven, 32px); padding: 3px; border-radius: 50%; background: var(--plate); }
 .raven-slot:empty { display: none; }
+.raven-slot img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.chevron { flex: none; width: 7px; height: 7px; margin: -3px 2px 0; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; rotate: 45deg; }
 
-.ctl { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 5px 12px; border: 1px solid var(--control); border-radius: var(--r); background: var(--sheet); color: var(--ink); font-size: 0.875rem; font-weight: 500; line-height: 1.2; text-decoration: none; }
+.ctl { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--hit); padding: 5px 12px; border: 1px solid var(--control); border-radius: var(--r); background: var(--sheet); color: var(--ink); font-size: 0.875rem; font-weight: 500; line-height: 1.2; text-decoration: none; white-space: nowrap; }
 .ctl:hover { background: var(--raised); }
-.ctl[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--ground); font-weight: 600; }
+.ctl:active { background: var(--line); }
 .ctl.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.ctl.primary:hover { background: color-mix(in oklab, var(--accent) 88%, var(--ink)); }
 /* A control with nothing to act on stays focusable and says why when pressed. */
-.ctl[aria-disabled="true"] { background: none; border-color: var(--control); color: var(--muted); font-weight: 400; }
+.ctl[aria-disabled="true"], .ctl[aria-disabled="true"]:hover { background: none; border-color: var(--control); color: var(--muted); font-weight: 500; }
 
-.bar { position: sticky; top: 0; z-index: 9; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; min-height: 60px; padding: 10px var(--pad); background: var(--ground); border-bottom: 1px solid var(--line); }
-.brand { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; font: 400 1.25rem/1 var(--title); }
+.bar { position: sticky; top: 0; z-index: 9; display: flex; align-items: center; gap: 6px 12px; min-height: 60px; padding: 10px var(--pad); background: var(--ground); border-bottom: 1px solid var(--line); }
+/* The chart's neatline: a ruled edge with a tick every twelve pixels. */
+.bar::after { content: ""; position: absolute; inset: 100% 0 auto; height: 4px; margin-top: 1px; background: repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px 12px); pointer-events: none; }
+.brand { display: inline-flex; align-items: center; gap: 10px; min-width: 0; color: var(--ink); text-decoration: none; font: 400 1.25rem/1.2 var(--title); white-space: nowrap; }
 .bar-note { flex: 1 1 0; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--muted); font-size: 0.8125rem; }
-.bar-progress { display: inline-flex; align-items: center; min-height: 36px; margin-left: auto; font-size: 0.875rem; font-weight: 600; }
+.bar-progress { display: inline-flex; align-items: center; min-height: var(--hit); margin-left: auto; font-size: 0.875rem; font-weight: 500; white-space: nowrap; }
 .bar-cue { color: var(--muted); font-size: 0.8125rem; }
 .short { display: none; }
-.help-toggle { justify-content: center; min-width: 36px; padding-inline: 0; font-weight: 600; }
-.help { position: absolute; top: 100%; right: var(--pad); width: min(460px, calc(100vw - 24px)); max-height: calc(100vh - var(--bar-h, 60px) - 16px); overflow-y: auto; margin-top: 8px; padding: 16px 18px; background: var(--sheet); border: 1px solid var(--control); border-radius: var(--r); font-size: 0.875rem; }
-.help h2 { font: 600 0.8125rem/1.3 var(--ui); color: var(--muted); margin: 0 0 6px; }
+.help-toggle { min-width: var(--hit); padding-inline: 0; }
+.help { position: absolute; top: 100%; right: var(--pad); z-index: 1; width: min(460px, calc(100vw - 16px)); max-height: calc(100dvh - var(--bar-h, 60px) - 16px); overflow-y: auto; overscroll-behavior: contain; margin-top: 8px; padding: 16px 18px; background: var(--sheet); border: 1px solid var(--control); border-radius: var(--r); box-shadow: 0 12px 28px -10px var(--shadow); font-size: 0.875rem; }
+.help h2 { font: 400 1.0625rem/1.3 var(--title); margin: 0 0 8px; }
 .help section + section { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 .help dl { display: grid; grid-template-columns: minmax(0, max-content) minmax(0, 1fr); gap: 6px 14px; }
-.help dt { font-weight: 600; }
+.help dt { font-weight: 500; }
+.help dd { color: var(--muted); }
 .help dt, .help dd { overflow-wrap: anywhere; }
 .help kbd { display: inline-block; min-width: 1.9em; padding: 0 5px; border: 1px solid var(--control); border-radius: var(--r); background: var(--ground); font: 0.75rem/1.5 var(--mono); text-align: center; }
 .help-note { margin-top: 10px; color: var(--muted); }
+/* The shortcuts switch: a track and a thumb, drawn. The thumb sits right when the keys are on. */
+.switch { display: inline-flex; align-items: center; gap: 10px; min-height: var(--hit); margin-top: 6px; padding: 0; border: 0; background: none; font-weight: 500; }
+.switch::before { content: ""; flex: none; width: 34px; height: 20px; border: 1px solid var(--control); border-radius: var(--r); background: linear-gradient(var(--control), var(--control)) 3px 50% / 12px 12px no-repeat; }
+.switch[aria-pressed="true"]::before { border-color: var(--ink); background: linear-gradient(var(--sheet), var(--sheet)) 17px 50% / 12px 12px no-repeat var(--ink); }
+.star-key { display: grid; gap: 6px; margin-top: 10px; }
+.star-key li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 10px; align-items: start; color: var(--muted); }
 
 .shell { max-width: 1440px; margin: 0 auto; }
-.rail { display: none; }
-main { min-width: 0; padding: 30px var(--pad) 80px; }
-.lede { max-width: 1020px; margin-bottom: 22px; }
-.lede p { max-width: 68ch; margin-top: 8px; color: var(--muted); }
-.notices { display: grid; gap: 6px; max-width: 1020px; margin-top: 14px; }
-.notices li { display: flex; align-items: baseline; padding: 8px 14px; border: 1px solid var(--line); border-radius: var(--r); background: var(--sheet); font-size: 0.9375rem; }
+main { min-width: 0; padding: 34px var(--pad) 80px; }
+.lede { max-width: 1020px; margin-bottom: 24px; }
+.lede p { max-width: 68ch; margin-top: 10px; color: var(--muted); }
+.notices { display: grid; gap: 6px; max-width: 1020px; margin-top: 16px; }
+.notices li { padding: 8px 14px; border: 1px solid var(--line); border-radius: var(--r); background: var(--sheet); font-size: 0.9375rem; }
+
+/* The rail lists every card as a star on one flight line. Below 1100px it is folded away behind the bar's jump control. */
+.rail { display: none; font-size: 0.875rem; }
+.rail ol { position: relative; }
+.rail ol::before { content: ""; position: absolute; top: 18px; bottom: 18px; left: 33.5px; width: 1px; background: var(--line); }
+.rail li a { --row: var(--ground); display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 2px 10px; min-height: var(--hit); padding: 8px 20px; color: var(--ink); text-decoration: none; }
+.rail li a:hover, .rail li a[aria-current="true"] { --row: var(--sheet); background: var(--row); }
+.rail li a:focus-visible { outline-offset: -2px; }
+/* A star's size follows verification effort times undo cost. The script sets --m. Its edge is the row's own colour, so the flight line stops short of it. */
+.star { position: relative; width: var(--m, 10px); height: var(--m, 10px); margin: calc(10px - var(--m, 10px) / 2) 0 0 calc(14px - var(--m, 10px) / 2); border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 3px var(--row, var(--sheet)); }
+.star.unscored { background: var(--row, var(--sheet)); border: 1.5px solid var(--ink); }
+.rail a[aria-current="true"] .star::after, .star-key .here .star::after { content: ""; position: absolute; inset: -5.5px; border: 1.5px solid var(--accent); border-radius: 50%; }
+.star.unscored::after { margin: -1.5px; }
+.r-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.35; }
+.r-state { grid-column: 2; color: var(--state, var(--muted)); font-size: 0.8125rem; }
+.r-links { display: flex; flex-wrap: wrap; gap: 0 18px; margin: 12px 20px 0; padding-top: 10px; border-top: 1px solid var(--line); }
+.r-links a { display: inline-flex; align-items: center; min-height: var(--hit); }
 
 /* The edge width is a variable so the active card's heavier border moves nothing. */
-.card { --edge: 1px; max-width: 1020px; margin-bottom: 22px; background: var(--sheet); border: var(--edge) solid var(--line); border-radius: var(--r); }
+.card { --edge: 1px; max-width: 1020px; margin-bottom: 24px; background: var(--sheet); border: var(--edge) solid var(--line); border-radius: var(--r); }
 .card.active { --edge: 2px; border-color: var(--accent); }
 .card-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 14px; align-items: start; padding: calc(20px - var(--edge)) calc(var(--pad) - var(--edge)) 16px; border-bottom: 1px solid var(--line); }
-.rank { grid-row: span 2; display: grid; place-items: center; width: 30px; height: 30px; margin-top: 1px; border: 1px solid var(--control); border-radius: 50%; font-size: 0.875rem; font-weight: 600; }
+.rank { grid-row: span 2; display: grid; place-items: center; width: 30px; height: 30px; margin-top: 1px; border: 1px solid var(--control); border-radius: 50%; font-size: 0.875rem; font-weight: 500; }
 .card-head .meta { grid-column: 2; }
 .card-head > .ctl { grid-column: 3; grid-row: 1 / span 2; }
-.posted { color: var(--ink); font-weight: 600; }
+.posted { color: var(--ink); font-weight: 500; }
 .by-hand { grid-column: 1 / -1; width: 100%; min-height: 6em; margin-top: 8px; padding: 8px 10px; border: 1px solid var(--control); border-radius: var(--r); background: var(--ground); font: 0.8125rem/1.5 var(--mono); resize: vertical; }
-.card-body { display: grid; grid-template-columns: minmax(0, 1fr) 264px; gap: 12px 36px; padding: 20px calc(var(--pad) - var(--edge)) 18px; }
+.card-body { display: grid; grid-template-columns: minmax(0, 1fr) 264px; gap: 14px 36px; padding: 20px calc(var(--pad) - var(--edge)) 20px; }
 .card-prose { display: grid; gap: 14px; align-content: start; min-width: 0; }
 .does { max-width: 62ch; font-size: 1.0625rem; line-height: 1.55; }
 .eli5 { max-width: 62ch; color: var(--muted); font-size: 0.96875rem; line-height: 1.55; }
 .facts { min-width: 0; font-size: 0.84375rem; line-height: 1.45; }
-.facts dt, .detail dt { color: var(--muted); font-size: 0.8125rem; font-weight: 600; }
+.facts dt, .detail dt { color: var(--muted); font-size: 0.8125rem; font-weight: 500; }
 .facts dd { margin-bottom: 12px; }
+.facts dd:last-child { margin-bottom: 0; }
 .rec { margin: 0 calc(var(--pad) - var(--edge)); padding: 16px 20px 18px; background: var(--raised); border: 1px solid var(--line); border-radius: var(--r); }
-.rec-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin-bottom: 6px; }
+.rec-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin-bottom: 8px; }
 .rec-head h3 { margin: 0; font-size: 0.875rem; }
 .state { display: inline-flex; align-items: center; min-height: 26px; padding: 0 10px; border-radius: var(--r); background: var(--state, var(--yourcall)); color: var(--state-ink); font-size: 0.8125rem; font-weight: 600; }
 [data-call="notready"] { --state: var(--notready); }
 [data-call="yourcall"] { --state: var(--yourcall); }
 [data-call="ready"] { --state: var(--ready); }
 .reason { max-width: 64ch; font-size: 1.125rem; font-weight: 500; line-height: 1.4; }
-.note { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 18px; align-items: start; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.note { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 18px; align-items: start; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
 .note h3 { grid-column: 1 / -1; }
 .note-text { max-width: 70ch; font-size: 0.90625rem; }
 .note-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .verdict { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 14px; padding: 16px calc(var(--pad) - var(--edge)); }
 .seg { display: inline-flex; border: 1px solid var(--control); border-radius: var(--r); background: var(--sheet); }
-.seg button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 38px; padding: 6px 14px; border: 0; border-right: 1px solid var(--control); background: none; font-size: 0.875rem; font-weight: 500; }
+.seg button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: calc(var(--hit) + 2px); padding: 6px 14px; border: 0; border-right: 1px solid var(--control); background: none; font-size: 0.875rem; font-weight: 500; }
 .seg button:last-child { border-right: 0; }
 .seg button:hover { background: var(--raised); }
-.seg button[aria-pressed="true"] { background: var(--ink); color: var(--ground); font-weight: 600; }
+.seg button:focus-visible { position: relative; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--ground); }
 .suggested { font-size: 0.75rem; font-weight: 400; color: var(--muted); }
 .seg button[aria-pressed="true"] .suggested { color: inherit; }
 /* The field grows with what it holds, so a note put there by Use this note is in view. Two rows stand in where a browser cannot size a field by its content. */
-.notes { flex: 1 1 260px; min-width: 0; min-height: 38px; max-height: 20em; field-sizing: content; padding: 7px 12px; border: 1px solid var(--control); border-radius: var(--r); background: var(--sheet); font-size: 0.875rem; line-height: 1.5; resize: vertical; }
-.notes::placeholder, .verdicts textarea::placeholder { color: var(--muted); }
+.notes { flex: 1 1 260px; min-width: 0; min-height: calc(var(--hit) + 4px); max-height: 20em; field-sizing: content; padding: 8px 12px; border: 1px solid var(--control); border-radius: var(--r); background: var(--sheet); font-size: 0.875rem; line-height: 1.5; resize: vertical; }
+@media (pointer: coarse) { .notes { font-size: 1rem; } }
+.notes::placeholder, .verdicts textarea::placeholder { color: var(--muted); opacity: 1; }
 .hint { flex-basis: 100%; color: var(--muted); font-size: 0.8125rem; }
-.detail { border-top: 1px solid var(--line); }
-.detail summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; min-height: 40px; padding: 10px calc(var(--pad) - var(--edge)); cursor: pointer; list-style: none; font-size: 0.875rem; font-weight: 500; }
+.more { border-top: 1px solid var(--line); }
+.detail + .detail { border-top: 1px solid var(--line); }
+.detail summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; min-height: calc(var(--hit) + 4px); padding: 10px calc(var(--pad) - var(--edge)); cursor: pointer; list-style: none; font-size: 0.875rem; font-weight: 500; }
 .detail summary::-webkit-details-marker { display: none; }
-.detail summary::before { content: ""; align-self: center; flex: none; width: 7px; height: 7px; margin-right: 2px; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: rotate(-45deg); transition: transform 0.15s ease; }
-.detail[open] summary::before { transform: rotate(45deg); }
+.detail summary::before { content: ""; align-self: center; flex: none; width: 7px; height: 7px; margin-right: 2px; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); rotate: -45deg; transition: rotate 0.15s cubic-bezier(0.16, 1, 0.3, 1); }
+.detail[open] summary::before { rotate: 45deg; }
 @media (prefers-reduced-motion: reduce) {
   .detail summary::before { transition: none; }
 }
 .detail summary:hover { background: var(--raised); }
+.detail summary:focus-visible { outline-offset: -2px; }
 .detail-hint { color: var(--muted); font-weight: 400; }
-.detail-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 4px calc(var(--pad) - var(--edge)) 20px; font-size: 0.9375rem; }
+.detail-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 6px calc(var(--pad) - var(--edge)) 22px; font-size: 0.9375rem; }
 .detail-body p { max-width: 70ch; }
 .detail dl { display: grid; gap: 2px; max-width: 70ch; }
 .detail dd + dt { margin-top: 10px; }
-.off { display: flex; align-items: baseline; }
 .frame-table { border: 1px solid var(--line); border-radius: var(--r); }
 .sit { width: 100%; border-collapse: collapse; }
-.sit th { padding: 8px 10px; border-bottom: 1px solid var(--line); background: var(--ground); color: var(--muted); font-size: 0.8125rem; font-weight: 600; text-align: left; }
+.sit th { padding: 8px 10px; border-bottom: 1px solid var(--line); background: var(--ground); color: var(--muted); font-size: 0.8125rem; font-weight: 500; text-align: left; }
 .sit td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
 .sit tbody tr:last-child td { border-bottom: 0; }
-.sit td.now { font-weight: 600; }
+.sit td.now { font-weight: 500; }
 .sit tr.quiet td { color: var(--muted); }
 .sides { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
 .side { min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--ground); }
 .side img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); }
 .side .addr { display: block; margin-top: 6px; font-size: 0.8125rem; overflow-wrap: anywhere; }
-.cap { margin-bottom: 6px; color: var(--muted); font-size: 0.8125rem; font-weight: 600; }
-.side mark { background: none; color: inherit; text-decoration: underline 2px var(--accent); text-underline-offset: 3px; }
+.cap { margin-bottom: 6px; color: var(--muted); font-size: 0.8125rem; font-weight: 500; }
+.side mark { background: none; color: inherit; text-decoration: underline 2px var(--ink); text-underline-offset: 3px; }
 .code-file { margin: 0; overflow-wrap: anywhere; }
 pre { margin: 6px 0 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--ground); white-space: pre-wrap; overflow-wrap: anywhere; font: 0.8125rem/1.55 var(--mono); }
 pre span { display: block; padding: 2px 8px 2px 2.3em; text-indent: -1.6em; }
@@ -162,83 +206,93 @@ pre .add { color: var(--add); background: var(--add-wash); }
 pre .del { color: var(--del); background: var(--del-wash); }
 pre .ctx { color: var(--muted); }
 
-.sheet { max-width: 1020px; margin-bottom: 22px; padding: 18px var(--pad) 20px; background: var(--sheet); border: 1px solid var(--line); border-radius: var(--r); }
-.sheet-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 6px; }
-.verdicts textarea { display: block; width: 100%; min-height: 4.5em; margin-top: 10px; padding: 8px 10px; border: 1px solid var(--control); border-radius: var(--r); background: var(--ground); font: 0.8125rem/1.5 var(--mono); resize: vertical; }
+.sheet { max-width: 1020px; margin-bottom: 24px; padding: 20px var(--pad) 22px; background: var(--sheet); border: 1px solid var(--line); border-radius: var(--r); }
+.sheet-head { --raven: 44px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 6px; }
+.sheet > .meta { max-width: 70ch; }
+.verdicts textarea { display: block; width: 100%; min-height: 4.5em; margin-top: 12px; padding: 8px 10px; border: 1px solid var(--control); border-radius: var(--r); background: var(--ground); font: 0.8125rem/1.5 var(--mono); resize: vertical; }
+.rows { margin-top: 12px; }
 .rows li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2px 18px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 0.9375rem; }
+.rows li:last-child { padding-bottom: 0; }
 .rows li > * { min-width: 0; overflow-wrap: anywhere; }
-.row-title { display: block; font-weight: 500; }
-.audit-repo { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
-.audit-repo h3 { color: var(--ink); font-size: 0.9375rem; }
+.row-title { display: block; }
+.audit-repo { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+.audit-repo h3 { color: var(--ink); font: 400 1.0625rem/1.3 var(--title); }
 .audit-repo .rows { margin-top: 8px; }
+.audit-repo > .off, .audit-repo > .none { margin-top: 6px; font-size: 0.9375rem; }
 
 @media (min-width: 1100px) {
   .shell { display: grid; grid-template-columns: 300px minmax(0, 1fr); }
-  .rail { display: block; position: sticky; top: var(--bar-h, 60px); align-self: start; max-height: calc(100vh - var(--bar-h, 60px)); overflow-y: auto; padding: 20px 0; border-right: 1px solid var(--line); font-size: 0.875rem; }
-  .rail a { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 2px 10px; min-height: 36px; padding: 8px 20px; color: var(--ink); text-decoration: none; }
-  .rail a:hover, .rail a[aria-current="true"] { background: var(--sheet); }
-  /* A star's size follows verification effort times undo cost. The script sets --m. */
-  .star { width: var(--m, 10px); height: var(--m, 10px); margin: calc(10px - var(--m, 10px) / 2) 0 0 calc(14px - var(--m, 10px) / 2); border-radius: 50%; background: var(--ink); }
-  .star.unscored { background: none; border: 1.5px solid var(--ink); }
-  .rail a[aria-current="true"] .star { outline: 1.5px solid var(--accent); outline-offset: 3px; }
-  .r-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-weight: 500; line-height: 1.35; }
-  .r-state { grid-column: 2; color: var(--state, var(--muted)); font-size: 0.78125rem; }
-  .r-links { display: grid; gap: 2px; margin: 14px 20px 0; padding-top: 12px; border-top: 1px solid var(--line); }
-  .r-links a { display: flex; align-items: center; padding: 6px 0; color: var(--link); text-decoration: underline; }
-  .r-links a:hover { background: none; }
+  .rail { display: block; position: sticky; top: var(--bar-h, 60px); align-self: start; max-height: calc(100dvh - var(--bar-h, 60px)); overflow-y: auto; padding: 22px 0 20px; border-right: 1px solid var(--line); }
+  .rail-toggle { display: none; }
 }
-/* Below the rail's width the bar has no room for its resting cue; the verdicts box says the same in full. */
+/* Below the rail's width the rail drops from the bar when the jump control asks for it, and the bar has no room for its resting cue; the verdicts box says the same in full. */
 @media (max-width: 1099px) {
+  .rail.open { display: block; position: fixed; z-index: 8; top: var(--bar-h, 60px); left: 0; width: min(420px, 100%); max-height: calc(100dvh - var(--bar-h, 60px)); overflow-y: auto; overscroll-behavior: contain; padding: 12px 0; background: var(--ground); border: solid var(--control); border-width: 0 1px 1px 0; box-shadow: 0 14px 28px -10px var(--shadow); }
   .bar-cue { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+/* With room for them, the three detail rows share one line and an open row's body takes the full width below it. Elsewhere they stack. */
+@media (min-width: 721px) {
+  @supports selector(::details-content) {
+    .more { display: grid; grid-template-columns: repeat(3, minmax(0, max-content)) minmax(0, 1fr); padding-inline: calc(var(--pad) - var(--edge) - 12px); }
+    .detail { display: contents; }
+    .detail summary { grid-row: 1; padding-inline: 12px 16px; }
+    .detail[open] summary { box-shadow: inset 0 -2px 0 var(--ink); }
+    .detail::details-content { grid-column: 1 / -1; margin-inline: calc(12px - var(--pad) + var(--edge)); }
+    .detail:nth-child(1)::details-content { grid-row: 2; }
+    .detail:nth-child(2)::details-content { grid-row: 3; }
+    .detail:nth-child(3)::details-content { grid-row: 4; }
+    .detail[open]::details-content { border-top: 1px solid var(--line); }
+    .detail-body { padding-top: 16px; }
+  }
 }
 @media (max-width: 980px) {
   :root { --pad: 16px; }
-  .bar { gap: 6px 10px; }
   .bar-note { display: none; }
   h1 { font-size: 2rem; }
   .card-body, .note, .rows li, .sides { grid-template-columns: minmax(0, 1fr); }
-  .facts dd:last-child { margin-bottom: 0; }
-  /* A field under 16px makes a phone zoom the page when it takes focus. */
-  .notes { font-size: 1rem; }
-  .ctl, .seg button, .notes, .bar-progress, .detail summary { min-height: 44px; }
-  .help-toggle { min-width: 44px; }
 }
 @media (max-width: 720px) {
-  .bar { gap: 4px; padding-inline: 8px; }
-  .brand, .long { display: none; }
+  .long { display: none; }
   .short { display: inline; }
-  .bar .ctl:not(.help-toggle) { padding-inline: 8px; }
   .help { right: 8px; }
   .card-head { grid-template-columns: auto minmax(0, 1fr); }
-  .card-head > .ctl { grid-column: 1 / -1; grid-row: auto; justify-self: start; margin-top: 6px; }
+  .card-head > .ctl { grid-column: 1 / -1; grid-row: auto; justify-self: start; margin-top: 8px; }
   .rec { padding: 14px; }
 }
+/* The narrow pane: one column, and a bar of two rows in reading order. */
 @media (max-width: 560px) {
+  :root { --pad: 12px; }
+  h1 { font-size: 1.75rem; }
+  h2 { font-size: 1.1875rem; }
+  .bar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 6px; min-height: 0; padding: 8px; }
+  .bar .ctl { padding-inline: 10px; }
+  .brand { grid-column: 1 / span 2; font-size: 1.125rem; }
+  .brand .raven-slot { --raven: 28px; }
+  .bar-progress { grid-column: 3 / span 2; justify-self: end; min-height: 28px; margin: 0; }
+  .card-head { gap: 4px 10px; }
+  .rank { width: 26px; height: 26px; font-size: 0.8125rem; }
+  .rec { padding: 12px; }
   .seg { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); width: 100%; }
   .seg button { flex-wrap: wrap; gap: 0 6px; padding: 6px 4px; border-bottom: 1px solid var(--control); overflow-wrap: anywhere; }
   .seg button:nth-child(2n) { border-right: 0; }
   .seg button:nth-last-child(-n+2) { border-bottom: 0; }
+  .note-actions .ctl { flex: 1 1 auto; }
   .sit thead { display: block; position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .sit tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2px 12px; padding: 10px; border-bottom: 1px solid var(--line); }
   .sit tbody tr:last-child { border-bottom: 0; }
   .sit td { display: block; padding: 0; border: 0; }
   .sit td:first-child, .sit td:last-child { grid-column: 1 / -1; }
-  .sit td:first-child { margin-bottom: 4px; font-weight: 600; }
-  .sit td[data-label]::before { content: attr(data-label); display: block; color: var(--muted); font-size: 0.8125rem; font-weight: 600; }
+  .sit td:first-child { margin-bottom: 4px; font-weight: 500; }
+  .sit td[data-label]::before { content: attr(data-label); display: block; color: var(--muted); font-size: 0.8125rem; font-weight: 500; }
   .sit td:first-child::before { display: none; }
-}
-@media (max-width: 340px) {
-  :root { --pad: 12px; }
-  .rec { padding: 12px; }
-  .rank { width: 26px; height: 26px; }
-  .card-head { gap: 4px 10px; }
 }
 </style>
 </head>
 <body>
 <a class="skip" href="#page">Skip to the round</a>
-<header class="bar" id="bar"><a class="brand" href="#page"><span class="raven-slot" id="huginn-slot" aria-hidden="true"></span>Review Round</a><span class="bar-note" id="bar-note"></span><a class="bar-progress" id="bar-progress" href="#verdicts"></a><span class="bar-cue" id="bar-cue"></span><button type="button" class="ctl primary" id="bar-copy">Copy verdicts</button>
-<button type="button" class="ctl" id="shortcuts" aria-pressed="true"><span class="long">Keyboard shortcuts</span><span class="short">Keys</span></button>
+<header class="bar" id="bar"><a class="brand" href="#page"><span class="raven-slot" id="huginn-slot" aria-hidden="true"></span>Review Round</a><span class="bar-note" id="bar-note"></span><a class="bar-progress" id="bar-progress" href="#verdicts"></a><span class="bar-cue" id="bar-cue"></span>
+<button type="button" class="ctl rail-toggle" id="rail-toggle" aria-expanded="false" aria-controls="rail" aria-label="Jump to a pull request">Jump<span class="chevron" aria-hidden="true"></span></button>
+<button type="button" class="ctl primary" id="bar-copy">Copy verdicts</button>
 <button type="button" class="ctl help-toggle" id="shortcut-help-toggle" aria-expanded="false" aria-controls="shortcut-help" aria-label="Help: keyboard shortcuts, verdicts, and the words this page uses">?</button>
 <div class="help" id="shortcut-help" role="region" aria-label="Help: keyboard shortcuts, verdicts, and page words" tabindex="0" hidden>
 <section>
@@ -253,7 +307,8 @@ pre .ctx { color: var(--muted); }
 <dt><kbd>x</kbd></dt><dd>Not applicable</dd>
 <dt><kbd>Esc</kbd></dt><dd>Close this panel</dd>
 </dl>
-<p class="help-note">A verdict key acts on the card with the heavier border. It does nothing while you type, or while a button, a link, a detail row, or this panel has focus. The shortcuts switch in the bar turns every key off.</p>
+<p class="help-note">A verdict key acts on the card with the heavier border. It does nothing while you type, or while a button, a link, a detail row, or this panel has focus. This switch turns every key off.</p>
+<button type="button" class="switch" id="shortcuts" aria-pressed="true">Keyboard shortcuts</button>
 </section>
 <section>
 <h2>What each verdict means</h2>
@@ -273,6 +328,16 @@ pre .ctx { color: var(--muted); }
 <dt>suggested</dt><dd>The verdict the recommendation points to. Nothing is chosen until you choose it.</dd>
 <dt>Scores</dt><dd>Verification effort and undo cost, each 1 to 3. Cards with the same call are ordered by one times the other, highest first.</dd>
 </dl>
+</section>
+<section>
+<h2>The stars in the list</h2>
+<p>Each pull request in the list is a star. The star's size is verification effort times undo cost, from 1 to 9.</p>
+<ul class="star-key">
+<li><span class="star" style="--m:6px" aria-hidden="true"></span>Smallest · 1</li>
+<li><span class="star" style="--m:18px" aria-hidden="true"></span>Largest · 9</li>
+<li><span class="star unscored" aria-hidden="true"></span>Hollow · no score</li>
+<li class="here"><span class="star" aria-hidden="true"></span>Ring · current card</li>
+</ul>
 </section>
 </div>
 <button type="button" class="ctl" id="theme"></button></header>
@@ -358,14 +423,26 @@ pre .ctx { color: var(--muted); }
 
   const helpButton = document.getElementById("shortcut-help-toggle");
   const helpPanel = document.getElementById("shortcut-help");
+  const jumpButton = document.getElementById("rail-toggle");
+  const showJump = (open) => {
+    rail.classList.toggle("open", open);
+    jumpButton.setAttribute("aria-expanded", String(open));
+  };
   const showHelp = (open) => {
+    if (open) showJump(false);
     helpPanel.hidden = !open;
     helpButton.setAttribute("aria-expanded", String(open));
   };
   helpButton.addEventListener("click", () => showHelp(helpPanel.hidden));
   // Escape closes the panel whether or not the shortcuts are switched on.
   document.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape" || helpPanel.hidden) return;
+    if (event.key !== "Escape") return;
+    if (rail.classList.contains("open")) {
+      showJump(false);
+      jumpButton.focus();
+      return;
+    }
+    if (helpPanel.hidden) return;
     showHelp(false);
     helpButton.focus();
   });
@@ -406,7 +483,7 @@ pre .ctx { color: var(--muted); }
     page.replaceChildren(add(el("section", "sheet"), el("h1", "", "This round could not be read"), problem));
     // A page with nothing to show offers no control that would do nothing.
     showHelp(false);
-    for (const control of [progress, barCopy, shortcutsButton, helpButton]) control.hidden = true;
+    for (const control of [progress, barCopy, shortcutsButton, helpButton, jumpButton]) control.hidden = true;
     rail.hidden = true;
     return;
   }
@@ -1138,6 +1215,22 @@ pre .ctx { color: var(--muted); }
   if (inFlight.length) railLinks.append(inPage("In flight", "in-flight"));
   railLinks.append(inPage("Merged audit", "merged"));
   add(rail, total ? railList : null, railLinks);
+
+  jumpButton.addEventListener("click", () => {
+    const open = !rail.classList.contains("open");
+    showHelp(false);
+    showJump(open);
+    if (open) (ordered[0]?.railLink || railLinks.firstElementChild).focus();
+  });
+  rail.addEventListener("click", (event) => {
+    if (event.target.closest("a")) showJump(false);
+  });
+  const dismissJumpOutside = (event) => {
+    if (!rail.contains(event.target) && !jumpButton.contains(event.target)) showJump(false);
+  };
+  document.addEventListener("pointerdown", dismissJumpOutside);
+  document.addEventListener("focusin", dismissJumpOutside);
+  window.matchMedia("(min-width: 1100px)").addEventListener("change", () => showJump(false));
 
   const current = () => {
     const line = window.innerHeight * 0.3;

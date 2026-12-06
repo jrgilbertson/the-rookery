@@ -114,7 +114,7 @@ class Node {
 const bring = (shown) => { for (const a of walk(fixed.page)) if (a.tagName === "article") a.rect = a === shown ? { top: 60, bottom: 560 } : null; };
 const fixed = { "round-data": Object.assign(new Node("script"), { _text: data }) };
 for (const [id, tag] of [["page", "main"], ["rail", "nav"], ["theme", "button"], ["bar", "header"], ["bar-note", "span"],
-  ["bar-progress", "a"], ["bar-copy", "button"], ["bar-cue", "span"], ["shortcuts", "button"], ["shortcut-help-toggle", "button"],
+  ["rail-toggle", "button"], ["bar-progress", "a"], ["bar-copy", "button"], ["bar-cue", "span"], ["shortcuts", "button"], ["shortcut-help-toggle", "button"],
   ["shortcut-help", "div"], ["announcer", "div"]]) fixed[id] = Object.assign(new Node(tag), { id });
 // The template ships the help panel closed.
 fixed["shortcut-help"].hidden = true;
@@ -211,7 +211,7 @@ const snap = () => {
     box: !verdicts ? null : { value: tagged(verdicts, "textarea")[0]?.value ?? null, selected: selected === tagged(verdicts, "textarea")[0],
       copyDisabled: tagged(verdicts, "button")[0]?.attributes["aria-disabled"] ?? null, status: one(verdicts, "copy-status")?.textContent ?? null,
       clear: clear && { text: clear.textContent, hidden: clear.hidden, disabled: clear.attributes["aria-disabled"] ?? null } },
-    rail: { hidden: fixed.rail.hidden, links: kids(one(fixed.rail, "r-links")).map((a) => ({ text: a.textContent, href: a.href })),
+    rail: { open: fixed.rail.classList.contains("open"), expanded: fixed["rail-toggle"].getAttribute("aria-expanded"), hidden: fixed.rail.hidden, links: kids(one(fixed.rail, "r-links")).map((a) => ({ text: a.textContent, href: a.href })),
       items: tagged(fixed.rail, "li").map((li) => ({ title: one(li, "r-title")?.textContent ?? "", state: one(li, "r-state")?.textContent ?? "",
         href: tagged(li, "a")[0]?.href ?? null, size: parseFloat(one(li, "star")?.style["--m"] ?? "0"), unscored: within(li, "unscored").length > 0,
         current: tagged(li, "a")[0]?.attributes["aria-current"] === "true" })) },
@@ -705,6 +705,10 @@ def check_keyboard(page: str, scratch: Path, original: dict) -> None:
     check(steps[15]["scrolled"] == "pr-3", f"n must move to the next undecided card: {steps[15]['scrolled']}")
     check(steps[16]["bar"]["help"] == {"hidden": False, "expanded": "true"} and steps[17]["bar"]["help"] == {"hidden": True, "expanded": "false"}
           and steps[17]["focus"] == "shortcut-help-toggle", "the ? button opens the help, and Escape closes it and returns focus")
+    opened, closed = render(page, scratch, [["press", "rail-toggle"], ["key", "Escape"]])[1:]
+    check(opened["rail"]["open"] and opened["rail"]["expanded"] == "true", "Jump must open the list")
+    check(not closed["rail"]["open"] and closed["rail"]["expanded"] == "false" and closed["focus"] == "rail-toggle",
+          "Escape must close the jump list and return focus to Jump")
     decided = [["verdict", c["title"], "defer"] for c in render(page, scratch)[0]["cards"]]
     done = render(page, scratch, decided + [["focus", last], ["key", "n"]])[-1]
     check(done["scrolled"] == "verdicts" and done["bar"]["progress"].startswith("9 of 9") and done["bar"]["href"] == "#verdicts",

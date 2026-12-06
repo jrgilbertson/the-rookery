@@ -35,7 +35,7 @@ States
 
 Exit codes
     0   round.json written
-    1   refused or unreadable input; nothing written
+    1   refused or could not finish the output; any previous round is preserved
     2   wrong command-line arguments
 """
 
@@ -45,6 +45,7 @@ import argparse
 import json
 import os
 import sys
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -154,13 +155,18 @@ def assemble(collected_path: Path, blocks_dir: Path, output_path: Path, results_
         raise AssembleError("\n".join(refusals))
 
     text = json.dumps(round_data, indent=2, ensure_ascii=False) + "\n"
+    temporary = None
     try:
-        descriptor = os.open(output_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-        with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=output_path.parent,
+                                         prefix=".round-", delete=False) as handle:
+            temporary = Path(handle.name)
             handle.write(text)
-        os.chmod(output_path, 0o600)
-    except OSError as error:
+        os.replace(temporary, output_path)
+    except (OSError, UnicodeError) as error:
         raise AssembleError(f"{output_path}: could not write round data: {error}") from error
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
     failed = sum(1 for entry in entries if entry["readerFailed"])
     return (f"Assembled {output_path}: {len(cards)} cards, {len(rows)} in-flight rows, "
             f"{failed} with no finished reader, {marked} posted verdicts marked")

@@ -20,6 +20,8 @@ import copy
 import importlib.util
 import json
 import os
+import resource
+import signal
 import subprocess
 import sys
 import tempfile
@@ -129,6 +131,23 @@ def check_valid_round(scratch: Round) -> None:
         return
     check(scratch.out.read_bytes() == SAMPLE.read_bytes(),
           "sample-round.json must be byte for byte what assembling collected.json and blocks/ produces")
+    # Exercise a real short write after the existing artifact has been opened.
+    previous = b"previous complete round"
+    scratch.out.write_bytes(previous)
+    scratch.out.chmod(0o644)
+
+    def limit_output_size():
+        signal.signal(signal.SIGXFSZ, signal.SIG_IGN)
+        resource.setrlimit(resource.RLIMIT_FSIZE, (1024, 1024))
+
+    interrupted = subprocess.run(
+        [sys.executable, str(ASSEMBLE), str(COLLECTED), str(BLOCKS), str(scratch.out)],
+        capture_output=True, text=True, preexec_fn=limit_output_size,
+    )
+    check(interrupted.returncode == 1 and scratch.out.read_bytes() == previous,
+          "a failed write must preserve the previous round.json byte for byte")
+    check(scratch.assemble().returncode == 0 and scratch.out.stat().st_mode & 0o777 == 0o600,
+          "a successful retry must replace an existing round.json with a private file")
     data = load(scratch.out)
     cards = {f"{pr['repo']}#{pr['number']}": pr for pr in data["prs"]}
     rows = {f"{pr['repo']}#{pr['number']}": pr for pr in data["inFlight"]}
@@ -161,6 +180,20 @@ def check_valid_round(scratch: Round) -> None:
 
 
 def check_block_refusals() -> None:
+    def numeric_failure_marker(scratch: Round) -> None:
+        scratch.block("acme/docs-site#58")["failed"] = 1
+        scratch.refused("a numeric failure marker", "acme/docs-site#58", "failed")
+
+    def newline_on_literal(scratch: Round) -> None:
+        scratch.pr("acme/ledger-app#409")["head"] += "\n"
+        scratch.block("acme/ledger-app#409")["head"] += "\n"
+        scratch.collected["merged"][0]["repo"] += "\n"
+        scratch.collected["merged"][0]["windowEnd"] += "\n"
+        scratch.refused("trailing newlines on literal fields", "head", "repo", "windowEnd")
+
+    scratch_round(numeric_failure_marker)
+    scratch_round(newline_on_literal)
+
     def stale_head(scratch: Round) -> None:
         scratch.block("acme/ledger-app#421")["head"] = "f" * 40
         scratch.refused("a block read at another head", "acme/ledger-app#421", "head")

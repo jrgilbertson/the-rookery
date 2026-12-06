@@ -174,7 +174,7 @@ def _score(value: Any) -> str | None:
 
 def _matching(pattern: re.Pattern[str], described: str) -> Callable[[Any], str | None]:
     def check(value: Any) -> str | None:
-        if isinstance(value, str) and pattern.match(value):
+        if isinstance(value, str) and pattern.fullmatch(value):
             return None
         return f"must be {described}, got {value!r}"
     return check
@@ -374,7 +374,7 @@ def validate_block(block: Any, pr: dict[str, Any]) -> list[str]:
     if not isinstance(block, dict):
         return [f"{label}: block: must be a JSON object"]
     if is_failure_marker(block):
-        if block != {"ref": label, "failed": True}:
+        if set(block) != {"ref", "failed"} or block.get("ref") != label or block["failed"] is not True:
             out.append(f'{label}: failed: a failure marker is exactly {{"ref": "{label}", "failed": true}}')
         return out
     reduced = pr.get("bucket") == ROW_BUCKET

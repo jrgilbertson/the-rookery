@@ -65,7 +65,6 @@ CSP_META_RE = re.compile(
 CSP_NONCE_RE = re.compile(r"'nonce-([^']*)'")
 SCRIPT_NONCE_RE = re.compile(r'<script\b[^>]*\bnonce="([^"]*)"')
 HEX_NONCE_RE = re.compile(r"^[0-9a-f]{32}$")
-HEX_SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 
 
 class BuildError(Exception):
@@ -107,7 +106,7 @@ def parse_heads_json(heads_path: Path) -> dict[str, str]:
     for key, value in parsed.items():
         if not isinstance(key, str) or not key.strip():
             raise BuildError(f"heads.json key must be a non-empty string, got {key!r}")
-        if not isinstance(value, str) or not HEX_SHA_RE.match(value):
+        if not isinstance(value, str) or not schema.HEAD_RE.fullmatch(value):
             raise BuildError(
                 f"heads.json entry {key!r} must map to a 40-character lowercase hex SHA, "
                 f"got {value!r}"

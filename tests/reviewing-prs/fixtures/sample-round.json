@@ -31,7 +31,7 @@
         "verify": 2,
         "undo": 3
       },
-      "suggestedNote": "Keep the old rounding in this pull request, or round the difference once, and add a test that pins the amount for a same-price switch.",
+      "suggestedNote": "In app/billing/proration.ts, preserve the rounding for same-price switches and add a test showing that the amount stays zero. Before editing, check the current code first.",
       "sensitiveKind": [
         "money"
       ],
@@ -117,7 +117,7 @@
         "verify": 3,
         "undo": 3
       },
-      "suggestedNote": "Split this: keep the rename here, and move the currency_exponent column and the plan.upgraded event to their own pull request with a plan for existing rows.",
+      "suggestedNote": "Keep the formatter rename here. Move db/migrate/20261120_add_currency_exponent.rb and the new plan.upgraded event to a separate change that accounts for existing subscriptions. Before splitting the work, check the current code first.",
       "sensitiveKind": [],
       "text": {
         "none": "No change a customer sees. Code that reads subscriptions now needs a value for the new required currency_exponent column, and other services can start listening for a plan.upgraded event.",
@@ -167,7 +167,7 @@
         "verify": 2,
         "undo": 3
       },
-      "suggestedNote": "Keep deploy's retry & its test, and leave the 401 exit code at 1 | or say why \"exit 2\" is wanted </script><script>alert(1)</script>.",
+      "suggestedNote": "In src/http/client.ts, restore deploy's retry & its test, and keep the 401 exit code at 1 | or explain why \"exit 2\" is wanted </script><script>alert(1)</script>. Before editing, check the current code first.",
       "sensitiveKind": [],
       "situations": {
         "source": "tests",
@@ -252,7 +252,7 @@
         "verify": 3,
         "undo": 1
       },
-      "suggestedNote": "Keep the badge, and use the standard button until the design system gains this one.",
+      "suggestedNote": "Keep the Recommended badge. Use the standard billing button and remove the one-off gradient in app/views/billing/upgrade-button.css. Before editing, check the current code first.",
       "sensitiveKind": [],
       "code": [
         {
@@ -303,7 +303,7 @@
         "verify": 3,
         "undo": 1
       },
-      "suggestedNote": "Take the amount from the billing helper, and decide whether the current plan should show an amount at all.",
+      "suggestedNote": "In app/views/billing/PlanCard.tsx, use the billing helper for the displayed amount so the quote matches the invoice. Before editing, check the current code first.",
       "sensitiveKind": [],
       "situations": {
         "source": "diff",

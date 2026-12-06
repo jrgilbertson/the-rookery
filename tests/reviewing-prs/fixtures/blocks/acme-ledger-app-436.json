@@ -5,7 +5,7 @@
   "eli5": "It shows the price before you press the button. But it does its own sums, so the price on the screen and the price on the bill can be different.",
   "call": "Not ready",
   "reason": "The card computes the price a second way, so it can disagree with the invoice.",
-  "suggestedNote": "Take the amount from the billing helper, and decide whether the current plan should show an amount at all.",
+  "suggestedNote": "In app/views/billing/PlanCard.tsx, use the billing helper for the displayed amount so the quote matches the invoice. Before editing, check the current code first.",
   "scopeNote": "Issue #433 asks for the amount on upgrades. A second proration sum adds complexity the goal does not need.",
   "notChecked": "Annual plans.",
   "scores": {

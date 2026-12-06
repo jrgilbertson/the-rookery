@@ -5,7 +5,7 @@
   "eli5": "It tidies three copies of the same thing into one. While tidying, it stopped one command from trying again when the network hiccups, and it changed the number the tool gives back when you are logged out.",
   "call": "Not ready",
   "reason": "It changes an exit code that scripts depend on and deletes the only retry together with its test.",
-  "suggestedNote": "Keep deploy's retry & its test, and leave the 401 exit code at 1 | or say why \"exit 2\" is wanted </script><script>alert(1)</script>.",
+  "suggestedNote": "In src/http/client.ts, restore deploy's retry & its test, and keep the 401 exit code at 1 | or explain why \"exit 2\" is wanted </script><script>alert(1)</script>. Before editing, check the current code first.",
   "scopeNote": "Issue #127 asks for backoff on kit status only. The deploy retry and the exit code are outside it.",
   "notChecked": "The other five commands that used the old helper.",
   "scores": {

@@ -5,7 +5,7 @@
   "eli5": "Switching to a cheaper plan partway through the month used to break the bill. Now it works, but some people pay one cent more than before.",
   "call": "Not ready",
   "reason": "It changes how every plan change is rounded, and neither the description nor the linked issue mentions that.",
-  "suggestedNote": "Keep the old rounding in this pull request, or round the difference once, and add a test that pins the amount for a same-price switch.",
+  "suggestedNote": "In app/billing/proration.ts, preserve the rounding for same-price switches and add a test showing that the amount stays zero. Before editing, check the current code first.",
   "scopeNote": "Issue #415 asks for the downgrade fix only. The rounding change is not in it.",
   "notChecked": "Where a downgrade's credit is recorded.",
   "scores": {

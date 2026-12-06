@@ -58,7 +58,7 @@ schema calls for text. The assembler rejects unknown keys. Its
 | Detail | Keys and contents |
 | --- | --- |
 | What it changes | `situations` has a `rows` array with `situation`, `before`, `after` and `described` (`yes`, `no`, or `unchanged`). Name undescribed changes and include an unchanged boundary when it clarifies the result. `text` gives `before` and `after` wording or a `none` explanation. Set `source` on each to `diff`, `tests`, or `screenshot`. |
-| Visual and code evidence | `screenshots` has optional `before`, `after`, and `sourceNote`. Use real images from the reviewed change; say “Missing visual evidence” when appropriate. `code` is a list of excerpts with `title`, `file`, `why` and `lines`. Explain why each excerpt matters. `rest` summarizes the remaining changes. |
+| Visual and code evidence | `screenshots` has optional `before`, `after`, and `sourceNote`. Embed actual screenshot pixels from the reviewed change as a base64 raster data URI. An approved GitHub image URL appears as an external link. Without embedded pixels the page shows “Missing visual evidence”. `code` is a list of excerpts with `title`, `file`, `why` and `lines`. Explain why each excerpt matters. `rest` summarizes the remaining changes. |
 | Evidence | `proof` names the evidence that meets each criterion. `asked` names the spec or says “no spec available”. `feedback` reports outstanding or declined points and the response. `testsNote` describes a specific test gap. List each weakened or removed test individually in `weakenedTests`. Check status comes from the collector. |
 | Risk | `ifWrong` states who would be affected and what a revert could recover. The page uses the two scores and sensitive kinds to show why a change meets a hold test. |
 

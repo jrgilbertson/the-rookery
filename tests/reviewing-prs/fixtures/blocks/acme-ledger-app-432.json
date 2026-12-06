@@ -5,7 +5,7 @@
   "eli5": "It puts a little sticker on the plan we want people to pick, and it paints every plan's button a new color.",
   "call": "Your call",
   "reason": "The badge is what was asked for, and whether the new button look is wanted is a design decision only you can make.",
-  "suggestedNote": "Keep the badge, and use the standard button until the design system gains this one.",
+  "suggestedNote": "Keep the Recommended badge. Use the standard billing button and remove the one-off gradient in app/views/billing/upgrade-button.css. Before editing, check the current code first.",
   "scopeNote": "Issue #430 asks for a badge. Restyling every plan's button is not in it.",
   "notChecked": "The real screen at phone width, and who passes the recommended plan to this view.",
   "scores": {

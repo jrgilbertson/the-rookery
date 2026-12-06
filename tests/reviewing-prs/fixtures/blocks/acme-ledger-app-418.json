@@ -5,7 +5,7 @@
   "eli5": "It says it only gives one thing a better name. It also adds a new box that every subscription must fill in, and that box stays even if the change is undone.",
   "call": "Not ready",
   "reason": "It is described as a rename but adds a required database column and a new event, and neither comes back out with a revert.",
-  "suggestedNote": "Split this: keep the rename here, and move the currency_exponent column and the plan.upgraded event to their own pull request with a plan for existing rows.",
+  "suggestedNote": "Keep the formatter rename here. Move db/migrate/20261120_add_currency_exponent.rb and the new plan.upgraded event to a separate change that accounts for existing subscriptions. Before splitting the work, check the current code first.",
   "scopeNote": "Issue #402 asks for the rename only. The column and the event go beyond it.",
   "notChecked": "The backfill's run time on the production table.",
   "scores": {

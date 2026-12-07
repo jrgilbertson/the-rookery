@@ -231,12 +231,12 @@ asking for a plan. Work already done there needs no worker, and its issue needs
 closing evidence instead.
 
 **The operator plans; the Captain builds.** Send each plan the operator
-approved to one Executor running `lfg <plan path>` on the machine holding the
-plan, as one leaf; `lfg` ships a multi-PR plan as one stack. Unplanned work
-goes straight to `lfg`, one leaf per Executor, only when its stored scores
-predict a routine merge (no sensitive kind and V × U below 3). For other
-unplanned work, post one `Human action` asking the operator for a plan
-(`ce-brainstorm`, then `ce-plan`), and keep only that work waiting.
+approved, by absolute path since plans stay untracked, to one Executor running
+`lfg <plan path>` on the machine holding it, as one leaf; `lfg` ships a
+multi-PR plan as one stack. Unplanned work goes straight to `lfg`, one leaf per
+Executor, only when its stored scores predict a routine merge (no sensitive
+kind and V × U below 3). For other unplanned work, post one `Human action`
+asking the operator for a plan (`ce-brainstorm`, then `ce-plan`), and keep only that work waiting.
 
 **Check overlap before every dispatch.** Compare the leaf's expected files
 with the files of every active or parked brief and the diff of every open

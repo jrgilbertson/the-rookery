@@ -47,7 +47,7 @@ Keep the Orca sidebar hierarchy aligned with who dispatched each worker:
 Every brief carries:
 
 - the leaf, its file list, and its Verification; for a planned leaf, the
-  operator's plan path instead, run as `lfg <plan path>`
+  operator's absolute plan path instead, run as `lfg <plan path>`
 - the model picked
 - the ownership line on its own line starting at column 0 in the pull request
   body, with `repo-captain` as the `Owner:` role and the worker's own role as

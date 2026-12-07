@@ -56,6 +56,12 @@ Every brief carries:
   whose prerequisite orders merging only parks instead
   ([Parked builds](#parked-builds))
 - the bot rule and the scrub rule from `SKILL.md`'s Rules for every step
+- the question rule, naming the charter's Loop workspace: ask the operator
+  through Impeccable Loop as Loop's own instructions say, in that workspace.
+  Ask the Captain with `orca orchestration ask` first when the charter may
+  already settle the question (scope, overlap, or an earlier operator
+  decision), and whenever Loop can't take it (no tools, no workspace named, or
+  a failed post)
 - the instruction to show evidence beside each Verification item in the pull
   request body
 - the instruction to keep local service and database stacks running through

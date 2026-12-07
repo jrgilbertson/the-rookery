@@ -152,7 +152,9 @@ Run these steps in order every time:
 3. **Read the charter and state.** With no charter, nothing is approved yet:
    read `AGENTS.md`, ask the operator for scope and Merge Approval, and say
    that routine pull-forward will be on once approved unless they say to stop.
-   Dispatch nothing and merge nothing until both are recorded.
+   Dispatch nothing and merge nothing until both are recorded. Read Impeccable
+   Loop answers with `loop.answer` here, so an answer applies before any merge
+   or dispatch in this wake.
 4. **Reconcile state with live facts.** Before writing any new update, delete
    every `state.md` row whose clear condition is met, checking settled
    pre-merge records, finished rework records, and completed or abandoned
@@ -416,8 +418,8 @@ a follow-up issue for fresh operator approval.
 
 **Decisions and human actions** post once when they come up, through
 Impeccable Loop as its own instructions say, in the Loop workspace the charter
-records, or in the Captain's chat when Loop's tools are unavailable. Read Loop
-answers with `loop.answer` at every wake. They live in `state.md`'s
+records, or in the Captain's chat when Loop can't take them (no tools, no
+recorded workspace, or a failed post). They live in `state.md`'s
 `Open decisions` typed as `Decision`, `Human action`, or `Alert`, and stay
 open until the operator answers or confirms completion.
 Time of day never matters; only what the operator has said does. Routine

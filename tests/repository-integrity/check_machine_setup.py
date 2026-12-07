@@ -24,6 +24,7 @@ MANIFEST = "\n".join(
     if not line.startswith("codex mcp add ")
     or line.startswith(("codex mcp add playwright ", "codex mcp add posthog "))
 )
+ANTIGRAVITY_SECTION = DOCUMENT.split("## Antigravity MCP servers\n", 1)[1].split("\n## ", 1)[0]
 
 
 class MachineSetupTest(unittest.TestCase):
@@ -59,6 +60,11 @@ class MachineSetupTest(unittest.TestCase):
             f"  *) printf '%s\\n' {shlex.quote(output)} ;;\nesac\n"
         )
         cli.chmod(0o755)
+
+    def write_agy_mcp_config(self, servers):
+        config = self.root / ".gemini/config/mcp_config.json"
+        config.parent.mkdir(parents=True, exist_ok=True)
+        config.write_text(json.dumps({"mcpServers": servers}))
 
     def check_machine(
         self, args, *, command="npx", headers=None, posthog_enabled=True, expected_error="",
@@ -152,6 +158,38 @@ class MachineSetupTest(unittest.TestCase):
                     ["@playwright/mcp@latest", "--output-dir", DIRECTORY], headers=headers,
                     expected_error=f"Codex MCP server posthog: missing or incorrect {HEADER} header",
                 )
+
+    def test_antigravity_mcp_servers_follow_the_manifest(self):
+        lines = ANTIGRAVITY_SECTION.splitlines()
+        for line in (
+            "agy mcp add livekit-cloud https://api.livekit.cloud/mcp",
+            "agy mcp add livekit-docs https://docs.livekit.io/mcp",
+            "agy mcp add shadcn npx shadcn@latest mcp",
+        ):
+            self.assertIn(line, lines)
+        (self.root / "MACHINE-SETUP.md").write_text(MANIFEST + "\n" + ANTIGRAVITY_SECTION)
+        # Antigravity stores HTTP servers under serverUrl and stdio servers under command.
+        servers = {
+            name: {"serverUrl": f"https://{name}.example.invalid/mcp"}
+            for name in ("linear", "posthog", "livekit-cloud", "livekit-docs")
+        }
+        servers["shadcn"] = {"command": "npx", "args": ["shadcn@latest", "mcp"]}
+        servers["local-extra"] = {"command": "local-extra"}
+        settings = {"args": ["@playwright/mcp", "--output-dir", DIRECTORY],
+                    "headers": {HEADER: "plugin-learn"}}
+        with self.subTest(registered="all"):
+            self.write_agy_mcp_config(servers)
+            self.check_machine(**settings)
+        with self.subTest(registered="some"):
+            servers["livekit-cloud"]["disabled"] = True
+            del servers["shadcn"]
+            self.write_agy_mcp_config(servers)
+            self.check_machine(
+                **settings, expected_status=0, expected_error="\n".join((
+                    "Missing Antigravity MCP server: livekit-cloud",
+                    "Missing Antigravity MCP server: shadcn",
+                )),
+            )
 
     def test_text_to_cad_installer_expects_its_plugins(self):
         # The installer line, not the script, decides whether text-to-cad's plugins are expected.

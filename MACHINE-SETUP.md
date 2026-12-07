@@ -249,6 +249,7 @@ second time.
 
 ```bash
 claude mcp add --scope user --transport http ai-elements https://registry.ai-sdk.dev/api/mcp
+claude mcp add --scope user --transport http livekit-cloud https://api.livekit.cloud/mcp
 claude mcp add --scope user --transport http livekit-docs https://docs.livekit.io/mcp
 claude mcp add --scope user --transport stdio shadcn -- npx shadcn@latest mcp
 claude mcp add --scope user --transport stdio gemini-docs -- uvx --from git+https://github.com/philschmid/gemini-api-docs-mcp gemini-docs-mcp
@@ -263,6 +264,7 @@ desktop and the CLI.
 ```bash
 codex mcp add ai-elements --url https://registry.ai-sdk.dev/api/mcp
 codex mcp add gemini-docs -- uvx --from git+https://github.com/philschmid/gemini-api-docs-mcp gemini-docs-mcp
+codex mcp add livekit-cloud --url https://api.livekit.cloud/mcp
 codex mcp add livekit-docs --url https://docs.livekit.io/mcp
 codex mcp add posthog --url https://mcp.posthog.com/mcp
 codex mcp add shadcn -- npx shadcn@latest mcp
@@ -292,12 +294,17 @@ PostHog are registered directly with `agy mcp add`. The `x-posthog-mcp-consumer`
 header keeps `learn posthog:instrument-product-analytics` working for
 [automations/analytics-gap-audit.md](automations/analytics-gap-audit.md), giving
 Claude Code (connector), Codex (HTTP MCP), and Antigravity (HTTP MCP) consistent
-PostHog access across machines. Extra Antigravity MCP servers from local
-configuration are allowed by the check below, just like Codex MCP servers.
+PostHog access across machines. The LiveKit and shadcn servers match the Claude
+Code and Codex lists; the `shadcn` stdio command requires `npx`. Extra
+Antigravity MCP servers from local configuration are allowed by the check below,
+just like Codex MCP servers.
 
 ```bash
 agy mcp add linear https://mcp.linear.app/mcp
 agy mcp add --header "x-posthog-mcp-consumer: plugin-learn" posthog https://mcp.posthog.com/mcp
+agy mcp add livekit-cloud https://api.livekit.cloud/mcp
+agy mcp add livekit-docs https://docs.livekit.io/mcp
+agy mcp add shadcn npx shadcn@latest mcp
 ```
 
 ## GitHub CLI

@@ -176,8 +176,8 @@ changed from what, which role input justifies it, and what would reverse it.
 
 ### Captain
 
-The one persistent session per repository that plans with the operator,
-dispatches [Executors](#executor) directly or through
+The one persistent session per repository that builds from the operator's
+plans, dispatches [Executors](#executor) directly or through
 [Domain Leads](#domain-lead), and is the only session that merges in that
 repository. It acts only on the operator's recorded words and on live facts it
 rereads at every wake (each timer tick, operator message, or restart), and it

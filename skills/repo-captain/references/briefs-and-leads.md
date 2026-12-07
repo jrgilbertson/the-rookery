@@ -46,7 +46,9 @@ Keep the Orca sidebar hierarchy aligned with who dispatched each worker:
 
 Every brief carries:
 
-- the leaf, its file list, and its Verification
+- the leaf and the file list the overlap check uses (for a planned leaf, the
+  files its plan names), plus its Verification, or for a planned leaf the
+  operator's absolute plan path, run as `lfg <plan path>`
 - the model picked
 - the ownership line on its own line starting at column 0 in the pull request
   body, with `repo-captain` as the `Owner:` role and the worker's own role as
@@ -76,13 +78,15 @@ A parked build lets a leaf whose prerequisite orders merging only, under
 `SKILL.md`'s start-order rule, do all its work except what depends on the
 final base. Ledgers, guardrail or lint scripts, generated files, and test or
 capture helpers that the prerequisite changes are facts the leaf picks up at
-rebase, not reasons to wait.
+rebase, not reasons to wait. A plan that ships more than one pull request
+never parks: send it to `lfg` once its prerequisite merges, so it keeps its
+stack.
 
 **Build brief.** Dispatch at once with the usual brief, naming the
 prerequisite pull request, and in place of `lfg` tell the Executor to:
 
-- implement through `ce-work mode:return-to-caller`, with focused tests for
-  the leaf's own files (a migration may be written now; the one-migration
+- implement through `ce-work mode:return-to-caller` (passing the plan path
+  for a planned leaf), with focused tests for the leaf's own files (a migration may be written now; the one-migration
   rule applies when it queues to merge)
 - review the local diff with `ce-code-review` and apply its fixes
 - commit on the leaf's own branch, and not push, open a pull request, rebase

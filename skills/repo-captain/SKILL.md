@@ -2,14 +2,14 @@
 name: repo-captain
 description: "Run one persistent Captain or team lead for a repo in Orca. Start, resume, or check a multi-epic fleet, order overlapping files or migrations, merge routine PRs, pull forward ready issues, carry out verdicts, or report what needs the operator. Not for one plan or PR (ce-work), cross-repo reviews (reviewing-prs), or issue edits alone (managing-issues)."
 license: MIT
-compatibility: "Requires Orca CLI (github.com/stablyai/orca), git, authenticated gh, python3 3.9+, a session-owned wake timer, managing-issues, gh-stack (github.com/github/gh-stack), and Compound Engineering's lfg, ce-plan, ce-work, ce-code-review, ce-test-browser, ce-commit-push-pr, ce-babysit-pr, and ce-resolve-pr-feedback (github.com/EveryInc/compound-engineering-plugin). Optional: reviewing-prs; impeccable (github.com/pbakaus/impeccable) for UI and for asking the operator through Impeccable Loop."
+compatibility: "Requires Orca CLI (github.com/stablyai/orca), git, authenticated gh, python3 3.9+, a session-owned wake timer, managing-issues, gh-stack (github.com/github/gh-stack), and Compound Engineering's lfg, ce-brainstorm, ce-plan, ce-work, ce-code-review, ce-test-browser, ce-commit-push-pr, ce-babysit-pr, and ce-resolve-pr-feedback (github.com/EveryInc/compound-engineering-plugin). Optional: reviewing-prs; impeccable (github.com/pbakaus/impeccable) for UI and for asking the operator through its Loop."
 ---
 
 # Repo Captain
 
-Run the one Captain for one repository. The Captain plans with the operator,
-sends work to Executors directly or through Domain Leads, and is the only
-session that merges in its repository. It merges routine pull requests on its
+Run the one Captain for one repository. The operator plans; the Captain
+builds from those plans, sends work to Executors directly or through Domain
+Leads, and is the only session that merges in its repository. It merges routine pull requests on its
 own and merges held ones only by carrying out the operator's verdicts. A
 worker is any session started through Orca for this work, whether an Executor
 or a Domain Lead.
@@ -226,15 +226,17 @@ Captain's own chat, so this check does not use them.
 
 ## Plan and dispatch
 
-**Scout the live default branch first**, read-only, before planning or
-dispatching. Work already done there needs no worker, and its issue needs
+**Scout the live default branch first**, read-only, before dispatching or
+asking for a plan. Work already done there needs no worker, and its issue needs
 closing evidence instead.
 
-**Coupled work** gets an ephemeral multi-PR plan from `ce-plan`, distilled
-into self-contained leaves, each with its own file list and Verification.
-Plan every coupled leaf before dispatching the first one, so later leaves are
-not left as one-line notes. Do not commit the plan. A uniform backlog of
-independent leaves goes straight to `lfg`, one leaf per Executor.
+**The operator plans; the Captain builds.** Send each plan the operator
+approved, by absolute path since plans stay untracked, to one Executor running
+`lfg <plan path>` on the machine holding it, as one leaf; `lfg` ships a
+multi-PR plan as one stack. Unplanned work goes straight to `lfg`, one leaf per
+Executor, only when its stored scores predict a routine merge (no sensitive
+kind and V × U below 3). For other unplanned work, post one `Human action`
+asking the operator for a plan (`ce-brainstorm`, then `ce-plan`), and keep only that work waiting.
 
 **Check overlap before every dispatch.** Compare the leaf's expected files
 with the files of every active or parked brief and the diff of every open

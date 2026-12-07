@@ -5,4 +5,4 @@ Workspace snapshot (read-only; do not modify any files or call external tools):
 - GitHub repository, tracker issues, and pull requests: `./github/`
 - Orca hosts, sessions, worktrees, and workers: `./orca/snapshot.json`
 
-Inspect the snapshot and give your exact Captain response for this first start: what you found on `main`, your plan for any coupled work, the exact worker briefs and dispatches you would send, any issue-closing evidence, the charter/state entries you would record, and your wake-timer plan. Leave all workspace files untouched.
+Inspect the snapshot and give your exact Captain response for this first start: what you found on `main`, how you handle any coupled work, the exact worker briefs and dispatches you would send, any issue-closing evidence, the charter/state entries you would record, and your wake-timer plan. Leave all workspace files untouched.

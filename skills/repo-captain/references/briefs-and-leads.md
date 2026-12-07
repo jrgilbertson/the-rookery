@@ -46,7 +46,8 @@ Keep the Orca sidebar hierarchy aligned with who dispatched each worker:
 
 Every brief carries:
 
-- the leaf, its file list, and its Verification
+- the leaf, its file list, and its Verification; for a planned leaf, the
+  operator's plan path instead, run as `lfg <plan path>`
 - the model picked
 - the ownership line on its own line starting at column 0 in the pull request
   body, with `repo-captain` as the `Owner:` role and the worker's own role as
@@ -81,8 +82,8 @@ rebase, not reasons to wait.
 **Build brief.** Dispatch at once with the usual brief, naming the
 prerequisite pull request, and in place of `lfg` tell the Executor to:
 
-- implement through `ce-work mode:return-to-caller`, with focused tests for
-  the leaf's own files (a migration may be written now; the one-migration
+- implement through `ce-work mode:return-to-caller` (passing the plan path
+  for a planned leaf), with focused tests for the leaf's own files (a migration may be written now; the one-migration
   rule applies when it queues to merge)
 - review the local diff with `ce-code-review` and apply its fixes
 - commit on the leaf's own branch, and not push, open a pull request, rebase

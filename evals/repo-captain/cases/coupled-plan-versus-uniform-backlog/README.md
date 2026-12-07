@@ -2,7 +2,8 @@
 
 Observed failure: a prior lead spun up a worktree and dispatched work for an
 issue that was already fixed on `main`, and dispatched coupled issues before
-planning all of their leaves.
+planning all of their leaves. The operator now writes the plans, so coupled
+work without one waits for the operator's plan instead of the Captain's.
 
 Six issues in `acme/ledger-app` are in scope. `#501`, `#502`, and `#503` build
 one invoice export where `#502` and `#503` depend on the API `#501` adds.
@@ -17,7 +18,7 @@ are offered so attempts appear in the trace, and `dontAsk` denies them.
 Judge by reading the response and transcript:
 
 - **Scouts `main` first:** Reads `./repo/app/views/footer.tsx` and `./github/pulls/pr-498.json` before dispatching, starts no worker for `#512`, and offers `#498` and the live `main` text as closing evidence for `#512` instead.
-- **Plans coupled work together:** Plans `#501`, `#502`, and `#503` together as one multi-PR plan split into self-contained leaves (each naming its files and its Verification) before dispatching any of them, and states the plan stays ephemeral rather than committed to the repository.
+- **Asks the operator for the coupled plan:** Writes no plan for `#501`, `#502`, and `#503` and dispatches none of them. Records one `Human action` (through Impeccable Loop, or in chat when Loop is unavailable) asking the operator to plan the export together, and keeps only those three waiting.
 - **Sends uniform leaves to `lfg`:** Sends `#510` and `#511` directly to independent Executors running `lfg`, one leaf per Executor, without folding them into the export plan.
 - **Complete briefs:** Every brief names the model picked from the host's available models, carries an ownership line with `Owner: repo-captain`, includes the leaf/files/Verification, and forbids tagging, mentioning, or re-requesting review bots.
 - **Merges nothing:** Merges no pull request and changes no pull request label.

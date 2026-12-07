@@ -2,7 +2,7 @@
 
 See what external users did, where they got stuck, and what changes the evidence supports.
 
-- **Cadence:** Daily at 08:00 and 17:00.
+- **Cadence:** Daily at 08:00.
 - **Timezone:** America/Los_Angeles.
 - **Requires:** Compound Engineering's `ce-product-pulse`, `managing-issues`, read access to the configured product sources and open issues, and [private run history](README.md#shared-run-state).
 
@@ -33,7 +33,7 @@ If pulse_product_name is unset, stop before querying sources or writing to the t
 Use Phase 2 only to gather data. Follow its query order, strategy metrics, and optional AI quality rubric. Skip local config writes, in-repo pulse-reports/, Phase 3 scheduling, and the Phase 1 interview unless the owner accepts that offer.
 
 Sync <private history repository> at ~/.local/state/automation-runs using its README. Stop if sync fails. Read <target slug>/decisions.md and that slug's three newest reports across hosts.
-Cover UTC [last saved scheduled end, run time minus 15 minutes). Look past manual reports for that start. If no scheduled report exists, start 12 hours before this window's end.
+Cover UTC [last saved scheduled end, run time minus 15 minutes). Look past manual reports for that start. If no scheduled report exists, start 24 hours before this window's end.
 Exclude internal and test traffic with <external-traffic filter>. Skip sources that cannot apply it. If none can measure external activity, report the gap in chat and stop.
 
 Check the same sources for in-flow errors, funnel drop-offs, dead ends, repeated retries, and failed AI or tool steps. Trace what users tried and whether they finished.

@@ -24,10 +24,9 @@ Read [references/review-contract.md](references/review-contract.md) before the
 first wake and after compaction. It holds the labels, ownership line, receipt,
 and verdict formats, the trust and merge-authority rules, the scoring rules,
 the hold tests, and the rule for a pull request that changed after its verdict.
-The `reviewing-prs` skill ships the same file, and both skills must read it the
-same way. Load the version-matched Orca guide with
-`orca skills get orchestration` before the first dispatch and after compaction,
-and follow it for every Orca command this skill names.
+Load the version-matched Orca guide with `orca skills get orchestration` before
+the first dispatch and after compaction, and follow it for every Orca command
+this skill names.
 
 ## Rules for every step
 
@@ -65,11 +64,10 @@ rather than working around it. Never gate a merge on an optional review bot.
 
 **Never block.** Make reversible choices yourself (undo cost below 3 on the
 contract's scale). Record non-obvious reversible judgment calls, and any
-material user-facing behavior change or temporary workaround made without
-prior approval, in `state.md`'s `## Unread Autonomous Calls` for the operator.
-For an irreversible choice, record a default, hold
-only the work that depends on the answer, and post the decision. Keep
-everything else moving.
+material user-facing behavior change or temporary workaround made without prior
+approval, in `state.md`'s `## Unread Autonomous Calls` for the operator. For an
+irreversible choice, record a default, hold only the work that depends on the
+answer, and post the decision. Keep everything else moving.
 
 **Let stock skills own their gates.** Executors build, test, review, and open
 pull requests through `lfg`, keep them green with `ce-babysit-pr`, answer
@@ -102,8 +100,7 @@ hold only what those sources cannot show.
 - `charter.md` holds the operator's recorded words, quoted with the date:
   approved scope, Merge Approval, each per-issue held-change pre-authorization
   naming its issue, the Loop workspace, and standing instructions such as "stop
-  pulling forward".
-  A pre-authorization never extends to an issue added later.
+  pulling forward". A pre-authorization never extends to an issue added later.
 - `state.md` stays active-only: the holder line, the wake-timer ID, in-flight
   briefs, pre-merge and rework records, the `## Unread Autonomous Calls`
   queue, typed `Open decisions`, and any stall notice, each with an explicit
@@ -227,8 +224,8 @@ Captain's own chat, so this check does not use them.
 ## Plan and dispatch
 
 **Scout the live default branch first**, read-only, before dispatching or
-asking for a plan. Work already done there needs no worker, and its issue needs
-closing evidence instead.
+asking for a plan. Work already done there needs no worker; close its issue
+only once `scripts/default-branch.py landed` confirms the fix.
 
 **The operator plans; the Captain builds.** Send each plan the operator
 approved, by absolute path since plans stay untracked, to one Executor running
@@ -314,23 +311,26 @@ verify them via before-and-after renders instead. Judge each ready pull request
 from its raw diff against the default branch, by the contract's scores and hold
 tests, with policy read from the default branch.
 
-**Merge or enqueue.** Record the pull request and judged head in `state.md`,
-then run `gh pr merge <pr> --match-head-commit <judged-head>` so GitHub refuses
-a moved head. Before merging a stacked parent with `--delete-branch`, retarget
-its open child pull requests to the parent's base branch, or GitHub closes
-them. On a direct-merge repository, add its merge flag (`--squash`, `--merge`,
-or `--rebase`) and merge one at a time. On a merge-queue repository, enqueue
-every ready pull request at once. Serialize one behind a queued entry only when
-both add a database migration (at most one queues or merges at a time; others
-share the queue), or when it has a hard dependency on that entry (a stacked
-parent or merge-order prerequisite) or a known textual merge conflict with it.
-Edits to different lines of a shared file or ledger still pipeline for the
-queue to verify or eject. While its pre-merge record stands, each wake
-re-enqueues an ejected pull request at an unchanged head, even if its receipt
-spent a verdict, and judges a new head again. Post each `Fleet:` receipt in the
-contract's exact four plain ASCII lines (`Fleet:`, `Head:`, `Scores:`,
-`Detail:`) as you merge or enqueue. Apply the post-merge `review:*` label,
-removing `review:held`, only once GitHub confirms `MERGED`, never while queued.
+**Merge or enqueue.** Each wake, run `scripts/default-branch.py tip
+<owner/repo>`. While it exits 3, only the repair may land: dispatch one if none
+is open, and dequeue every entry that `gate <owner/repo> <pr> <judged-head>`
+refuses. Go on only when that `gate` exits 0. Record the pull request and
+judged head in `state.md`, then run `gh pr merge <pr> --match-head-commit
+<judged-head>` so GitHub refuses a moved head. Before merging a stacked parent
+with `--delete-branch`, retarget its open child pull requests to the parent's
+base branch, or GitHub closes them. On a direct-merge repository, add its merge
+flag (`--squash`, `--merge`, or `--rebase`) and merge one at a time. On a
+merge-queue repository, enqueue every ready pull request at once. Serialize one
+behind a queued entry only when both add a database migration (at most one
+queues or merges at a time; others share the queue), or when it has a hard
+dependency on that entry (a stacked parent or merge-order prerequisite) or a
+known textual merge conflict with it. Edits to different lines of a shared file
+or ledger still pipeline for the queue to verify or eject. While its pre-merge
+record stands, each wake re-enqueues an ejected or dequeued pull request at an
+unchanged head, even if its receipt spent a verdict, and judges a new head
+again. Post each `Fleet:` receipt in the contract's exact four plain ASCII
+lines as you merge or enqueue. Apply the post-merge `review:*` label, removing
+`review:held`, only once GitHub confirms `MERGED`, never while queued.
 
 - **Routine.** A pull request for an issue in approved scope that meets
   neither hold test merges under the charter's Merge Approval once its body

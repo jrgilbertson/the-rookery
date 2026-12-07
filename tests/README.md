@@ -97,6 +97,14 @@ enforces:
   Base's views, the task template's properties, and the structure note. It
   then breaks temporary copies of the assets one way at a time and confirms
   each check reports the break.
+- [`tests/repo-captain/fixtures/run-default-branch-tests.py`](repo-captain/fixtures/run-default-branch-tests.py):
+  runs the shipped `skills/repo-captain/scripts/default-branch.py` with a
+  read-only `gh` stub first on `PATH`. It covers the tip check and the red-main
+  lock (a green or still-running tip, the repair, heads off the red tip, still
+  failing, or not the judged head, and a check run and status sharing a name),
+  closing evidence (merged into the default branch or a stack parent, open,
+  unknown, an uppercase SHA), fail-closed reads, refused arguments, and the
+  script's read-only source.
 - [`tests/repo-captain/fixtures/run-pr-check-tests.py`](repo-captain/fixtures/run-pr-check-tests.py):
   runs the shipped `skills/repo-captain/scripts/pr-check.py` with a read-only
   `gh` stub first on `PATH`. It covers snapshot changes, ignored noise,

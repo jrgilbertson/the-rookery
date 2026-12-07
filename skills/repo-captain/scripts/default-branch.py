@@ -113,7 +113,10 @@ def gate(owner: str, name: str, pr: int) -> tuple[int, dict]:
     if not commits or commits[0]["commit"]["oid"] != head:
         raise Unread(f"pull request #{pr} head moved while it was read")
     _, passed = checks(commits[0]["commit"])
-    status = graphql(COMPARE, owner=owner, name=name, head=head)["defaultBranchRef"]["compare"]["status"]
+    branch = graphql(COMPARE, owner=owner, name=name, head=head)["defaultBranchRef"]
+    if branch["target"]["oid"] != tip["oid"]:
+        raise Unread("the default branch moved while it was read")
+    status = branch["compare"]["status"]
     if status not in ("AHEAD", "IDENTICAL"):
         return NO, {**found, "reason": f"head {head} does not contain the red tip"}
     unfixed = sorted(failed - passed)

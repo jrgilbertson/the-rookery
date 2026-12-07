@@ -105,8 +105,8 @@ def gate_reply(tip_nodes: list, head_nodes: list, more: bool = False, head_oid: 
     return data({"defaultBranchRef": {"target": commit(TIP, tip_nodes, more)}, "pullRequest": pull})
 
 
-def compare_reply(status: str) -> dict:
-    return data({"defaultBranchRef": {"name": "main", "target": {"oid": TIP}, "compare": {"status": status}}})
+def compare_reply(status: str, tip: str = TIP) -> dict:
+    return data({"defaultBranchRef": {"name": "main", "target": {"oid": tip}, "compare": {"status": status}}})
 
 
 def merged_reply(state: str, base: str) -> dict:
@@ -131,6 +131,8 @@ def test_gate() -> None:
     check(out.get("failed") == ["lint", "test"], f"failed checks should be listed: {out}")
     check(len(calls) == 2 and f"head={HEAD}" in calls[1], f"repair check should compare the head: {calls}")
 
+    code, out, _ = run(["gate", REPO, "7"], [gate_reply(red, fixed), compare_reply("AHEAD", tip="d" * 40)])
+    check(code == 1 and "moved" in out.get("reason", ""), f"a default branch that moved between reads must fail closed: {code} {out}")
     code, out, _ = run(["gate", REPO, "7"], [gate_reply(red, fixed), compare_reply("DIVERGED")])
     check(code == 3 and "does not contain the red tip" in out.get("reason", ""), f"a head off the red tip is not the repair: {code} {out}")
     code, out, _ = run(["gate", REPO, "7"], [gate_reply(red, fixed), compare_reply("BEHIND")])

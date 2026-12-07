@@ -105,6 +105,10 @@ def gate_reply(tip_nodes: list, head_nodes: list, more: bool = False, head_oid: 
     return data({"defaultBranchRef": {"target": commit(TIP, tip_nodes, more)}, "pullRequest": pull})
 
 
+def tip_reply(nodes: list, more: bool = False) -> dict:
+    return data({"defaultBranchRef": {"target": commit(TIP, nodes, more)}})
+
+
 def compare_reply(status: str, tip: str = TIP) -> dict:
     return data({"defaultBranchRef": {"name": "main", "target": {"oid": tip}, "compare": {"status": status}}})
 
@@ -115,46 +119,67 @@ def merged_reply(state: str, base: str) -> dict:
 
 def test_gate() -> None:
     green = [run_check("test"), status_context("deploy", "SUCCESS")]
-    code, out, calls = run(["gate", REPO, "7"], [gate_reply(green, [])])
+    code, out, calls = run(["gate", REPO, "7", HEAD], [gate_reply(green, [])])
     check(code == 0 and out.get("red") is False, f"green tip should let any pull request merge: {code} {out}")
     check(len(calls) == 1, f"a green tip needs one read, made {len(calls)}")
     check(["-F", "pr=7"] == calls[0][-2:] if calls else False, f"pr should pass as an integer field: {calls}")
 
     running = [run_check("test", None, "IN_PROGRESS"), status_context("deploy", "PENDING")]
-    code, out, _ = run(["gate", REPO, "7"], [gate_reply(running, [])])
+    code, out, _ = run(["gate", REPO, "7", HEAD], [gate_reply(running, [])])
     check(code == 0 and out.get("red") is False, f"checks still running are not red: {code} {out}")
 
     red = [run_check("test", "FAILURE"), status_context("lint", "ERROR"), run_check("docs")]
     fixed = [run_check("test"), status_context("lint", "SUCCESS")]
-    code, out, calls = run(["gate", REPO, "7"], [gate_reply(red, fixed), compare_reply("AHEAD")])
+    code, out, calls = run(["gate", REPO, "7", HEAD], [gate_reply(red, fixed), compare_reply("AHEAD")])
     check(code == 0 and out.get("repair") is True, f"the repair should merge on a red tip: {code} {out}")
     check(out.get("failed") == ["lint", "test"], f"failed checks should be listed: {out}")
     check(len(calls) == 2 and f"head={HEAD}" in calls[1], f"repair check should compare the head: {calls}")
 
-    code, out, _ = run(["gate", REPO, "7"], [gate_reply(red, fixed), compare_reply("AHEAD", tip="d" * 40)])
+    code, out, _ = run(["gate", REPO, "7", HEAD], [gate_reply(red, fixed), compare_reply("AHEAD", tip="d" * 40)])
     check(code == 1 and "moved" in out.get("reason", ""), f"a default branch that moved between reads must fail closed: {code} {out}")
-    code, out, _ = run(["gate", REPO, "7"], [gate_reply(red, fixed), compare_reply("DIVERGED")])
+    code, out, _ = run(["gate", REPO, "7", HEAD], [gate_reply(red, fixed), compare_reply("DIVERGED")])
     check(code == 3 and "does not contain the red tip" in out.get("reason", ""), f"a head off the red tip is not the repair: {code} {out}")
-    code, out, _ = run(["gate", REPO, "7"], [gate_reply(red, fixed), compare_reply("BEHIND")])
+    code, out, _ = run(["gate", REPO, "7", HEAD], [gate_reply(red, fixed), compare_reply("BEHIND")])
     check(code == 3, f"a head behind the red tip is not the repair: {code} {out}")
 
     half = [run_check("test"), status_context("lint", "FAILURE")]
-    code, out, _ = run(["gate", REPO, "7"], [gate_reply(red, half), compare_reply("AHEAD")])
+    code, out, _ = run(["gate", REPO, "7", HEAD], [gate_reply(red, half), compare_reply("AHEAD")])
     check(code == 3 and out.get("reason") == "head has not passed: lint", f"a head still failing a red check is locked: {code} {out}")
-    code, out, _ = run(["gate", REPO, "7"], [gate_reply(red, [run_check("test")]), compare_reply("AHEAD")])
+    code, out, _ = run(["gate", REPO, "7", HEAD], [gate_reply(red, [run_check("test")]), compare_reply("AHEAD")])
     check(code == 3 and "lint" in out.get("reason", ""), f"a red check missing on the head is locked: {code} {out}")
 
     dup = [run_check("test"), run_check("test", "FAILURE")]
-    code, out, _ = run(["gate", REPO, "7"], [gate_reply(dup, []), compare_reply("AHEAD")])
+    code, out, _ = run(["gate", REPO, "7", HEAD], [gate_reply(dup, []), compare_reply("AHEAD")])
     check(code == 3 and out.get("failed") == ["test"], f"a failure beside a same-named pass is still red: {code} {out}")
 
-    code, out, _ = run(["gate", REPO, "7"], [gate_reply(green, [], more=True)])
+    mixed = [run_check("test", "FAILURE")]
+    code, out, _ = run(["gate", REPO, "7", HEAD], [gate_reply(mixed, [status_context("test", "SUCCESS")]), compare_reply("AHEAD")])
+    check(code == 3 and out.get("reason") == "head has not passed: test", f"a passing status must not clear a failed check run of the same name: {code} {out}")
+    code, out, _ = run(["gate", REPO, "7", "c" * 40], [gate_reply(red, fixed), compare_reply("AHEAD")])
+    check(code == 3 and "judged head" in out.get("reason", ""), f"a repair must be the judged head: {code} {out}")
+    code, out, _ = run(["gate", REPO, "7", HEAD.upper()], [gate_reply(red, fixed), compare_reply("AHEAD")])
+    check(code == 0 and out.get("repair") is True, f"an uppercase judged head should match: {code} {out}")
+    for bad in (["gate", REPO, "7"], ["gate", REPO, "7", "abc1234"], ["gate", REPO, "7", "$(id)"]):
+        code, _, calls = run(bad, [])
+        check(code == 2 and not calls, f"{bad} should be refused before any read: {code} {calls}")
+
+    code, out, calls = run(["tip", REPO], [tip_reply(green)])
+    check(code == 0 and out == {"red": False, "tip": TIP}, f"a green tip should exit 0: {code} {out}")
+    check(len(calls) == 1 and "pr=" not in " ".join(calls[0]), f"tip should read only the default branch: {calls}")
+    code, out, _ = run(["tip", REPO], [tip_reply(red)])
+    check(code == 3 and out.get("failed") == ["lint", "test"], f"a red tip should exit 3 and list its failures: {code} {out}")
+    code, out, _ = run(["tip", REPO], [tip_reply(running)])
+    check(code == 0, f"a tip still running is not red: {code} {out}")
+    code, out, _ = run(["tip", REPO], [tip_reply(green, more=True)])
+    check(code == 1, f"tip with more than 100 checks must fail closed: {code} {out}")
+
+    code, out, _ = run(["gate", REPO, "7", HEAD], [gate_reply(green, [], more=True)])
     check(code == 1, f"more than 100 checks must fail closed: {code} {out}")
-    code, out, _ = run(["gate", REPO, "7"], [gate_reply(red, fixed, head_oid="c" * 40)])
+    code, out, _ = run(["gate", REPO, "7", HEAD], [gate_reply(red, fixed, head_oid="c" * 40)])
     check(code == 1, f"a head that moved while read must fail closed: {code} {out}")
-    code, out, _ = run(["gate", REPO, "7"], [{"stderr": "HTTP 401: Bad credentials\n", "exit": 1}])
+    code, out, _ = run(["gate", REPO, "7", HEAD], [{"stderr": "HTTP 401: Bad credentials\n", "exit": 1}])
     check(code == 1 and "Bad credentials" in out.get("reason", ""), f"a failed read must fail closed: {code} {out}")
-    code, out, _ = run(["gate", REPO, "7"], [{"stdout": "not json", "exit": 0}])
+    code, out, _ = run(["gate", REPO, "7", HEAD], [{"stdout": "not json", "exit": 0}])
     check(code == 1, f"an unreadable reply must fail closed: {code} {out}")
 
 
@@ -173,6 +198,8 @@ def test_landed() -> None:
         code, out, calls = run(["landed", REPO, "abc1234"], [compare_reply(status)])
         check(code == want, f"commit compared {status} should exit {want}: {code} {out}")
     check(bool(calls) and "head=abc1234" in calls[0], f"the commit should be compared against main: {calls}")
+    code, out, calls = run(["landed", REPO, "ABC1234"], [compare_reply("BEHIND")])
+    check(code == 0 and bool(calls) and "head=abc1234" in calls[0], f"an uppercase commit should be accepted and lowercased: {code} {calls}")
     code, out, _ = run(["landed", REPO, "abc1234"], [not_found("Could not resolve head ref 'abc1234'.")])
     check(code == 3, f"an unknown commit has not landed: {code} {out}")
     partly = {"stdout": json.dumps({"data": None, "errors": [{"type": "RATE_LIMITED", "message": "slow down"}]}), "exit": 1}

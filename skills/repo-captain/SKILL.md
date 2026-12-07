@@ -311,10 +311,11 @@ verify them via before-and-after renders instead. Judge each ready pull request
 from its raw diff against the default branch, by the contract's scores and hold
 tests, with policy read from the default branch.
 
-**Merge or enqueue.** Go on only when `scripts/default-branch.py gate
-<owner/repo> <pr>` exits 0; while the default branch is red, only its repair
-passes, so dispatch one when none is open. Record the pull request and judged
-head in `state.md`, then run `gh pr merge <pr> --match-head-commit
+**Merge or enqueue.** Each wake, run `scripts/default-branch.py tip
+<owner/repo>`. While it exits 3, only the repair may land: dispatch one if none
+is open, and dequeue every entry that `gate <owner/repo> <pr> <judged-head>`
+refuses. Go on only when that `gate` exits 0. Record the pull request and
+judged head in `state.md`, then run `gh pr merge <pr> --match-head-commit
 <judged-head>` so GitHub refuses a moved head. Before merging a stacked parent
 with `--delete-branch`, retarget its open child pull requests to the parent's
 base branch, or GitHub closes them. On a direct-merge repository, add its merge
@@ -325,12 +326,11 @@ queues or merges at a time; others share the queue), or when it has a hard
 dependency on that entry (a stacked parent or merge-order prerequisite) or a
 known textual merge conflict with it. Edits to different lines of a shared file
 or ledger still pipeline for the queue to verify or eject. While its pre-merge
-record stands, each wake re-enqueues an ejected pull request at an unchanged
-head, even if its receipt spent a verdict, and judges a new head again. Post
-each `Fleet:` receipt in the contract's exact four plain ASCII lines (`Fleet:`,
-`Head:`, `Scores:`, `Detail:`) as you merge or enqueue. Apply the post-merge
-`review:*` label, removing `review:held`, only once GitHub confirms `MERGED`,
-never while queued.
+record stands, each wake re-enqueues an ejected or dequeued pull request at an
+unchanged head, even if its receipt spent a verdict, and judges a new head
+again. Post each `Fleet:` receipt in the contract's exact four plain ASCII
+lines as you merge or enqueue. Apply the post-merge `review:*` label, removing
+`review:held`, only once GitHub confirms `MERGED`, never while queued.
 
 - **Routine.** A pull request for an issue in approved scope that meets
   neither hold test merges under the charter's Merge Approval once its body

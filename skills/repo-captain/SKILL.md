@@ -415,8 +415,8 @@ a follow-up issue for fresh operator approval.
 ## Operator attention
 
 **Decisions and human actions** post once when they come up, through
-Impeccable Loop (`loop.post`, `blocking: false`, the Loop workspace the charter
-records) when its tools are available, else in the Captain's chat. Read Loop
+Impeccable Loop as its own instructions say, in the Loop workspace the charter
+records, or in the Captain's chat when Loop's tools are unavailable. Read Loop
 answers with `loop.answer` at every wake. They live in `state.md`'s
 `Open decisions` typed as `Decision`, `Human action`, or `Alert`, and stay
 open until the operator answers or confirms completion.

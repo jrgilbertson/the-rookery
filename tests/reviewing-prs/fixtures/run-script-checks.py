@@ -250,9 +250,11 @@ def check_block_refusals() -> None:
         scratch.block("acme/ledger-app#421")["repo"] = "acme/ledger-app"
         scratch.block("acme/ledger-app#418")["number"] = 418
         scratch.block("acme/ledger-app#409")["postedVerdict"] = {"verdict": "merge"}
+        scratch.block("acme/ledger-app#432")["priorVerdict"] = {"verdict": "merge", "head": "c" * 40}
         stderr = scratch.refused("blocks that set collected fields", "acme/ledger-app#421", "repo",
-                                 "acme/ledger-app#418", "number", "acme/ledger-app#409", "postedVerdict")
-        check(len(stderr.strip().splitlines()) == 3, f"each refused block gets one line: {stderr.strip()!r}")
+                                 "acme/ledger-app#418", "number", "acme/ledger-app#409", "postedVerdict",
+                                 "acme/ledger-app#432", "priorVerdict")
+        check(len(stderr.strip().splitlines()) == 4, f"each refused block gets one line: {stderr.strip()!r}")
 
     def two_bad_blocks(scratch: Round) -> None:
         scratch.block("acme/ledger-app#421")["call"] = "ready"
@@ -278,6 +280,7 @@ def check_block_refusals() -> None:
 
 
 def check_results(scratch: Round) -> None:
+    scratch.pr("acme/ledger-app#409")["priorVerdict"] = {"verdict": "request changes", "head": "d" * 40, "notes": "Older."}
     first = scratch.assemble()
     check(first.returncode == 0, f"assembling before posting must succeed: {first.stderr.strip()!r}")
     if first.returncode != 0:
@@ -305,6 +308,11 @@ def check_results(scratch: Round) -> None:
     posted = {f"{pr['repo']}#{pr['number']}": pr.get("postedVerdict") for pr in after["prs"]}
     check(posted["acme/ledger-app#409"] == {"verdict": "merge"},
           f"a posted merge with empty notes must be marked without notes: {posted['acme/ledger-app#409']}")
+    prior = {f"{pr['repo']}#{pr['number']}": pr.get("priorVerdict") for pr in after["prs"]}
+    check(prior["acme/ledger-app#409"] is None,
+          f"a card marked as posted must lose its prior verdict and keep only the posted one: {prior['acme/ledger-app#409']}")
+    check(prior["acme/ledger-app#418"] == load(COLLECTED)["prs"][1]["priorVerdict"],
+          f"a card that was not marked must keep its prior verdict: {prior['acme/ledger-app#418']}")
     check(posted["acme/ledger-app#421"] == {"verdict": "request changes", "notes": "Keep the old rounding."},
           f"a posted request for changes must be marked with its notes: {posted['acme/ledger-app#421']}")
     check(posted["acme/ledger-app#418"] is None, "a verdict posted at another head must not be marked")
@@ -312,6 +320,9 @@ def check_results(scratch: Round) -> None:
     for pr in after["prs"]:
         if f"{pr['repo']}#{pr['number']}" in ("acme/ledger-app#409", "acme/ledger-app#421"):
             pr.pop("postedVerdict")
+    for pr in before["prs"]:
+        if f"{pr['repo']}#{pr['number']}" == "acme/ledger-app#409":
+            pr.pop("priorVerdict")
     check(after == before, "assembling with a results file must leave every other entry unchanged")
 
 
@@ -540,6 +551,14 @@ def ago(**delta: int) -> str:
 def check_collected_round(scratch: Collection) -> None:
     scratch.world["repos"]["acme/ledger-app"]["prs"]["436"]["comments"] += [
         {"by": "other", "body": "update"} for _ in range(101)]
+    kit = scratch.world["repos"]["acme/cli-kit"]["prs"]
+    # A verdict at the current head, then a newer one that names an older head: the newer one is the prior verdict.
+    kit["138"]["comments"] = [
+        {"at": "@-6h", "body": f'Verdict: merge\nHead: {kit["138"]["head"]}\nNotes: ""'},
+        {"at": "@-5h", "body": f'Verdict: request changes\nHead: {"2" * 40}\nNotes: "Wrong base."'}]
+    # An in-flight row never carries a verdict, even one at its head.
+    flight = scratch.world["repos"]["acme/ledger-app"]["prs"]["440"]
+    flight["comments"] = [{"at": "@-2h", "body": f'Verdict: merge\nHead: {flight["head"]}\nNotes: ""'}]
     last_audit = ago(days=2)
     scratch.seed_state({"acme/ledger-app": last_audit, "acme/docs-site": "2026-11-20T00:00:00Z",
                         "acme/elsewhere": "2026-11-01T00:00:00Z"})
@@ -586,9 +605,25 @@ def check_collected_round(scratch: Collection) -> None:
           == {"verdict": "request changes", "notes": "Take the amount from the billing helper."}
           and "request changes already posted at this head" in prs["acme/ledger-app#436"]["status"],
           f"the operator's verdict at the reviewed head must be carried as postedVerdict: {prs['acme/ledger-app#436']}")
+    check("priorVerdict" not in prs["acme/ledger-app#436"],
+          f"a verdict newer than the last hold stands, with no prior verdict beside it: {prs['acme/ledger-app#436']}")
     check("postedVerdict" not in prs["acme/ledger-app#418"]
-          and "merge verdict posted at another head" in prs["acme/ledger-app#418"]["status"],
-          f"a verdict at another head must be flagged and never carried as posted: {prs['acme/ledger-app#418']}")
+          and prs["acme/ledger-app#418"].get("priorVerdict") == {"verdict": "merge", "head": "1" * 40}
+          and "merge verdict posted at another head (1111111)" in prs["acme/ledger-app#418"]["status"],
+          f"a verdict at another head must be carried as the prior verdict, never as posted: {prs['acme/ledger-app#418']}")
+    held_head = scratch.world["repos"]["acme/ledger-app"]["prs"]["421"]["head"]
+    check("postedVerdict" not in prs["acme/ledger-app#421"]
+          and prs["acme/ledger-app#421"].get("priorVerdict") == {"verdict": "merge", "head": held_head}
+          and "already posted" not in prs["acme/ledger-app#421"]["status"]
+          and "another head" not in prs["acme/ledger-app#421"]["status"],
+          f"a hold after a verdict at the head must leave that verdict as prior only: {prs['acme/ledger-app#421']}")
+    check("postedVerdict" not in prs["acme/cli-kit#138"]
+          and prs["acme/cli-kit#138"].get("priorVerdict")
+          == {"verdict": "request changes", "head": "2" * 40, "notes": "Wrong base."},
+          f"a newer verdict at an older head must replace an earlier one at the current head: {prs['acme/cli-kit#138']}")
+    check(not any(key in pr for pr in prs.values() if pr["bucket"] == "in-flight"
+                  for key in ("postedVerdict", "priorVerdict")),
+          "an in-flight row must never carry a posted or prior verdict")
     check(prs["acme/ledger-app#421"]["size"] == {"additions": 19, "deletions": 4, "files": 3},
           f"the size must come from GitHub: {prs['acme/ledger-app#421']['size']}")
 
@@ -947,6 +982,17 @@ def check_receipts() -> None:
     changes = comment(f'Verdict: request changes\nHead: {"cd" * 20}\nNotes: "No."', "2026-12-05T00:00:00Z")
     check(receipts.merge_authority([merge, auto, changes], OPERATOR, head).passes is False,
           "a newest verdict of request changes must fail at any head")
+    newest = receipts.newest_verdict_or_hold
+    look = comment("Fleet: hold\nHead: abababa\nScores: V=3 U=1\nDetail: Look again.", "2026-12-02T00:00:00Z")
+    check(newest([], OPERATOR) is None, "with no verdict or hold there is no newest event")
+    check(newest([merge, look], OPERATOR) == receipts.parse_receipt(look["body"], look["createdAt"]),
+          "a hold after a verdict must be the newest event")
+    check(newest([{**look, "createdAt": "2026-11-30T00:00:00Z"}, merge], OPERATOR)
+          == receipts.parse_verdict(merge["body"], merge["createdAt"]), "a verdict after a hold must be the newest event")
+    check(newest([merge, {**look, "author": {"login": "someone-else"}}], OPERATOR)
+          == receipts.parse_verdict(merge["body"], merge["createdAt"]), "a hold by another login must be ignored")
+    check(newest([merge, later_auto, risky], OPERATOR) == receipts.parse_verdict(merge["body"], merge["createdAt"]),
+          "auto-merge and verdict-delta receipts must be ignored")
     owner_line = f"Owner: repo-captain · Author: worker-1 · Operator: {OPERATOR}"
     cases = {
         ("Intro.\r\n" + owner_line + "\r\nMore.", OPERATOR, False): ("trusted", "repo-captain"),

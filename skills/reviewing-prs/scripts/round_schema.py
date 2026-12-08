@@ -25,8 +25,12 @@ collected.json: written by the collection script, read by assemble
         checks    "pass", "fail" or "pending"
         conflict  true when it conflicts with its base
         size      {additions, deletions, files}
-        postedVerdict   optional; the verdict already posted at this head:
-                  {verdict: "merge" | "request changes", notes?}
+        postedVerdict   optional, cards only; the operator's verdict that
+                  still stands: it names this head and no hold receipt came
+                  after it. {verdict: "merge" | "request changes", notes?}
+        priorVerdict    optional, cards only, never beside postedVerdict;
+                  the operator's newest verdict when none stands, shown
+                  read-only: {verdict, head, notes?}
     merged      list, one entry per repository whose merges were audited:
         repo
         windowStart, windowEnd   the audit window, as times
@@ -90,8 +94,8 @@ results.json: optional, written by the posting script's apply step
     request it handled. `head` is the head the posted comment names and
     `posted` is true once the comment is confirmed on GitHub. Assembly marks
     `postedVerdict` on a card only for an entry with `posted` true, a verdict
-    of "merge" or "request changes", and a head equal to the card's. Other
-    keys in an entry are ignored.
+    of "merge" or "request changes", and a head equal to the card's, and
+    removes that card's `priorVerdict`. Other keys in an entry are ignored.
 
 round.json: written only by assemble, read by the build and the page
     scope, generated, notices, merged   as in collected.json
@@ -211,6 +215,7 @@ COLLECTED_REQUIRED = {
 }
 COLLECTED_OPTIONAL = {
     "postedVerdict": Obj({"verdict": _one_of(*POSTED_VERDICTS)}, {"notes": _words}),
+    "priorVerdict": Obj({"verdict": _one_of(*POSTED_VERDICTS), "head": _head}, {"notes": _words}),
 }
 COLLECTED_PR = Obj(COLLECTED_REQUIRED, COLLECTED_OPTIONAL)
 

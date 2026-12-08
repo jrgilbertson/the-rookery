@@ -99,13 +99,18 @@
       "head": "9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b",
       "owner": "No owner",
       "bucket": "unclassified",
-      "status": "checks pass · no conflict",
+      "status": "checks pass · no conflict · request changes verdict posted at another head (1111111)",
       "checks": "pass",
       "conflict": false,
       "size": {
         "additions": 88,
         "deletions": 41,
         "files": 9
+      },
+      "priorVerdict": {
+        "verdict": "request changes",
+        "head": "1111111111111111111111111111111111111111",
+        "notes": "Move the new migration to its own pull request."
       },
       "does": "The money formatter was named for cents, which is wrong for currencies that have no cents, and this pull request renames it everywhere it is used. In the same change it adds a required column to the subscriptions table and starts sending a new event when a plan changes.",
       "eli5": "It says it only gives one thing a better name. It also adds a new box that every subscription must fill in, and that box stays even if the change is undone.",

@@ -741,6 +741,12 @@ def check_storage(page: str, scratch: Path, original: dict) -> None:
           "a saved choice that differs from the verdict posted at this head stays")
     check(pressed(card(kept_other, moved["title"])) == ["changes"] and key_of(moved) in kept_other["storage"],
           "a saved choice equal to a verdict posted at an earlier head stays, because that verdict does not cover this head")
+    returned = copy.deepcopy(original)
+    by_number(returned, 436)["priorVerdict"].update(stands=False, superseded=True, why="A hold receipt posted after this verdict returned the pull request to you.")
+    same = {key_of(posted): saved("changes", posted["priorVerdict"]["notes"])}
+    (kept_fresh,) = render(fill(json.dumps(returned), scratch)[0], scratch, stored=same)
+    check(pressed(card(kept_fresh, posted["title"])) == ["changes"] and key_of(posted) in kept_fresh["storage"],
+          "a fresh choice equal to a verdict at this head that no longer stands stays, because that verdict needs a fresh decision")
     check(pressed(card(start, settled["title"])) == ["defer"] and f"acme/ledger-app#432 @ {settled['head']} | defer | " in start["box"]["value"],
           "a fresh choice saved on a decided card is recalled and copied like any other")
     check(pressed(card(start, by_number(original, 409)["title"])) == [], "a choice saved at another head must not recall")

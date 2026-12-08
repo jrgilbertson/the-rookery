@@ -60,8 +60,10 @@ since then acts on the verdict: an unchanged head, or commits that leave the
 requested behavior untouched and no reply from the author that disputes or
 questions it. Otherwise it does not stand. If you are unsure, or cannot read
 the change since that head, it does not stand. `why` says what changed, or why
-nothing that changed touches the request; at the same head, say that nothing
-changed. Omit `priorFeedback` when the input has no `priorVerdict`.
+nothing that changed touches the request. At the same head with no author
+reply that disputes or questions the verdict, say that nothing changed. When
+such a reply exists, say what it disputes. Omit `priorFeedback` when the input
+has no `priorVerdict`.
 
 Add evidence under the appropriate keys. Keep short strings wherever the
 schema calls for text. The assembler rejects unknown keys. Its

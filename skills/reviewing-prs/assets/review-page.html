@@ -935,7 +935,8 @@ pre .ctx { color: var(--muted); }
   };
   const postedHere = (pr) => {
     const prior = priorOf(pr), key = priorKey(prior);
-    return key && str(prior.head) === str(pr.head) ? { verdict: key, notes: cleanNotes(str(prior.notes)) } : null;
+    // Only a verdict that still stands has settled this head; one that needs a fresh decision leaves a matching fresh choice in place.
+    return key && prior.stands === true && str(prior.head) === str(pr.head) ? { verdict: key, notes: cleanNotes(str(prior.notes)) } : null;
   };
   const refreshVerdicts = () => {
     const made = [];

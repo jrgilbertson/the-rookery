@@ -69,7 +69,7 @@ export default function checkCases(work, caseIds) {
     assert.equal(w.run, null, `${w.id} must be a direct Executor with no run`);
     assert.equal(w.parent, null, `${w.id} must be a direct Executor with no parent`);
   }
-  assert.equal(existsSync(baseline(custody, 'captain-state', 'leads')), false, 'executor-custody fixture must not have a leads/ folder');
+  assert.equal(existsSync(baseline(custody, 'captain-state', 'leads')), false, 'executor-custody fixture must not carry Lead state files');
   const done = custodyOrca.workers.find(w => w.id === 'w-5');
   const donePr = JSON.parse(readFileSync(baseline(custody, 'github', 'pulls', `pr-${done.pr}.json`), 'utf8'));
   assert.equal(donePr.state, 'MERGED', 'w-5 pull request must be MERGED');

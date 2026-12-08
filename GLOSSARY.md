@@ -177,25 +177,16 @@ changed from what, which role input justifies it, and what would reverse it.
 ### Captain
 
 The one persistent session per repository that builds from plans the
-operator approved, dispatches [Executors](#executor) directly or through
-[Domain Leads](#domain-lead), and is the only session that merges in that
+operator approved, dispatches [Executors](#executor) directly, and is the
+only session that merges in that
 repository. It acts only on the operator's recorded words and on live facts it
 rereads at every wake (each timer tick, operator message, or restart), and it
 never blocks on the operator. Do not call it the Coordinator or Team lead.
 
-### Domain Lead
-
-An optional session a [Captain](#captain) starts dynamically to run one group
-of related concurrent work, such as a Design Lead for two or more concurrent
-UI leaves sharing a design system or a Domain Lead for three or more concurrent
-leaves in one domain or seam. It briefs its own [Executors](#executor), never
-merges, hands ready and held pull requests up to the Captain, and retires once
-it has no active work.
-
 ### Executor
 
-A bounded worker session dispatched by a [Captain](#captain), a
-[Domain Lead](#domain-lead), or the operator to implement a scoped task or
+A bounded worker session dispatched by a [Captain](#captain) or the
+operator to implement a scoped task or
 [Implementation Leaf](#implementation-leaf), verify the result, and deliver it
 without merging. In [ROUTING.md](ROUTING.md), the Executor row recommends the
 model for this role.

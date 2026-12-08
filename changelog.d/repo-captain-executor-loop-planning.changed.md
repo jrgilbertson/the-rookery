@@ -7,6 +7,6 @@
   The Captain checks that approval itself, then starts a
   fresh Executor in the planner's kept worktree to build the plan with `lfg`.
   Pull-forward follows the same rule with no routine-score filter, every brief
-  says the skills it names may run their own subagents, UI Executors and Leads
+  says the skills it names may run their own subagents, UI Executors
   ask the operator for design judgment directly, and the coupled-work Skill
   Eval case now expects one planning Executor instead of a request for a plan.

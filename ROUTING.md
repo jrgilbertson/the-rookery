@@ -6,7 +6,7 @@ Choose a model and how long it should think based on the work you need done. Use
 
 ### Captain
 
-Act as the product, design, and engineering player-coach. Own the outcome: decide what needs doing, in what order, and how we'll know it's finished. Think through the hard parts yourself, hand separable work to Executors or Domain Leads, and answer for the quality of what they produce. A solo session with no workers that plans or works a hard problem uses this row too. For a persistent per-repository fleet in Orca, [`repo-captain`](skills/repo-captain/SKILL.md) runs the Captain and its workers.
+Act as the product, design, and engineering player-coach. Own the outcome: decide what needs doing, in what order, and how we'll know it's finished. Think through the hard parts yourself, hand separable work to Executors, and answer for the quality of what they produce. A solo session with no workers that plans or works a hard problem uses this row too. For a persistent per-repository fleet in Orca, [`repo-captain`](skills/repo-captain/SKILL.md) runs the Captain and its workers.
 
 ### Executor
 

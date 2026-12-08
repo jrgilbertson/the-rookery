@@ -25,12 +25,8 @@ collected.json: written by the collection script, read by assemble
         checks    "pass", "fail" or "pending"
         conflict  true when it conflicts with its base
         size      {additions, deletions, files}
-        priorVerdict    on a card only, when the operator has posted a verdict
-                  on it at any head: the newest one, as {verdict: "merge" |
-                  "request changes", head, notes?, postedAt, superseded}.
-                  `head` is the head the verdict names, `notes` is left out
-                  when blank, and `superseded` is true when an operator hold
-                  receipt was posted after it.
+        postedVerdict   optional; the verdict already posted at this head:
+                  {verdict: "merge" | "request changes", notes?}
     merged      list, one entry per repository whose merges were audited:
         repo
         windowStart, windowEnd   the audit window, as times
@@ -65,10 +61,6 @@ A reader block: one JSON file per pull request, written by its reader
         notChecked      what the reader did not check; may be empty
         scores          {verify, undo}, each 1 to 3
         sensitiveKind   optional list of the sensitive kinds it touches
-        priorFeedback   {stands, why}, required exactly when the collected
-                        card has a priorVerdict and refused otherwise.
-                        `stands` is true when the reader judged that nothing
-                        since the verdict acted on it; `why` is one sentence
       What it changes (all optional):
         situations      {rows: [{situation, before, after, described: "yes" |
                         "no" | "unchanged"}], source?, sourceNote?}
@@ -96,24 +88,15 @@ A reader block: one JSON file per pull request, written by its reader
 results.json: optional, written by the posting script's apply step
     {"results": [{ref, head, verdict, posted, notes?}]}, one entry per pull
     request it handled. `head` is the head the posted comment names and
-    `posted` is true once the comment is confirmed on GitHub, and `comment`
-    is "posted" when that apply posted it or "already posted" when an
-    identical verdict was already in effect. `confirmedAt` is the time apply
-    confirmed either. Assembly sets the card's priorVerdict to that verdict,
-    standing, only for an entry with `posted` true, `comment` "posted", a
-    verdict of "merge" or "request changes", and a head equal to the card's.
-    For either comment value it then copies `confirmedAt` onto a priorVerdict
-    with the same verdict, head and notes. Other keys in an entry are ignored.
+    `posted` is true once the comment is confirmed on GitHub. Assembly marks
+    `postedVerdict` on a card only for an entry with `posted` true, a verdict
+    of "merge" or "request changes", and a head equal to the card's. Other
+    keys in an entry are ignored.
 
 round.json: written only by assemble, read by the build and the page
     scope, generated, notices, merged   as in collected.json
     prs         the cards, in collected order: every collected field, every
-                block field but priorFeedback, `sensitiveKind` always a list,
-                and `readerFailed`. A card's priorVerdict adds `stands` and a
-                one-sentence `why`, decided by assembly, and has no
-                `postedAt` when it was marked from results.json. Its
-                optional `confirmedAt` is when the posting script last
-                confirmed that verdict, from results.json.
+                block field, `sensitiveKind` always a list, and `readerFailed`
     inFlight    the rows, in collected order: every collected field, `scores`,
                 `sensitiveKind` and `readerFailed`
     A card whose reader failed has `readerFailed` true, `call` "Your call",
@@ -226,13 +209,8 @@ COLLECTED_REQUIRED = {
     "conflict": _boolean,
     "size": Obj({"additions": _count, "deletions": _count, "files": _count}),
 }
-PRIOR_FACTS = {"verdict": _one_of(*POSTED_VERDICTS), "head": _head, "superseded": _boolean}
 COLLECTED_OPTIONAL = {
-    "priorVerdict": Obj({**PRIOR_FACTS, "postedAt": _time}, {"notes": _words}),
-}
-ROUND_CARD_OPTIONAL = {
-    "priorVerdict": Obj({**PRIOR_FACTS, "stands": _boolean, "why": _words},
-                        {"notes": _words, "postedAt": _time, "confirmedAt": _time}),
+    "postedVerdict": Obj({"verdict": _one_of(*POSTED_VERDICTS)}, {"notes": _words}),
 }
 COLLECTED_PR = Obj(COLLECTED_REQUIRED, COLLECTED_OPTIONAL)
 
@@ -264,20 +242,19 @@ READER_OPTIONAL = {
     "asked": _text,
     "ifWrong": _text,
 }
-BLOCK = Obj({"ref": _text, "head": _head, **READER_REQUIRED},
-            {**READER_OPTIONAL, "priorFeedback": Obj({"stands": _boolean, "why": _words})})
+BLOCK = Obj({"ref": _text, "head": _head, **READER_REQUIRED}, READER_OPTIONAL)
 REDUCED_BLOCK = Obj({"ref": _text, "head": _head, "scores": SCORES}, {"sensitiveKind": SENSITIVE_KIND})
 REDUCED_BLOCK_KEYS = "ref, head, scores and sensitiveKind"
 
 CARD = Obj(
     {**COLLECTED_REQUIRED, **READER_REQUIRED, "sensitiveKind": SENSITIVE_KIND, "readerFailed": _one_of(False)},
-    {**ROUND_CARD_OPTIONAL, **{key: spec for key, spec in READER_OPTIONAL.items() if key != "sensitiveKind"}},
+    {**COLLECTED_OPTIONAL, **{key: spec for key, spec in READER_OPTIONAL.items() if key != "sensitiveKind"}},
 )
 FAILED_CARD = Obj(
     {**COLLECTED_REQUIRED, "does": _one_of(""), "eli5": _one_of(""), "call": _one_of("Your call"),
      "reason": _one_of(READER_FAILED_REASON), "scopeNote": _one_of(""), "notChecked": _one_of(""),
      "scores": _one_of(None), "sensitiveKind": _one_of([]), "readerFailed": _one_of(True)},
-    ROUND_CARD_OPTIONAL,
+    COLLECTED_OPTIONAL,
 )
 ROW = Obj({**COLLECTED_REQUIRED, "scores": SCORES, "sensitiveKind": SENSITIVE_KIND,
            "readerFailed": _one_of(False)})
@@ -416,10 +393,6 @@ def validate_block(block: Any, pr: dict[str, Any]) -> list[str]:
         out.append(f"{label}: head: the block was read at {head}, and the collected head is {pr.get('head')} (stale block)")
     if not reduced:
         _call_rules(label, block, pr.get("checks"), pr.get("conflict"), out)
-        if "priorVerdict" in pr and "priorFeedback" not in block:
-            out.append(f"{label}: priorFeedback: required, because the operator posted a verdict on this pull request")
-        elif "priorVerdict" not in pr and "priorFeedback" in block:
-            out.append(f"{label}: priorFeedback: refused, because the operator has posted no verdict on this pull request")
     return out
 
 
@@ -460,7 +433,7 @@ def validate_results(data: Any) -> list[str]:
         missing = [key for key in entry_spec if key not in entry]
         if missing:
             out.append(f"{label}: missing fields: {', '.join(missing)}")
-        for key, check in {**entry_spec, "notes": _text, "confirmedAt": _time}.items():
+        for key, check in {**entry_spec, "notes": _text}.items():
             if key in entry and check(entry[key]):
                 out.append(f"{label}: {key}: {check(entry[key])}")
     return out

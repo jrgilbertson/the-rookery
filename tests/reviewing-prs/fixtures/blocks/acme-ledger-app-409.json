@@ -28,9 +28,5 @@
     }
   ],
   "proof": "The diff is the whole change.",
-  "ifWrong": "A typo stays. One commit reverts it.",
-  "priorFeedback": {
-    "stands": false,
-    "why": "The commit since puts the address block back as it was, so only the one-word fix remains, as your note asked."
-  }
+  "ifWrong": "A typo stays. One commit reverts it."
 }

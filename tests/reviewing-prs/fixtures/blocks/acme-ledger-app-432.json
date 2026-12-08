@@ -28,9 +28,5 @@
   "proof": "Missing visual evidence. One test checks the badge text, and nothing checks the look.",
   "feedback": "Bots raised 4 points. 3 fixed. 1 declined: \"use the existing Button\", answered as \"the design calls for a gradient\".",
   "asked": "Issue #430 asks for a badge.",
-  "ifWrong": "Plans look inconsistent with the rest of the app. One commit reverts it.",
-  "priorFeedback": {
-    "stands": true,
-    "why": "The one commit since your verdict only rewords the badge's tooltip, and the one-off purple button is still there."
-  }
+  "ifWrong": "Plans look inconsistent with the rest of the app. One commit reverts it."
 }

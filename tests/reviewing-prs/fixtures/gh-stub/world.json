@@ -31,10 +31,6 @@
             {"resolved": false, "comments": [{"by": "review-bot", "body": "This rounds half up now."}, {"by": "octo-operator", "body": "Intended."}]},
             {"resolved": true, "comments": [{"by": "review-bot", "body": "Typo."}]}
           ],
-          "comments": [
-            {"at": "@-8h", "body": "Verdict: request changes\nHead: 2222222222222222222222222222222222222222\nNotes: \"Keep the old rounding.\""},
-            {"at": "@-6h", "body": "Fleet: hold\nHead: 4f1c2a9\nScores: V=2 U=3\nDetail: The base branch changed after the verdict."}
-          ],
           "diff": "diff --git a/billing/proration.py b/billing/proration.py\n--- a/billing/proration.py\n+++ b/billing/proration.py\n@@ -1 +1 @@\n-    return round(amount)\n+    return round_half_up(amount)\n"
         },
         "436": {
@@ -68,7 +64,6 @@
           "head": "7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d",
           "title": "Add an index on invoices.created_at",
           "body": "Owner: repo-captain · Author: worker-2 · Operator: octo-operator",
-          "comments": [{"at": "@-7h", "body": "Verdict: request changes\nHead: 7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d\nNotes: \"Split the migration.\""}],
           "diff": "diff --git a/db/migrations/0042_index.sql b/db/migrations/0042_index.sql\n+CREATE INDEX invoices_created_at ON invoices (created_at);\n"
         },
         "442": {

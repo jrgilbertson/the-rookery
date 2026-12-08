@@ -51,20 +51,6 @@ For a `card` read, include the row's fields plus the following:
   goal does not need. `notChecked` names exactly what was skipped and why.
   Both keys are required; use empty strings when nothing applies.
 
-When the input has a `priorVerdict`, the operator already ruled on this pull
-request at the head it names. Read the change from that head to the reviewed
-head, and the comments, reviews and threads posted after the verdict. Judge
-them against what the verdict asked for, and return `priorFeedback` as
-`{"stands": true or false, "why": "<one sentence>"}`. It stands when nothing
-since then acts on the verdict: an unchanged head, or commits that leave the
-requested behavior untouched and no reply from the author that disputes or
-questions it. Otherwise it does not stand. If you are unsure, or cannot read
-the change since that head, it does not stand. `why` says what changed, or why
-nothing that changed touches the request. At the same head with no author
-reply that disputes or questions the verdict, say that nothing changed. When
-such a reply exists, say what it disputes. Omit `priorFeedback` when the input
-has no `priorVerdict`.
-
 Add evidence under the appropriate keys. Keep short strings wherever the
 schema calls for text. The assembler rejects unknown keys. Its
 `scripts/round_schema.py` module documents every allowed shape.

@@ -10,15 +10,10 @@ Inputs
     blocks_dir       a directory holding one `*.json` file per collected pull
                      request: a reader block, a reduced block for an in-flight
                      pull request, or a failure marker
-    --results FILE   optional results.json from the posting script. Each card
-                     whose head a comment posted by that apply names gets that
-                     verdict as its standing prior verdict, so a page can be
-                     rebuilt after posting without collecting again. A card
-                     whose identical verdict apply found already posted keeps
-                     its prior verdict. Either way the prior verdict records
-                     when apply confirmed it, so the page drops a saved choice
-                     that confirmation acknowledged. Nothing else in the round
-                     changes.
+    --results FILE   optional results.json from the posting script. It marks
+                     `postedVerdict` on each card whose head the posted comment
+                     names, so a page can be rebuilt after posting without
+                     collecting again. Nothing else in the round changes.
 
 Output
     round.json       written with mode 0600 only when nothing is refused
@@ -26,18 +21,13 @@ Output
 States
     Written: every block was accepted. A failure marker becomes a "Your call"
     card with the reason "No reader finished this pull request", or an
-    in-flight row marked as not checked. A card's prior verdict stands only
-    when no later hold supersedes it, its reader finished and judged that it
-    stands, and it names the card's head or asks for changes. A merge verdict
-    covers only the commit it names, so one at an earlier head never stands.
-    Every other prior verdict needs a fresh decision.
+    in-flight row marked as not checked.
     Refused: every refusal is printed to stderr, one line each, naming the
     pull request and the field, and no file is written. Refused are an
     unknown key, a block read at another head than the collected one, a `call`
     outside the three exact strings, "Ready to merge" against checks that are
     not passing or a conflict, a suggested note on "Ready to merge", no
-    suggested note on "Not ready", no priorFeedback on a card with a prior
-    verdict or one on a card without, a field that only collection may set, an
+    suggested note on "Not ready", a field that only collection may set, an
     in-flight block that carries more than its scores and sensitive kind, a
     pull request with no block or with two, and a block for a pull request
     that was not collected. Never edit a refused block by hand: run its reader
@@ -104,39 +94,15 @@ def read_blocks(blocks_dir: Path, prs: dict[str, dict[str, Any]], refusals: list
     return blocks
 
 
-SUPERSEDED = "A hold receipt posted after this verdict returned the pull request to you."
-UNJUDGED = "No reader finished this pull request, so nothing shows whether this verdict still stands."
-MERGE_MOVED = "A merge verdict covers only the commit it names, and this pull request has moved since."
-POSTED_THIS_ROUND = "You posted this verdict from this round."
-
-
-def stands(prior: dict[str, Any], feedback: dict[str, Any] | None, head: str) -> tuple[bool, str]:
-    """Whether a prior verdict still stands, and one sentence saying why or why not."""
-    if prior["superseded"]:
-        return False, SUPERSEDED
-    if feedback is None:
-        return False, UNJUDGED
-    if not feedback["stands"]:
-        return False, feedback["why"]
-    if prior["head"] != head and prior["verdict"] != "request changes":
-        return False, MERGE_MOVED
-    return True, feedback["why"]
-
-
 def assemble_entry(pr: dict[str, Any], block: dict[str, Any]) -> dict[str, Any]:
     """One card or in-flight row: the collected facts, then what the reader's block adds."""
     failed = schema.is_failure_marker(block)
-    feedback = None if failed else block.get("priorFeedback")
     entry = {**pr, "sensitiveKind": [], **block, "readerFailed": failed}
-    entry.pop("priorFeedback", None)
     if failed:
         entry["scores"] = None
         if pr["bucket"] != schema.ROW_BUCKET:
             entry.update(does="", eli5="", call="Your call", reason=schema.READER_FAILED_REASON,
                          scopeNote="", notChecked="")
-    if "priorVerdict" in pr:
-        standing, why = stands(pr["priorVerdict"], feedback, pr["head"])
-        entry["priorVerdict"] = {**pr["priorVerdict"], "stands": standing, "why": why}
     return entry
 
 
@@ -148,32 +114,20 @@ def collected_ref(pr: dict[str, Any]) -> str:
 
 
 def mark_posted(cards: list[dict[str, Any]], results: dict[str, Any]) -> int:
-    """Make a confirmed posted comment the standing prior verdict of the card whose head it names.
-
-    Nothing was collected after the comment, so no reader judgment is needed.
-    """
-    posted: dict[tuple[str, str], dict[str, Any]] = {}
-    confirmed: dict[tuple[str, str], dict[str, Any]] = {}
+    """Set postedVerdict on each card whose head a confirmed posted comment names."""
+    posted: dict[tuple[str, str], dict[str, str]] = {}
     for entry in results["results"]:
-        if not entry["posted"] or entry["verdict"] not in schema.POSTED_VERDICTS:
-            continue
-        key = (entry["ref"], entry["head"])
-        notes = " ".join(str(entry.get("notes") or "").split())
-        confirmed[key] = {"verdict": entry["verdict"], "notes": notes, "at": entry.get("confirmedAt")}
-        # An identical verdict skipped as already posted changes nothing, so the card keeps its collected state.
-        if entry.get("comment") == "posted":
-            posted[key] = {"verdict": entry["verdict"], "head": entry["head"], **({"notes": notes} if notes else {}),
-                           "superseded": False, "stands": True, "why": POSTED_THIS_ROUND}
+        if entry["posted"] and entry["verdict"] in schema.POSTED_VERDICTS:
+            verdict = {"verdict": entry["verdict"]}
+            if entry.get("notes"):
+                verdict["notes"] = entry["notes"]
+            posted[(entry["ref"], entry["head"])] = verdict
     marked = 0
     for card in cards:
-        key = (collected_ref(card), card["head"])
-        if key in posted:
-            card["priorVerdict"] = posted[key]
+        verdict = posted.get((collected_ref(card), card["head"]))
+        if verdict is not None:
+            card["postedVerdict"] = verdict
             marked += 1
-        prior, last = card.get("priorVerdict"), confirmed.get(key)
-        if prior and last and last["at"] and prior["head"] == card["head"] and prior["verdict"] == last["verdict"] \
-                and " ".join(str(prior.get("notes") or "").split()) == last["notes"]:
-            prior["confirmedAt"] = last["at"]
     return marked
 
 

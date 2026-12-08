@@ -31,7 +31,6 @@ import stat
 import subprocess
 import sys
 import tempfile
-import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -160,8 +159,7 @@ const cardOf = (a) => {
     id: a.id, title: tagged(a, "h2")[0]?.textContent ?? "", titleBuilt: built(tagged(a, "h2")[0]), rank: one(a, "rank")?.textContent ?? null,
     parts: names(a), head: names(head), body: names(one(a, "card-body")), prose: names(one(a, "card-prose")),
     compactCall: one(head, "compact-call")?.textContent ?? null,
-    meta: one(head, "meta")?.textContent ?? "", links: anchors(a),
-    prior: !one(a, "prior") ? null : { text: one(a, "prior").textContent, lines: lines(one(a, "prior")), built: built(one(a, "prior-facts")) - 2 * lines(one(a, "prior")).length },
+    meta: one(head, "meta")?.textContent ?? "", posted: one(head, "posted")?.textContent ?? null, links: anchors(a),
     does: { text: tagged(one(a, "does"), "p")[0]?.textContent ?? null, built: built(tagged(one(a, "does"), "p")[0]) },
     eli5: { text: tagged(one(a, "eli5"), "p")[0]?.textContent ?? null, built: built(tagged(one(a, "eli5"), "p")[0]) },
     facts: Object.fromEntries(lines(one(a, "facts")).map((line) => [line.label, line.text])),
@@ -188,7 +186,6 @@ const snap = () => {
   const flight = all.find((n) => n.id === "in-flight");
   const merged = all.find((n) => n.id === "merged");
   const clear = all.find((n) => n.id === "clear-saved");
-  const decided = all.find((n) => n.id === "decided");
   return {
     order: kids(fixed.page).map((n) => n.id || n.className || n.tagName),
     headings: tagged(fixed.page, "h1").map((n) => n.textContent),
@@ -196,10 +193,6 @@ const snap = () => {
     lede: one(fixed.page, "lede")?.textContent ?? "",
     notices: kids(one(fixed.page, "notices")).map((li) => ({ text: li.textContent, marked: marked(li) })),
     cards: tagged(fixed.page, "article").map(cardOf),
-    decided: !decided ? null : { heading: tagged(decided, "h2")[0]?.textContent ?? "",
-      rows: within(decided, "decided-row").map((d) => ({ tag: d.tagName, open: d.open, card: tagged(d, "article")[0]?.id ?? null,
-        summary: names(kids(d)[0]), title: one(d, "decided-title")?.textContent ?? "", verdict: one(d, "decided-verdict")?.textContent ?? "",
-        why: one(d, "decided-why")?.textContent ?? "", fresh: one(d, "decided-fresh")?.textContent ?? "" })) },
     created: [...new Set(all.concat(walk(fixed.rail)).map((n) => n.tagName))],
     flight: flight && { rows: tagged(flight, "li").map((li) => ({ title: one(li, "row-title")?.textContent ?? "", text: li.textContent,
         test: one(li, "hold-test")?.textContent ?? "", marked: marked(li), links: anchors(li) })),
@@ -387,33 +380,22 @@ def by_number(original: dict, number: int) -> dict:
     return next(pr for pr in original["prs"] if pr["number"] == number)
 
 
-def by_title(original: dict, title: str) -> dict:
-    return next(pr for pr in original["prs"] if pr["title"].strip() == title)
-
-
 def check_cards(page: str, scratch: Path, original: dict) -> None:
     """The sample as drawn on load, with nothing saved."""
     (drawn,) = render(page, scratch)
     cards = drawn["cards"]
     number = {pr["title"]: pr["number"] for pr in original["prs"]}
-    check([number.get(c["title"]) for c in cards] == [418, 421, 131, 58, 134, 409, 405, 436, 432],
-          f"cards that need a decision sort Not ready, Your call, Ready to merge, then by verification effort times undo cost, "
-          f"and decided cards follow them in the same order: {[number.get(c['title']) for c in cards]}")
-    live = [c for c in cards if c["id"].startswith("pr-")]
-    check([c["rank"] for c in live] == [str(i + 1) for i in range(len(live))] and len(live) == 7
-          and all(c["rank"] == "" for c in cards[len(live):]),
-          f"each card that needs a decision carries its place in the order, and a decided card carries none: {[c['rank'] for c in cards]}")
+    check([number.get(c["title"]) for c in cards] == [418, 421, 131, 436, 58, 432, 134, 409, 405],
+          f"cards must sort Not ready, Your call, Ready to merge, then by verification effort times undo cost: {[number.get(c['title']) for c in cards]}")
+    check([c["rank"] for c in cards] == [str(i + 1) for i in range(len(cards))], "each card must carry its place in the order")
     calls = {pr["title"]: pr["call"] for pr in original["prs"]}
     check(all(c["state"] == calls[c["title"]] for c in cards), "each card must state the call its round data carries")
     check(len({c["state"] for c in cards}) == 3, "the sample must exercise all three calls")
     for c in cards:
         where = c["title"][:40]
         check(c["compactCall"] == c["state"], f"{where}: the narrow card header must repeat its current recommendation")
-        prior = "priorVerdict" in by_title(original, c["title"])
-        wanted_parts = PARTS[:1] + ["prior"] + PARTS[1:] if prior else PARTS
-        check(c["parts"] == wanted_parts, f"{where}: every card has the same parts in the same order, whatever its call, "
-              f"with an earlier verdict between the head and the body: {c['parts']}")
-        check(c["head"][:3] == [("rank done" if c["id"].startswith("decided-") else "rank"), "h2", "meta"] and c["body"] == ["card-prose", "aside"] and c["prose"] == ["does", "eli5"],
+        check(c["parts"] == PARTS, f"{where}: every card has the same parts in the same order, whatever its call: {c['parts']}")
+        check(c["head"][:3] == ["rank", "h2", "meta"] and c["body"] == ["card-prose", "aside"] and c["prose"] == ["does", "eli5"],
               f"{where}: a card opens with its title and one metadata line, then What it does, then Explain like I'm 5, beside its facts: {c['head']} {c['body']} {c['prose']}")
         check(list(c["facts"]) == ["Held for", "Scope", "Not checked"] and all(c["facts"].values()),
               f"{where}: the facts list is held for, scope, not checked, each with something said: {c['facts']}")
@@ -516,53 +498,17 @@ def check_cards(page: str, scratch: Path, original: dict) -> None:
     check(shots["images"] == [png] and "Missing visual evidence" in shots["text"]
           and all(a["href"] != remote for a in visual_card["links"]),
           "only embedded raster images render, and unknown hosts cannot supply screenshot links")
-
-    # A card with an earlier verdict shows the verdict, the short commit, when, the note in quotes, and why it stands or not.
-    for pr in (p for p in original["prs"] if "priorVerdict" in p):
-        prior, shown = pr["priorVerdict"], card(drawn, pr["title"])["prior"]
-        where = pr["title"][:40]
-        lines = {line["label"]: line["text"] for line in shown["lines"]} if shown else {}
-        verdict = {"merge": "Merge", "request changes": "Request changes"}[prior["verdict"]]
-        check(shown is not None and f"{verdict} at {prior['head'][:7]}" in shown["text"] and "posted" in shown["text"]
-              and prior["head"] not in shown["text"] and shown["built"] == 0,
-              f"{where}: an earlier verdict must show the verdict, the short commit and when it was posted: {shown}")
-        why = "Why it still stands" if prior["stands"] else "Why it needs a fresh decision"
-        check(lines.get(why) == prior["why"], f"{where}: the card must say {why!r} in the round's words: {lines}")
-        if "notes" in prior:
-            check(lines.get("Your note") == "“" + prior["notes"] + "”", f"{where}: the operator's note must be shown in quotes, as written: {lines}")
-        else:
-            reader = next((label for label in lines if "reader" in label.lower()), None)
-            check(reader is not None and lines[reader] == pr["reason"] and "“" not in shown["text"] and "Your note" not in lines,
-                  f"{where}: a blank note must be filled with the reader's reason, labelled as the reader's, and nothing quoted as the operator's: {lines}")
-    check(all(c["prior"] is None for c in cards if "priorVerdict" not in by_title(original, c["title"])),
-          "a card with no earlier verdict draws no earlier-verdict block")
-
-    # Decided cards: one section after the cards that need a decision, one closed row each, each opening to the full card.
-    decided = drawn["decided"]
-    standing = [pr for pr in original["prs"] if pr.get("priorVerdict", {}).get("stands")]
-    check(decided is not None and decided["heading"] == f"Already decided, nothing new since ({len(standing)})",
-          f"the decided section must be headed with its count: {decided and decided['heading']}")
-    if decided:
-        check([r["title"] for r in decided["rows"]] == [c["title"] for c in cards[len(live):]]
-              and all(r["tag"] == "details" and not r["open"] and r["card"] and r["card"].startswith("decided-") for r in decided["rows"]),
-              f"each decided card must be a closed details row that holds its card: {decided['rows']}")
-        for r in decided["rows"]:
-            prior = by_title(original, r["title"])["priorVerdict"]
-            check(prior["head"][:7] in r["verdict"] and prior["why"] == r["why"] and r["fresh"] == "",
-                  f"a closed decided row shows its verdict, short commit and the reader's reason, and no fresh verdict yet: {r}")
-    check(drawn["bar"]["progress"].startswith("7 decisions left") and "2 pull requests were already decided" in drawn["lede"],
-          f"the bar counts only decisions left, and the lede counts the decided cards: {drawn['bar']['progress']!r} {drawn['lede']!r}")
+    check(card(drawn, by_number(original, 436)["title"])["posted"] is not None, "a card whose verdict was already posted must say so")
 
     # The rail lists the cards in order, and a star grows with verification effort times undo cost.
     rail = drawn["rail"]["items"]
-    check([item["title"] for item in rail] == [c["title"] for c in live] and [item["href"] for item in rail] == ["#" + c["id"] for c in live],
-          "the rail must list every card that needs a decision in page order, and link to it")
+    check([item["title"] for item in rail] == [c["title"] for c in cards] and [item["href"] for item in rail] == ["#" + c["id"] for c in cards],
+          "the rail must list every card in page order and link to it")
     sizes = {number[item["title"]]: item["size"] for item in rail}
-    check(sizes[418] > sizes[421] > sizes[409] > 0 and sizes[421] == sizes[131],
+    check(sizes[418] > sizes[421] > sizes[436] > sizes[409] > 0 and sizes[421] == sizes[131],
           f"a rail star must grow with verification effort times undo cost: {sizes}")
     check(next(item for item in rail if number[item["title"]] == 58)["unscored"], "a card nobody scored must be drawn as unscored in the rail")
-    check([link["href"] for link in drawn["rail"]["links"]] == ["#decided", "#verdicts", "#in-flight", "#merged"],
-          f"the rail must link to the sections below the cards: {drawn['rail']['links']}")
+    check([link["href"] for link in drawn["rail"]["links"]] == ["#verdicts", "#in-flight", "#merged"], f"the rail must link to the sections below the cards: {drawn['rail']['links']}")
 
 
 def check_rows_and_audit(page: str, scratch: Path, original: dict) -> None:
@@ -570,8 +516,7 @@ def check_rows_and_audit(page: str, scratch: Path, original: dict) -> None:
     order = drawn["order"]
     check(order[-1] == "merged" and order.index("merged") > max(i for i, name in enumerate(order) if name.startswith("pr-")),
           f"the merged audit must be drawn after the last card, at the end of the page: {order}")
-    live = [c["id"] for c in drawn["cards"] if c["id"].startswith("pr-")]
-    check(order == ["lede"] + live + ["decided", "verdicts", "in-flight", "merged"], f"the page's sections are out of order: {order}")
+    check(order == ["lede"] + [c["id"] for c in drawn["cards"]] + ["verdicts", "in-flight", "merged"], f"the page's sections are out of order: {order}")
     flight = drawn["flight"]
     check(len(flight["rows"]) == len(original["inFlight"]) and flight["controls"] == 0,
           f"each in-flight pull request is one row with no verdict controls: {len(flight['rows'])} rows, {flight['controls']} controls")
@@ -714,58 +659,12 @@ def check_copying(page: str, scratch: Path, original: dict) -> None:
     check(plain["clipboard"] == first["suggestedNote"], "Copy on a suggested note must copy exactly the note")
 
 
-def check_reselected(scratch: Path, original: dict) -> None:
-    """A saved choice equal to the verdict standing at this head goes once posting acknowledged it, and not before."""
-    now = time.time()
-    iso = lambda seconds_ago: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now - seconds_ago))
-    ms = lambda seconds_ago: int((now - seconds_ago) * 1000)
-    day, hour = 24 * 60 * 60, 60 * 60
-
-    def page_with(**prior) -> tuple[str, dict]:
-        recent = copy.deepcopy(original)
-        target = by_number(recent, 436)
-        target["priorVerdict"].update({"postedAt": iso(day), **prior})
-        target["priorVerdict"] = {k: v for k, v in target["priorVerdict"].items() if v is not None}
-        return fill(json.dumps(recent), scratch)[0], target
-
-    page, posted = page_with()
-    notes = posted["priorVerdict"]["notes"]
-    line = f"acme/ledger-app#436 @ {posted['head']} | request changes | {notes}"
-    saved_at = lambda seconds_ago: {key_of(posted): json.dumps({"verdict": "changes", "notes": notes, "saved": ms(seconds_ago)})}
-
-    (acknowledged,) = render(page, scratch, stored=saved_at(2 * day))
-    check(pressed(card(acknowledged, posted["title"])) == [] and key_of(posted) not in acknowledged["storage"],
-          "a saved choice equal to the verdict posted at this head after it was saved is dropped, so it is never offered twice")
-
-    # The operator presses the same verdict and types the same note on the standing card, then reloads.
-    chosen = render(page, scratch, [["verdict", posted["title"], "changes"], ["notes", posted["title"], notes]])[-1]
-    check(line in chosen["box"]["value"], f"pressing the standing verdict again must copy it: {chosen['box']['value']!r}")
-    (reloaded,) = render(page, scratch, stored={k: v for k, v in chosen["storage"].items() if k.startswith("reviewing-prs:")})
-    check(pressed(card(reloaded, posted["title"])) == ["changes"] and card(reloaded, posted["title"])["notes"]["value"] == notes
-          and line in reloaded["box"]["value"] and key_of(posted) in reloaded["storage"],
-          f"an identical choice pressed again after the verdict was posted must survive a reload: {reloaded['box']['value']!r}")
-
-    # Apply then confirms it, already posted, and the page rebuilt from the results drops it.
-    confirmed_page, _ = page_with(confirmedAt=iso(60))
-    (confirmed,) = render(confirmed_page, scratch, stored=saved_at(hour))
-    check(pressed(card(confirmed, posted["title"])) == [] and key_of(posted) not in confirmed["storage"],
-          "an identical choice saved before apply confirmed the verdict is acknowledged and dropped")
-    (later,) = render(confirmed_page, scratch, stored=saved_at(30))
-    check(pressed(card(later, posted["title"])) == ["changes"], "an identical choice saved after the last confirmation stays")
-
-    # With no time to compare, as from older results, the identical choice is treated as acknowledged.
-    timeless_page, _ = page_with(postedAt=None)
-    (timeless,) = render(timeless_page, scratch, stored=saved_at(30))
-    check(pressed(card(timeless, posted["title"])) == [] and key_of(posted) not in timeless["storage"],
-          "an identical choice on a standing verdict with no posted or confirmed time is dropped")
-
-
 def check_storage(page: str, scratch: Path, original: dict) -> None:
-    kept, posted, settled = by_number(original, 421), by_number(original, 436), by_number(original, 432)
+    kept, posted = by_number(original, 421), by_number(original, 436)
     saved = lambda verdict, notes: json.dumps({"verdict": verdict, "notes": notes, "saved": FAR_FUTURE})
     seeded = {
         key_of(kept): saved("merge", "kept from before"),
-        key_of(settled): saved("defer", "a fresh choice on a decided card"),
+        key_of(posted): saved("changes", posted["postedVerdict"]["notes"]),
         key_of(by_number(original, 409)).replace(by_number(original, 409)["head"], "0" * 40): saved("merge", "an earlier head"),
         "reviewing-prs:acme/a#1@unreadable": "{not json",
         "reviewing-prs:acme/a#2@expired": json.dumps({"verdict": "merge", "notes": "", "saved": 1}),
@@ -776,24 +675,10 @@ def check_storage(page: str, scratch: Path, original: dict) -> None:
     start, cleared, undone = render(page, scratch, [["clear"], ["clear"]], seeded)
     shown = card(start, kept["title"])
     check(pressed(shown) == ["merge"] and shown["notes"]["value"] == "kept from before"
-          and start["box"]["value"].split("\n")[0] == f"acme/ledger-app#421 @ {kept['head']} | merge | kept from before",
+          and start["box"]["value"] == f"acme/ledger-app#421 @ {kept['head']} | merge | kept from before",
           f"a stored entry in today's shape must recall its verdict and notes: {pressed(shown)} {shown['notes']['value']!r}")
-    check_reselected(scratch, original)
-    moved = by_number(original, 409)
-    different = {key_of(posted): saved("merge", ""), key_of(moved): saved("changes", moved["priorVerdict"]["notes"])}
-    (kept_other,) = render(page, scratch, stored=different)
-    check(pressed(card(kept_other, posted["title"])) == ["merge"] and key_of(posted) in kept_other["storage"],
-          "a saved choice that differs from the verdict posted at this head stays")
-    check(pressed(card(kept_other, moved["title"])) == ["changes"] and key_of(moved) in kept_other["storage"],
-          "a saved choice equal to a verdict posted at an earlier head stays, because that verdict does not cover this head")
-    returned = copy.deepcopy(original)
-    by_number(returned, 436)["priorVerdict"].update(stands=False, superseded=True, why="A hold receipt posted after this verdict returned the pull request to you.")
-    same = {key_of(posted): saved("changes", posted["priorVerdict"]["notes"])}
-    (kept_fresh,) = render(fill(json.dumps(returned), scratch)[0], scratch, stored=same)
-    check(pressed(card(kept_fresh, posted["title"])) == ["changes"] and key_of(posted) in kept_fresh["storage"],
-          "a fresh choice equal to a verdict at this head that no longer stands stays, because that verdict needs a fresh decision")
-    check(pressed(card(start, settled["title"])) == ["defer"] and f"acme/ledger-app#432 @ {settled['head']} | defer | " in start["box"]["value"],
-          "a fresh choice saved on a decided card is recalled and copied like any other")
+    check(pressed(card(start, posted["title"])) == [] and key_of(posted) not in start["storage"],
+          "a saved choice equal to the verdict already posted is dropped, so it is never offered for posting twice")
     check(pressed(card(start, by_number(original, 409)["title"])) == [], "a choice saved at another head must not recall")
     check(sorted(key for key in start["storage"] if "acme/a#" in key or "prefs" in key or "someone" in key)
           == ["reviewing-prs-prefs:theme", "reviewing-prs:acme/a#3@fresh", "someone-else:key"],
@@ -801,16 +686,13 @@ def check_storage(page: str, scratch: Path, original: dict) -> None:
     check(start["theme"] == "dark", "a stored theme must be restored")
     check(start["rail"]["items"][1]["state"] != card(start, kept["title"])["state"] and "Merge" in start["rail"]["items"][1]["state"],
           f"the rail must show a card's chosen verdict: {start['rail']['items'][1]['state']!r}")
-    check(start["bar"]["progress"].startswith("6 decisions left") and start["bar"]["href"] == "#pr-1",
-          f"the bar counts the decisions left, not choices on decided cards, and links to the next undecided card: {start['bar']['progress']!r}")
+    check(start["bar"]["progress"].startswith("1 of 9") and start["bar"]["href"] == "#pr-1", f"the bar counts decided cards and links to the next undecided one: {start['bar']['progress']!r}")
     check(pressed(card(cleared, kept["title"])) == [] and card(cleared, kept["title"])["notes"]["value"] == "" and key_of(kept) not in cleared["storage"]
-          and pressed(card(cleared, settled["title"])) == [] and key_of(settled) not in cleared["storage"]
           and cleared["box"]["value"] == "" and bool(cleared["announced"]),
-          "Clear saved must empty this round's choices on the page and in the browser, decided cards too, and say so")
+          "Clear saved must empty this round's choices on the page and in the browser, and say so")
     check("reviewing-prs:acme/a#3@fresh" in cleared["storage"] and "reviewing-prs-prefs:theme" in cleared["storage"], "Clear saved must leave other rounds and preferences alone")
-    check(pressed(card(undone, kept["title"])) == ["merge"] and card(undone, kept["title"])["notes"]["value"] == "kept from before" and key_of(kept) in undone["storage"]
-          and pressed(card(undone, settled["title"])) == ["defer"],
-          "pressing the same control again must bring the cleared choices back, decided cards too")
+    check(pressed(card(undone, kept["title"])) == ["merge"] and card(undone, kept["title"])["notes"]["value"] == "kept from before" and key_of(kept) in undone["storage"],
+          "pressing the same control again must bring the cleared choices back")
 
     # The theme follows the system until the toggle is used, and then remembers.
     fresh, toggled = render(page, scratch, [["press", "theme"]])
@@ -858,7 +740,7 @@ def check_keyboard(page: str, scratch: Path, original: dict) -> None:
           "Escape must close the jump list and return focus to Jump")
     decided = [["verdict", c["title"], "defer"] for c in render(page, scratch)[0]["cards"]]
     done = render(page, scratch, decided + [["focus", last], ["key", "n"]])[-1]
-    check(done["scrolled"] == "verdicts" and done["bar"]["progress"].startswith("No decisions left") and done["bar"]["href"] == "#verdicts",
+    check(done["scrolled"] == "verdicts" and done["bar"]["progress"].startswith("9 of 9") and done["bar"]["href"] == "#verdicts",
           "with every card decided, n and the bar's link go to the verdicts")
     check(third != first, "the sample needs three cards for the keyboard checks")
 
@@ -875,7 +757,7 @@ def check_failing_safe(scratch: Path, original: dict) -> None:
     unknown = card(drawn, odd["prs"][0]["title"])
     check(unknown["state"] == "Your call" and not any(b["suggested"] for b in unknown["buttons"]) and pressed(unknown) == [],
           f"an unrecognized call must draw as Your call, with no verdict suggested: {unknown['state']}")
-    states = [c["state"] for c in drawn["cards"] if c["id"].startswith("pr-")]
+    states = [c["state"] for c in drawn["cards"]]
     check(states == sorted(states, key=["Not ready", "Your call", "Ready to merge"].index), f"a card with an unrecognized call sorts with Your call: {states}")
     check(card(drawn, ready["title"])["note"] is None and ready["suggestedNote"] not in json.dumps(drawn["cards"]),
           "a Ready to merge card must draw no suggested note even when the data carries one")
@@ -890,122 +772,28 @@ def check_failing_safe(scratch: Path, original: dict) -> None:
               f"round data that is {label} must show one alert and no control that would do nothing: {broken['alerts']} {broken['bar']['hidden']}")
 
 
-def many_cards(original: dict, count: int, decided: bool = True) -> dict:
-    """The sample with its cards repeated under new numbers until there are `count`.
-
-    With `decided` false, no card keeps an earlier verdict, so every card needs a decision.
-    """
+def many_cards(original: dict, count: int) -> dict:
+    """The sample with its cards repeated under new numbers until there are `count`."""
     big = copy.deepcopy(original)
     while len(big["prs"]) < count:
         pr = copy.deepcopy(original["prs"][len(big["prs"]) % len(original["prs"])])
         pr["number"] = 1000 + len(big["prs"])
         pr["title"] = f"{pr['title']} (again {len(big['prs'])})"
+        pr.pop("postedVerdict", None)
         big["prs"].append(pr)
-    if not decided:
-        for pr in big["prs"]:
-            pr.pop("priorVerdict", None)
     return big
 
 
 def check_large_rounds(scratch: Path, original: dict) -> None:
-    (twenty,) = render(fill(json.dumps(many_cards(original, 20, decided=False)), scratch)[0], scratch)
+    (twenty,) = render(fill(json.dumps(many_cards(original, 20)), scratch)[0], scratch)
     check(len(twenty["cards"]) == 20 and all(c["parts"] == PARTS for c in twenty["cards"]) and len(twenty["notices"]) == len(original["notices"]),
           "a 20-card round draws 20 cards with the same parts and adds no notice")
     states = [c["state"] for c in twenty["cards"]]
     check(states == sorted(states, key=["Not ready", "Your call", "Ready to merge"].index), "a 20-card round keeps the call order")
-    (over,) = render(fill(json.dumps(many_cards(original, 41, decided=False)), scratch)[0], scratch)
+    (over,) = render(fill(json.dumps(many_cards(original, 41)), scratch)[0], scratch)
     extra = [n for n in over["notices"] if "41" in n["text"]]
     check(len(over["cards"]) == 41 and len(extra) == 1 and extra[0]["marked"], f"a round above 40 cards draws every card and says how many there are: {over['notices']}")
-    mixed = many_cards(original, 41)
-    standing = sum(1 for pr in mixed["prs"] if pr.get("priorVerdict", {}).get("stands"))
-    (drawn,) = render(fill(json.dumps(mixed), scratch)[0], scratch)
-    live = [c for c in drawn["cards"] if c["id"].startswith("pr-")]
-    check(len(drawn["cards"]) == 41 and len(live) == 41 - standing and drawn["decided"]
-          and drawn["decided"]["heading"].endswith(f"({standing})") and len(drawn["rail"]["items"]) == len(live)
-          and drawn["bar"]["progress"].startswith(f"{len(live)} decisions left"),
-          f"a 41-card round with decided cards draws them all, and counts and lists only the ones that need a decision: "
-          f"{len(drawn['cards'])} cards, {len(live)} live, {drawn['bar']['progress']!r}")
     check(all(n["marked"] for n in twenty["notices"]) and original["notices"][0] in [n["text"] for n in twenty["notices"]], "the round's own notices are drawn, each with the mark")
-
-
-def standing_prior(pr: dict) -> dict:
-    return {"verdict": "request changes", "head": pr["head"], "notes": "Keep the old rounding.",
-            "postedAt": "2026-12-03T17:20:00Z", "superseded": False, "stands": True, "why": "Nothing changed since your verdict."}
-
-
-def check_decided(scratch: Path, original: dict) -> None:
-    """Cards whose earlier verdict stands: counted out, walked past, never copied unless pressed again."""
-    # A 12-card round where 10 cards' earlier verdicts stand and 2 need a decision.
-    twelve = many_cards(original, 12, decided=False)
-    for pr in twelve["prs"][2:]:
-        pr["priorVerdict"] = standing_prior(pr)
-    live_titles = [pr["title"].strip() for pr in twelve["prs"][:2]]
-    built = fill(json.dumps(twelve), scratch)[0]
-    start, first, _, second, _, third = render(built, scratch, [["key", "n"], ["key", "m"], ["key", "n"], ["key", "m"], ["key", "n"]])
-    check(start["bar"]["progress"].startswith("2 decisions left") and start["decided"]["heading"].endswith("(10)")
-          and len(start["rail"]["items"]) == 2,
-          f"a round with 10 decided cards counts 2 decisions left, lists 2 in the rail and heads the section with 10: "
-          f"{start['bar']['progress']!r} {start['decided']['heading']!r}")
-    check([first["scrolled"], second["scrolled"], third["scrolled"]] == ["pr-1", "pr-2", "verdicts"]
-          and {card(start, title)["id"] for title in live_titles} == {"pr-1", "pr-2"},
-          f"n must visit only the cards that need a decision, then the verdicts once both are decided: "
-          f"{[first['scrolled'], second['scrolled'], third['scrolled']]}")
-    check(third["bar"]["progress"].startswith("No decisions left"), f"with both decided, no decisions are left: {third['bar']['progress']!r}")
-
-    # A decided card is copied only when the operator presses a verdict on it, and its closed row shows that choice.
-    settled = by_number(original, 432)
-    pressed_steps = render(fill(json.dumps(original), scratch)[0], scratch, [["copy", "bar"], ["verdict", settled["title"], "changes"], ["copy", "bar"]])
-    nothing, chosen, copied = pressed_steps[1], pressed_steps[2], pressed_steps[3]
-    check(nothing["clipboard"] is None and nothing["box"]["value"] == "",
-          f"copying with nothing pressed copies no line for a decided card: {nothing['box']['value']!r}")
-    row_now = next(r for r in chosen["decided"]["rows"] if r["title"] == settled["title"])
-    check(copied["clipboard"] == f"acme/ledger-app#432 @ {settled['head']} | request changes | " and not row_now["open"]
-          and "Request changes" in row_now["fresh"] and chosen["bar"]["progress"].startswith("7 decisions left"),
-          f"pressing Request changes on a decided card copies exactly one line with its full head, shows on its closed row, "
-          f"and leaves the decisions left alone: {copied['clipboard']!r} {row_now} {chosen['bar']['progress']!r}")
-
-    # Text in an earlier note or reason is drawn as text.
-    hostile = copy.deepcopy(original)
-    target = by_number(hostile, 436)
-    target["priorVerdict"]["notes"] = "Close </script><script>alert(1)</script> & keep ${{ secrets.TOKEN }} < 3"
-    target["priorVerdict"]["why"] = "It still says </script> and ${{ github.token }} <b>bold</b>."
-    (drawn,) = render(fill(json.dumps(hostile), scratch)[0], scratch)
-    shown = card(drawn, target["title"])["prior"]
-    row_shown = next(r for r in drawn["decided"]["rows"] if r["title"] == target["title"].strip())
-    check(shown is not None and shown["built"] == 0 and target["priorVerdict"]["notes"] in shown["text"]
-          and target["priorVerdict"]["why"] in shown["text"] and row_shown["why"] == target["priorVerdict"]["why"]
-          and "script" not in drawn["created"],
-          f"an earlier note or reason that holds markup must be drawn as text: {shown}")
-
-    # Every card decided: no decisions left, and the bar points to the verdicts.
-    every = copy.deepcopy(original)
-    for pr in every["prs"]:
-        pr["priorVerdict"] = standing_prior(pr)
-    (done,) = render(fill(json.dumps(every), scratch)[0], scratch)
-    check(done["bar"]["progress"].startswith("No decisions left") and done["bar"]["href"] == "#verdicts"
-          and not done["bar"]["progressHidden"] and done["rail"]["items"] == [] and done["box"] is not None
-          and done["headings"] == ["No pull request needs a ruling in this round."],
-          f"a round where every card stands shows no decisions left and points to the verdicts: {done['bar']} {done['headings']}")
-
-    # No card decided: no section, and today's layout.
-    none = copy.deepcopy(original)
-    for pr in none["prs"]:
-        pr.pop("priorVerdict", None)
-    (plain,) = render(fill(json.dumps(none), scratch)[0], scratch)
-    check(plain["decided"] is None and plain["order"] == ["lede"] + [f"pr-{i}" for i in range(1, 10)] + ["verdicts", "in-flight", "merged"]
-          and "#decided" not in [link["href"] for link in plain["rail"]["links"]] and "already decided" not in plain["lede"],
-          f"a round where no card stands draws no decided section: {plain['order']}")
-
-    # Reading an opened decided card and pressing the move keys raises no script error and walks only the cards that need a decision.
-    title = by_number(original, 436)["title"]
-    steps = render(page_of(original, scratch), scratch, [["focus", title], ["span", title], ["scroll"], ["key", "j"], ["key", "n"], ["key", "m"]])
-    check(steps[4]["scrolled"] == "pr-1" and steps[5]["scrolled"].startswith("pr-") and pressed(card(steps[6], title)) == [],
-          f"keys pressed while a decided card is open move among the cards that need a decision and never decide the open card: "
-          f"{[s['scrolled'] for s in steps]}")
-
-
-def page_of(data: dict, scratch: Path) -> str:
-    return fill(json.dumps(data), scratch)[0]
 
 
 def check_build_script(original: dict) -> None:
@@ -1138,7 +926,7 @@ def main() -> int:
                     extra(page, Path(scratch), original)
                 except (KeyError, IndexError, TypeError, StopIteration, AttributeError, ValueError) as error:
                     failures.append(f"{extra.__name__}: a rendered round is missing what a check reads: {type(error).__name__}: {error}")
-        for extra in (check_failing_safe, check_large_rounds, check_decided):
+        for extra in (check_failing_safe, check_large_rounds):
             with tempfile.TemporaryDirectory() as scratch:
                 try:
                     extra(Path(scratch), original)

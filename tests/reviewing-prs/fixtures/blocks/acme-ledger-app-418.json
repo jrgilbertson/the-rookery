@@ -31,9 +31,5 @@
   "proof": "The rename is covered by existing tests. Nothing tests the migration or the event.",
   "testsNote": "Nothing tests the migration or the new event.",
   "asked": "Issue #402 asks for the rename only.",
-  "ifWrong": "New subscriptions fail to save if any writer misses the column. The column and its backfilled data stay after a revert, and listeners to the new event keep expecting it.",
-  "priorFeedback": {
-    "stands": false,
-    "why": "The commits since add a required database column and a new event, which the verdict never saw."
-  }
+  "ifWrong": "New subscriptions fail to save if any writer misses the column. The column and its backfilled data stay after a revert, and listeners to the new event keep expecting it."
 }

@@ -30,19 +30,13 @@
       "head": "9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b",
       "owner": "No owner",
       "bucket": "unclassified",
-      "status": "checks pass · no conflict · merge verdict posted at another head (1111111)",
+      "status": "checks pass · no conflict",
       "checks": "pass",
       "conflict": false,
       "size": {
         "additions": 88,
         "deletions": 41,
         "files": 9
-      },
-      "priorVerdict": {
-        "verdict": "merge",
-        "head": "1111111111111111111111111111111111111111",
-        "postedAt": "2026-12-01T19:45:00Z",
-        "superseded": false
       }
     },
     {
@@ -70,19 +64,13 @@
       "head": "c0ffee00c0ffee00c0ffee00c0ffee00c0ffee00",
       "owner": "No owner",
       "bucket": "unclassified",
-      "status": "checks pass · no conflict · request changes verdict posted at another head (c0ffee1)",
+      "status": "checks pass · no conflict",
       "checks": "pass",
       "conflict": false,
       "size": {
         "additions": 52,
         "deletions": 4,
         "files": 4
-      },
-      "priorVerdict": {
-        "verdict": "request changes",
-        "head": "c0ffee11c0ffee11c0ffee11c0ffee11c0ffee11",
-        "postedAt": "2026-12-02T16:05:00Z",
-        "superseded": false
       }
     },
     {
@@ -101,12 +89,9 @@
         "deletions": 3,
         "files": 3
       },
-      "priorVerdict": {
+      "postedVerdict": {
         "verdict": "request changes",
-        "head": "abcdefabcdefabcdefabcdefabcdefabcdefabcd",
-        "notes": "Take the amount from the billing helper.",
-        "postedAt": "2026-12-03T17:20:00Z",
-        "superseded": false
+        "notes": "Take the amount from the billing helper."
       }
     },
     {
@@ -134,20 +119,13 @@
       "head": "fedcba9876543210fedcba9876543210fedcba98",
       "owner": "No owner",
       "bucket": "unclassified",
-      "status": "checks pass · no conflict · request changes verdict posted at another head (0a0a0a0)",
+      "status": "checks pass · no conflict",
       "checks": "pass",
       "conflict": false,
       "size": {
         "additions": 1,
         "deletions": 1,
         "files": 1
-      },
-      "priorVerdict": {
-        "verdict": "request changes",
-        "head": "0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
-        "notes": "Fix the one word in the footer and leave the address block as it was.",
-        "postedAt": "2026-12-02T21:30:00Z",
-        "superseded": false
       }
     },
     {

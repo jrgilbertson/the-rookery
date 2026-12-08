@@ -47,9 +47,7 @@ Outputs, all inside out_dir, files mode 0600
                         policySha, visibility}, diff, changedPaths, issues,
                         notices. A card's input adds headCommittedAt,
                         failingChecks, reviews, threads and
-                        comments, and priorVerdict when the operator has
-                        posted a verdict on it (the same object as in
-                        collected.json).
+                        comments.
         issues          compact fields of each linked or referenced issue:
                         {repo, number, closing, title, author, body, labels,
                         state, url}, or {repo, number, closing, missing}
@@ -481,7 +479,7 @@ def read_open(repo: str, node: dict[str, Any], operator: str, can_merge: bool) -
                      "comments": [{"author": login_of(comment), "body": clip(comment.get("body"), COMMENT_LIMIT)}
                                   for comment in thread["comments"]["nodes"]]} for thread in threads],
         "posted": receipts.posted_verdict(comments, operator, head),
-        "prior": receipts.prior_verdict(comments, operator),
+        "newest": receipts.newest_verdict(comments, operator),
         "notices": notices, "diff": None,
     }
 
@@ -495,8 +493,8 @@ def status_of(pr: dict[str, Any]) -> str:
     parts = [checks, conflict]
     if pr["posted"]:
         parts.append(f"{pr['posted'].verdict} already posted at this head")
-    elif pr["prior"]:
-        parts.append(f"{pr['prior'].verdict.verdict} verdict posted at another head ({pr['prior'].verdict.head[:7]})")
+    elif pr["newest"]:
+        parts.append(f"{pr['newest'].verdict} verdict posted at another head ({pr['newest'].head[:7]})")
     return " · ".join(parts)
 
 
@@ -808,11 +806,9 @@ class Collector:
                      "title": pr["title"], "head": pr["head"], "owner": pr["owner"], "bucket": pr["bucket"],
                      "status": status_of(pr), "checks": pr["checks"], "conflict": pr["mergeable"] == "CONFLICTING",
                      "size": pr["size"]}
-            prior = pr["prior"]
-            if card and prior:
-                entry["priorVerdict"] = {"verdict": prior.verdict.verdict, "head": prior.verdict.head,
-                                         **({"notes": prior.verdict.notes} if prior.verdict.notes.strip() else {}),
-                                         "postedAt": prior.verdict.at, "superseded": prior.superseded}
+            if card and pr["posted"]:
+                entry["postedVerdict"] = {"verdict": pr["posted"].verdict,
+                                          **({"notes": pr["posted"].notes} if pr["posted"].notes.strip() else {})}
             collected_prs.append(entry)
             heads[ref] = pr["head"]
             diff = None
@@ -836,8 +832,6 @@ class Collector:
                     reviews=pr["reviews"], threads=pr["threads"],
                     comments=[{"author": login_of(comment), "createdAt": comment.get("createdAt"),
                                "body": clip(comment.get("body"), COMMENT_LIMIT)} for comment in pr["comments"]])
-                if "priorVerdict" in entry:
-                    reader["priorVerdict"] = entry["priorVerdict"]
             files[f"inputs/{name}.json"] = dump(reader)
             index[ref] = {"read": reader["read"], "input": f"inputs/{name}.json", "diff": diff, "block": f"blocks/{name}.json"}
 

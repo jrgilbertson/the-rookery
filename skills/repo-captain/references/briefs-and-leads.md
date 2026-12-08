@@ -93,8 +93,8 @@ and scrub rules, and tells it to:
   plan's absolute path, its expected files, and the approval card's ID
 
 **Build.** On that `worker_done`, read the named card yourself with
-`loop.answer`. It approves the plan only when the operator answered it with an
-approval, it names the reported plan path, and the plan file was not modified
+`loop.answer`. The card approves the plan only when the operator answered it
+with an approval, it names the reported plan path, and the plan file was not modified
 after that answer. Otherwise treat the plan as unapproved: keep only that leaf
 waiting and post a `Decision`. Once it is approved, run the overlap check on
 the plan's expected files, then start a fresh Executor in the planner's kept

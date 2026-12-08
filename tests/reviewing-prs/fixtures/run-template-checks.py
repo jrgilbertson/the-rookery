@@ -31,6 +31,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -713,12 +714,57 @@ def check_copying(page: str, scratch: Path, original: dict) -> None:
     check(plain["clipboard"] == first["suggestedNote"], "Copy on a suggested note must copy exactly the note")
 
 
+def check_reselected(scratch: Path, original: dict) -> None:
+    """A saved choice equal to the verdict standing at this head goes once posting acknowledged it, and not before."""
+    now = time.time()
+    iso = lambda seconds_ago: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now - seconds_ago))
+    ms = lambda seconds_ago: int((now - seconds_ago) * 1000)
+    day, hour = 24 * 60 * 60, 60 * 60
+
+    def page_with(**prior) -> tuple[str, dict]:
+        recent = copy.deepcopy(original)
+        target = by_number(recent, 436)
+        target["priorVerdict"].update({"postedAt": iso(day), **prior})
+        target["priorVerdict"] = {k: v for k, v in target["priorVerdict"].items() if v is not None}
+        return fill(json.dumps(recent), scratch)[0], target
+
+    page, posted = page_with()
+    notes = posted["priorVerdict"]["notes"]
+    line = f"acme/ledger-app#436 @ {posted['head']} | request changes | {notes}"
+    saved_at = lambda seconds_ago: {key_of(posted): json.dumps({"verdict": "changes", "notes": notes, "saved": ms(seconds_ago)})}
+
+    (acknowledged,) = render(page, scratch, stored=saved_at(2 * day))
+    check(pressed(card(acknowledged, posted["title"])) == [] and key_of(posted) not in acknowledged["storage"],
+          "a saved choice equal to the verdict posted at this head after it was saved is dropped, so it is never offered twice")
+
+    # The operator presses the same verdict and types the same note on the standing card, then reloads.
+    chosen = render(page, scratch, [["verdict", posted["title"], "changes"], ["notes", posted["title"], notes]])[-1]
+    check(line in chosen["box"]["value"], f"pressing the standing verdict again must copy it: {chosen['box']['value']!r}")
+    (reloaded,) = render(page, scratch, stored={k: v for k, v in chosen["storage"].items() if k.startswith("reviewing-prs:")})
+    check(pressed(card(reloaded, posted["title"])) == ["changes"] and card(reloaded, posted["title"])["notes"]["value"] == notes
+          and line in reloaded["box"]["value"] and key_of(posted) in reloaded["storage"],
+          f"an identical choice pressed again after the verdict was posted must survive a reload: {reloaded['box']['value']!r}")
+
+    # Apply then confirms it, already posted, and the page rebuilt from the results drops it.
+    confirmed_page, _ = page_with(confirmedAt=iso(60))
+    (confirmed,) = render(confirmed_page, scratch, stored=saved_at(hour))
+    check(pressed(card(confirmed, posted["title"])) == [] and key_of(posted) not in confirmed["storage"],
+          "an identical choice saved before apply confirmed the verdict is acknowledged and dropped")
+    (later,) = render(confirmed_page, scratch, stored=saved_at(30))
+    check(pressed(card(later, posted["title"])) == ["changes"], "an identical choice saved after the last confirmation stays")
+
+    # With no time to compare, as from older results, the identical choice is treated as acknowledged.
+    timeless_page, _ = page_with(postedAt=None)
+    (timeless,) = render(timeless_page, scratch, stored=saved_at(30))
+    check(pressed(card(timeless, posted["title"])) == [] and key_of(posted) not in timeless["storage"],
+          "an identical choice on a standing verdict with no posted or confirmed time is dropped")
+
+
 def check_storage(page: str, scratch: Path, original: dict) -> None:
     kept, posted, settled = by_number(original, 421), by_number(original, 436), by_number(original, 432)
     saved = lambda verdict, notes: json.dumps({"verdict": verdict, "notes": notes, "saved": FAR_FUTURE})
     seeded = {
         key_of(kept): saved("merge", "kept from before"),
-        key_of(posted): saved("changes", posted["priorVerdict"]["notes"]),
         key_of(settled): saved("defer", "a fresh choice on a decided card"),
         key_of(by_number(original, 409)).replace(by_number(original, 409)["head"], "0" * 40): saved("merge", "an earlier head"),
         "reviewing-prs:acme/a#1@unreadable": "{not json",
@@ -732,8 +778,7 @@ def check_storage(page: str, scratch: Path, original: dict) -> None:
     check(pressed(shown) == ["merge"] and shown["notes"]["value"] == "kept from before"
           and start["box"]["value"].split("\n")[0] == f"acme/ledger-app#421 @ {kept['head']} | merge | kept from before",
           f"a stored entry in today's shape must recall its verdict and notes: {pressed(shown)} {shown['notes']['value']!r}")
-    check(pressed(card(start, posted["title"])) == [] and key_of(posted) not in start["storage"],
-          "a saved choice equal to the verdict already posted at this head is dropped, so it is never offered for posting twice")
+    check_reselected(scratch, original)
     moved = by_number(original, 409)
     different = {key_of(posted): saved("merge", ""), key_of(moved): saved("changes", moved["priorVerdict"]["notes"])}
     (kept_other,) = render(page, scratch, stored=different)

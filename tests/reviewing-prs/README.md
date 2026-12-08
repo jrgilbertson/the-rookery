@@ -50,7 +50,10 @@ two that stand and two that need a fresh decision. The runner then checks:
   Decided cards sit in their own section as closed rows. The bar counts only
   decisions left, and `n` and the rail skip decided cards. Nothing is copied
   for a decided card until the operator presses a verdict on it, and that
-  verdict then shows on its closed row.
+  verdict then shows on its closed row. A saved choice identical to the
+  standing verdict is dropped once a post or a confirmation from apply
+  acknowledged it. The same verdict pressed again after that survives a
+  reload.
 - **Failing safe.** Data the build refuses, such as an unknown call or a link
   that is not `https`, still draws safely.
 

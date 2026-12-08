@@ -936,7 +936,11 @@ pre .ctx { color: var(--muted); }
   const postedHere = (pr) => {
     const prior = priorOf(pr), key = priorKey(prior);
     // Only a verdict that still stands has settled this head; one that needs a fresh decision leaves a matching fresh choice in place.
-    return key && prior.stands === true && str(prior.head) === str(pr.head) ? { verdict: key, notes: cleanNotes(str(prior.notes)) } : null;
+    if (!key || prior.stands !== true || str(prior.head) !== str(pr.head)) return null;
+    // Posting acknowledged a choice saved before this verdict was posted or before apply last confirmed it.
+    // With neither time, every matching choice counts as acknowledged.
+    const times = [prior.postedAt, prior.confirmedAt].map((at) => Date.parse(str(at))).filter(Number.isFinite);
+    return { verdict: key, notes: cleanNotes(str(prior.notes)), acknowledged: times.length ? Math.max(...times) : Infinity };
   };
   const refreshVerdicts = () => {
     const made = [];
@@ -1134,10 +1138,12 @@ pre .ctx { color: var(--muted); }
     hint.id = item.id + "-hint";
     hint.hidden = true;
     let saved = recall(pr);
-    // A saved choice equal to the verdict posted at this head has done its work: it is dropped,
-    // so the page never offers the same verdict for posting twice.
+    // A saved choice equal to the verdict posted at this head has done its work once posting acknowledged it:
+    // it is dropped, so the page never offers the same verdict for posting twice. The operator pressing that
+    // verdict again afterwards is a fresh choice, and it stays until a confirmation acknowledges it.
     const posted = postedHere(pr);
-    if (saved && posted && saved.verdict === posted.verdict && cleanNotes(str(saved.notes)) === posted.notes) {
+    if (saved && posted && saved.verdict === posted.verdict && cleanNotes(str(saved.notes)) === posted.notes
+      && !(Number(saved.saved) > posted.acknowledged)) {
       remember(pr, null, "");
       saved = null;
     }

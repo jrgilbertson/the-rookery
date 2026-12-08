@@ -176,8 +176,8 @@ changed from what, which role input justifies it, and what would reverse it.
 
 ### Captain
 
-The one persistent session per repository that builds from the operator's
-plans, dispatches [Executors](#executor) directly or through
+The one persistent session per repository that builds from plans the
+operator approved, dispatches [Executors](#executor) directly or through
 [Domain Leads](#domain-lead), and is the only session that merges in that
 repository. It acts only on the operator's recorded words and on live facts it
 rereads at every wake (each timer tick, operator message, or restart), and it
@@ -200,12 +200,17 @@ A bounded worker session dispatched by a [Captain](#captain), a
 without merging. In [ROUTING.md](ROUTING.md), the Executor row recommends the
 model for this role.
 
+A planning Executor is the variant a [Captain](#captain) starts for work that
+is not ready to build: it plans that work with the operator over Impeccable
+Loop, stops once the operator approves the plan, and never implements it. A
+fresh Executor builds the approved plan.
+
 ### Merge Approval
 
 What the operator has approved a [Captain](#captain) to merge without asking
 again. It is recorded in the Captain's charter for its repository's approved
 rolling scope: the work the operator handed over in recorded words, plus any
-routine ready leaves assigned to the operator that the Captain pulls forward
+leaves assigned to the operator that the Captain pulls forward
 when approved scope runs dry (unless told to stop). It also includes any
 per-issue held-change pre-authorization the operator recorded under a stated
 bar, and any change the operator made to the scope, the merge bar, or the held

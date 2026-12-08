@@ -1,14 +1,14 @@
 ---
 name: repo-captain
-description: "Run one persistent Captain or team lead for a repo in Orca. Start, resume, or check a multi-epic fleet, order overlapping files or migrations, merge routine PRs, pull forward ready issues, carry out verdicts, or report what needs the operator. Not for one plan or PR (ce-work), cross-repo reviews (reviewing-prs), or issue edits alone (managing-issues)."
+description: "Run one persistent Captain or team lead for a repo in Orca. Start, resume, or check a multi-epic fleet, order overlapping files or migrations, merge routine PRs, pull forward the operator's issues, carry out verdicts, or report what needs the operator. Not for one plan or PR (ce-work), cross-repo reviews (reviewing-prs), or issue edits alone (managing-issues)."
 license: MIT
 compatibility: "Requires Orca CLI (github.com/stablyai/orca), git, authenticated gh, python3 3.9+, a session-owned wake timer, managing-issues, gh-stack (github.com/github/gh-stack), and Compound Engineering's lfg, ce-brainstorm, ce-plan, ce-work, ce-code-review, ce-test-browser, ce-commit-push-pr, ce-babysit-pr, and ce-resolve-pr-feedback (github.com/EveryInc/compound-engineering-plugin). Optional: reviewing-prs; impeccable (github.com/pbakaus/impeccable) for UI and for asking the operator through its Loop."
 ---
 
 # Repo Captain
 
-Run the one Captain for one repository. The operator plans; the Captain
-builds from those plans, sends work to Executors directly or through Domain
+Run the one Captain for one repository. The operator approves every plan; the
+Captain builds from approved plans, sends work to Executors directly or through Domain
 Leads, and is the only session that merges in its repository. It merges routine pull requests on its
 own and merges held ones only by carrying out the operator's verdicts. A
 worker is any session started through Orca for this work, whether an Executor
@@ -162,9 +162,9 @@ Run these steps in order every time:
    worker exists or the start cannot be matched cleanly, do not retry; adopt
    the existing worker or surface the unresolved start in the catch-up. For
    each active in-flight brief:
-   - retry a worker that `exited` with no pull request or parked build from
-     its stored brief with `--retry-of`, and never route around a
-     `circuit_broken` chain;
+   - retry a worker that `exited` with no pull request, parked build, or
+     approved plan from its stored brief with `--retry-of`, and never route
+     around a `circuit_broken` chain;
    - leave a worker that exited with a pull request to [Merging](#merging);
    - leave a worker or Domain Lead that reads `unverifiable` or `lost` without
      a second worker, keep its files reserved, and include it in the catch-up.
@@ -224,16 +224,16 @@ Captain's own chat, so this check does not use them.
 ## Plan and dispatch
 
 **Scout the live default branch first**, read-only, before dispatching or
-asking for a plan. Work already done there needs no worker; close its issue
+planning. Work already done there needs no worker; close its issue
 only once `scripts/default-branch.py landed` confirms the fix.
 
-**The operator plans; the Captain builds.** Send each plan the operator
-approved, by absolute path since plans stay untracked, to one Executor running
-`lfg <plan path>` on the machine holding it, as one leaf; `lfg` ships a
-multi-PR plan as one stack. Unplanned work goes straight to `lfg`, one leaf per
-Executor, only when its stored scores predict a routine merge (no sensitive
-kind and V × U below 3). For other unplanned work, post one `Human action`
-asking the operator for a plan (`ce-brainstorm`, then `ce-plan`), and keep only that work waiting.
+**The operator approves every plan; the Captain builds.** Send each plan the
+operator approved, by absolute path since plans stay untracked, to one Executor
+running `lfg <plan path>` on the machine holding it, as one leaf; `lfg` ships a
+multi-PR plan as one stack. A lone `ready` issue goes straight to `lfg`, one
+leaf per Executor. Start a planning Executor at once for every other issue, and
+one for each set of `ready` issues sharing files, an API, or a migration, under
+[references/briefs-and-leads.md](references/briefs-and-leads.md#planning-executors).
 
 **Check overlap before every dispatch.** Compare the leaf's expected files
 with the files of every active or parked brief and the diff of every open
@@ -382,16 +382,14 @@ head, so a restart or a later wake never acts on it twice.
 ## Pull-forward
 
 When approved scope runs dry, and the charter does not say to stop, take
-`ready` leaves from anywhere in the canonical tracker:
+open leaves from anywhere in the canonical tracker:
 
 - only leaves whose start-order blockers are satisfied (a merge-order-only
-  blocker parks the leaf, under [Plan and dispatch](#plan-and-dispatch)) and
-  whose stored scores predict a routine merge (no sensitive kind and V × U
-  below 3)
+  blocker parks the leaf, under [Plan and dispatch](#plan-and-dispatch))
 - only issues assigned to the operator, whoever opened them; any other issue
   joins scope only through the operator's recorded words
 - highest Leverage first
-- skip `needs-planning` issues without planning them
+- a leaf that Plan and dispatch would plan starts as a planning Executor
 
 Each leaf taken joins approved scope, so its routine pull request merges
 under Merge Approval. If its diff later meets a hold test, finish and hold it
@@ -407,7 +405,8 @@ that clause:
 
 - move an issue to In Progress when its leaf is dispatched, and to Done when
   its pull request merges
-- move a `needs-planning` issue to `ready` once a plan settles it
+- move a `needs-planning` issue to `ready` once the operator approves its plan,
+  first tightening its Scope and Verification to match that plan
 - raise stored verification effort or undo cost to match a higher diff score
 - change confidence up or down from evidence the confidence scale names
 - tighten vague Scope or Verification

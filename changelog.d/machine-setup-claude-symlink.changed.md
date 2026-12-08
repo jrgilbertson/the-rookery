@@ -1,0 +1,1 @@
+- `MACHINE-SETUP.md` now links Claude Code's global instructions with a symlink instead of an `@` import line, which Impeccable Loop reports as not connected.

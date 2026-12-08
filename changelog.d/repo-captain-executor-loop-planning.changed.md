@@ -3,7 +3,8 @@
   straight to `lfg`; every other issue, and each set of `ready` issues that
   share files, an API, or a migration, gets a planning Executor that runs
   `ce-brainstorm` and `ce-plan` with the operator over Loop and gets the plan
-  approved on a Loop card. The Captain reads that card itself, then starts a
+  approved on a Loop card, or through the Captain when Loop is unavailable.
+  The Captain checks that approval itself, then starts a
   fresh Executor in the planner's kept worktree to build the plan with `lfg`.
   Pull-forward follows the same rule with no routine-score filter, every brief
   says the skills it names may run their own subagents, UI Executors and Leads

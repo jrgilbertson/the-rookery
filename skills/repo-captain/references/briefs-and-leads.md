@@ -85,17 +85,20 @@ and scrub rules, and tells it to:
 
 - run `ce-brainstorm`, then `ce-plan`, asking the operator every question
   through Loop under the question rule
-- get the operator's approval of the final plan on a Loop card that names the
-  plan's absolute path, and make no edit to the plan after that approval
-  without a new one
+- get the operator's approval of the final plan, naming the plan's absolute
+  path, on a Loop card, or through the Captain when Loop can't take it under
+  the question rule, and make no edit to the plan after that approval without
+  a new one
 - never run `lfg` or `ce-work`, commit, push, or open a pull request
 - keep the worktree and the untracked plan, and send `worker_done` naming the
-  plan's absolute path, its expected files, and the approval card's ID
+  plan's absolute path, its expected files, and the approval card's ID, or
+  saying the approval went through the Captain
 
 **Build.** On that `worker_done`, read the named card yourself with
-`loop.answer`. The card approves the plan only when the operator answered it
-with an approval, it names the reported plan path, and the plan file was not modified
-after that answer. Otherwise treat the plan as unapproved: keep only that leaf
+`loop.answer`, or for an approval that went through you, find the operator's
+answer in your own chat. The plan is approved only when the operator approved
+it, the approval names the reported plan path, and the plan file was not
+modified after that answer. Otherwise treat the plan as unapproved: keep only that leaf
 waiting and post a `Decision`. Once it is approved, run the overlap check on
 the plan's expected files, then start a fresh Executor in the planner's kept
 worktree (`--worktree <selector>`, as for rework) with the usual brief and

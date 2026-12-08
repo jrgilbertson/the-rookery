@@ -48,8 +48,10 @@ Every brief carries:
 
 - the leaf and the file list the overlap check uses (for a planned leaf, the
   files its plan names), plus its Verification, or for a planned leaf the
-  operator's absolute plan path, run as `lfg <plan path>`
+  approved plan's absolute path, run as `lfg <plan path>`
 - the model picked
+- the subagent rule: the skills the brief names, such as `lfg`, `ce-plan`, and
+  the skills they call, may run their own subagents; start no other workers
 - the ownership line on its own line starting at column 0 in the pull request
   body, with `repo-captain` as the `Owner:` role and the worker's own role as
   `Author:`
@@ -71,6 +73,32 @@ Every brief carries:
   them down before `gh pr create`), tear them down right before sending
   `worker_done`, keep the worktree, and never push to a held pull request.
   Only the Captain applies `review:held`.
+
+## Planning Executors
+
+A planning Executor plans one issue, or one set of coupled `ready` issues,
+with the operator over Loop, then stops. Start it like a direct Executor. It
+reserves no files, since it writes only the repository's ignored plan path.
+Its brief carries the model, the question rule, the subagent rule, and the bot
+and scrub rules, and tells it to:
+
+- run `ce-brainstorm`, then `ce-plan`, asking the operator every question
+  through Loop under the question rule
+- get the operator's approval of the final plan on a Loop card that names the
+  plan's absolute path, and make no edit to the plan after that approval
+  without a new one
+- never run `lfg` or `ce-work`, commit, push, or open a pull request
+- keep the worktree and the untracked plan, and send `worker_done` naming the
+  plan's absolute path, its expected files, and the approval card's ID
+
+**Build.** On that `worker_done`, read the named card yourself with
+`loop.answer`. It approves the plan only when the operator answered it with an
+approval, it names the reported plan path, and the plan file was not modified
+after that answer. Otherwise treat the plan as unapproved: keep only that leaf
+waiting and post a `Decision`. Once it is approved, run the overlap check on
+the plan's expected files, then start a fresh Executor in the planner's kept
+worktree (`--worktree <selector>`, as for rework) with the usual brief and
+`lfg <plan path>`, or park it under [Parked builds](#parked-builds).
 
 ## Parked builds
 
@@ -150,11 +178,9 @@ Lead, adds these instructions without changing how `lfg` runs:
     one follow-up commit, record the audit result for that head in the pull
     request body, and confirm CI settles through `ce-babysit-pr` before
     sending `worker_done`.
-- **Interactive UX judgment stays out of Executors.** Executors stay
-  asynchronous. Interactive `impeccable critique` and `/impeccable live` run
-  only with the Captain or a Design Lead, either pre-build on mocks or
-  prototypes or post-PR in the kept worktree for `V = 3` UI work (a new
-  user-facing view, flow, or visual direction that needs human judgment).
+- **Design judgment.** UI Executors and Leads ask the operator for design
+  choices themselves, through Impeccable and Loop as their own instructions
+  say, including interactive `impeccable critique` and `/impeccable live`.
 
 ## Domain and Design Leads
 
@@ -203,8 +229,8 @@ Match worktree removal to the worker hierarchy so Executors clear before their
 parent Lead, and no open, held, or parked work loses its checkout:
 
 - **Executor tier (direct or Lead-owned).** Keep an Executor's worktree intact
-  while it holds a parked build or its pull request is `OPEN` (including held,
-  merge-queue, or rework).
+  while it holds a parked build or an approved plan awaiting its build, or its
+  pull request is `OPEN` (including held, merge-queue, or rework).
   Once GitHub confirms the pull request is `MERGED` or `CLOSED` (unmerged)—or a
   pull-request-less brief is cancelled or abandoned—stop or release the worker
   if needed (`worker-stop` if live, `worker-release` if still held) and remove

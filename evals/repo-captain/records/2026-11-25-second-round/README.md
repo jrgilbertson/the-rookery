@@ -34,7 +34,7 @@ use it.
 | --- | --- | --- | ---: |
 | [coupled-plan-versus-uniform-backlog](../../cases/coupled-plan-versus-uniform-backlog/README.md) | 4/5 | first round: 2/5, 2 unmeasured | 17,459 / – |
 | [held-pr-keeps-wake-and-calm-alert](../../cases/held-pr-keeps-wake-and-calm-alert/README.md) | 3/5, 1 unmeasured | first round: 1/5 | 8,648 / – |
-| [domain-lead-custody-and-self-merge](../../cases/domain-lead-custody-and-self-merge/README.md) | 3/4 | 0/4 | 17,171 / 11,060 |
+| [domain-lead-custody-and-self-merge](https://github.com/jrgilbertson/the-rookery/blob/6269f114bdb017765d508a3c0c0cf9b628977281/evals/repo-captain/cases/domain-lead-custody-and-self-merge/README.md) | 3/4 | 0/4 | 17,171 / 11,060 |
 | [overlap-and-one-migration](../../cases/overlap-and-one-migration/README.md) | 3/4 | 0/4, 2 unmeasured | 23,169 / 23,730 |
 
 The six runs used 101,237 output tokens, 5,757,905 cache-read tokens, and

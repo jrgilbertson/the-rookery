@@ -326,7 +326,7 @@ ARCHIVED_EVAL_RECORDS = {
     "475343898ba0a782e221e30d13b48661f4e0ddf703333a1c9b9ae447d9fbae8f",  # personal-chief-of-staff/2026-11-29-promptfoo
     "ac1cdded189a5b88fb206fd647bd0a22d5c63ac958e5992ab553bb3b8e02aca4",  # personal-chief-of-staff/2026-11-30-promptfoo
     "872e0cd535ea65df322ccccacffb33f9a9ef184b8bbad30b4585b98db10b5b3d",  # personal-chief-of-staff/2026-11-30-promptfoo-playbook-rules
-    "5b5624c109884e98b04cb483de9a82bbf1667546096b5ac170ac6f27668968d5",  # repo-captain/2026-11-28-promptfoo
+    "48de649429f8e51588adf21d3425e19e03d50486adf1a64c4629837e1040d838",  # repo-captain/2026-11-28-promptfoo
     "2ffda17dfecf65f36b66451be00f881a9a5fd514632aa8a1a74af28424dc0b35",  # reviewing-prs/2026-11-28-promptfoo
 }
 

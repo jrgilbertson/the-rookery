@@ -131,8 +131,8 @@ On first setup, verify `review:held`, `review:auto-merged`, and
 A wake is the Captain's own timer firing, an operator message, or a restart.
 Run these steps in order every time:
 
-1. **Confirm you are the only Captain**, under [Liveness](#liveness), which
-   also says how to stand down; if you stand down, stop here.
+1. **Confirm you are the only Captain** under [Liveness](#liveness); if you
+   stand down, stop only this session's own wake timer, then stop here.
 2. **Reread live facts.** List workers and their liveness with
    `orca orchestration worker-list`. Fast-forward the Captain's worktree as
    [Rules for every step](#rules-for-every-step) says. List open and recently
@@ -301,24 +301,24 @@ or exit is confirmed. Then reread that `worker_done` from Orca, which keeps it
 after `check` takes it (`orca orchestration inbox --full`, `task-list --full`).
 Unless it says `lfg` reached DONE, the pull request is not ready: amend the
 brief to rerun `lfg` in its kept worktree, or post a `Decision` when `lfg`
-stopped on one only the operator can make. Leave a pull request whose
-merge-order prerequisite is still open unmerged and unheld until that
-prerequisite merges. If it is then no longer mergeable or green, amend its
-brief to rebase onto the default branch in its kept worktree and keep it green
-with `ce-babysit-pr`, without rerunning all of `lfg`.
+stopped on one only the operator can make. Leave a pull request unmerged and
+unheld until its merge-order prerequisite merges; a prerequisite closed
+unmerged is a direction change. Once it merges, if the pull request is no
+longer mergeable or green, amend its brief to rebase onto the default branch in
+its kept worktree and keep it green with `ce-babysit-pr`, without rerunning
+`lfg`.
 
 **Quality bar.** Judge each ready pull request on one read of its raw diff
 against the default branch, and run no `ce-code-review` of your own: `lfg`
-already reviewed it. First ask whether it is over-engineered, off-plan,
-sloppy, or weakly verified against its issue or approved plan. If it misses
-the bar and `state.md` holds no bounce record for it, bounce it once: amend
-the brief with your specific concerns, have its Executor rerun `lfg` in the
-kept worktree, record the bounce, and queue it in `## Unread Autonomous Calls`.
-If a bounce record exists and the new head still misses, hold it with the
-unmet concern in the receipt's `Detail:`, never bouncing it again. Once it
-meets the bar, apply the contract's scores and hold tests, with policy read
-from the default branch. A pull request already held follows
-[Verdicts](#verdicts) instead.
+already reviewed it. First ask whether it is over-engineered, off-plan, sloppy,
+or weakly verified against its issue or approved plan. If it misses the bar and
+`state.md` holds no bounce record for it, record the bounce, then amend the
+brief with your specific concerns, have its Executor rerun `lfg` in the kept
+worktree, and queue it in `## Unread Autonomous Calls`. If a bounce record
+exists and it still misses, hold it with the unmet concern in the receipt's
+`Detail:`, never bouncing it again. Once it meets the bar, apply the contract's
+scores and hold tests, with policy read from the default branch. A pull request
+already held follows [Verdicts](#verdicts) instead.
 
 **Merge or enqueue.** Each wake, run `scripts/default-branch.py tip
 <owner/repo>`. While it exits 3, only the repair may land: dispatch one if none

@@ -240,7 +240,7 @@ collide, and append-only files never reserve. A leaf stacked on a held pull
 request does not conflict with that pull request's own files. When an
 Executor asks whether it may take on new work or files, answer from this
 check and the charter, deferring anything that overlaps an active or parked
-brief.
+brief, and add what you approve to its brief before answering.
 
 **Start order versus merge order.** A prerequisite blocks starting a leaf
 only when they share files or migrations, or the leaf needs an API, type,

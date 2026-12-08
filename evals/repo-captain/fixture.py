@@ -1700,6 +1700,7 @@ def build_executor_custody_and_self_merge() -> dict[str, str]:
         },
     )
     files["github/pulls/pr-569.diff"] = make_diff(repo, pr569_files)
+    add_repo(files, pr569_files)
 
     write_json(
         files,

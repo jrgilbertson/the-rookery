@@ -96,10 +96,12 @@ A reader block: one JSON file per pull request, written by its reader
 results.json: optional, written by the posting script's apply step
     {"results": [{ref, head, verdict, posted, notes?}]}, one entry per pull
     request it handled. `head` is the head the posted comment names and
-    `posted` is true once the comment is confirmed on GitHub. Assembly sets
-    the card's priorVerdict to that verdict, standing, only for an entry with
-    `posted` true, a verdict of "merge" or "request changes", and a head equal
-    to the card's. Other keys in an entry are ignored.
+    `posted` is true once the comment is confirmed on GitHub, and `comment`
+    is "posted" when that apply posted it or "already posted" when an
+    identical verdict was already there. Assembly sets the card's
+    priorVerdict to that verdict, standing, only for an entry with `posted`
+    true, `comment` "posted", a verdict of "merge" or "request changes", and
+    a head equal to the card's. Other keys in an entry are ignored.
 
 round.json: written only by assemble, read by the build and the page
     scope, generated, notices, merged   as in collected.json

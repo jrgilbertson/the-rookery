@@ -11,7 +11,7 @@ Inputs
                      request: a reader block, a reduced block for an in-flight
                      pull request, or a failure marker
     --results FILE   optional results.json from the posting script. Each card
-                     whose head a confirmed posted comment names gets that
+                     whose head a comment posted by that apply names gets that
                      verdict as its standing prior verdict, so a page can be
                      rebuilt after posting without collecting again. Nothing
                      else in the round changes.
@@ -150,7 +150,8 @@ def mark_posted(cards: list[dict[str, Any]], results: dict[str, Any]) -> int:
     """
     posted: dict[tuple[str, str], dict[str, Any]] = {}
     for entry in results["results"]:
-        if entry["posted"] and entry["verdict"] in schema.POSTED_VERDICTS:
+        # An identical verdict skipped as already posted changes nothing, so a hold posted after it still supersedes it.
+        if entry["posted"] and entry.get("comment") == "posted" and entry["verdict"] in schema.POSTED_VERDICTS:
             posted[(entry["ref"], entry["head"])] = {
                 "verdict": entry["verdict"], "head": entry["head"],
                 **({"notes": entry["notes"]} if str(entry.get("notes") or "").strip() else {}),

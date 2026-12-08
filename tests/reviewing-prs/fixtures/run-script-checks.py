@@ -351,6 +351,7 @@ def check_prior_verdicts() -> None:
 
 
 def check_results(scratch: Round) -> None:
+    scratch.pr("acme/ledger-app#436")["priorVerdict"]["superseded"] = True
     first = scratch.assemble()
     check(first.returncode == 0, f"assembling before posting must succeed: {first.stderr.strip()!r}")
     if first.returncode != 0:
@@ -359,9 +360,13 @@ def check_results(scratch: Round) -> None:
     collected_bytes = (scratch.root / "collected.json").read_bytes()
     results = {"results": [
         {"ref": "acme/ledger-app#409", "head": scratch.pr("acme/ledger-app#409")["head"],
-         "verdict": "merge", "notes": "", "posted": True},
+         "verdict": "merge", "notes": "", "posted": True, "comment": "posted"},
         {"ref": "acme/ledger-app#421", "head": scratch.pr("acme/ledger-app#421")["head"],
-         "verdict": "request changes", "notes": "Keep the old rounding.", "posted": True},
+         "verdict": "request changes", "notes": "Keep the old rounding.", "posted": True, "comment": "posted"},
+        # Identical to the verdict already on GitHub, so nothing was posted and the later hold still supersedes it.
+        {"ref": "acme/ledger-app#436", "head": scratch.pr("acme/ledger-app#436")["head"],
+         "verdict": "request changes", "notes": "Take the amount from the billing helper.", "posted": True,
+         "comment": "already posted"},
         # Posted at a head the pull request has since left: not this round's card.
         {"ref": "acme/ledger-app#418", "head": "e" * 40, "verdict": "merge", "notes": "", "posted": True},
         # Prepared but never confirmed on GitHub.
@@ -388,6 +393,9 @@ def check_results(scratch: Round) -> None:
     check(prior["acme/ledger-app#418"] == earlier["acme/ledger-app#418"] and prior["acme/ledger-app#418"]["stands"] is False,
           "a verdict posted at another head must not be marked")
     check(prior["acme/cli-kit#134"] is None, "a verdict that was not posted must not be marked")
+    check(prior["acme/ledger-app#436"] == earlier["acme/ledger-app#436"] and prior["acme/ledger-app#436"]["stands"] is False,
+          f"a verdict skipped as already posted must keep its collected state, so a later hold still supersedes it: "
+          f"{prior['acme/ledger-app#436']}")
     for round_data in (before, after):
         for pr in round_data["prs"]:
             if f"{pr['repo']}#{pr['number']}" in ("acme/ledger-app#409", "acme/ledger-app#421"):

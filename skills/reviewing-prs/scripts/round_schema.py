@@ -8,8 +8,6 @@ data is accepted. Unknown keys are refused everywhere except in results.json.
 
 A pull request's ref is `<owner>/<repo>#<number>`, a head is its 40-character
 lowercase hexadecimal commit, and a time is UTC as `YYYY-MM-DDTHH:MM:SSZ`.
-The page's saved-choice key for a card is `reviewing-prs:<ref>@<head>`, which
-`ref_of(card)` and `card["head"]` give.
 
 collected.json: written by the collection script, read by assemble
     scope       one line naming the count, the owners, and that nothing has

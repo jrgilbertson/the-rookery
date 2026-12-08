@@ -445,10 +445,10 @@ pre .ctx { color: var(--muted); }
   const announcer = document.getElementById("announcer");
   const announce = (text) => { announcer.textContent = text && announcer.textContent === text ? text + " " : text; };
 
-  // Verdicts are kept in this browser only, keyed to the reviewed head, so a
-  // moved head starts blank. Nothing leaves the machine. The theme and the
-  // shortcuts switch sit under their own prefix, which the 30-day expiry never visits.
+  // Each build starts with blank drafts. Reloading the same file restores them.
+  // Theme and shortcut preferences are shared and do not expire with drafts.
   const STORE = "reviewing-prs:";
+  const PAGE_STORE = STORE + "{{PAGE_ID}}:";
   const PREFS = "reviewing-prs-prefs:";
   const storage = (() => {
     try {
@@ -665,7 +665,7 @@ pre .ctx { color: var(--muted); }
   document.getElementById("bar-note").textContent = roundContext;
   document.getElementById("round-context").textContent = roundContext;
 
-  const storeKey = (pr) => STORE + fullRef(pr) + "@" + str(pr.head);
+  const storeKey = (pr) => PAGE_STORE + fullRef(pr) + "@" + str(pr.head);
   const recall = (pr) => {
     if (!storage) return null;
     try {

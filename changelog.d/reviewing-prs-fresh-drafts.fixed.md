@@ -1,0 +1,1 @@
+- `reviewing-prs`: each newly built review page starts with an empty copy list. Reloading that page restores its choices and notes.

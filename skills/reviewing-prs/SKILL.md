@@ -123,8 +123,9 @@ start unselected. “Request changes with
 this note” selects Request changes and appends the suggested note to any
 existing text. Selections stay local. The operator copies the verdicts, pastes
 them into this session and confirms the prepared actions before anything posts.
-Browser storage keeps choices and notes by reviewed head. Mention this when
-notes may be private. The operator can clear saved choices on the page.
+Each newly built page starts with blank choices and notes. Reloading the same
+page restores its drafts from browser storage. Mention this when notes may
+be private. The operator can clear saved choices on the page.
 
 ## 5. Confirm and post
 

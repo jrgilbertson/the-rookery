@@ -383,8 +383,9 @@ def row(drawn: dict, name: str) -> dict:
     return next(d for d in drawn["details"] if d["name"] == name)
 
 
-def key_of(pr: dict) -> str:
-    return f"reviewing-prs:{pr['repo']}#{pr['number']}@{pr['head']}"
+def key_of(page: str, pr: dict) -> str:
+    page_id = re.search(r'const PAGE_STORE = STORE \+ "([0-9a-f]{32}):";', page)[1]
+    return f"reviewing-prs:{page_id}:{pr['repo']}#{pr['number']}@{pr['head']}"
 
 
 def by_number(original: dict, number: int) -> dict:
@@ -600,7 +601,7 @@ def check_use_this_note(page: str, scratch: Path, original: dict) -> None:
     shown = card(used, title)
     check(pressed(shown) == ["changes"] and shown["notes"]["value"] == note and used["box"]["value"] == line + note,
           f"Request changes with this note on empty notes must fill them and select Request changes: {pressed(shown)} {shown['notes']['value']!r}")
-    check(json.loads(used["storage"][key_of(pr)])["verdict"] == "changes", "Request changes with this note must save the choice like any other")
+    check(json.loads(used["storage"][key_of(page, pr)])["verdict"] == "changes", "Request changes with this note must save the choice like any other")
     check(card(again, title)["notes"]["value"] == note and pressed(card(again, title)) == ["changes"],
           f"Request changes with this note twice must not duplicate the note: {card(again, title)['notes']['value']!r}")
 
@@ -679,9 +680,9 @@ def check_storage(page: str, scratch: Path, original: dict) -> None:
     kept, posted = by_number(original, 421), by_number(original, 436)
     saved = lambda verdict, notes: json.dumps({"verdict": verdict, "notes": notes, "saved": FAR_FUTURE})
     seeded = {
-        key_of(kept): saved("merge", "kept from before"),
-        key_of(posted): saved("changes", posted["postedVerdict"]["notes"]),
-        key_of(by_number(original, 409)).replace(by_number(original, 409)["head"], "0" * 40): saved("merge", "an earlier head"),
+        key_of(page, kept): saved("merge", "kept from before"),
+        key_of(page, posted): saved("changes", posted["postedVerdict"]["notes"]),
+        key_of(page, by_number(original, 409)).replace(by_number(original, 409)["head"], "0" * 40): saved("merge", "an earlier head"),
         "reviewing-prs:acme/a#1@unreadable": "{not json",
         "reviewing-prs:acme/a#2@expired": json.dumps({"verdict": "merge", "notes": "", "saved": 1}),
         "reviewing-prs:acme/a#3@fresh": saved("merge", ""),
@@ -693,7 +694,7 @@ def check_storage(page: str, scratch: Path, original: dict) -> None:
     check(pressed(shown) == ["merge"] and shown["notes"]["value"] == "kept from before"
           and start["box"]["value"] == f"acme/ledger-app#421 @ {kept['head']} | merge | kept from before",
           f"a stored entry in today's shape must recall its verdict and notes: {pressed(shown)} {shown['notes']['value']!r}")
-    check(pressed(card(start, posted["title"])) == [] and key_of(posted) not in start["storage"],
+    check(pressed(card(start, posted["title"])) == [] and key_of(page, posted) not in start["storage"],
           "a saved choice equal to the verdict already posted is dropped, so it is never offered for posting twice")
     check(pressed(card(start, by_number(original, 409)["title"])) == [], "a choice saved at another head must not recall")
     check(sorted(key for key in start["storage"] if "acme/a#" in key or "prefs" in key or "someone" in key)
@@ -704,12 +705,26 @@ def check_storage(page: str, scratch: Path, original: dict) -> None:
           f"the rail must show a card's chosen verdict: {start['rail']['items'][1]['state']!r}")
     check(start["bar"]["progress"].startswith("7 decisions left") and start["bar"]["href"] == "#pr-1",
           f"the bar counts the decisions left and links to the next undecided card: {start['bar']['progress']!r}")
-    check(pressed(card(cleared, kept["title"])) == [] and card(cleared, kept["title"])["notes"]["value"] == "" and key_of(kept) not in cleared["storage"]
+    check(pressed(card(cleared, kept["title"])) == [] and card(cleared, kept["title"])["notes"]["value"] == "" and key_of(page, kept) not in cleared["storage"]
           and cleared["box"]["value"] == "" and bool(cleared["announced"]),
           "Clear saved must empty this round's choices on the page and in the browser, and say so")
     check("reviewing-prs:acme/a#3@fresh" in cleared["storage"] and "reviewing-prs-prefs:theme" in cleared["storage"], "Clear saved must leave other rounds and preferences alone")
-    check(pressed(card(undone, kept["title"])) == ["merge"] and card(undone, kept["title"])["notes"]["value"] == "kept from before" and key_of(kept) in undone["storage"],
+    check(pressed(card(undone, kept["title"])) == ["merge"] and card(undone, kept["title"])["notes"]["value"] == "kept from before" and key_of(page, kept) in undone["storage"],
           "pressing the same control again must bring the cleared choices back")
+
+    # Two builds of the same input may share a browser and reviewed heads.
+    # Even a conflicting draft tucked into Already decided belongs to its own page.
+    first = render(page, scratch, [["verdict", posted["title"], "merge"], ["notes", posted["title"], "old note"]])[-1]
+    # Older skill versions also saved unscoped drafts. They carry no evidence of a choice on this page.
+    first["storage"][f"reviewing-prs:{posted['repo']}#{posted['number']}@{posted['head']}"] = saved("merge", "legacy note")
+    rebuilt, _ = fill(json.dumps(original), scratch)
+    start, _, copied = render(rebuilt, scratch, [["use", kept["title"]], ["copy", "bar"]], first["storage"])
+    expected = f"acme/ledger-app#421 @ {kept['head']} | request changes | {kept['suggestedNote']}"
+    check(start["box"]["value"] == "" and card(start, posted["title"])["notes"]["value"] == "",
+          "a newly built page must start with no verdicts or notes from an earlier build")
+    check(copied["clipboard"] == expected, "copying one new choice must exclude an older build's conflicting draft")
+    (reloaded,) = render(rebuilt, scratch, stored=copied["storage"])
+    check(reloaded["box"]["value"] == expected, "reloading the same page must keep exactly its own draft")
 
     # The theme follows the system until the toggle is used, and then remembers.
     fresh, toggled = render(page, scratch, [["press", "theme"]])
@@ -814,12 +829,13 @@ def check_decided(page: str, scratch: Path, original: dict) -> None:
 
     after_hold = copy.deepcopy(original)
     by_number(after_hold, 421)["priorVerdict"] = {"verdict": "merge", "head": held["head"]}
-    saved = {key_of(held): json.dumps({"verdict": "merge", "notes": "", "saved": FAR_FUTURE})}
-    (reloaded,) = render(fill(json.dumps(after_hold), scratch)[0], scratch, stored=saved)
+    held_page, _ = fill(json.dumps(after_hold), scratch)
+    saved = {key_of(held_page, held): json.dumps({"verdict": "merge", "notes": "", "saved": FAR_FUTURE})}
+    (reloaded,) = render(held_page, scratch, stored=saved)
     shown = card(reloaded, held["title"])
     check("A hold came after it." in shown["prior"]["text"] and "Merge" in shown["prior"]["text"] and shown["prior"]["note"] is None,
           f"an earlier verdict at this head must say a hold came after it: {shown['prior']}")
-    check(pressed(shown) == ["merge"] and key_of(held) in reloaded["storage"],
+    check(pressed(shown) == ["merge"] and key_of(held_page, held) in reloaded["storage"],
           "a saved choice identical to a verdict a hold came after must survive a reload, still pressed")
 
     odd = copy.deepcopy(original)

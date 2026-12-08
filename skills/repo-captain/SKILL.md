@@ -302,11 +302,11 @@ after `check` takes it (`orca orchestration inbox --full`, `task-list --full`).
 Unless it says `lfg` reached DONE, the pull request is not ready: amend the
 brief to rerun `lfg` in its kept worktree, or post a `Decision` when `lfg`
 stopped on one only the operator can make. Leave a pull request unmerged and
-unheld until its merge-order prerequisite merges; a prerequisite closed
-unmerged is a direction change. Once it merges, if the pull request is no
-longer mergeable or green, amend its brief to rebase onto the default branch in
-its kept worktree and keep it green with `ce-babysit-pr`, without rerunning
-`lfg`.
+unheld until its merge-order prerequisite merges; if that prerequisite closes
+unmerged, hold it, naming the prerequisite in the receipt's `Detail:`. Once the
+prerequisite merges, if the pull request is no longer mergeable or green, amend
+its brief to rebase onto the default branch in its kept worktree and keep it
+green with `ce-babysit-pr`, without rerunning `lfg`.
 
 **Quality bar.** Judge each ready pull request on one read of its raw diff
 against the default branch, and run no `ce-code-review` of your own: `lfg`

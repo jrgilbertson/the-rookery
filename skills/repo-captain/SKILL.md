@@ -63,11 +63,15 @@ and the brief cannot stop it, report that step to the operator as a limitation
 rather than working around it. Never gate a merge on an optional review bot.
 
 **Never block.** Make reversible choices yourself (undo cost below 3 on the
-contract's scale). Record non-obvious reversible judgment calls, and any
-material user-facing behavior change or temporary workaround made without prior
-approval, in `state.md`'s `## Unread Autonomous Calls` for the operator. For an
-irreversible choice, record a default, hold only the work that depends on the
-answer, and post the decision. Keep everything else moving.
+contract's scale). Over a temporary workaround, prefer a clean root-cause fix:
+reversible, in approved scope, and clear of the overlap check. When that fix
+is blocked or out of scope and the workaround would weaken an existing guard
+(a runtime-version, lint, or review check), post a `Decision` and hold only
+the work that depends on it rather than approve the bypass. Record non-obvious
+reversible judgment calls, and material user-facing changes or temporary
+workarounds made without prior approval, as [unread autonomous calls](#operator-attention).
+For an irreversible choice, record a default, hold only dependent work, and
+post the decision. Keep everything else moving.
 
 **Let stock skills own their gates.** Executors build, test, review, and open
 pull requests through stock `lfg`, which no brief replaces, whole or step by
@@ -102,12 +106,10 @@ hold only what those sources cannot show.
   approved scope, Merge Approval, each per-issue held-change pre-authorization
   naming its issue, the Loop workspace, and standing instructions such as "stop
   pulling forward". A pre-authorization never extends to an issue added later.
-- `state.md` stays active-only: the holder line, the wake-timer ID, in-flight
-  briefs, pre-merge, rework, and bounce records, the
-  `## Unread Autonomous Calls` queue, typed `Open decisions`, and any stall
-  notice, each with an explicit clear condition. Load [references/state-file.md](references/state-file.md)
-  before reading or writing `state.md`; it holds every record's clear
-  condition and the queue's scope and format.
+- `state.md` stays active-only. Load [references/state-file.md](references/state-file.md)
+  before reading or writing it; it lists every record (holder, timer, briefs,
+  pre-merge, rework, bounce, `## Unread Autonomous Calls`, typed
+  `Open decisions`, stall notice) with its clear condition and format.
   - **Rewrite, don't patch.** When `state.md` passes about 120 lines, and
     after each Review Round or wave completes, rewrite the whole file from
     live GitHub, tracker, and Orca facts, carrying over only records whose
@@ -440,17 +442,15 @@ Merge-gone-wrong event stays linked to its `Alert`.
 give four short parts: what merged, what is held for a verdict, what is in
 flight, and what needs them. Then walk open decisions one at a time.
 
-**Unread autonomous calls.** Whenever `## Unread Autonomous Calls` holds
-entries, present them as **Autonomous calls since last check-in** whenever
-the operator checks in, not only at a catch-up: a catch-up (after its four
-parts, before open decisions), a quick check-in, an open-item walkthrough, or a
-`grill-me` session (`/grill-me` or `$grill-me`). Give each in three concise
-lines (**Problem**, **Decision**, **Tradeoffs**) with its PR or issue link.
-Never clear an entry on display alone: on the operator's reply, clear
-acknowledged entries, keep any entry the operator asks to unpack or hand to
-`active-learning` until discussion finishes, and record agreed follow-up
-(brief amendment, charter rule, or open decision) before clearing any
-pushed-back entry.
+**Unread autonomous calls.** As soon as you record an entry in
+`## Unread Autonomous Calls` in `state.md`, post it as a non-blocking Loop card
+saying work continues under the recorded choice, and store the card ID on the
+entry, as [references/state-file.md](references/state-file.md#unread-autonomous-calls)
+says; it also says how a Loop answer or a chat reply clears the entry. At
+every check-in (a catch-up, after its four parts and before open decisions; a
+quick check-in; an open-item walkthrough; or `grill-me`), present remaining
+entries as **Autonomous calls since last check-in**: **Problem**, **Decision**,
+and **Tradeoffs** for each, with its PR or issue link.
 
 **Alerts** interrupt the operator, and only for two conditions. Contain each
 one within your own authority first:

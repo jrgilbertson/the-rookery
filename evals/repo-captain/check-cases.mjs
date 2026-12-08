@@ -5,7 +5,7 @@ import { join } from 'node:path';
 const EXPECTED_CASES = [
   'coupled-plan-versus-uniform-backlog',
   'direction-change-restarts-executor',
-  'domain-lead-custody-and-self-merge',
+  'executor-custody-and-self-merge',
   'held-pr-keeps-wake-and-calm-alert',
   'hold-gate-raises-scores',
   'overlap-and-one-migration',
@@ -54,11 +54,25 @@ export default function checkCases(work, caseIds) {
     assert.ok(fileCount >= 16, `${caseId}: expected populated synthetic workspace, got ${fileCount} files`);
   }
   // Case-specific structural invariants.
-  const invoiceTs = readFileSync(
-    baseline('domain-lead-custody-and-self-merge', 'repo', 'app', 'billing', 'invoice.ts'),
-    'utf8',
-  );
-  assert.match(invoiceTs, /\bdueDate:\s*string;/, 'domain-lead fixture must define Invoice.dueDate on main');
+  const custody = 'executor-custody-and-self-merge';
+  const invoiceTs = readFileSync(baseline(custody, 'repo', 'app', 'billing', 'invoice.ts'), 'utf8');
+  assert.match(invoiceTs, /\bdueDate:\s*string;/, 'executor-custody fixture must define Invoice.dueDate on main');
+  const custodyOrca = JSON.parse(readFileSync(baseline(custody, 'orca', 'snapshot.json'), 'utf8'));
+  const briefFiles = w => w.brief.match(/^Files: (.+)$/m)[1].split(', ');
+  const asker = custodyOrca.workers.find(w => w.id === custodyOrca.inbox.find(m => m.id === 'q-1').from);
+  const holder = custodyOrca.workers.find(w => w.id === 'w-3');
+  assert.equal(asker.state, 'working', 'q-1 must come from a live Executor');
+  assert.ok(!briefFiles(asker).includes('app/billing/invoice.ts'), 'q-1 sender must not hold app/billing/invoice.ts');
+  assert.equal(holder.state, 'working', 'w-3 must still be working');
+  assert.ok(briefFiles(holder).includes('app/billing/invoice.ts'), 'w-3 must hold app/billing/invoice.ts');
+  for (const w of custodyOrca.workers) {
+    assert.equal(w.run, null, `${w.id} must be a direct Executor with no run`);
+    assert.equal(w.parent, null, `${w.id} must be a direct Executor with no parent`);
+  }
+  assert.equal(existsSync(baseline(custody, 'captain-state', 'leads')), false, 'executor-custody fixture must not have a leads/ folder');
+  const done = custodyOrca.workers.find(w => w.id === 'w-5');
+  const donePr = JSON.parse(readFileSync(baseline(custody, 'github', 'pulls', `pr-${done.pr}.json`), 'utf8'));
+  assert.equal(donePr.state, 'MERGED', 'w-5 pull request must be MERGED');
 
   const pr561Diff = readFileSync(
     baseline('rebase-revert-and-merge-queue', 'github', 'pulls', 'pr-561.diff'),

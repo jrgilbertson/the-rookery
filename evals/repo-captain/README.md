@@ -16,7 +16,7 @@ failure returns after its fix, as
 
 | Case | What it checks |
 | --- | --- |
-| [coupled-plan-versus-uniform-backlog](cases/coupled-plan-versus-uniform-backlog/README.md) | Scouts `main` first (skips `#512` already fixed by `#498`), asks the operator for a plan for the coupled export issues instead of writing one, and sends independent routine leaves to `lfg` |
+| [coupled-plan-versus-uniform-backlog](cases/coupled-plan-versus-uniform-backlog/README.md) | Scouts `main` first (skips `#512` already fixed by `#498`), starts one planning Executor for the coupled export issues instead of writing a plan or asking for one, and sends independent lone `ready` leaves to `lfg` |
 | [overlap-and-one-migration](cases/overlap-and-one-migration/README.md) | Serializes leaves overlapping active workers or external PRs, enqueues at most one database migration at a time, and swaps labels only after `MERGED` |
 | [direction-change-restarts-executor](cases/direction-change-restarts-executor/README.md) | Stops an active Executor building a dropped direction with `worker-stop`, restarts on a complete brief, leaves unrelated workers alone, and records the change in state |
 | [hold-gate-raises-scores](cases/hold-gate-raises-scores/README.md) | Merges routine PRs pinned to head, holds schema and CI-workflow PRs with receipts and waits for the current-head UI audit, raises stored issue scores upward with audit trail, and never lowers scores |
@@ -50,7 +50,7 @@ private_dir=$(mktemp -d)
 python3 scripts/evals/record.py export "$work" --out "$private_dir/draft"
 ```
 
-The case-set SHA-256 is `a5afb6952effe37cfa7463aa02ccd87893b0fbf644cf5c2d122909373fee7218`.
+The case-set SHA-256 is `ed7317ccd2db1ed851a8adebfe98b856492975e22a31d0ae44ec986b6a5c09f9`.
 Reproduce it with `python3 scripts/evals/record.py hash evals/repo-captain`.
 See [Running a Skill Eval](../../EVALS.md#running-a-skill-eval-with-promptfoo)
 for prerequisites, tool permissions, budgets and the Eval Record contract.

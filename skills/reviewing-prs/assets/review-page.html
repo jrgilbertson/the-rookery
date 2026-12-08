@@ -166,7 +166,6 @@ main { min-width: 0; padding: 34px var(--pad) 80px; }
 .r-state { grid-column: 2; color: var(--state, var(--muted)); font-size: 0.8125rem; }
 .r-links { display: flex; flex-wrap: wrap; gap: 0 18px; margin: 12px 20px 0; padding-top: 10px; border-top: 1px solid var(--line); }
 .r-links a { display: inline-flex; align-items: center; min-height: var(--hit); }
-/* An open decided card has no star, so its section link carries the accent while that card is the active one. */
 .r-links a[aria-current="true"] { text-decoration-color: var(--accent); text-decoration-thickness: 2px; }
 
 /* The edge width is a variable so the active card's heavier border moves nothing. */
@@ -177,9 +176,7 @@ main { min-width: 0; padding: 34px var(--pad) 80px; }
 .compact-call { display: none; }
 .card-head .meta { grid-column: 2; }
 .card-head > .ctl { grid-column: 3; grid-row: 1 / span 2; }
-/* A decided card has no place in the order: its circle holds a drawn check instead of a number. */
 .rank.done::after { content: ""; width: 5px; height: 10px; margin-top: -3px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; rotate: 45deg; }
-/* The operator's earlier verdict, read-only: their own words, set on the ground tint like a note pinned to the chart. */
 .prior { margin: 16px calc(var(--pad) - var(--edge)) 0; padding: 12px 16px 14px; border: 1px solid var(--line); border-radius: var(--r); background: var(--ground); font-size: 0.9375rem; }
 .prior-line { max-width: 70ch; color: var(--muted); }
 .prior-verdict { color: var(--ink); font-weight: 600; }
@@ -264,7 +261,6 @@ pre .ctx { color: var(--muted); }
 .rows li:last-child { padding-bottom: 0; }
 .rows li > * { min-width: 0; overflow-wrap: anywhere; }
 .row-title { display: block; }
-/* Decided cards: one compact row each, after the cards that need a decision. A row opens to the full card. */
 .decided { max-width: 1020px; margin-bottom: 24px; }
 .decided > .meta { max-width: 70ch; margin-bottom: 12px; }
 .decided-rows { background: var(--sheet); border: 1px solid var(--line); border-radius: var(--r); }
@@ -274,7 +270,6 @@ pre .ctx { color: var(--muted); }
 .decided-row > summary::before { content: ""; grid-row: 1; align-self: center; width: 7px; height: 7px; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); rotate: -45deg; transition: rotate 0.15s cubic-bezier(0.16, 1, 0.3, 1); }
 .decided-row[open] > summary::before { rotate: 45deg; }
 .decided-row[open] > summary { border-bottom: 1px solid var(--line); }
-/* An open row's card repeats its title and verdict, so the toggle keeps the title only as its name and says Close. */
 .decided-row[open] > summary .decided-verdict { display: none; }
 .decided-row[open] > summary .decided-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .decided-close { display: none; grid-column: 2; grid-row: 1; color: var(--muted); font-size: 0.8125rem; font-weight: 500; }
@@ -626,8 +621,6 @@ pre .ctx { color: var(--muted); }
   const sorted = records(round.prs)
     .map((pr, index) => ({ pr, index, ...reading(pr), call: CALLS.includes(pr.call) ? pr.call : "Your call" }))
     .sort((a, b) => CALLS.indexOf(a.call) - CALLS.indexOf(b.call) || (b.product ?? 10) - (a.product ?? 10) || a.index - b.index);
-  // The round may name the operator's verdict that still stands at this head. Only these
-  // two verdicts are ever posted; anything else in the field is ignored.
   const POSTED = { merge: "merge", "request changes": "changes" };
   const verdictOf = (value) => {
     const word = value && typeof value === "object" ? str(value.verdict).toLowerCase() : "";
@@ -637,8 +630,6 @@ pre .ctx { color: var(--muted); }
     const verdict = verdictOf(pr.postedVerdict);
     return verdict ? { verdict, notes: str(pr.postedVerdict.notes) } : null;
   };
-  // Only the cards that need a decision are ranked, counted, starred in the rail and walked by the keys.
-  // A card whose verdict stands waits in its own section after them, and still takes a fresh verdict.
   const ordered = sorted.filter((item) => !postedFor(item.pr));
   const standing = sorted.filter((item) => postedFor(item.pr));
   const everyCard = [...ordered, ...standing];
@@ -1047,8 +1038,6 @@ pre .ctx { color: var(--muted); }
   const prose = (cls, heading, text) => add(el("section", cls), el("h3", "", heading),
     el("p", text ? "" : "none", text || UNREAD));
 
-  // The operator's own verdict, read-only. On a decided card it is the verdict that stands; on any other card it is the
-  // newest one, with why it needs a fresh decision: the head it named has moved, or a hold came after it.
   const quoted = (notes) => (str(notes) ? el("p", "prior-note", "\u201c" + str(notes) + "\u201d") : null);
   const priorBlock = (item) => {
     const pr = item.pr, posted = postedFor(pr);
@@ -1067,7 +1056,7 @@ pre .ctx { color: var(--muted); }
   };
 
   // Every card has the same five parts in the same order, whatever its call: the head, the body, the recommendation,
-  // the verdict, and the three detail rows. A card with an earlier verdict of the operator's shows it after the head.
+  // the verdict, and the three detail rows.
   const card = (item) => {
     const pr = item.pr, name = label(pr);
     const article = el("article", "card");
@@ -1190,9 +1179,8 @@ pre .ctx { color: var(--muted); }
   };
   for (const item of ordered) page.append(card(item));
 
-  // Decided cards wait here, after every card that needs a decision. Each is one compact row that opens to its full
-  // card. A native details element keeps the closed card findable with find-in-page and by assistive technology.
-  const decidedLink = inPage("Already decided (" + standing.length + ")", "decided");
+  const decidedTitle = "Already decided (" + standing.length + ")";
+  const decidedLink = inPage(decidedTitle, "decided");
   if (standing.length) {
     const decided = el("section", "decided");
     decided.id = "decided";
@@ -1207,7 +1195,7 @@ pre .ctx { color: var(--muted); }
         item.fresh), card(item));
       rows.append(item.row);
     }
-    add(decided, add(el("div", "sheet-head"), el("h2", "", "Already decided (" + standing.length + ")")),
+    add(decided, add(el("div", "sheet-head"), el("h2", "", decidedTitle)),
       el("p", "meta", "Your verdict on each still stands and nothing has happened since, so none counts as a decision left and none is copied. A verdict you press on one is copied like any other."),
       rows);
     page.append(decided);
@@ -1435,11 +1423,10 @@ pre .ctx { color: var(--muted); }
     item.node.scrollIntoView({ block: "start" });
     item.heading.focus({ preventScroll: true });
   };
-  // j and k walk only the cards that need a decision. From a decided card, which sits after them all, k goes back to the last.
   const place = (here) => (here && here.decided ? total : ordered.indexOf(here));
   const MOVES = {
     j: (here) => { if (place(here) < total) go(ordered[Math.min(place(here) + 1, total - 1)]); },
-    k: (here) => go(ordered[Math.max(Math.min(place(here), total) - 1, 0)]),
+    k: (here) => go(ordered[Math.max(place(here) - 1, 0)]),
     n: (here) => {
       const next = nextUndecided(here);
       if (next) return go(next);

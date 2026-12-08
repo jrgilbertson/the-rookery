@@ -484,11 +484,6 @@ def read_open(repo: str, node: dict[str, Any], operator: str, can_merge: bool) -
 
 
 def verdicts_of(comments: list[dict[str, Any]], operator: str, head: str) -> dict[str, Any]:
-    """The verdict that still stands, or else the operator's newest verdict as the prior one.
-
-    A verdict stands while it names the reviewed head and no hold receipt came
-    after it. At most one of the two is set.
-    """
     newest = receipts.newest_verdict_or_hold(comments, operator)
     if isinstance(newest, receipts.Verdict) and newest.head == head:
         return {"standing": newest, "prior": None}

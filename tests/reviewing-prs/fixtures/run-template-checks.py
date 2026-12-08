@@ -513,7 +513,6 @@ def check_cards(page: str, scratch: Path, original: dict) -> None:
           and all(a["href"] != remote for a in visual_card["links"]),
           "only embedded raster images render, and unknown hosts cannot supply screenshot links")
 
-    # The rail lists the cards that need a decision in order, and a star grows with verification effort times undo cost.
     rail = drawn["rail"]["items"]
     live = cards[:-1]
     check([item["title"] for item in rail] == [c["title"] for c in live] and [item["href"] for item in rail] == ["#" + c["id"] for c in live],
@@ -764,7 +763,6 @@ def check_keyboard(page: str, scratch: Path, original: dict) -> None:
 
 
 def check_decided(page: str, scratch: Path, original: dict) -> None:
-    """A card whose verdict stands waits after the cards that need a decision; any other earlier verdict is shown read-only."""
     decided, moved, held = by_number(original, 436), by_number(original, 418), by_number(original, 421)
     live = [c["title"] for c in render(page, scratch)[0]["cards"] if c["id"].startswith("pr-")]
     (start,) = render(page, scratch)
@@ -789,7 +787,6 @@ def check_decided(page: str, scratch: Path, original: dict) -> None:
           f"an earlier verdict at another head must be shown read-only with its short head, its note and why it came back: {shown['prior']}")
     check(card(start, held["title"])["prior"] is None, "a card with no earlier verdict must draw no prior block")
 
-    # Copying with nothing pressed on the decided card leaves it out; n and j never land on it.
     every = [["verdict", title, "defer"] for title in live]
     steps = render(page, scratch, every + [["focus", live[-1]], ["key", "n"], ["span", live[-1]], ["key", "j"], ["copy", "bar"]])
     done = steps[-1]
@@ -800,26 +797,21 @@ def check_decided(page: str, scratch: Path, original: dict) -> None:
     check(steps[-5]["bar"]["progress"].startswith("No decisions left") and steps[-5]["bar"]["href"] == "#verdicts",
           f"with every card that needs a decision decided, the bar says so and links to the verdicts: {steps[-5]['bar']['progress']!r}")
 
-    # A verdict pressed on a decided card is a fresh choice: one copied line, and the card stays in its section.
     _, chosen = render(page, scratch, [["verdict", decided["title"], "changes"]])
     check(chosen["box"]["value"] == f"acme/ledger-app#436 @ {decided['head']} | request changes | "
           and chosen["decided"]["rows"][0]["fresh"] == "Your verdict: Request changes" and chosen["cards"][-1]["id"] == "decided-1"
           and chosen["bar"]["progress"].startswith("8 decisions left"),
           f"pressing a verdict on a decided card must copy one line for it and keep it in the section: {chosen['box']['value']!r} {chosen['decided']}")
 
-    # Collapsed at the end of the page, the decided card never takes the reading line from the card above it.
     steps = render(page, scratch, [["span", live[-1]], ["scroll"], ["key", "m"]])
     check(pressed(card(steps[-1], live[-1])) == ["merge"] and steps[-1]["rail"]["items"][-1]["current"]
           and pressed(card(steps[-1], decided["title"])) == [],
           "with the decided row closed, a verdict key must act on the card on the reading line, and the rail must mark it")
-    # Opened, it can be read and decided from the keyboard, and the rail marks its section; k goes back to the cards that need a decision.
     steps = render(page, scratch, [["open", decided["title"]], ["span", decided["title"]], ["scroll"], ["key", "c"], ["key", "j"], ["key", "k"]])
     check(pressed(card(steps[4], decided["title"])) == ["changes"] and steps[4]["rail"]["links"][0]["current"],
           f"an open decided card on the reading line must take the verdict keys, and the rail must mark its section: {steps[4]['rail']['links']}")
     check(steps[5]["scrolled"] is None and steps[6]["scrolled"] == "pr-8", f"j and k must never land on a decided card: {[steps[5]['scrolled'], steps[6]['scrolled']]}")
 
-    # A choice saved before reload: one equal to the standing verdict is dropped (checked in storage); one equal to a
-    # verdict a hold came after survives, because that verdict no longer stands.
     after_hold = copy.deepcopy(original)
     by_number(after_hold, 421)["priorVerdict"] = {"verdict": "merge", "head": held["head"]}
     saved = {key_of(held): json.dumps({"verdict": "merge", "notes": "", "saved": FAR_FUTURE})}
@@ -830,7 +822,6 @@ def check_decided(page: str, scratch: Path, original: dict) -> None:
     check(pressed(shown) == ["merge"] and key_of(held) in reloaded["storage"],
           "a saved choice identical to a verdict a hold came after must survive a reload, still pressed")
 
-    # A blank note draws no quotes, and a note strangers could have shaped is drawn as text.
     odd = copy.deepcopy(original)
     del by_number(odd, 436)["postedVerdict"]["notes"]
     by_number(odd, 418)["priorVerdict"]["notes"] = "<img src=x> </script> “quoted”"
@@ -840,7 +831,6 @@ def check_decided(page: str, scratch: Path, original: dict) -> None:
     shown = card(drawn, moved["title"])
     check(shown["prior"]["built"] == 0 and "<img src=x>" in shown["prior"]["note"], f"a prior note must render as text and build no element: {shown['prior']}")
 
-    # Every card decided: nothing is left, and the verdicts box still collects fresh choices.
     all_decided = copy.deepcopy(original)
     for pr in all_decided["prs"]:
         pr.pop("priorVerdict", None)
@@ -881,7 +871,6 @@ def check_failing_safe(scratch: Path, original: dict) -> None:
 def many_cards(original: dict, count: int) -> dict:
     """The sample with its cards repeated under new numbers until there are `count`."""
     big = copy.deepcopy(original)
-    # No card here carries an earlier verdict, so every card needs a decision and has the same parts.
     for pr in big["prs"]:
         pr.pop("postedVerdict", None)
         pr.pop("priorVerdict", None)

@@ -17,7 +17,7 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 
-from receipts import Verdict, newest_verdict, ownership, verdicts_and_holds
+from receipts import Verdict, ownership, verdicts_and_holds
 from round_schema import HEAD_RE, ref_of, validate_results
 
 ACTIONS = {"merge", "request changes", "defer", "not applicable"}
@@ -90,8 +90,8 @@ def facts(entry, operator):
     pages = api_json(f"{path}/issues/{number}/comments?per_page=100", "--paginate", "--slurp")
     comments = [{"author": {"login": c["user"]["login"]} if c["user"] else None,
                  "createdAt": c["created_at"], "body": c["body"]} for page in pages for c in page]
-    newest = newest_verdict(comments, operator)
     events = verdicts_and_holds(comments, operator)
+    newest = next((e for e in reversed(events) if isinstance(e, Verdict)), None)
     # Read the branch, ownership and requested reviewers last, immediately before writing.
     pr = api_json(f"{path}/pulls/{number}")
     if pr["state"] != "open":
@@ -118,14 +118,12 @@ def facts(entry, operator):
 
 
 def tagged(event):
-    """A verdict or receipt as a plain dict whose `kind` says which it is."""
     if event is None:
         return None
     return {"kind": "verdict", **asdict(event)} if isinstance(event, Verdict) else asdict(event)
 
 
 def same_comment(event, entry):
-    """True when `event` is a verdict comment with this line's head, verdict and notes."""
     return bool(event) and event["kind"] == "verdict" and all(event[key] == entry[key] for key in ("head", "verdict", "notes"))
 
 
@@ -183,8 +181,7 @@ def prepare(root, lines):
                      "ownership": source["ownership"], "author": source["author"], "base": source["baseBranch"],
                      "visibility": source["repo"]["visibility"]}
             live = facts(entry, operator)
-            # Apply posts only while the newest verdict-or-hold comment and their count are still these.
-            prior = live["newest"]
+            newest = live["newest"]
             moved = live["head"] != head
             entry.update(prior=live["latest"], requested=live["requested"], review=live["requested"] and not moved and action in COMMENTS,
                          remove=live["requested"] and action == "not applicable" and not moved)
@@ -200,11 +197,11 @@ def prepare(root, lines):
                 entry["bodyHash"] = body_hash
                 if same_comment(live["latest"]["event"], entry):
                     detail.append("Identical verdict already posted. Skip the comment.")
-                elif same_comment(prior, entry):
+                elif same_comment(newest, entry):
                     detail.append("A hold came after the identical verdict. Post this comment again.")
-                elif prior and prior["verdict"] == action:
+                elif newest and newest["verdict"] == action:
                     detail.append("Add a second comment with the new notes or reviewed head.")
-                elif prior:
+                elif newest:
                     detail.append("Replace the newest posted verdict with this comment.")
                 else:
                     detail.append("Post this comment.")
@@ -213,7 +210,7 @@ def prepare(root, lines):
                 detail.append("No write.")
             else:
                 detail.append("No verdict comment.")
-            if action not in COMMENTS and prior and prior["verdict"] == "merge":
+            if action not in COMMENTS and newest and newest["verdict"] == "merge":
                 detail.append(f"{action.capitalize()} does not retract the posted Merge.")
             if entry["review"]:
                 detail.append("Submit an approval review." if action == "merge" else "Submit a request-changes review.")

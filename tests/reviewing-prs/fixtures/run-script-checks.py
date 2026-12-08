@@ -552,11 +552,9 @@ def check_collected_round(scratch: Collection) -> None:
     scratch.world["repos"]["acme/ledger-app"]["prs"]["436"]["comments"] += [
         {"by": "other", "body": "update"} for _ in range(101)]
     kit = scratch.world["repos"]["acme/cli-kit"]["prs"]
-    # A verdict at the current head, then a newer one that names an older head: the newer one is the prior verdict.
     kit["138"]["comments"] = [
         {"at": "@-6h", "body": f'Verdict: merge\nHead: {kit["138"]["head"]}\nNotes: ""'},
         {"at": "@-5h", "body": f'Verdict: request changes\nHead: {"2" * 40}\nNotes: "Wrong base."'}]
-    # An in-flight row never carries a verdict, even one at its head.
     flight = scratch.world["repos"]["acme/ledger-app"]["prs"]["440"]
     flight["comments"] = [{"at": "@-2h", "body": f'Verdict: merge\nHead: {flight["head"]}\nNotes: ""'}]
     last_audit = ago(days=2)

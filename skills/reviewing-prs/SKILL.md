@@ -60,8 +60,8 @@ reviewed head again. If it moved, collect fresh data into a new private
 directory, including changed issues, logs and policy pins. Re-read changed
 inputs before presenting them. Never change a head to make an old block fit.
 
-Read policy, coding standards, design guidance and existing patterns at the
-indexed default-branch SHA. Use `git show "$policy_sha:$path"` in a matching
+Read policy, coding standards, design guidance, recorded decisions and
+existing patterns at the indexed default-branch SHA. Use `git show "$policy_sha:$path"` in a matching
 clone or GitHub's contents API with that exact ref and URL-encoded path.
 If a reader lacks access, the parent supplies pinned content. If a new
 repository is needed, the parent resolves its default-branch pin first.

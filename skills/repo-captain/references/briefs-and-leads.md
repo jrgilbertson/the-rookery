@@ -51,7 +51,8 @@ Every brief carries:
   approved plan's absolute path, run as `lfg <plan path>`
 - the model picked
 - the subagent rule: the skills the brief names, such as `lfg`, `ce-plan`, and
-  the skills they call, may run their own subagents; start no other workers
+  the skills they call, may run their own subagents; start other workers only
+  as a Lead, under [Domain and Design Leads](#domain-and-design-leads)
 - the ownership line on its own line starting at column 0 in the pull request
   body, with `repo-captain` as the `Owner:` role and the worker's own role as
   `Author:`

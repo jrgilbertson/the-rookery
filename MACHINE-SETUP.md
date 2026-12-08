@@ -14,15 +14,20 @@ Keep one canonical global instructions file on each machine (for example,
 `~/.codex/AGENTS.md`) and point every harness you use to it, so changes stay in
 one place instead of drifting across tools. [GLOBAL-AGENTS.md](GLOBAL-AGENTS.md)
 is a published reference copy; agents in this repository do not load it
-directly.
+directly. A second machine can link these paths to its clone's
+`GLOBAL-AGENTS.md` instead, and receive updates with `git pull`.
 
 | Harness | Global instructions path | How to connect |
 |---|---|---|
 | Codex | `~/.codex/AGENTS.md` | Canonical file (or symlink to it) |
-| Claude Code | `~/.claude/CLAUDE.md` | Single `@~/.codex/AGENTS.md` import line (or symlink) |
+| Claude Code | `~/.claude/CLAUDE.md` | Symlink to the canonical file; in Orca, also symlink each profile's `CLAUDE.md` to it |
 | Antigravity | `~/.gemini/config/AGENTS.md` | Symlink to the canonical file |
 | Grok | `~/.grok/AGENTS.md` | Symlink to the canonical file |
 | Cursor | `~/.cursor/rules/global-agents.mdc` | `.mdc` rule with `alwaysApply: true` YAML frontmatter (sync or wrap the canonical file) |
+
+Use symlinks, not an `@` import line. Impeccable checks and rewrites its
+instruction block in each of these files itself, and it reads an `@` import
+line as a file with no block. Orca leaves a symlinked profile `CLAUDE.md` alone.
 
 ## Install with the skills CLI
 

@@ -20,8 +20,6 @@ What it reads
                           the operator's verdicts and receipts, oldest first
     posted_verdict(comments, operator, head)
                           the operator's newest verdict whose Head: is `head`
-    newest_verdict(comments, operator)
-                          the operator's newest verdict at any head
     prior_verdict(comments, operator)
                           a Prior: the operator's newest verdict at any head,
                           and whether an operator hold receipt posted after it
@@ -126,11 +124,6 @@ def operator_events(comments: list[dict[str, Any]], operator: str) -> list[Verdi
         if event is not None:
             events.append(event)
     return events
-
-
-def newest_verdict(comments: list[dict[str, Any]], operator: str) -> Verdict | None:
-    verdicts = [e for e in operator_events(comments, operator) if isinstance(e, Verdict)]
-    return verdicts[-1] if verdicts else None
 
 
 def posted_verdict(comments: list[dict[str, Any]], operator: str, head: str) -> Verdict | None:

@@ -267,6 +267,130 @@ def check_post_standing():
         assert [c[1] for c in comments_posted()][-1] == "repos/acme/shop/issues/1/comments" and len(comments_posted()) == 2
 
 
+def check_post_after_hold():
+    """An identical verdict a later hold superseded is no longer in effect, so a fresh confirmation posts it again."""
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        world = root / "world.json"
+        env = {**os.environ, "PATH": str(HERE / "post-stub") + os.pathsep + os.environ["PATH"],
+               "POST_WORLD": str(world), "PYTHONDONTWRITEBYTECODE": "1", "XDG_STATE_HOME": str(root / "state")}
+        def put(file, value):
+            (root / file).write_text(json.dumps(value))
+        def get(file):
+            return json.loads((root / file).read_text())
+        def script(path, *args):
+            return subprocess.run([sys.executable, str(path), *map(str, args)], env=env, capture_output=True, text=True)
+        def run(*args, want=0):
+            result = script(POST, args[0], root, *args[1:])
+            assert result.returncode == want, (args[0], result.stdout, result.stderr)
+            return result.stdout + result.stderr
+        def prepare(*entries):
+            lines = root / "lines.txt"
+            lines.write_text("".join(entry + "\n" for entry in entries))
+            echo = run("prepare", lines)
+            return echo, hashlib.sha256((root / "plan.json").read_bytes()).hexdigest()
+        def update(number, **fields):
+            state = get(world)
+            state["prs"][str(number)].update(fields)
+            put(world, state)
+        def posts(number):
+            return [c for c in get(world)["calls"] if c[0] == "POST" and c[1] == f"repos/acme/shop/issues/{number}/comments"]
+        def outcome(ref):
+            return [r for r in get("results.json")["results"] if r["ref"] == ref][-1]
+        def ref_of(card):
+            return f"{card['repo']}#{card['number']}"
+
+        notes = "Keep the old rounding."
+        verdict = {"user": {"login": "octo"}, "created_at": "2026-12-03T17:20:00Z",
+                   "body": f'Verdict: request changes\nHead: {HEAD}\nNotes: "{notes}"'}
+        hold = {"user": {"login": "octo"}, "created_at": "2026-12-04T09:00:00Z",
+                "body": f"Fleet: hold\nHead: {HEAD[:7]}\nScores: V=3 U=2\nDetail: The base branch changed after the verdict."}
+        refs = [f"acme/shop#{i}" for i in (1, 2, 3)]
+        sample = json.loads((HERE / "sample-round.json").read_text())["prs"][0]
+        collected, remote, index = [], {}, {}
+        (root / "blocks").mkdir()
+        for i, ref in enumerate(refs, 1):
+            pr = {key: sample[key] for key in COLLECTED_KEYS}
+            pr.update(repo="acme/shop", number=i, url=f"https://github.com/acme/shop/pull/{i}", head=HEAD,
+                      priorVerdict={"verdict": "request changes", "head": HEAD, "notes": notes,
+                                    "postedAt": verdict["created_at"], "superseded": i != 3})
+            block = {key: value for key, value in sample.items() if key not in COLLECTED_KEYS and key != "readerFailed"}
+            block.update(ref=ref, head=HEAD, priorFeedback={"stands": True, "why": "Nothing changed since your verdict."})
+            collected.append(pr)
+            (root / "blocks" / f"{i}.json").write_text(json.dumps(block))
+            index[ref] = {"input": f"input-{i}.json", "read": "card"}
+            put(f"input-{i}.json", {"ref": ref, "baseBranch": "main", "author": "octo", "owner": "No owner",
+                                    "ownership": {"kind": "none", "role": None}, "head": HEAD,
+                                    "repo": {"name": "acme/shop", "visibility": "PUBLIC", "defaultBranch": "main"}})
+            # Pull requests 1 and 2 carry the verdict and then a hold; pull request 3 carries the verdict alone.
+            remote[str(i)] = {"state": "open", "draft": False, "title": "Fix totals", "body": "Body",
+                              "user": {"login": "octo", "type": "User"},
+                              "base": {"ref": "main", "repo": {"full_name": "acme/shop", "visibility": "public"}},
+                              "head": {"sha": HEAD, "repo": {"full_name": "acme/shop"}}, "requested_reviewers": [],
+                              "requested_teams": [], "comments": [verdict, hold] if i != 3 else [verdict]}
+        put("collected.json", {"scope": "3 open pull requests", "generated": "Collected 2026-12-04 22:40 PST",
+                               "notices": [], "prs": collected, "merged": []})
+        put("reader-inputs.json", {"operator": "octo", "prs": index})
+        put("heads.json", {ref: HEAD for ref in refs})
+        put(world, {"login": "octo", "prs": remote, "calls": []})
+        same = lambda ref: f"{ref} @ {HEAD} | request changes | {notes}"
+        result = script(ASSEMBLE, root / "collected.json", root / "blocks", root / "round.json")
+        assert result.returncode == 0, result.stderr
+
+        # Prepare: the superseded verdict is posted again, while the one still in effect is skipped.
+        echo, digest = prepare(same(refs[0]), same(refs[2]))
+        superseded, effective = echo.split(f"{refs[2]}  ")
+        assert "Identical verdict already posted" not in superseded and "later hold" in superseded, echo
+        assert "Identical verdict already posted. Skip the comment." in effective, echo
+
+        # Apply: one comment, recorded as posted by this confirmation, and nothing on the verdict still in effect.
+        run("apply", digest)
+        assert len(posts(1)) == 1 and not posts(3), get(world)["calls"]
+        first, skipped = outcome(refs[0]), outcome(refs[2])
+        assert first["comment"] == "posted" and first["posted"] and first.get("confirmedAt"), first
+        assert skipped["comment"] == "already posted" and skipped.get("confirmedAt"), skipped
+
+        # Retry: applying the same confirmation again writes nothing and still credits the comment to it.
+        run("apply", digest)
+        assert len(posts(1)) == 1 and outcome(refs[0])["comment"] == "posted", get("results.json")
+
+        # A lost reply on the fresh post: the retry finds the comment and records that this confirmation posted it.
+        update(2, commentErrorAfterSend="timeout while waiting for server")
+        _, digest = prepare(same(refs[1]))
+        run("apply", digest, want=2)
+        assert outcome(refs[1])["comment"] == "unknown" and len(posts(2)) == 1
+        run("apply", digest)
+        assert len(posts(2)) == 1 and outcome(refs[1])["comment"] == "posted", outcome(refs[1])
+
+        # A hold posted after preparing a skip leaves the verdict out of effect: apply refuses instead of skipping.
+        _, digest = prepare(same(refs[2]))
+        state = get(world)
+        state["prs"]["3"]["comments"].append({**hold, "created_at": "2026-12-05T12:00:00Z"})
+        put(world, state)
+        assert "Prepare and confirm a new echo" in run("apply", digest, want=1) and not posts(3)
+
+        # Recollection after the fresh post reads the new verdict, after the hold, as the one in effect.
+        sys.path.insert(0, str(POST.parent))
+        try:
+            from receipts import prior_verdict
+        finally:
+            sys.path.pop(0)
+        comments = [{"author": c["user"], "createdAt": c["created_at"], "body": c["body"]} for c in get(world)["prs"]["1"]["comments"]]
+        prior = prior_verdict(comments, "octo")
+        assert prior.superseded is False and prior.verdict.at == "2026-12-05T11:00:00Z", prior
+
+        # Reassembly from the results stands the reposted cards, keeps pull request 3's collected state, and carries
+        # when each confirmation finished so the page can tell an acknowledged choice from a later one.
+        result = script(ASSEMBLE, root / "collected.json", root / "blocks", root / "round.json", "--results", root / "results.json")
+        assert result.returncode == 0, result.stderr
+        cards = {ref_of(card): card for card in get("round.json")["prs"]}
+        for ref in refs[:2]:
+            assert cards[ref]["priorVerdict"]["stands"] is True and cards[ref]["priorVerdict"].get("confirmedAt"), cards[ref]
+        assert cards[refs[2]]["priorVerdict"]["stands"] is True and cards[refs[2]]["priorVerdict"].get("confirmedAt") \
+            and cards[refs[2]]["priorVerdict"]["postedAt"] == verdict["created_at"], cards[refs[2]]
+
+
 if __name__ == "__main__":
     check_post()
     check_post_standing()
+    check_post_after_hold()

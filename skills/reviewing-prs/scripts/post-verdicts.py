@@ -13,11 +13,12 @@ import subprocess
 import sys
 import tempfile
 from dataclasses import asdict
+from datetime import datetime, timezone
 from pathlib import Path
 
 sys.dont_write_bytecode = True
 
-from receipts import newest_verdict, ownership
+from receipts import ownership, prior_verdict
 from round_schema import HEAD_RE, ref_of, validate_results
 
 ACTIONS = {"merge", "request changes", "defer", "not applicable"}
@@ -90,7 +91,7 @@ def facts(entry, operator):
     pages = api_json(f"{path}/issues/{number}/comments?per_page=100", "--paginate", "--slurp")
     comments = [{"author": {"login": c["user"]["login"]} if c["user"] else None,
                  "createdAt": c["created_at"], "body": c["body"]} for page in pages for c in page]
-    newest = newest_verdict(comments, operator)
+    prior = prior_verdict(comments, operator)
     # Read the branch, ownership and requested reviewers last, immediately before writing.
     pr = api_json(f"{path}/pulls/{number}")
     if pr["state"] != "open":
@@ -110,13 +111,23 @@ def facts(entry, operator):
     owned = ownership(pr["body"], author, cross, operator)
     if author != entry["author"] or asdict(owned) != entry["ownership"]:
         raise Refused("The reviewed ownership changed.")
-    return {"newest": asdict(newest) if newest else None, "head": pr["head"]["sha"],
+    newest = {**asdict(prior.verdict), "superseded": prior.superseded} if prior else None
+    return {"newest": newest, "head": pr["head"]["sha"],
             "title": pr["title"], "requested": any(r["login"] == operator for r in pr["requested_reviewers"]),
             "team": bool(pr["requested_teams"])}
 
 
-def same_comment(prior, entry):
-    return prior and all(prior[key] == entry[key] for key in ("head", "verdict", "notes"))
+def identical(prior, entry):
+    return bool(prior) and all(prior[key] == entry[key] for key in ("head", "verdict", "notes"))
+
+
+def in_effect(prior, entry):
+    """An identical verdict that no later hold receipt superseded: posting it again would add nothing."""
+    return identical(prior, entry) and not prior["superseded"]
+
+
+def now():
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def report_next(entry):
@@ -187,8 +198,10 @@ def prepare(root, lines):
                 body_hash = digest(body.encode())
                 (root / (body_hash + ".body")).write_bytes(body.encode())
                 entry["bodyHash"] = body_hash
-                if same_comment(prior, entry):
+                if in_effect(prior, entry):
                     detail.append("Identical verdict already posted. Skip the comment.")
+                elif identical(prior, entry):
+                    detail.append("A later hold superseded the identical posted verdict. Post this comment to confirm it again.")
                 elif prior and prior["verdict"] == action:
                     detail.append("Add a second comment with the new notes or reviewed head.")
                 elif prior:
@@ -302,22 +315,24 @@ def apply(root, plan_id):
                 result["difference"] = "Head moved. Leave the review request open."
             action = entry["verdict"]
             if action in COMMENTS:
-                if same_comment(live["newest"], entry):
-                    result.update(posted=True, comment="already posted")
+                if in_effect(live["newest"], entry):
+                    # On a retry the verdict in effect may be the comment an earlier attempt of this plan sent.
+                    ours = any(r.get("comment") in {"posted", "unknown"} for r in earlier)
+                    result.update(posted=True, comment="posted" if ours else "already posted", confirmedAt=now())
                 else:
                     if live["newest"] != entry["prior"] or any(r["posted"] for r in earlier):
                         raise Refused("The verdict history changed. Prepare and confirm a new echo.")
                     step = "comment"
                     sent = api_json(f"{prefix}/issues/{number}/comments", method="POST", payload={"body": bodies[ref]})
                     any_write = True
-                    result.update(posted=True, comment="posted", url=sent["html_url"])
+                    result.update(posted=True, comment="posted", url=sent["html_url"], confirmedAt=now())
                     step = None
                     save(path, results)
                 if entry["review"] and not moved:
                     live = facts(entry, operator)
                     if live["head"] != entry["head"]:
                         result["difference"] = "Head moved. Leave the review request open."
-                    elif not same_comment(live["newest"], entry):
+                    elif not in_effect(live["newest"], entry):
                         raise Refused("Verdict changed before submitting the review.")
                     else:
                         any_write |= answer_request(entry, operator, bodies[ref], live, earlier, result, path, results)

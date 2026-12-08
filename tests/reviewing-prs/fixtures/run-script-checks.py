@@ -36,7 +36,7 @@ import tempfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from post_checks import check_post, check_post_standing
+from post_checks import check_post, check_post_after_hold, check_post_standing
 from unittest import mock
 
 HERE = Path(__file__).resolve().parent
@@ -634,8 +634,10 @@ def ago(**delta: int) -> str:
 
 
 def check_collected_round(scratch: Collection) -> None:
-    scratch.world["repos"]["acme/ledger-app"]["prs"]["436"]["comments"] += [
-        {"by": "other", "body": "update"} for _ in range(101)]
+    same_head = scratch.world["repos"]["acme/ledger-app"]["prs"]["436"]["comments"]
+    # The identical verdict the hold at -5h superseded, before the operator's fresh confirmation at -4h.
+    same_head.insert(0, {**same_head[1], "at": "@-7h"})
+    same_head += [{"by": "other", "body": "update"} for _ in range(101)]
     last_audit = ago(days=2)
     scratch.seed_state({"acme/ledger-app": last_audit, "acme/docs-site": "2026-11-20T00:00:00Z",
                         "acme/elsewhere": "2026-11-01T00:00:00Z"})
@@ -684,7 +686,8 @@ def check_collected_round(scratch: Collection) -> None:
               "notes": "Take the amount from the billing helper.", "superseded": False}
           and utc(same_head.get("postedAt", "1970-01-01T00:00:00Z")) > utc(ago(hours=5))
           and "request changes already posted at this head" in prs["acme/ledger-app#436"]["status"],
-          f"the operator's verdict at the reviewed head must be carried as the prior verdict, with when it was posted: "
+          f"the operator's fresh confirmation at the reviewed head, after a hold superseded the identical verdict, must be "
+          f"carried as the prior verdict in effect, with when it was posted: "
           f"{prs['acme/ledger-app#436']}")
     check(scratch.reader_input("acme/ledger-app#436").get("priorVerdict") == same_head,
           "a card's reader input must carry the same prior verdict, so its reader can judge it")
@@ -1109,6 +1112,7 @@ def main() -> int:
         check_rate_limit()
     check_post()
     check_post_standing()
+    check_post_after_hold()
     if failures:
         for failure in failures:
             print(f"FAIL {failure}")

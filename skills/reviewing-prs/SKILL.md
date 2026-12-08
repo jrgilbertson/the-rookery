@@ -175,7 +175,10 @@ Apply rereads GitHub before writing. A closed pull request or changed base or
 ownership stops its write. A moved head keeps the comment at the reviewed
 commit and leaves the review request open. A confirmed merge or request for
 changes posts the exact top-level comment and answers a direct review
-request at the unchanged head. A defer makes no write. Not applicable
+request at the unchanged head. An identical verdict already in effect at that
+head posts no second comment. One that a later hold receipt superseded is
+posted again, so the confirmation takes effect after the hold. A defer makes
+no write. Not applicable
 removes only the operator's direct review request when applicable.
 
 Report each outcome, including comment links, unanswered requests, moved

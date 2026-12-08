@@ -98,10 +98,12 @@ results.json: optional, written by the posting script's apply step
     request it handled. `head` is the head the posted comment names and
     `posted` is true once the comment is confirmed on GitHub, and `comment`
     is "posted" when that apply posted it or "already posted" when an
-    identical verdict was already there. Assembly sets the card's
-    priorVerdict to that verdict, standing, only for an entry with `posted`
-    true, `comment` "posted", a verdict of "merge" or "request changes", and
-    a head equal to the card's. Other keys in an entry are ignored.
+    identical verdict was already in effect. `confirmedAt` is the time apply
+    confirmed either. Assembly sets the card's priorVerdict to that verdict,
+    standing, only for an entry with `posted` true, `comment` "posted", a
+    verdict of "merge" or "request changes", and a head equal to the card's.
+    For either comment value it then copies `confirmedAt` onto a priorVerdict
+    with the same verdict, head and notes. Other keys in an entry are ignored.
 
 round.json: written only by assemble, read by the build and the page
     scope, generated, notices, merged   as in collected.json
@@ -109,7 +111,9 @@ round.json: written only by assemble, read by the build and the page
                 block field but priorFeedback, `sensitiveKind` always a list,
                 and `readerFailed`. A card's priorVerdict adds `stands` and a
                 one-sentence `why`, decided by assembly, and has no
-                `postedAt` when it was marked from results.json.
+                `postedAt` when it was marked from results.json. Its
+                optional `confirmedAt` is when the posting script last
+                confirmed that verdict, from results.json.
     inFlight    the rows, in collected order: every collected field, `scores`,
                 `sensitiveKind` and `readerFailed`
     A card whose reader failed has `readerFailed` true, `call` "Your call",
@@ -227,7 +231,8 @@ COLLECTED_OPTIONAL = {
     "priorVerdict": Obj({**PRIOR_FACTS, "postedAt": _time}, {"notes": _words}),
 }
 ROUND_CARD_OPTIONAL = {
-    "priorVerdict": Obj({**PRIOR_FACTS, "stands": _boolean, "why": _words}, {"notes": _words, "postedAt": _time}),
+    "priorVerdict": Obj({**PRIOR_FACTS, "stands": _boolean, "why": _words},
+                        {"notes": _words, "postedAt": _time, "confirmedAt": _time}),
 }
 COLLECTED_PR = Obj(COLLECTED_REQUIRED, COLLECTED_OPTIONAL)
 
@@ -455,7 +460,7 @@ def validate_results(data: Any) -> list[str]:
         missing = [key for key in entry_spec if key not in entry]
         if missing:
             out.append(f"{label}: missing fields: {', '.join(missing)}")
-        for key, check in {**entry_spec, "notes": _text}.items():
+        for key, check in {**entry_spec, "notes": _text, "confirmedAt": _time}.items():
             if key in entry and check(entry[key]):
                 out.append(f"{label}: {key}: {check(entry[key])}")
     return out

@@ -13,8 +13,12 @@ Inputs
     --results FILE   optional results.json from the posting script. Each card
                      whose head a comment posted by that apply names gets that
                      verdict as its standing prior verdict, so a page can be
-                     rebuilt after posting without collecting again. Nothing
-                     else in the round changes.
+                     rebuilt after posting without collecting again. A card
+                     whose identical verdict apply found already posted keeps
+                     its prior verdict. Either way the prior verdict records
+                     when apply confirmed it, so the page drops a saved choice
+                     that confirmation acknowledged. Nothing else in the round
+                     changes.
 
 Output
     round.json       written with mode 0600 only when nothing is refused
@@ -149,19 +153,27 @@ def mark_posted(cards: list[dict[str, Any]], results: dict[str, Any]) -> int:
     Nothing was collected after the comment, so no reader judgment is needed.
     """
     posted: dict[tuple[str, str], dict[str, Any]] = {}
+    confirmed: dict[tuple[str, str], dict[str, Any]] = {}
     for entry in results["results"]:
-        # An identical verdict skipped as already posted changes nothing, so a hold posted after it still supersedes it.
-        if entry["posted"] and entry.get("comment") == "posted" and entry["verdict"] in schema.POSTED_VERDICTS:
-            posted[(entry["ref"], entry["head"])] = {
-                "verdict": entry["verdict"], "head": entry["head"],
-                **({"notes": entry["notes"]} if str(entry.get("notes") or "").strip() else {}),
-                "superseded": False, "stands": True, "why": POSTED_THIS_ROUND}
+        if not entry["posted"] or entry["verdict"] not in schema.POSTED_VERDICTS:
+            continue
+        key = (entry["ref"], entry["head"])
+        notes = " ".join(str(entry.get("notes") or "").split())
+        confirmed[key] = {"verdict": entry["verdict"], "notes": notes, "at": entry.get("confirmedAt")}
+        # An identical verdict skipped as already posted changes nothing, so the card keeps its collected state.
+        if entry.get("comment") == "posted":
+            posted[key] = {"verdict": entry["verdict"], "head": entry["head"], **({"notes": notes} if notes else {}),
+                           "superseded": False, "stands": True, "why": POSTED_THIS_ROUND}
     marked = 0
     for card in cards:
-        verdict = posted.get((collected_ref(card), card["head"]))
-        if verdict is not None:
-            card["priorVerdict"] = verdict
+        key = (collected_ref(card), card["head"])
+        if key in posted:
+            card["priorVerdict"] = posted[key]
             marked += 1
+        prior, last = card.get("priorVerdict"), confirmed.get(key)
+        if prior and last and last["at"] and prior["head"] == card["head"] and prior["verdict"] == last["verdict"] \
+                and " ".join(str(prior.get("notes") or "").split()) == last["notes"]:
+            prior["confirmedAt"] = last["at"]
     return marked
 
 

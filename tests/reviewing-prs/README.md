@@ -15,7 +15,11 @@ fresh decision after addressed rework, an author dispute, a hold receipt, a
 failed read, or a merge verdict at an earlier head. A blank note stays blank.
 Through the posting stand-in, a standing verdict alone writes nothing, an
 identical verdict at the same head posts no second comment, and the page
-rebuilt from the results leaves no decision.
+rebuilt from the results leaves no decision. An identical verdict that a
+later hold superseded is posted again on a fresh confirmation. A retry after a
+lost reply credits that comment to the confirmation without posting twice, a
+hold that lands between prepare and apply stops a planned skip, and the
+collector then reads the new comment as the verdict in effect.
 
 `fixtures/run-template-checks.py` checks the review page template in
 `skills/reviewing-prs/assets/` and the build script in

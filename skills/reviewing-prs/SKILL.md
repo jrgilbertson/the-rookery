@@ -115,7 +115,11 @@ preserves the existing checkpoint.
 Open the page when possible. Give the operator its full path and ask for
 their verdicts. If no browser is available, show the same decisions in chat.
 The page orders cards by recommendation and then by verification effort
-times undo cost. The four verdicts start unselected. “Request changes with
+times undo cost. A card whose verdict still stands, because the operator's
+newest verdict names its head and no hold came after it, sits under
+“Already decided” and copies nothing unless the operator presses a verdict on
+it. Any other earlier verdict shows read-only on its card. The four verdicts
+start unselected. “Request changes with
 this note” selects Request changes and appends the suggested note to any
 existing text. Selections stay local. The operator copies the verdicts, pastes
 them into this session and confirms the prepared actions before anything posts.
@@ -133,7 +137,9 @@ Accept the page's copied lines or the operator's decisions in their own
 words. Resolve any question for the operator before drafting an instruction
 to a pull request owner. Preserve pasted refs and heads exactly so prepare can reject stale or
 unknown lines. For an unambiguous prose decision, take the full head from
-the reviewed card. Preserve the operator's words in the notes. Never invent agreement. Write the lines to a
+the reviewed card. Prepare skips an identical comment only while it is the
+operator's newest verdict or hold, and apply refuses when that comment or the
+count of them changed after prepare. Preserve the operator's words in the notes. Never invent agreement. Write the lines to a
 private file with the file-writing tool. The format is
 `owner/repo#number @ <full reviewed head> | verdict | notes`; the notes may
 contain additional pipes.

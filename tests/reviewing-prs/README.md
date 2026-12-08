@@ -5,12 +5,18 @@ page builder and posting script from their command lines. Its GitHub stand-ins
 return synthetic PRs, receipts, diffs and check results and record requested
 writes. It checks that the collector stays read-only, assembly reproduces the
 sample round, each repository’s audit checkpoint advances only after a
-complete build, and confirmed verdicts can resume after a partial write.
+complete build, and confirmed verdicts can resume after a partial write. It
+also checks which verdict stands (a later hold or a newer verdict at an older
+head ends it), and that apply refuses when a second hold lands between prepare
+and apply, even one identical to the first.
 
 `fixtures/run-template-checks.py` checks the review page template in
 `skills/reviewing-prs/assets/` and the build script in
 `skills/reviewing-prs/scripts/build-review-page.py`. It checks behavior and
 protected boundaries, not style rules or wording that a rewrite may change.
+That includes the Already decided section: its cards leave the count and the
+n, j and k moves, a closed row never takes the reading line, and an earlier
+verdict shows read-only with why it came back.
 
 It builds the page from `fixtures/sample-round.json` with the command the
 skill prescribes. The sample holds a hostile title, a hostile suggested note,

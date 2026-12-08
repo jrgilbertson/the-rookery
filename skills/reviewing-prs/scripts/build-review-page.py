@@ -201,7 +201,7 @@ def render_page(template_text: str, escaped_block: str, nonce: str) -> str:
         )
     slot = matches[0]
     before = template_text[: slot.start()].replace("{{NONCE}}", nonce)
-    after = template_text[slot.end() :].replace("{{NONCE}}", nonce)
+    after = template_text[slot.end() :].replace("{{NONCE}}", nonce).replace("{{PAGE_ID}}", secrets.token_hex(16))
     return before + escaped_block + after
 
 

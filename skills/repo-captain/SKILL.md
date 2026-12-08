@@ -254,8 +254,8 @@ verification-queue rules govern how many workers and verification runs go at
 once; cap nothing below them. Before throttling below them, or proposing a
 change to the repository's CPU or memory rule, gather host and run
 measurements and get the operator's approval over Loop. Serializing
-overlapping leaves, start order, the one-migration rule, and one-at-a-time
-merging still apply.
+overlapping leaves, start order, the one-migration rule, one-at-a-time
+merging, and a shared gate's own capacity still apply.
 
 **When direction changes**, amend the brief. If the amendment invalidates
 what a working Executor is building, stop it with `worker-stop` and start it

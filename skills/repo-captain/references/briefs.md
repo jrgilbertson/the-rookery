@@ -124,11 +124,13 @@ parked build under `SKILL.md`'s direction-change rule.
 final base. When several finishes would share a scarce gate, such as a
 browser runner, a local database, or a fixed port, release as many as the
 repository's own concurrency or verification-queue rule allows, in leverage
-order. Where the repository states no limit, release as many as the gate
-itself can run, as when a fixed port runs one. Never set a lower cap of your
-own without the operator's approval, under `SKILL.md`'s concurrency rule. Release the next only when a finish frees the gate: its
-`worker_done`, sent after it tears down its stacks, not its pull request
-opening, since stacks run through `ce-babysit-pr`.
+order, but never more than the gate itself can run at once, as when a fixed
+port runs one. Where the repository states no limit, the gate's capacity is
+the limit. Never set a lower cap of your own without the operator's
+approval, under `SKILL.md`'s concurrency rule. Release the next only when a
+finish frees the gate: its `worker_done`, sent after it tears down its
+stacks, not its pull request opening, since stacks run through
+`ce-babysit-pr`.
 
 ## UI/UX briefs
 

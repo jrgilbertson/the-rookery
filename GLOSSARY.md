@@ -200,6 +200,11 @@ A bounded worker session dispatched by a [Captain](#captain), a
 without merging. In [ROUTING.md](ROUTING.md), the Executor row recommends the
 model for this role.
 
+A planning Executor is the variant a [Captain](#captain) starts for work that
+is not ready to build: it plans that work with the operator over Impeccable
+Loop, stops once the operator approves the plan, and never implements it. A
+fresh Executor builds the approved plan.
+
 ### Merge Approval
 
 What the operator has approved a [Captain](#captain) to merge without asking

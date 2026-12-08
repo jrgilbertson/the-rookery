@@ -382,7 +382,7 @@ head, so a restart or a later wake never acts on it twice.
 ## Pull-forward
 
 When approved scope runs dry, and the charter does not say to stop, take
-leaves from anywhere in the canonical tracker:
+open leaves from anywhere in the canonical tracker:
 
 - only leaves whose start-order blockers are satisfied (a merge-order-only
   blocker parks the leaf, under [Plan and dispatch](#plan-and-dispatch))
@@ -405,7 +405,8 @@ that clause:
 
 - move an issue to In Progress when its leaf is dispatched, and to Done when
   its pull request merges
-- move a `needs-planning` issue to `ready` once the operator approves its plan
+- move a `needs-planning` issue to `ready` once the operator approves its plan,
+  first tightening its Scope and Verification to match that plan
 - raise stored verification effort or undo cost to match a higher diff score
 - change confidence up or down from evidence the confidence scale names
 - tighten vague Scope or Verification

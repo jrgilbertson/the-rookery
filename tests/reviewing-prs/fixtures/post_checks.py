@@ -170,6 +170,54 @@ def check_post():
         run("apply",digest,want=1)
         assert len(writes()) == before
 
+        # Posting decides from the operator's newest verdict or hold, never from the newest verdict alone.
+        change = get(world)
+        change.pop("authError")
+        put(world,change)
+        def said(body, at):
+            return {"user":{"login":"octo"},"body":body,"created_at":at,"html_url":"https://example.test/c"}
+        def verdict(word, note="", at="2026-12-01T00:00:00Z"):
+            return said(f'Verdict: {word}\nHead: {HEAD}\nNotes: "{note}"', at)
+        def hold(at, detail="Look again."):
+            return said(f"Fleet: hold\nHead: {HEAD[:7]}\nScores: V=2 U=1\nDetail: {detail}", at)
+        first_hold = hold("2026-12-02T00:00:00Z")
+        # A hold after the identical verdict: post it again.
+        update(1,requested_reviewers=[],comments=[verdict("merge"), first_hold])
+        echo, digest = prepare(line(REF,"merge"))
+        assert "A hold came after the identical verdict. Post this comment again." in echo, echo
+        before = len(writes())
+        run("apply",digest)
+        assert [w[1] for w in writes()[before:]] == ["repos/acme/shop/issues/1/comments"]
+        # An identical verdict that still stands: skip it.
+        update(1,comments=[verdict("merge")])
+        echo, digest = prepare(line(REF,"merge"))
+        assert "Skip the comment" in echo, echo
+        before = len(writes())
+        run("apply",digest)
+        assert len(writes()) == before
+        # Prepare skipped a standing verdict, then a hold landed: apply refuses.
+        update(1,comments=[verdict("merge"), hold("2026-12-06T00:00:00Z")])
+        text = run("apply",digest,want=1)
+        assert "Prepare and confirm a new echo" in text and len(writes()) == before
+        # Prepare saw hold H1; a second hold H2, newer than any post, lands before apply.
+        update(1,comments=[verdict("request changes","No."), first_hold])
+        echo, digest = prepare(line(REF,"merge"))
+        assert "Replace the newest posted verdict" in echo, echo
+        update(1,comments=[verdict("request changes","No."), first_hold, hold("2026-12-06T00:00:00Z", "Again.")])
+        text = run("apply",digest,want=1)
+        assert "Prepare and confirm a new echo" in text and len(writes()) == before
+        # The same hold text at the same second, twice: the count still tells them apart.
+        update(1,comments=[verdict("request changes","No."), first_hold])
+        _, digest = prepare(line(REF,"merge"))
+        update(1,comments=[verdict("request changes","No."), first_hold, first_hold])
+        run("apply",digest,want=1)
+        assert len(writes()) == before
+        # A hold after a different verdict keeps the echo wording that compares with that verdict.
+        update(1,comments=[verdict("merge","a"), first_hold])
+        assert "second comment" in prepare(line(REF,"merge","b"))[0]
+        assert "Replace the newest posted verdict" in prepare(line(REF,"request changes","x"))[0]
+        assert "retract the posted Merge" in prepare(line(REF,"not applicable"))[0]
+
 
 if __name__ == "__main__":
     check_post()

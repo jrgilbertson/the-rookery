@@ -27,6 +27,10 @@ Every brief carries:
 - the leaf and the file list the overlap check uses (for a planned leaf, the
   files its plan names), plus its Verification, or for a planned leaf the
   approved plan's absolute path, run as `lfg <plan path>`
+- the `lfg` rule: run stock `lfg` on that work source, never `ce-work`,
+  `ce-code-review`, or other step prompts in place of `lfg` or any of its
+  steps, and say in `worker_done` whether `lfg` reached DONE or the step it
+  stopped at, naming each `lfg` step or check that did not run and why
 - the model picked
 - the subagent rule: the skills the brief names, such as `lfg`, `ce-plan`, and
   the skills they call, may run their own subagents; start no other workers
@@ -92,30 +96,46 @@ never parks: send it to `lfg` once its prerequisite merges, so it keeps its
 stack.
 
 **Build brief.** Dispatch at once with the usual brief, naming the
-prerequisite pull request, and in place of `lfg` tell the Executor to:
+prerequisite pull request, and tell the Executor to:
 
-- implement through `ce-work mode:return-to-caller` (passing the plan path
-  for a planned leaf), with focused tests for the leaf's own files (a migration may be written now; the one-migration
-  rule applies when it queues to merge)
-- review the local diff with `ce-code-review` and apply its fixes
-- commit on the leaf's own branch, and not push, open a pull request, rebase
-  onto the unmerged prerequisite, recount its ledger, run the full verify
-  suite or browser gate, start a local database or browser stack, or claim a
-  shared local database or browser lock
+- confirm its loaded `lfg` documents `mode:local-only`, and if it does not,
+  stop before running anything and say so in `worker_done`
+- run `lfg mode:local-only` (with the plan path for a planned leaf), which
+  commits on the leaf's own branch and pushes nothing (a migration may be
+  written now; the one-migration rule applies when it queues to merge)
+- not rebase onto the unmerged prerequisite, recount its ledger, start a
+  local database or browser stack, or claim a shared local database or
+  browser lock, port, or other shared gate. When an `lfg` step needs one, do
+  not start it, and record it as skipped with the reason
+  `parked: shared gate, runs at finish`; every step that needs none runs
 - keep the worktree and send `worker_done` naming the branch, the
-  prerequisite it waits on, and its focused-test results
+  prerequisite it waits on, whether `lfg` reached DONE or the step it stopped
+  at, each skipped step and why, and the unapplied review findings from
+  `lfg`'s DONE report
+
+An Executor whose `lfg` has no `mode:local-only` has hit an environment gap,
+not an `lfg` stop, so do not rework it. Record a `Human action` to update the
+Compound Engineering plugin on that host, and once the prerequisite merges,
+start the leaf with plain `lfg` as a leaf that never parked.
 
 **Finish brief.** When the prerequisite merges, release each leaf parked on
-it into its kept worktree (`--worktree <selector>`, as for rework), telling
-the Executor to:
+it into its kept worktree (`--worktree <selector>`, as for rework), copying
+the unapplied review findings from its parked `worker_done` into the brief,
+and telling the Executor to:
 
 1. rebase onto a freshly fetched `origin/<default-branch>`
 2. update what the prerequisite changed that the leaf must match: ledger or
    violation counts, regenerated files, or migration order
-3. run the repository's full verify suite, then `ce-test-browser` for a leaf
+3. run the repository's full verify suite, then every step the parked run
+   recorded as `parked: shared gate`, such as `ce-test-browser` for a leaf
    with pages to test
-4. ship the leaf's commits with `ce-commit-push-pr` and keep the pull request
-   green with `ce-babysit-pr`, under the rest of the usual brief
+4. ship the leaf's commits with `ce-commit-push-pr`, passing the brief's
+   unapplied review findings as pull-request-description context, and keep
+   the pull request green with `ce-babysit-pr`, under the rest of the usual
+   brief
+
+Its `worker_done` reports each finish step's result, and says `lfg` reached
+DONE only when the parked run did and every finish step ran.
 
 If the prerequisite closes unmerged or changes direction, amend or stop the
 parked build under `SKILL.md`'s direction-change rule.

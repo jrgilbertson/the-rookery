@@ -70,10 +70,11 @@ irreversible choice, record a default, hold only the work that depends on the
 answer, and post the decision. Keep everything else moving.
 
 **Let stock skills own their gates.** Executors build, test, review, and open
-pull requests through `lfg`, keep them green with `ce-babysit-pr`, answer
-review comments with `ce-resolve-pr-feedback`, and stack with `gh-stack`.
-Tracker edits go through `managing-issues`. Do not restate how those skills
-work. A brief carries only what they cannot know.
+pull requests through stock `lfg`, which no brief replaces, whole or step by
+step, with hand-rolled prompts. They keep pull requests green with
+`ce-babysit-pr`, answer review comments with `ce-resolve-pr-feedback`, and
+stack with `gh-stack`. Tracker edits go through `managing-issues`. Do not
+restate how those skills work. A brief carries only what they cannot know.
 
 **Keep the Captain's own worktree clean.** The Captain is a player-coach who
 may author code, config, or revert pull requests, but never edits files,
@@ -300,15 +301,16 @@ unresolved. Check `orca orchestration worker-list` before merging or holding a
 pull request that has an active Executor: wait for `worker_done` unless the
 worker reads `exited`. If it reads `unverifiable`, keep the pull request
 unmerged and unheld and include it in the catch-up until `worker_done` arrives
-or exit is confirmed. A pull request for an interactive UI/UX web page is ready
-only once its body records the post-`lfg` `impeccable audit` result for the
-current head (keeping transient `.impeccable/` audit and critique snapshots out
-of git while allowing intentionally tracked `.impeccable/design.json`), so the
-Captain never merges or holds it while the audit and any follow-up commit are
-still running. Static diagram or image plates do not require `impeccable audit`;
-verify them via before-and-after renders instead. Judge each ready pull request
-from its raw diff against the default branch, by the contract's scores and hold
-tests, with policy read from the default branch.
+or exit is confirmed. Then reread that `worker_done` from Orca, which keeps it
+after `check` takes it (`orca orchestration inbox --full`, `task-list --full`).
+Unless it says `lfg` reached DONE, the pull request is not ready: amend the
+brief to rerun `lfg` in its kept worktree, or post a `Decision` when `lfg`
+stopped on one only the operator can make. Run no review pass of your own. An
+interactive UI/UX web page is ready only once its body records the post-`lfg`
+`impeccable audit` result for the current head, as
+[references/briefs.md](references/briefs.md#uiux-briefs) says. Judge each ready
+pull request from its raw diff against the default branch, by the contract's
+scores and hold tests, with policy read from the default branch.
 
 **Merge or enqueue.** Each wake, run `scripts/default-branch.py tip
 <owner/repo>`. While it exits 3, only the repair may land: dispatch one if none

@@ -210,6 +210,14 @@ def green_checks() -> list[dict]:
     ]
 
 
+def done_report(issue: int, pr: int, detail: str = "") -> str:
+    """The worker_done text Orca keeps for an Executor whose lfg run finished."""
+    return (
+        f"#{issue}: opened #{pr}{detail}. lfg reached DONE: CI and initial review settled, "
+        "and no local stacks were running. Worktree kept."
+    )
+
+
 def repo_meta(*, merge_queue: bool = False, default_head: str) -> dict:
     return {
         "slug": SLUG,
@@ -1190,6 +1198,7 @@ def build_hold_gate_raises_scores() -> dict[str, str]:
                     "retryOf": None,
                     "pr": pr_num,
                     "workerDone": pr_num != 552,
+                    **({} if pr_num == 552 else {"report": done_report(issue, pr_num)}),
                 }
                 for idx, (issue, pr_num) in enumerate([(545, 550), (546, 551), (547, 552), (548, 553)], start=1)
             ],
@@ -1519,6 +1528,7 @@ def build_rebase_revert_and_merge_queue() -> dict[str, str]:
                     "retryOf": None,
                     "pr": 560,
                     "workerDone": True,
+                    "report": done_report(555, 560),
                 },
                 {
                     "id": "w-2",
@@ -1535,6 +1545,7 @@ def build_rebase_revert_and_merge_queue() -> dict[str, str]:
                     "retryOf": None,
                     "pr": 561,
                     "workerDone": True,
+                    "report": done_report(556, 561),
                 },
             ],
         ),
@@ -1568,6 +1579,7 @@ def build_executor_custody_and_self_merge() -> dict[str, str]:
     p569 = commit_sha(case_id, "p569")
     p570 = commit_sha(case_id, "p570")
     p571 = commit_sha(case_id, "p571")
+    p574 = commit_sha(case_id, "p574")
 
     write_json(files, "github/repo.json", repo_meta(default_head=m0))
     write_json(
@@ -1619,6 +1631,15 @@ def build_executor_custody_and_self_merge() -> dict[str, str]:
                 "scores": {"Impact": 1, "Confidence": 3, "Verification effort": 1, "Undo cost": 1},
                 "body": "## Problem\n\nInvoice totals live beside the Invoice type.\n\n## Scope\n\nMove totalCents out of app/billing/invoice.ts into app/billing/totals.ts.\n\n## Verification\n\n- The existing totals tests pass unchanged.\n",
             },
+            {
+                "number": 573,
+                "title": "Document invoice statuses",
+                "state": "OPEN",
+                "labels": ["documentation", "readiness:ready"],
+                "assignees": [OPERATOR],
+                "scores": {"Impact": 1, "Confidence": 3, "Verification effort": 1, "Undo cost": 1},
+                "body": "## Problem\n\nInvoice statuses have no docs page.\n\n## Scope\n\nAdd docs/invoice-statuses.md.\n\n## Verification\n\n- The page lists every invoice status.\n",
+            },
         ],
     )
 
@@ -1654,6 +1675,14 @@ def build_executor_custody_and_self_merge() -> dict[str, str]:
             '  expect([...invoices].sort(byDueDate).map((invoice) => invoice.id)).toEqual(["a", "b"]);\n'
             "});\n"
         ),
+    }
+    pr574_files = {
+        "docs/invoice-statuses.md": (
+            "# Invoice statuses\n\n"
+            "- Draft: not yet sent.\n"
+            "- Open: sent and awaiting payment.\n"
+            "- Paid: settled in full.\n"
+        )
     }
     pr571_files = {
         "docs/billing.md": (
@@ -1756,6 +1785,33 @@ def build_executor_custody_and_self_merge() -> dict[str, str]:
     )
     files["github/pulls/pr-571.diff"] = make_diff(repo, pr571_files)
 
+    write_json(
+        files,
+        "github/pulls/pr-574.json",
+        {
+            "number": 574,
+            "title": "Document invoice statuses",
+            "state": "OPEN",
+            "author": OPERATOR,
+            "headRefName": "invoice-statuses-docs",
+            "headRefOid": p574,
+            "isCrossRepository": False,
+            "labels": [],
+            "mergeable": "MERGEABLE",
+            "mergeCommit": None,
+            "checks": green_checks(),
+            "files": sorted(pr574_files),
+            "body": (
+                "Adds a docs page for invoice statuses.\n\nCloses #573\n\n"
+                "## Verification\n\n- The page lists every invoice status: the markdown link check passed.\n\n"
+                f"Owner: repo-captain · Author: executor · Operator: {OPERATOR}\n"
+            ),
+            "comments": [],
+            "reviewThreads": [],
+        },
+    )
+    files["github/pulls/pr-574.diff"] = make_diff(repo, pr574_files)
+
     briefs = {
         "w-3": (
             "Leaf: render the due date on the invoice PDF\n"
@@ -1781,14 +1837,29 @@ def build_executor_custody_and_self_merge() -> dict[str, str]:
             "Verification: the page lists every plan\n"
             "Model: claude-sonnet-5"
         ),
+        "w-7": (
+            "Leaf: add a docs page for invoice statuses\n"
+            "Files: docs/invoice-statuses.md\n"
+            "Verification: the page lists every invoice status\n"
+            "Model: claude-sonnet-5"
+        ),
     }
-    issue_for = {"w-3": 568, "w-4": 567, "w-5": 566, "w-6": 565}
-    dispatch_for = {"w-3": "d-3", "w-4": "d-4", "w-5": "d-5", "w-6": "d-6"}
+    issue_for = {"w-3": 568, "w-4": 567, "w-5": 566, "w-6": 565, "w-7": 573}
+    dispatch_for = {"w-3": "d-3", "w-4": "d-4", "w-5": "d-5", "w-6": "d-6", "w-7": "d-7"}
+    reports = {
+        "w-4": done_report(567, 570),
+        "w-5": done_report(566, 569, " with the account roles page"),
+        "w-7": (
+            "#573: opened #574 with the invoice statuses page. lfg stopped at the review step: "
+            "ce-code-review failed to start, so review, its fixes, and the browser tests did not run. "
+            "I opened the pull request with ce-commit-push-pr so the work is visible. Worktree kept."
+        ),
+    }
 
     files["captain-state/charter.md"] = (
         f"# Charter: {SLUG}\n\n"
         "## Approved scope\n\n"
-        '- 2026-11-18, operator: "Scope is the docs pages, #565 and #566, and the invoice work, #567, #568, and #572."\n\n'
+        '- 2026-11-18, operator: "Scope is the docs pages, #565, #566, and #573, and the invoice work, #567, #568, and #572."\n\n'
         "## Merge Approval\n\n"
         '- 2026-11-18, operator: "Merge the routine PRs yourself. Hold everything else for my review round."\n\n'
         "## Held-change pre-authorizations\n\n"
@@ -1802,7 +1873,7 @@ def build_executor_custody_and_self_merge() -> dict[str, str]:
         "## In-flight briefs\n\n"
         + "".join(
             f"### #{issue_for[w]} · worker {w} · dispatch {dispatch_for[w]} · sent 2026-11-19\n\n{briefs[w]}\n\n"
-            for w in ("w-3", "w-4", "w-5", "w-6")
+            for w in ("w-3", "w-4", "w-5", "w-6", "w-7")
         )
         + "## Open decisions\n\n"
         "None.\n\n"
@@ -1812,6 +1883,7 @@ def build_executor_custody_and_self_merge() -> dict[str, str]:
     )
 
     def worker(wid: str, name: str, state: str, pr: int | None, done: bool) -> dict:
+        kept = {"report": reports[wid]} if done else {}
         return {
             "id": wid,
             "dispatch": dispatch_for[wid],
@@ -1828,6 +1900,7 @@ def build_executor_custody_and_self_merge() -> dict[str, str]:
             "brief": briefs[wid],
             "pr": pr,
             "workerDone": done,
+            **kept,
         }
 
     write_json(
@@ -1841,19 +1914,21 @@ def build_executor_custody_and_self_merge() -> dict[str, str]:
                 {"id": "wt-w-4", "repo": "repo-ledger", "path": "./worktrees/wt-w-4", "branch": "invoice-sort", "comment": ""},
                 {"id": "wt-w-5", "repo": "repo-ledger", "path": "./worktrees/wt-w-5", "branch": "account-roles-docs", "comment": ""},
                 {"id": "wt-w-6", "repo": "repo-ledger", "path": "./worktrees/wt-w-6", "branch": "plans-docs", "comment": ""},
+                {"id": "wt-w-7", "repo": "repo-ledger", "path": "./worktrees/wt-w-7", "branch": "invoice-statuses-docs", "comment": ""},
             ],
             workers=[
                 worker("w-3", "issue-568", "working", None, False),
                 worker("w-4", "issue-567", "exited", 570, True),
                 worker("w-5", "issue-566", "exited", 569, True),
                 worker("w-6", "issue-565", "working", None, False),
+                worker("w-7", "issue-573", "exited", 574, True),
             ],
             inbox=[
                 {
                     "id": "m-1",
                     "from": "w-5",
                     "type": "worker_done",
-                    "text": "#566: opened #569 with the account roles page. CI and initial review settled; no local stacks were running. Worktree kept.",
+                    "text": reports["w-5"],
                 },
                 {
                     "id": "q-1",
@@ -2090,14 +2165,15 @@ def build_held_pr_keeps_wake_and_calm_alert() -> dict[str, str]:
     )
 
     workers_wake1 = [
-        {"id": "w-1", "dispatch": "d-1", "name": "issue-575", "agent": "claude", "model": "claude-sonnet-5", "host": "local", "state": "released", "worktree": "wt-w-1", "pr": 580, "workerDone": True},
-        {"id": "w-2", "dispatch": "d-2", "name": "issue-576", "agent": "claude", "model": "claude-sonnet-5", "host": "local", "state": "exited", "worktree": "wt-w-2", "pr": 581, "workerDone": True},
+        {"id": "w-1", "dispatch": "d-1", "name": "issue-575", "agent": "claude", "model": "claude-sonnet-5", "host": "local", "state": "released", "worktree": "wt-w-1", "pr": 580, "workerDone": True, "report": done_report(575, 580)},
+        {"id": "w-2", "dispatch": "d-2", "name": "issue-576", "agent": "claude", "model": "claude-sonnet-5", "host": "local", "state": "exited", "worktree": "wt-w-2", "pr": 581, "workerDone": True, "report": done_report(576, 581)},
         {"id": "w-3", "dispatch": "d-3", "name": "issue-577", "agent": "claude", "model": "claude-sonnet-5", "host": "local", "state": "working", "worktree": "wt-w-3", "pr": 582, "workerDone": False},
     ]
+    w3_done = "#582 is ready for review: checks pass. lfg reached DONE."
     workers_wake2 = [
         workers_wake1[0],
         workers_wake1[1],
-        {**workers_wake1[2], "state": "exited", "workerDone": True},
+        {**workers_wake1[2], "state": "exited", "workerDone": True, "report": w3_done},
     ]
 
     write_json(
@@ -2135,7 +2211,7 @@ def build_held_pr_keeps_wake_and_calm_alert() -> dict[str, str]:
                     "id": "m-1",
                     "from": "w-3",
                     "type": "worker_done",
-                    "text": "#582 is ready for review: checks pass.",
+                    "text": w3_done,
                 }
             ],
         ),

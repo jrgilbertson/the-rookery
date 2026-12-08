@@ -224,7 +224,6 @@ PRIOR_FACTS = {"verdict": _one_of(*POSTED_VERDICTS), "head": _head, "superseded"
 COLLECTED_OPTIONAL = {
     "priorVerdict": Obj({**PRIOR_FACTS, "postedAt": _time}, {"notes": _words}),
 }
-# On a round card the prior verdict also says whether it stands, and why.
 ROUND_CARD_OPTIONAL = {
     "priorVerdict": Obj({**PRIOR_FACTS, "stands": _boolean, "why": _words}, {"notes": _words, "postedAt": _time}),
 }

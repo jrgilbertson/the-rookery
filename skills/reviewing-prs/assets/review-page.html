@@ -276,7 +276,6 @@ pre .ctx { color: var(--muted); }
 .decided-row > summary::before { content: ""; grid-row: 1; align-self: center; width: 7px; height: 7px; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); rotate: -45deg; transition: rotate 0.15s cubic-bezier(0.16, 1, 0.3, 1); }
 .decided-row[open] > summary::before { rotate: 45deg; }
 .decided-row[open] > summary { border-bottom: 1px solid var(--line); }
-/* An open row's card shows the verdict and the reason in full, so its summary keeps only the title and any fresh verdict. */
 .decided-row[open] > summary :is(.decided-verdict, .decided-why) { display: none; }
 .decided-row > summary:focus-visible { outline-offset: -2px; }
 .decided-title { grid-column: 2; font-weight: 500; overflow-wrap: anywhere; }
@@ -930,7 +929,6 @@ pre .ctx { color: var(--muted); }
     const word = prior ? str(prior.verdict).toLowerCase() : "";
     return Object.hasOwn(POSTED, word) ? POSTED[word] : null;
   };
-  // The verdict the operator already posted at this very head, if any.
   const postedHere = (pr) => {
     const prior = priorOf(pr), key = priorKey(prior);
     return key && str(prior.head) === str(pr.head) ? { verdict: key, notes: cleanNotes(str(prior.notes)) } : null;
@@ -963,12 +961,10 @@ pre .ctx { color: var(--muted); }
       if (word) decided += 1;
       railStates.get(item).textContent = word ? "Your verdict: " + word : item.call;
     }
-    // A fresh verdict on a decided card shows on its row even while the row is closed.
     for (const item of standing) {
       const word = choices.get(item).verdict ? VERDICTS[choices.get(item).verdict] : "";
       item.fresh.textContent = word ? "New verdict: " + word : "";
     }
-    // The count is of decisions left, so a decided card never adds to it.
     const next = nextUndecided(null), left = total - decided;
     const where = next ? "Next ↓" : "Verdicts ↓";
     progress.replaceChildren();
@@ -1057,9 +1053,10 @@ pre .ctx { color: var(--muted); }
   const prose = (cls, heading, text) => add(el("section", cls), el("h3", "", heading),
     el("p", text ? "" : "none", text || UNREAD));
 
-  // The operator's earlier verdict, the commit it named and when, then their note in their words. A blank note is
-  // never filled with words put in their mouth: the reader's reason stands in its place, labelled as the reader's.
-  const priorWords = (prior) => (priorKey(prior) ? VERDICTS[priorKey(prior)] : "A verdict") + " at " + str(prior.head).slice(0, 7);
+  const priorWords = (prior) => {
+    const key = priorKey(prior);
+    return (key ? VERDICTS[key] : "A verdict") + " at " + str(prior.head).slice(0, 7);
+  };
   const priorBlock = (item) => {
     const prior = priorOf(item.pr);
     if (!prior) return null;
@@ -1076,7 +1073,7 @@ pre .ctx { color: var(--muted); }
   };
 
   // Every card has the same five parts in the same order, whatever its call: the head, the body, the recommendation,
-  // the verdict, and the three detail rows. A card with an earlier verdict shows it between the head and the body.
+  // the verdict, and the three detail rows.
   const card = (item) => {
     const pr = item.pr, name = label(pr);
     const article = el("article", "card");
@@ -1094,7 +1091,6 @@ pre .ctx { color: var(--muted); }
     item.byHand.setAttribute("aria-label", "Text to copy by hand for " + name);
     const compactCall = el("span", "compact-call", item.call);
     compactCall.dataset.call = CALL_KEYS[item.call];
-    // A decided card has no place in the order; its mark says so to the eye, and its section heading says so in words.
     const rank = item.rank ? el("span", "rank", item.rank) : unspoken(el("span", "rank done"));
     const head = add(el("header", "card-head"), rank, title, meta, compactCall,
       copyControl(item, "Copy summary", "of", "the summary", () => summaryText(item)), item.byHand);

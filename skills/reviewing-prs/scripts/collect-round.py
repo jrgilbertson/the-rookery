@@ -481,7 +481,6 @@ def read_open(repo: str, node: dict[str, Any], operator: str, can_merge: bool) -
                      "comments": [{"author": login_of(comment), "body": clip(comment.get("body"), COMMENT_LIMIT)}
                                   for comment in thread["comments"]["nodes"]]} for thread in threads],
         "posted": receipts.posted_verdict(comments, operator, head),
-        "newest": receipts.newest_verdict(comments, operator),
         "prior": receipts.prior_verdict(comments, operator),
         "notices": notices, "diff": None,
     }
@@ -496,8 +495,8 @@ def status_of(pr: dict[str, Any]) -> str:
     parts = [checks, conflict]
     if pr["posted"]:
         parts.append(f"{pr['posted'].verdict} already posted at this head")
-    elif pr["newest"]:
-        parts.append(f"{pr['newest'].verdict} verdict posted at another head ({pr['newest'].head[:7]})")
+    elif pr["prior"]:
+        parts.append(f"{pr['prior'].verdict.verdict} verdict posted at another head ({pr['prior'].verdict.head[:7]})")
     return " · ".join(parts)
 
 

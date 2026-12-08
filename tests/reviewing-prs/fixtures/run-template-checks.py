@@ -400,7 +400,7 @@ def check_cards(page: str, scratch: Path, original: dict) -> None:
           f"and decided cards follow them in the same order: {[number.get(c['title']) for c in cards]}")
     live = [c for c in cards if c["id"].startswith("pr-")]
     check([c["rank"] for c in live] == [str(i + 1) for i in range(len(live))] and len(live) == 7
-          and all(c["rank"] == "✓" for c in cards[len(live):]),
+          and all(c["rank"] == "" for c in cards[len(live):]),
           f"each card that needs a decision carries its place in the order, and a decided card carries none: {[c['rank'] for c in cards]}")
     calls = {pr["title"]: pr["call"] for pr in original["prs"]}
     check(all(c["state"] == calls[c["title"]] for c in cards), "each card must state the call its round data carries")
@@ -412,7 +412,7 @@ def check_cards(page: str, scratch: Path, original: dict) -> None:
         wanted_parts = PARTS[:1] + ["prior"] + PARTS[1:] if prior else PARTS
         check(c["parts"] == wanted_parts, f"{where}: every card has the same parts in the same order, whatever its call, "
               f"with an earlier verdict between the head and the body: {c['parts']}")
-        check(c["head"][:3] == ["rank", "h2", "meta"] and c["body"] == ["card-prose", "aside"] and c["prose"] == ["does", "eli5"],
+        check(c["head"][:3] == [("rank done" if c["id"].startswith("decided-") else "rank"), "h2", "meta"] and c["body"] == ["card-prose", "aside"] and c["prose"] == ["does", "eli5"],
               f"{where}: a card opens with its title and one metadata line, then What it does, then Explain like I'm 5, beside its facts: {c['head']} {c['body']} {c['prose']}")
         check(list(c["facts"]) == ["Held for", "Scope", "Not checked"] and all(c["facts"].values()),
               f"{where}: the facts list is held for, scope, not checked, each with something said: {c['facts']}")

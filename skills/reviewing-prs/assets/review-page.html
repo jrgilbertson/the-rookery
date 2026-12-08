@@ -276,7 +276,11 @@ pre .ctx { color: var(--muted); }
 .decided-row > summary::before { content: ""; grid-row: 1; align-self: center; width: 7px; height: 7px; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); rotate: -45deg; transition: rotate 0.15s cubic-bezier(0.16, 1, 0.3, 1); }
 .decided-row[open] > summary::before { rotate: 45deg; }
 .decided-row[open] > summary { border-bottom: 1px solid var(--line); }
+/* An open row's card repeats its title, verdict and reason, so the toggle keeps the title only as its name and says Close. */
 .decided-row[open] > summary :is(.decided-verdict, .decided-why) { display: none; }
+.decided-row[open] > summary .decided-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.decided-close { display: none; grid-column: 2; grid-row: 1; color: var(--muted); font-size: 0.8125rem; font-weight: 500; }
+.decided-row[open] > summary .decided-close { display: inline; }
 .decided-row > summary:focus-visible { outline-offset: -2px; }
 .decided-title { grid-column: 2; font-weight: 500; overflow-wrap: anywhere; }
 .decided-verdict { grid-column: 2; color: var(--muted); font-size: 0.8125rem; overflow-wrap: anywhere; }
@@ -1209,6 +1213,7 @@ pre .ctx { color: var(--muted); }
         el("span", "decided-title", str(item.pr.title) || "Untitled"),
         el("span", "decided-verdict", label(item.pr) + " · " + priorWords(prior)),
         el("span", "decided-why", str(prior.why) || "No reason was given."),
+        el("span", "decided-close", "Close"),
         item.fresh);
       rows.append(add(el("details", "decided-row"), summary, card(item)));
     }

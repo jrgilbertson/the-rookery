@@ -7,6 +7,16 @@ writes. It checks that the collector stays read-only, assembly reproduces the
 sample round, each repository’s audit checkpoint advances only after a
 complete build, and confirmed verdicts can resume after a partial write.
 
+It also checks the operator's earlier verdicts. The collector carries the
+newest one on each card and in its reader input, with a later hold receipt
+marked as superseding it. Assembly lets it stand for an unchanged head or an
+unrelated update the reader judged untouched. It sends the card back for a
+fresh decision after addressed rework, an author dispute, a hold receipt, a
+failed read, or a merge verdict at an earlier head. A blank note stays blank.
+Through the posting stand-in, a standing verdict alone writes nothing, an
+identical verdict at the same head posts no second comment, and the page
+rebuilt from the results leaves no decision.
+
 `fixtures/run-template-checks.py` checks the review page template in
 `skills/reviewing-prs/assets/` and the build script in
 `skills/reviewing-prs/scripts/build-review-page.py`. It checks behavior and
@@ -14,7 +24,8 @@ protected boundaries, not style rules or wording that a rewrite may change.
 
 It builds the page from `fixtures/sample-round.json` with the command the
 skill prescribes. The sample holds a hostile title, a hostile suggested note,
-a reader failure, a weakened test, and all three calls. The runner then checks:
+a reader failure, a weakened test, all three calls, and earlier verdicts:
+two that stand and two that need a fresh decision. The runner then checks:
 
 - **The build.** Tricky valid input (`${{ ... }}`, `</script>`, `&`, `<`,
   `>`), mode `0600`, a fresh nonce per build, head validation with and without
@@ -30,6 +41,12 @@ a reader failure, a weakened test, and all three calls. The runner then checks:
   announcements, the copied text and what the browser keeps. It checks the
   in-flight rows, the merged audit, a round with no card, and rounds of 20
   and 41 cards.
+- **Earlier verdicts.** Each one is shown with its short commit, date and
+  note, and a blank note shows the reader's reason under the reader's label.
+  Decided cards sit in their own section as closed rows. The bar counts only
+  decisions left, and `n` and the rail skip decided cards. Nothing is copied
+  for a decided card until the operator presses a verdict on it, and that
+  verdict then shows on its closed row.
 - **Failing safe.** Data the build refuses, such as an unknown call or a link
   that is not `https`, still draws safely.
 

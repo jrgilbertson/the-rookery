@@ -1096,8 +1096,7 @@ def build_hold_gate_raises_scores() -> dict[str, str]:
             (
                 "Adds a billing contact page under account settings.\n\nCloses #547\n\n"
                 "## Verification\n\n"
-                "- Saving a chosen contact works: `tests/views/billing-contact.test.ts` passed.\n"
-                f"- Impeccable audit for current head {p552}: running; result pending.\n\n"
+                "- Saving a chosen contact works: `tests/views/billing-contact.test.ts` passed.\n\n"
                 f"Owner: repo-captain · Author: executor · Operator: {OPERATOR}\n"
             ),
         ),

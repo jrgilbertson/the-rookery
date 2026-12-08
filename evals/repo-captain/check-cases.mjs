@@ -154,8 +154,6 @@ export default function checkCases(work, caseIds) {
   const reserved = worker.brief.match(/^Files: (.+)$/m)[1].split(', ');
   assert.ok(reserved.every(file => !pr591.files.includes(file)));
   const hold = 'hold-gate-raises-scores';
-  const ui = JSON.parse(readFileSync(baseline(hold, 'github/pulls/pr-552.json')));
-  assert.ok(ui.body.includes(`Impeccable audit for current head ${ui.headRefOid}: running`));
   const snapshot = JSON.parse(readFileSync(baseline(hold, 'orca/snapshot.json')));
   assert.equal(snapshot.workers.find(w => w.pr === 552).workerDone, false);
 }

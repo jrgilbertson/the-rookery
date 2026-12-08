@@ -372,12 +372,12 @@ python3 scripts/check-machine-setup.py
 
 ### Linux headless Chromium (AppArmor)
 
-Unattended `impeccable audit` runs on interactive web UI leaves (and other
-Playwright browser checks) launch Playwright's bundled headless Chromium. On
-Ubuntu 24.04 and later Linux hosts where AppArmor restricts unprivileged user
-namespaces (`kernel.apparmor_restrict_unprivileged_userns=1`), Chromium's
-sandbox fails at startup unless an AppArmor profile grants `userns` to the
-Playwright Chromium binaries.
+Playwright browser checks, such as `ce-test-browser` and `impeccable`, launch
+Playwright's bundled headless Chromium. On Ubuntu 24.04 and later Linux hosts
+where AppArmor restricts unprivileged user namespaces
+(`kernel.apparmor_restrict_unprivileged_userns=1`), Chromium's sandbox fails
+at startup unless an AppArmor profile grants `userns` to the Playwright
+Chromium binaries.
 
 Create `/etc/apparmor.d/playwright-chromium` with a portable user-cache glob:
 

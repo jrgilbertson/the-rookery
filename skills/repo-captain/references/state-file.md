@@ -12,8 +12,8 @@ holds the rewrite and no-history rules, and its wake step 4 holds the prune.
 - **Active wake-timer ID** (for native daemon timers): updated on change,
   cleared when the timer stops, never modified on stand-down.
 - **In-flight briefs and amendments** (recording the dispatched worker's
-  branch/worktree or Orca dispatch ID for provenance, and the prerequisite
-  pull request a parked build waits on): cleared once the pull request is
+  branch/worktree or Orca dispatch ID for provenance, and the merge-order
+  prerequisite its pull request waits on, if any): cleared once the pull request is
   `MERGED` or `CLOSED`, or the brief is cancelled or abandoned without a pull
   request, and its worktree is removed.
 - **Pre-merge records** (pull request number and judged head SHA recorded
@@ -31,6 +31,9 @@ holds the rewrite and no-history rules, and its wake step 4 holds the prune.
 - **Rework records** (keyed by pull request number plus the `request changes`
   verdict comment ID or reviewed head): cleared once the post-rework
   `Fleet: hold` receipt posts on GitHub or the pull request merges or closes.
+- **Bounce records** (keyed by pull request number plus the head that missed
+  `SKILL.md`'s quality bar): cleared once the pull request merges, closes, or
+  is held.
 - **`## Unread Autonomous Calls`**: the queue described below; each entry
   clears only as `SKILL.md`'s Operator attention says.
 - **Typed `Open decisions`** (`Decision`, `Human action`, or `Alert` with
@@ -45,7 +48,8 @@ entry for each of these:
 
 - a non-obvious reversible judgment call: accepting or deferring a review
   finding, resolving scope ambiguity, choosing between real alternatives,
-  or applying a charter pre-authorization
+  applying a charter pre-authorization, or bouncing a pull request under
+  `SKILL.md`'s quality bar
 - a material user-facing behavior change made without the operator's prior
   approval
 - a temporary workaround made without the operator's prior approval

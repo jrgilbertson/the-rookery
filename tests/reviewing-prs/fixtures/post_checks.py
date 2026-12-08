@@ -171,5 +171,102 @@ def check_post():
         assert len(writes()) == before
 
 
+ASSEMBLE = HERE.parents[2] / "skills/reviewing-prs/scripts/assemble-round.py"
+BUILD = HERE.parents[2] / "skills/reviewing-prs/scripts/build-review-page.py"
+COLLECTED_KEYS = ("repo", "number", "url", "title", "head", "owner", "bucket", "status", "checks", "conflict", "size")
+
+
+def check_post_standing():
+    """An earlier verdict that stands never reaches GitHub: only lines the operator pressed and confirmed do."""
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        world = root / "world.json"
+        env = {**os.environ, "PATH": str(HERE / "post-stub") + os.pathsep + os.environ["PATH"],
+               "POST_WORLD": str(world), "PYTHONDONTWRITEBYTECODE": "1", "XDG_STATE_HOME": str(root / "state")}
+        def put(file, value):
+            (root / file).write_text(json.dumps(value))
+        def get(file):
+            return json.loads((root / file).read_text())
+        def script(path, *args):
+            return subprocess.run([sys.executable, str(path), *map(str, args)], env=env, capture_output=True, text=True)
+        def run(*args, want=0):
+            result = script(POST, args[0], root, *args[1:])
+            assert result.returncode == want, (args[0], result.stdout, result.stderr)
+            return result.stdout + result.stderr
+        def prepare(*entries, want=0):
+            lines = root / "lines.txt"
+            lines.write_text("".join(entry + "\n" for entry in entries))
+            echo = run("prepare", lines, want=want)
+            return echo, hashlib.sha256((root / "plan.json").read_bytes()).hexdigest()
+        def comments_posted():
+            return [c for c in get(world)["calls"] if c[0] == "POST" and c[1].endswith("/comments")]
+        def assemble(*extra):
+            result = script(ASSEMBLE, root / "collected.json", root / "blocks", root / "round.json", *extra)
+            assert result.returncode == 0, result.stderr
+            return {ref_of(card): card for card in get("round.json")["prs"]}
+        def ref_of(card):
+            return f"{card['repo']}#{card['number']}"
+
+        # Card 1 carries an earlier request for changes at its head that its reader says still stands; card 2 has none.
+        sample = json.loads((HERE / "sample-round.json").read_text())["prs"][0]
+        notes = "Keep the old rounding."
+        posted_body = f'Verdict: request changes\nHead: {HEAD}\nNotes: "{notes}"'
+        prior = {"verdict": "request changes", "head": HEAD, "notes": notes, "postedAt": "2026-12-03T17:20:00Z", "superseded": False}
+        collected, remote, index = [], {}, {}
+        (root / "blocks").mkdir()
+        for i, ref in enumerate([REF, REF2], 1):
+            pr = {key: sample[key] for key in COLLECTED_KEYS}
+            pr.update(repo="acme/shop", number=i, url=f"https://github.com/acme/shop/pull/{i}", head=HEAD)
+            block = {key: value for key, value in sample.items() if key not in COLLECTED_KEYS and key != "readerFailed"}
+            block.update(ref=ref, head=HEAD)
+            if i == 1:
+                pr["priorVerdict"] = prior
+                block["priorFeedback"] = {"stands": True, "why": "Nothing changed since your verdict."}
+            collected.append(pr)
+            (root / "blocks" / f"{i}.json").write_text(json.dumps(block))
+            index[ref] = {"input": f"input-{i}.json", "read": "card"}
+            put(f"input-{i}.json", {"ref": ref, "baseBranch": "main", "author": "octo", "owner": "No owner",
+                                    "ownership": {"kind": "none", "role": None}, "head": HEAD,
+                                    "repo": {"name": "acme/shop", "visibility": "PUBLIC", "defaultBranch": "main"}})
+            remote[str(i)] = {"state": "open", "draft": False, "title": "Fix totals", "body": "Body",
+                              "user": {"login": "octo", "type": "User"},
+                              "base": {"ref": "main", "repo": {"full_name": "acme/shop", "visibility": "public"}},
+                              "head": {"sha": HEAD, "repo": {"full_name": "acme/shop"}}, "requested_reviewers": [],
+                              "requested_teams": [], "comments": []}
+        remote["1"]["comments"] = [{"user": {"login": "octo"}, "body": posted_body, "created_at": "2026-12-03T17:20:00Z"}]
+        put("collected.json", {"scope": "2 open pull requests", "generated": "Collected 2026-12-04 22:40 PST",
+                               "notices": [], "prs": collected, "merged": []})
+        put("reader-inputs.json", {"operator": "octo", "prs": index})
+        put("heads.json", {REF: HEAD, REF2: HEAD})
+        put(world, {"login": "octo", "prs": remote, "calls": []})
+        cards = assemble()
+        assert cards[REF]["priorVerdict"]["stands"] is True and "priorVerdict" not in cards[REF2], cards
+
+        # The operator presses the same verdict again on card 1 and Merge on card 2: only card 2's comment posts.
+        echo, digest = prepare(f"{REF} @ {HEAD} | request changes | {notes}", f"{REF2} @ {HEAD} | merge | ")
+        first, second = echo.split(f"{REF2}  ")
+        assert "Identical verdict already posted. Skip the comment." in first and "Post this comment." in second, echo
+        run("apply", digest)
+        assert [c[1] for c in comments_posted()] == ["repos/acme/shop/issues/2/comments"], comments_posted()
+
+        # Rebuilt from the results, every card stands, so no decision is left.
+        cards = assemble("--results", root / "results.json")
+        assert all(card["priorVerdict"]["stands"] for card in cards.values()), cards
+        built = script(BUILD, root / "round.json", root / "review.html", "--heads", root / "heads.json")
+        assert built.returncode == 0, built.stderr
+
+        # With every card standing and nothing pressed, there is nothing to prepare and nothing is written.
+        writes = len([c for c in get(world)["calls"] if c[0] != "GET"])
+        assert "Prepared 0" in prepare(want=1)[0]
+        assert len([c for c in get(world)["calls"] if c[0] != "GET"]) == writes, "an empty batch must write nothing"
+
+        # A standing card the operator presses again with new notes is prepared and posted like any other.
+        echo, digest = prepare(f"{REF} @ {HEAD} | request changes | Also keep the cap.")
+        assert "Add a second comment" in echo, echo
+        run("apply", digest)
+        assert [c[1] for c in comments_posted()][-1] == "repos/acme/shop/issues/1/comments" and len(comments_posted()) == 2
+
+
 if __name__ == "__main__":
     check_post()
+    check_post_standing()

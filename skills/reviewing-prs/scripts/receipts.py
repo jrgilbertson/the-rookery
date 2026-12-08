@@ -22,6 +22,10 @@ What it reads
                           the operator's newest verdict whose Head: is `head`
     newest_verdict(comments, operator)
                           the operator's newest verdict at any head
+    prior_verdict(comments, operator)
+                          a Prior: the operator's newest verdict at any head,
+                          and whether an operator hold receipt posted after it
+                          supersedes it; None when there is no verdict
     held_by_receipt(comments, operator)
                           True when the operator's newest receipt is a hold
     ownership(body, author, is_cross_repository, operator)
@@ -70,6 +74,12 @@ class Receipt:
     undo: int | None
     detail: str
     at: str = ""
+
+
+@dataclass(frozen=True)
+class Prior:
+    verdict: Verdict
+    superseded: bool  # an operator hold receipt was posted after it
 
 
 @dataclass(frozen=True)
@@ -126,6 +136,16 @@ def newest_verdict(comments: list[dict[str, Any]], operator: str) -> Verdict | N
 def posted_verdict(comments: list[dict[str, Any]], operator: str, head: str) -> Verdict | None:
     verdicts = [e for e in operator_events(comments, operator) if isinstance(e, Verdict) and e.head == head]
     return verdicts[-1] if verdicts else None
+
+
+def prior_verdict(comments: list[dict[str, Any]], operator: str) -> Prior | None:
+    verdict, superseded = None, False
+    for event in operator_events(comments, operator):
+        if isinstance(event, Verdict):
+            verdict, superseded = event, False
+        elif event.kind == "hold":
+            superseded = True
+    return Prior(verdict, superseded) if verdict else None
 
 
 def held_by_receipt(comments: list[dict[str, Any]], operator: str) -> bool:

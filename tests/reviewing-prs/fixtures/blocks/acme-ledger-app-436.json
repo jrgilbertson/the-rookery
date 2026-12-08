@@ -49,5 +49,9 @@
   "proof": "One test covers the Pro row. The current-plan row is untested.",
   "testsNote": "The current-plan row has no test.",
   "asked": "Issue #433 asks for the amount on upgrades.",
-  "ifWrong": "The card shows a different amount from the invoice. One commit reverts it."
+  "ifWrong": "The card shows a different amount from the invoice. One commit reverts it.",
+  "priorFeedback": {
+    "stands": true,
+    "why": "Nothing has changed since your verdict: the card still works the amount out with its own sum."
+  }
 }

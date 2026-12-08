@@ -99,13 +99,21 @@
       "head": "9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b",
       "owner": "No owner",
       "bucket": "unclassified",
-      "status": "checks pass · no conflict",
+      "status": "checks pass · no conflict · merge verdict posted at another head (1111111)",
       "checks": "pass",
       "conflict": false,
       "size": {
         "additions": 88,
         "deletions": 41,
         "files": 9
+      },
+      "priorVerdict": {
+        "verdict": "merge",
+        "head": "1111111111111111111111111111111111111111",
+        "postedAt": "2026-12-01T19:45:00Z",
+        "superseded": false,
+        "stands": false,
+        "why": "The commits since add a required database column and a new event, which the verdict never saw."
       },
       "does": "The money formatter was named for cents, which is wrong for currencies that have no cents, and this pull request renames it everywhere it is used. In the same change it adds a required column to the subscriptions table and starts sending a new event when a plan changes.",
       "eli5": "It says it only gives one thing a better name. It also adds a new box that every subscription must fill in, and that box stays even if the change is undone.",
@@ -234,13 +242,21 @@
       "head": "c0ffee00c0ffee00c0ffee00c0ffee00c0ffee00",
       "owner": "No owner",
       "bucket": "unclassified",
-      "status": "checks pass · no conflict",
+      "status": "checks pass · no conflict · request changes verdict posted at another head (c0ffee1)",
       "checks": "pass",
       "conflict": false,
       "size": {
         "additions": 52,
         "deletions": 4,
         "files": 4
+      },
+      "priorVerdict": {
+        "verdict": "request changes",
+        "head": "c0ffee11c0ffee11c0ffee11c0ffee11c0ffee11",
+        "postedAt": "2026-12-02T16:05:00Z",
+        "superseded": false,
+        "stands": true,
+        "why": "The one commit since your verdict only rewords the badge's tooltip, and the one-off purple button is still there."
       },
       "does": "The plans screen gave customers no hint about which plan to pick. This pull request adds a Recommended badge to the Pro plan. It also gives every plan a new purple button in place of the app's standard one.",
       "eli5": "It puts a little sticker on the plan we want people to pick, and it paints every plan's button a new color.",
@@ -289,9 +305,14 @@
         "deletions": 3,
         "files": 3
       },
-      "postedVerdict": {
+      "priorVerdict": {
         "verdict": "request changes",
-        "notes": "Take the amount from the billing helper."
+        "head": "abcdefabcdefabcdefabcdefabcdefabcdefabcd",
+        "notes": "Take the amount from the billing helper.",
+        "postedAt": "2026-12-03T17:20:00Z",
+        "superseded": false,
+        "stands": true,
+        "why": "Nothing has changed since your verdict: the card still works the amount out with its own sum."
       },
       "does": "Before choosing an upgrade, a customer could not see what it would cost for the rest of the month. This pull request shows that amount on each plan card. It works the amount out on the screen with its own sum and does not ask the billing code for it.",
       "eli5": "It shows the price before you press the button. But it does its own sums, so the price on the screen and the price on the bill can be different.",
@@ -403,13 +424,22 @@
       "head": "fedcba9876543210fedcba9876543210fedcba98",
       "owner": "No owner",
       "bucket": "unclassified",
-      "status": "checks pass · no conflict",
+      "status": "checks pass · no conflict · request changes verdict posted at another head (0a0a0a0)",
       "checks": "pass",
       "conflict": false,
       "size": {
         "additions": 1,
         "deletions": 1,
         "files": 1
+      },
+      "priorVerdict": {
+        "verdict": "request changes",
+        "head": "0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+        "notes": "Fix the one word in the footer and leave the address block as it was.",
+        "postedAt": "2026-12-02T21:30:00Z",
+        "superseded": false,
+        "stands": false,
+        "why": "The commit since puts the address block back as it was, so only the one-word fix remains, as your note asked."
       },
       "does": "The line at the bottom of every invoice had a typo. This pull request fixes the one word.",
       "eli5": "A word on the bill was spelled wrong, and now it is spelled right.",

@@ -8,13 +8,16 @@ GitHub writes.
 ## Read the change
 
 Read the raw diff against the linked issue's verification criteria and the
-pinned default-branch policy. Identify each changed outcome, including
-branches the description overlooks. Name stored or published identifiers and
-their files. Take values from the diff, an attached screenshot, or recorded
-test output. Check where a test was weakened, an existing helper duplicated,
-a public contract changed, or the change departs from the repository's own
-design rules. For visual changes, use actual screenshots of the reviewed
-version. Record a missing or stale image as missing evidence.
+pinned default-branch policy. List the repository's decision records, such as
+`docs/adr/` or `docs/solutions/`, at the same pinned SHA. Read those whose
+titles or paths match what the diff touches, and report any decision the diff
+contradicts or reverses. Identify each changed outcome, including branches the
+description overlooks. Name stored or published identifiers and their files.
+Take values from the diff, an attached screenshot, or recorded test output.
+Check where a test was weakened, an existing helper duplicated, a public
+contract changed, or the change departs from the repository's own design
+rules. For visual changes, use actual screenshots of the reviewed version.
+Record a missing or stale image as missing evidence.
 
 Compare the diff with stored issue scores using the review contract. Use only
 verification effort and undo cost for the page. Identify each sensitive kind
@@ -33,6 +36,11 @@ the diff touches, including those invisible from paths alone.
 
 ## Decision card
 
+Judge as a skeptic. Passing checks show the tests ran, not that the change
+does what was asked, so look for evidence that it falls short. Then weigh what
+merging risks, and how easily a revert recovers it, against the cost of
+sending the pull request through another rework and CI round.
+
 For a `card` read, include the row's fields plus the following:
 
 - `does` explains the change in two or three plain sentences. Describe what
@@ -40,13 +48,22 @@ For a `card` read, include the row's fields plus the following:
 - `eli5` explains the same change in one or two sentences without identifiers.
 - `call` is `Ready to merge`, `Not ready`, or `Your call`. Use the first when
   the diff and evidence support merging, checks pass and there is no conflict.
-  Use the second when there is a concrete blocker. Use the third when a choice
-  belongs to the operator or the evidence cannot settle it.
+  Use the second only for a blocker: a finding that breaks a verification
+  criterion or named behavior, contradicts a recorded decision, weakens a
+  test, fails a check or conflicts, or harms users or their data in a way that
+  scores undo cost 3 or would reach them before a follow-up could land. Use
+  the third when a choice belongs to the operator or the evidence cannot
+  settle it. Every other finding is minor, such as wording, naming, style, a
+  missing test on a low-risk path, or a cleanup a follow-up issue can carry.
+  Minor findings never move the call away from `Ready to merge`, even where
+  users see them. Report them in `feedback`, `testsNote` or `scopeNote`, and
+  mention them in `does` or `reason` when that helps the operator.
 - `reason` gives the decisive reason in one sentence. For a blocker, name the
   user-visible consequence.
 - `suggestedNote` tells the owning agent what to fix, names the file and
-  problem, and ends with “check the current code first”. Include it for
-  `Not ready`, optionally for `Your call`, and omit it for `Ready to merge`.
+  problem, and ends with “check the current code first”. Name only the
+  findings that justify the rework. Include it for `Not ready`, optionally for
+  `Your call`, and omit it for `Ready to merge`.
 - `scopeNote` identifies drift from the linked issue or added complexity the
   goal does not need. `notChecked` names exactly what was skipped and why.
   Both keys are required; use empty strings when nothing applies.

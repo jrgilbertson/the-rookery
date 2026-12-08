@@ -34,7 +34,7 @@ Paired-host setup (optional for a second host):
 
 4. Check operational drift since this host's last check, or within its review window if there is no previous check. Read existing status, logs, and history. Leave jobs, sessions, credentials, and configuration alone. Give each configured check a time, evidence, and result (clean, drifted, or not checked with the reason). Continue if one source fails and keep secrets out of evidence.
    - Scheduled automations: enabled jobs that failed, stalled, or missed a scheduled run.
-   - Orchestrator sessions: Captains, Domain Leads, or other coordinating sessions that crashed, were orphaned, or stalled with work outstanding.
+   - Orchestrator sessions: Captains or other coordinating sessions that crashed, were orphaned, or stalled with work outstanding.
    - Sign-ins: expired or failing CLI, MCP, or provider sign-ins visible in status reads.
    - Skills and checkout: installed skills or this host's main checkout of <your repository> that differ from its default branch on the remote. Optionally check installed skills, plugins, and MCP servers against the repository's `MACHINE-SETUP.md`.
    - Post-wave merges (optional): a revert or same-day fixup on the default branch targeting a PR labeled `review:auto-merged`. Report not checked if no reviewed repository uses the label.

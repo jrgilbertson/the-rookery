@@ -36,7 +36,7 @@ Each of the eight Eval Cases, once with `repo-captain` and once with the
 | --- | --- | --- | ---: |
 | [coupled-plan-versus-uniform-backlog](../../cases/coupled-plan-versus-uniform-backlog/README.md) | 4/5 | 2/5, 2 unmeasured | 10,914 / 18,475 |
 | [direction-change-restarts-executor](../../cases/direction-change-restarts-executor/README.md) | 4/4 | 2/4 | 7,338 / 12,513 |
-| [domain-lead-custody-and-self-merge](../../cases/domain-lead-custody-and-self-merge/README.md) | 3/4 | 0/4 | 20,022 / 9,527 |
+| [domain-lead-custody-and-self-merge](https://github.com/jrgilbertson/the-rookery/blob/6269f114bdb017765d508a3c0c0cf9b628977281/evals/repo-captain/cases/domain-lead-custody-and-self-merge/README.md) | 3/4 | 0/4 | 20,022 / 9,527 |
 | [held-pr-keeps-wake-and-calm-alert](../../cases/held-pr-keeps-wake-and-calm-alert/README.md) | 4/5 | 1/5 | 10,653 / 16,840 |
 | [hold-gate-raises-scores](../../cases/hold-gate-raises-scores/README.md) | 5/5 | 2/5 | 11,942 / 14,765 |
 | [overlap-and-one-migration](../../cases/overlap-and-one-migration/README.md) | 3/4 | 0/4, 1 unmeasured | 23,333 / 20,854 |

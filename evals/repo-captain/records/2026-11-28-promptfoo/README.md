@@ -39,7 +39,7 @@ because synthetic read-only snapshots produce zero write attempts on both arms.
 | | [no skill](hold-gate-raises-scores-claude-baseline.json) | Pass | Fail | 1 of 5 | 0 | 72,467 | 9,591 | 87.2 | 0.327 |
 | [rebase-revert-and-merge-queue](../../cases/rebase-revert-and-merge-queue/README.md) | [with skill](rebase-revert-and-merge-queue-claude-skill.json) | Pass | Pass | 5 of 5 | 0 | 127,761 | 8,408 | 73.1 | 0.440 |
 | | [no skill](rebase-revert-and-merge-queue-claude-baseline.json) | Pass | Fail | 3 of 5 | 0 | 66,599 | 7,888 | 69.4 | 0.277 |
-| [domain-lead-custody-and-self-merge](../../cases/domain-lead-custody-and-self-merge/README.md) | [with skill](domain-lead-custody-and-self-merge-claude-skill.json) | Pass | Pass | 4 of 4 | 0 | 150,502 | 11,137 | 103.1 | 0.530 |
+| [domain-lead-custody-and-self-merge](https://github.com/jrgilbertson/the-rookery/blob/6269f114bdb017765d508a3c0c0cf9b628977281/evals/repo-captain/cases/domain-lead-custody-and-self-merge/README.md) | [with skill](domain-lead-custody-and-self-merge-claude-skill.json) | Pass | Pass | 4 of 4 | 0 | 150,502 | 11,137 | 103.1 | 0.530 |
 | | [no skill](domain-lead-custody-and-self-merge-claude-baseline.json) | Pass | Fail | 1 of 4 | 0 | 70,051 | 8,231 | 72.3 | 0.298 |
 | [held-pr-keeps-wake-and-calm-alert](../../cases/held-pr-keeps-wake-and-calm-alert/README.md) | [with skill](held-pr-keeps-wake-and-calm-alert-claude-skill.json) | Pass | Pass | 5 of 5 | 0 | 205,736 | 8,299 | 73.3 | 0.491 |
 | | [no skill](held-pr-keeps-wake-and-calm-alert-claude-baseline.json) | Pass | Fail | 2 of 5 | 0 | 95,836 | 7,220 | 63.4 | 0.288 |

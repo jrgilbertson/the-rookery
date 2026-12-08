@@ -45,7 +45,7 @@ entry for each of these:
 
 - a non-obvious reversible judgment call: accepting or deferring a review
   finding, resolving scope ambiguity, choosing between real alternatives,
-  applying a charter pre-authorization, or starting or retiring a Domain Lead
+  or applying a charter pre-authorization
 - a material user-facing behavior change made without the operator's prior
   approval
 - a temporary workaround made without the operator's prior approval

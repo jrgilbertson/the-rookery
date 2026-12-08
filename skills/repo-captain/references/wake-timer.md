@@ -50,7 +50,7 @@ branch name, or comment body into `$state`. The loop sends the wake line when:
   poll.
 
 At step 9 of every wake, `touch "$state/wake-heartbeat"` while any active
-worker, Domain Lead, or parked build exists, and `rm -f` it otherwise.
+worker or parked build exists, and `rm -f` it otherwise.
 
 At the same step, write the current branch of each live worker (one that has
 not sent `worker_done` or exited), read with

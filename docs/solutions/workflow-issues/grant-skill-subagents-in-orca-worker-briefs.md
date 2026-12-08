@@ -1,6 +1,7 @@
 ---
 title: "Grant skill-internal subagents in Orca worker briefs"
 date: 2026-12-07
+last_updated: 2026-12-08
 category: workflow-issues
 module: "skills/repo-captain"
 problem_type: workflow_issue
@@ -15,6 +16,11 @@ retire_when: "Orca's dispatched-worker preamble no longer forbids subagents; che
 ---
 
 # Grant skill-internal subagents in Orca worker briefs
+
+> **Historical note:** `repo-captain`'s Domain and Design Leads were retired
+> on 2026-12-08, and the Captain now starts every Executor directly. The
+> paragraph below about coordinating roles records why the rule once carried
+> an exception for Leads; the rule now reads "start no other workers".
 
 ## Context
 
@@ -35,7 +41,7 @@ the same conflict, since each one runs `ce-brainstorm` and `ce-plan`.
 
 The preamble already makes an exception "unless the task asks", so the brief
 should ask. `repo-captain`'s worker brief template in
-`skills/repo-captain/references/briefs-and-leads.md` carries a subagent rule:
+`skills/repo-captain/references/briefs.md` carries a subagent rule:
 the skills the brief names, and the skills they call, may run their own
 subagents. Keep that rule in every brief that names such a skill. Do not edit
 Orca's installed preamble: an update overwrites it, and installed tools stay
@@ -43,12 +49,12 @@ read-only.
 
 Scope the grant to subagents a named skill launches as part of its own
 procedure. Do not widen it into permission to start arbitrary workers. When
-the rule also limits starting other workers, leave room for the roles whose
-job is starting them. `skills/repo-captain/SKILL.md` defines a worker as an
-Executor or a Domain Lead, and a Lead's job is to start Executors. The first
-wording of the rule, "start no other workers", therefore told every Lead not
-to do its job. Review caught it, and the rule now allows other workers only
-for a Lead, under Domain and Design Leads.
+the rule also limits starting other workers, leave room for any role whose
+job is starting them. While `repo-captain` had coordinating roles that
+started Executors of their own, the first wording of the rule, "start no
+other workers", told those roles not to do their job. Review caught it, and
+the rule carried an exception for them until they were retired. Every worker
+is now an Executor, so the rule reads "start no other workers" again.
 
 ## Why This Matters
 
@@ -65,7 +71,7 @@ a simplification pass, which would bring the failure back.
 - Reviewing a proposal to cut the subagent rule. Check first whether Orca's
   preamble still carries the "no subagents" line.
 - Writing any "start no other workers" limit. Check every role the brief
-  template covers, Leads included, before stating it absolutely.
+  template covers before stating it absolutely.
 
 ## Examples
 
@@ -80,8 +86,7 @@ After, the brief template states the grant once for every worker:
 
 ```text
 - the subagent rule: the skills the brief names, such as `lfg`, `ce-plan`, and
-  the skills they call, may run their own subagents; start other workers only
-  as a Lead, under Domain and Design Leads
+  the skills they call, may run their own subagents; start no other workers
 ```
 
 See also

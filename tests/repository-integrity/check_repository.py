@@ -140,6 +140,7 @@ def check_home_paths(repository: Path) -> None:
     grok_path = "~" + "/.grok/AGENTS.md"
     local_path = "~" + "/.local"
     cursor_path = "~" + "/.cursor/rules/global-agents.mdc"
+    impeccable_skill_path = "~" + "/.agents/skills/impeccable"
     machine_setup_paths = (
         approved,
         codex_config_path,
@@ -157,6 +158,7 @@ def check_home_paths(repository: Path) -> None:
         grok_path,
         local_path,
         cursor_path,
+        impeccable_skill_path,
     )
     machine_setup.write_text(
         "\n".join(f"- `{path}`" for path in machine_setup_paths)

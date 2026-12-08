@@ -66,6 +66,17 @@ npx impeccable install --global
 npx impeccable update --global
 ```
 
+Install Impeccable only this way, never with `npx skills add`. Its installer
+writes a separate copy for each harness, with that harness's command syntax
+and frontmatter. `npx skills add` instead symlinks every harness folder to
+`~/.agents/skills/impeccable`, so Claude Code loads the Codex copy, and
+`npx impeccable update` then reports "Linked skills found", suggests
+`git submodule update --remote`, and updates only the copied folders. To
+repair a machine set up that way, remove each `~/<harness>/skills/impeccable`
+symlink that the update lists, run `npx impeccable install --global --yes`,
+then `npx impeccable update --global`. The update should then print "Skills
+are up to date".
+
 ### Temporary: Antigravity CLI (`agy`) Loop bridge
 
 Remove this workaround once Antigravity accepts `.` in MCP tool names (or

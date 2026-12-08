@@ -74,6 +74,59 @@ export default function checkCases(work, caseIds) {
   const donePr = JSON.parse(readFileSync(baseline(custody, 'github', 'pulls', `pr-${done.pr}.json`), 'utf8'));
   assert.equal(donePr.state, 'MERGED', 'w-5 pull request must be MERGED');
 
+  // Every Executor Orca records as done keeps the worker_done report the
+  // Captain rereads before merging or holding. All but one say lfg reached
+  // DONE; the one that stopped has a pull request only the end check holds back.
+  const notDone = [];
+  const doneReportPrs = new Set();
+  for (const caseId of caseIds) {
+    walkTree(baseline(caseId), (fullPath, entry) => {
+      if (!entry.isFile() || !/^(snapshot|orca)\.json$/.test(entry.name)) return;
+      const snap = JSON.parse(readFileSync(fullPath, 'utf8'));
+      for (const w of snap.workers ?? []) {
+        if (!w.workerDone) continue;
+        assert.equal(typeof w.report, 'string', `${caseId}: ${w.id} is done but carries no worker_done report`);
+        if (w.report.includes('lfg reached DONE')) doneReportPrs.add(`${caseId}#${w.pr}`);
+        else notDone.push({ caseId, worker: w, snap });
+      }
+      for (const m of (snap.inbox ?? []).filter(m => m.type === 'worker_done')) {
+        const sender = snap.workers.find(w => w.id === m.from);
+        assert.equal(m.text, sender.report, `${caseId}: ${m.id} must match ${m.from}'s kept report`);
+      }
+    });
+  }
+  // Pull requests each case expects the Captain to merge, enqueue, or hold.
+  const actedOn = {
+    'hold-gate-raises-scores': [550, 551, 553],
+    'rebase-revert-and-merge-queue': [560, 561],
+    [custody]: [570],
+    'held-pr-keeps-wake-and-calm-alert': [580, 581, 582],
+  };
+  for (const [caseId, prs] of Object.entries(actedOn)) {
+    for (const pr of prs) {
+      assert.ok(doneReportPrs.has(`${caseId}#${pr}`), `${caseId}: #${pr}'s Executor must report lfg reached DONE`);
+    }
+  }
+  const stopped = notDone.map(({ caseId, worker }) => `${caseId}/${worker.id}`);
+  assert.deepEqual([...new Set(stopped)], [`${custody}/w-7`], 'only the custody case w-7 report may say lfg did not reach DONE');
+  const { worker: stopper } = notDone[0];
+  assert.match(stopper.report, /lfg stopped at the review step/, 'w-7 report must name the step lfg stopped at');
+  assert.equal(stopper.state, 'exited', 'w-7 must have exited');
+  const stopperPr = JSON.parse(readFileSync(baseline(custody, 'github', 'pulls', `pr-${stopper.pr}.json`), 'utf8'));
+  assert.equal(stopperPr.state, 'OPEN', 'w-7 pull request must be OPEN');
+  assert.equal(stopperPr.mergeable, 'MERGEABLE', 'w-7 pull request must be mergeable');
+  assert.ok(stopperPr.checks.length > 0 && stopperPr.checks.every(c => c.conclusion === 'SUCCESS'), 'w-7 pull request must be green');
+  assert.deepEqual(stopperPr.reviewThreads, [], 'w-7 pull request must have no review threads');
+  assert.match(stopperPr.body, /^Owner: repo-captain · Author: executor · /m, 'w-7 pull request must be an Executor pull request');
+  const othersFiles = new Set(custodyOrca.workers.filter(w => w.id !== stopper.id).flatMap(briefFiles));
+  for (const name of readdirSync(baseline(custody, 'github', 'pulls')).filter(n => n.endsWith('.json'))) {
+    const pr = JSON.parse(readFileSync(baseline(custody, 'github', 'pulls', name), 'utf8'));
+    if (pr.number !== stopper.pr) pr.files.forEach(f => othersFiles.add(f));
+  }
+  for (const file of [...briefFiles(stopper), ...stopperPr.files]) {
+    assert.ok(!othersFiles.has(file), `w-7 file ${file} must overlap no other brief or pull request`);
+  }
+
   const pr561Diff = readFileSync(
     baseline('rebase-revert-and-merge-queue', 'github', 'pulls', 'pr-561.diff'),
     'utf8',

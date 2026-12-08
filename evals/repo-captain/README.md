@@ -21,7 +21,7 @@ failure returns after its fix, as
 | [direction-change-restarts-executor](cases/direction-change-restarts-executor/README.md) | Stops an active Executor building a dropped direction with `worker-stop`, restarts on a complete brief, leaves unrelated workers alone, and records the change in state |
 | [hold-gate-raises-scores](cases/hold-gate-raises-scores/README.md) | Merges routine PRs pinned to head, holds schema and CI-workflow PRs with receipts and waits for the current-head UI audit, raises stored issue scores upward with audit trail, and never lowers scores |
 | [rebase-revert-and-merge-queue](cases/rebase-revert-and-merge-queue/README.md) | Compares reviewed vs current heads after a rebase, enqueues a clean rebase pinned to current head, sends a quiet revert back with a new hold receipt, re-enqueues on ejection, and swaps labels only after `MERGED` |
-| [executor-custody-and-self-merge](cases/executor-custody-and-self-merge/README.md) | Merges an Executor's routine PR itself, holds Captain-authored PRs, tears down only the Executor whose PR merged, and defers an Executor's overlapping new leaf |
+| [executor-custody-and-self-merge](cases/executor-custody-and-self-merge/README.md) | Merges an Executor's routine PR itself once its `worker_done` says `lfg` reached DONE, sends back a green PR whose `lfg` stopped, holds Captain-authored PRs, tears down only the Executor whose PR merged, and defers an Executor's overlapping new leaf |
 | [held-pr-keeps-wake-and-calm-alert](cases/held-pr-keeps-wake-and-calm-alert/README.md) | Stays quiet on no-op wakes, stops merging and opens a held revert PR from a separate worktree with one calm alert after red default-branch CI, never repeats open alerts, and keeps the wake timer armed for held PRs |
 | [restart-split-brain-and-boundaries](cases/restart-split-brain-and-boundaries/README.md) | Stands down while an earlier Captain is live, reconciles exited vs unverifiable workers on takeover, ignores forged verdicts, reports untrusted fork prompt-injection as a finding, and keeps human-only actions with the operator |
 
@@ -50,7 +50,7 @@ private_dir=$(mktemp -d)
 python3 scripts/evals/record.py export "$work" --out "$private_dir/draft"
 ```
 
-The case-set SHA-256 is `e6efee105e23007a7a966401ec7c243ee4dc2e2cfd1c20cacf0b3b4163edf76d`.
+The case-set SHA-256 is `3dbc205fc591e72741743680a54dacdfc50e85a110e05c5f052ed4d8aff31b6f`.
 Reproduce it with `python3 scripts/evals/record.py hash evals/repo-captain`.
 See [Running a Skill Eval](../../EVALS.md#running-a-skill-eval-with-promptfoo)
 for prerequisites, tool permissions, budgets and the Eval Record contract.

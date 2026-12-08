@@ -12,8 +12,9 @@ Inputs
                      pull request, or a failure marker
     --results FILE   optional results.json from the posting script. It marks
                      `postedVerdict` on each card whose head the posted comment
-                     names, so a page can be rebuilt after posting without
-                     collecting again. Nothing else in the round changes.
+                     names, and drops that card's `priorVerdict`, so a page can
+                     be rebuilt after posting without collecting again.
+                     Nothing else in the round changes.
 
 Output
     round.json       written with mode 0600 only when nothing is refused
@@ -127,6 +128,7 @@ def mark_posted(cards: list[dict[str, Any]], results: dict[str, Any]) -> int:
         verdict = posted.get((collected_ref(card), card["head"]))
         if verdict is not None:
             card["postedVerdict"] = verdict
+            card.pop("priorVerdict", None)
             marked += 1
     return marked
 

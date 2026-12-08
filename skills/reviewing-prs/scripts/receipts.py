@@ -18,10 +18,13 @@ What it reads
                           The whole comment must be the receipt.
     operator_events(comments, operator)
                           the operator's verdicts and receipts, oldest first
-    posted_verdict(comments, operator, head)
-                          the operator's newest verdict whose Head: is `head`
     newest_verdict(comments, operator)
                           the operator's newest verdict at any head
+    verdicts_and_holds(comments, operator)
+                          the operator's verdicts and hold receipts, oldest
+                          first. A verdict stands only while it is the last.
+    newest_verdict_or_hold(comments, operator)
+                          the last of those, or None
     held_by_receipt(comments, operator)
                           True when the operator's newest receipt is a hold
     ownership(body, author, is_cross_repository, operator)
@@ -123,9 +126,13 @@ def newest_verdict(comments: list[dict[str, Any]], operator: str) -> Verdict | N
     return verdicts[-1] if verdicts else None
 
 
-def posted_verdict(comments: list[dict[str, Any]], operator: str, head: str) -> Verdict | None:
-    verdicts = [e for e in operator_events(comments, operator) if isinstance(e, Verdict) and e.head == head]
-    return verdicts[-1] if verdicts else None
+def verdicts_and_holds(comments: list[dict[str, Any]], operator: str) -> list[Verdict | Receipt]:
+    return [e for e in operator_events(comments, operator) if isinstance(e, Verdict) or e.kind == "hold"]
+
+
+def newest_verdict_or_hold(comments: list[dict[str, Any]], operator: str) -> Verdict | Receipt | None:
+    events = verdicts_and_holds(comments, operator)
+    return events[-1] if events else None
 
 
 def held_by_receipt(comments: list[dict[str, Any]], operator: str) -> bool:

@@ -478,10 +478,16 @@ def read_open(repo: str, node: dict[str, Any], operator: str, can_merge: bool) -
         "threads": [{"resolved": bool(thread.get("isResolved")),
                      "comments": [{"author": login_of(comment), "body": clip(comment.get("body"), COMMENT_LIMIT)}
                                   for comment in thread["comments"]["nodes"]]} for thread in threads],
-        "posted": receipts.posted_verdict(comments, operator, head),
-        "newest": receipts.newest_verdict(comments, operator),
+        **verdicts_of(comments, operator, head),
         "notices": notices, "diff": None,
     }
+
+
+def verdicts_of(comments: list[dict[str, Any]], operator: str, head: str) -> dict[str, Any]:
+    newest = receipts.newest_verdict_or_hold(comments, operator)
+    if isinstance(newest, receipts.Verdict) and newest.head == head:
+        return {"standing": newest, "prior": None}
+    return {"standing": None, "prior": receipts.newest_verdict(comments, operator)}
 
 
 def status_of(pr: dict[str, Any]) -> str:
@@ -491,11 +497,15 @@ def status_of(pr: dict[str, Any]) -> str:
     else:
         conflict = "no conflict" if pr["mergeable"] == "MERGEABLE" else "conflict state not known yet"
     parts = [checks, conflict]
-    if pr["posted"]:
-        parts.append(f"{pr['posted'].verdict} already posted at this head")
-    elif pr["newest"]:
-        parts.append(f"{pr['newest'].verdict} verdict posted at another head ({pr['newest'].head[:7]})")
+    if pr["standing"]:
+        parts.append(f"{pr['standing'].verdict} already posted at this head")
+    elif pr["prior"] and pr["prior"].head != pr["head"]:
+        parts.append(f"{pr['prior'].verdict} verdict posted at another head ({pr['prior'].head[:7]})")
     return " · ".join(parts)
+
+
+def notes_of(verdict: receipts.Verdict) -> dict[str, str]:
+    return {"notes": verdict.notes} if verdict.notes.strip() else {}
 
 
 def log_excerpt(text: str) -> str:
@@ -806,9 +816,10 @@ class Collector:
                      "title": pr["title"], "head": pr["head"], "owner": pr["owner"], "bucket": pr["bucket"],
                      "status": status_of(pr), "checks": pr["checks"], "conflict": pr["mergeable"] == "CONFLICTING",
                      "size": pr["size"]}
-            if card and pr["posted"]:
-                entry["postedVerdict"] = {"verdict": pr["posted"].verdict,
-                                          **({"notes": pr["posted"].notes} if pr["posted"].notes.strip() else {})}
+            if card and pr["standing"]:
+                entry["postedVerdict"] = {"verdict": pr["standing"].verdict, **notes_of(pr["standing"])}
+            elif card and pr["prior"]:
+                entry["priorVerdict"] = {"verdict": pr["prior"].verdict, "head": pr["prior"].head, **notes_of(pr["prior"])}
             collected_prs.append(entry)
             heads[ref] = pr["head"]
             diff = None

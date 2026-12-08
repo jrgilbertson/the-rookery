@@ -35,7 +35,7 @@ holds the rewrite and no-history rules, and its wake step 4 holds the prune.
   `SKILL.md`'s quality bar): cleared once the pull request merges, closes, or
   is held.
 - **`## Unread Autonomous Calls`**: the queue described below; each entry
-  clears only as `SKILL.md`'s Operator attention says.
+  clears only as [Clearing an entry](#clearing-an-entry) says.
 - **Typed `Open decisions`** (`Decision`, `Human action`, or `Alert` with
   containment scope): cleared only once the operator answers or confirms
   completion.
@@ -56,4 +56,38 @@ entry for each of these:
 
 Leave out routine green merges and mechanical retries. Write each entry in
 three concise parts, **Problem**, **Decision**, and **Tradeoffs**, with its
-pull request or issue reference. Showing an entry never clears it.
+pull request or issue reference, plus a `Loop:` line holding its card ID once
+the card posts. A rewrite of `state.md` carries the `Loop:` line over with its
+entry. Showing an entry never clears it.
+
+### Posting the card
+
+Right after writing an entry, when the charter records a Loop workspace and
+Loop's tools are present, post one card for it there as Loop's own
+instructions say: a `choose` card with `keep` (recommended) and `revise`
+options, not blocking, with its own `question_key`. Its notes carry the
+entry's **Problem**, **Decision**, and **Tradeoffs**, say that work continues
+under the recorded choice, and ask for a note with `revise`. Write the
+returned card ID on the entry's `Loop:` line; when the post fails, write no
+`Loop:` line. An entry without one, whether from a failed post or a crash
+before the ID was stored, waits for the next chat check-in and is never
+reposted.
+
+### Clearing an entry
+
+Read Loop answers at `SKILL.md`'s wake step 3 with `loop.answer`, and settle
+each entry by the one outcome that applies:
+
+- **`keep`, or a chat acknowledgment:** delete the entry.
+- **`revise`, or chat pushback:** first carry out or record the follow-up the
+  note asks for (a brief amendment, a charter rule, a follow-up issue, or an
+  open `Decision` when the note leaves it unclear), then delete the entry.
+- **A request to unpack the entry or hand it to `active-learning`:** keep it
+  until that discussion finishes.
+- **A Loop reply** (the operator talking about the card, not answering it):
+  respond with `loop.reply` and keep the entry.
+- **A dismissed or expired card:** drop the `Loop:` line and keep the entry
+  for the next chat check-in; never repost it.
+- **A chat answer while the card is open:** withdraw the card with
+  `loop.withdraw` before your next action, then apply that answer by the
+  outcomes above.

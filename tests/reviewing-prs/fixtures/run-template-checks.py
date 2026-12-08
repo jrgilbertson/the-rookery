@@ -107,8 +107,12 @@ class Node {
     for (let node = this; node; node = node.parentNode) if (node.matches(selector)) return node;
     return null;
   }
-  // Until something scrolls to it, a node sits far below the window.
-  getBoundingClientRect() { return this.rect || { top: 100000, bottom: 100000 }; }
+  // Until something scrolls to it, a node sits far below the window. A card inside a closed details row is not laid
+  // out, so a browser reports it at the top of the window with no height.
+  getBoundingClientRect() {
+    for (let node = this.parentNode; this.tagName === "article" && node; node = node.parentNode) if (node.tagName === "details" && !node.open) return { top: 0, bottom: 0 };
+    return this.rect || { top: 100000, bottom: 100000 };
+  }
   get offsetHeight() { return 56; }
 }
 const bring = (shown) => { for (const a of walk(fixed.page)) if (a.tagName === "article") a.rect = a === shown ? { top: 60, bottom: 560 } : null; };
@@ -159,7 +163,9 @@ const cardOf = (a) => {
     id: a.id, title: tagged(a, "h2")[0]?.textContent ?? "", titleBuilt: built(tagged(a, "h2")[0]), rank: one(a, "rank")?.textContent ?? null,
     parts: names(a), head: names(head), body: names(one(a, "card-body")), prose: names(one(a, "card-prose")),
     compactCall: one(head, "compact-call")?.textContent ?? null,
-    meta: one(head, "meta")?.textContent ?? "", posted: one(head, "posted")?.textContent ?? null, links: anchors(a),
+    meta: one(head, "meta")?.textContent ?? "", links: anchors(a),
+    prior: one(a, "prior") && { heading: tagged(one(a, "prior"), "h3")[0]?.textContent ?? "", text: one(a, "prior").textContent,
+      note: one(a, "prior-note")?.textContent ?? null, built: built(one(a, "prior-note")) },
     does: { text: tagged(one(a, "does"), "p")[0]?.textContent ?? null, built: built(tagged(one(a, "does"), "p")[0]) },
     eli5: { text: tagged(one(a, "eli5"), "p")[0]?.textContent ?? null, built: built(tagged(one(a, "eli5"), "p")[0]) },
     facts: Object.fromEntries(lines(one(a, "facts")).map((line) => [line.label, line.text])),
@@ -186,6 +192,7 @@ const snap = () => {
   const flight = all.find((n) => n.id === "in-flight");
   const merged = all.find((n) => n.id === "merged");
   const clear = all.find((n) => n.id === "clear-saved");
+  const decided = all.find((n) => n.id === "decided");
   return {
     order: kids(fixed.page).map((n) => n.id || n.className || n.tagName),
     headings: tagged(fixed.page, "h1").map((n) => n.textContent),
@@ -193,6 +200,9 @@ const snap = () => {
     lede: one(fixed.page, "lede")?.textContent ?? "",
     notices: kids(one(fixed.page, "notices")).map((li) => ({ text: li.textContent, marked: marked(li) })),
     cards: tagged(fixed.page, "article").map(cardOf),
+    decided: decided && { heading: tagged(decided, "h2")[0]?.textContent ?? "",
+      rows: within(decided, "decided-row").map((d) => ({ title: one(d, "decided-title")?.textContent ?? "", verdict: one(d, "decided-verdict")?.textContent ?? "",
+        fresh: one(d, "decided-fresh")?.textContent ?? "", card: tagged(d, "article")[0]?.id ?? null })) },
     created: [...new Set(all.concat(walk(fixed.rail)).map((n) => n.tagName))],
     flight: flight && { rows: tagged(flight, "li").map((li) => ({ title: one(li, "row-title")?.textContent ?? "", text: li.textContent,
         test: one(li, "hold-test")?.textContent ?? "", marked: marked(li), links: anchors(li) })),
@@ -213,7 +223,7 @@ const snap = () => {
     box: !verdicts ? null : { value: tagged(verdicts, "textarea")[0]?.value ?? null, selected: selected === tagged(verdicts, "textarea")[0],
       copyDisabled: tagged(verdicts, "button")[0]?.attributes["aria-disabled"] ?? null, status: one(verdicts, "copy-status")?.textContent ?? null,
       clear: clear && { text: clear.textContent, hidden: clear.hidden, disabled: clear.attributes["aria-disabled"] ?? null } },
-    rail: { open: fixed.rail.classList.contains("open"), expanded: fixed["rail-toggle"].getAttribute("aria-expanded"), hidden: fixed.rail.hidden, links: kids(one(fixed.rail, "r-links")).map((a) => ({ text: a.textContent, href: a.href })),
+    rail: { open: fixed.rail.classList.contains("open"), expanded: fixed["rail-toggle"].getAttribute("aria-expanded"), hidden: fixed.rail.hidden, links: kids(one(fixed.rail, "r-links")).map((a) => ({ text: a.textContent, href: a.href, current: a.attributes["aria-current"] === "true" })),
       items: tagged(fixed.rail, "li").map((li) => ({ title: one(li, "r-title")?.textContent ?? "", state: one(li, "r-state")?.textContent ?? "",
         href: tagged(li, "a")[0]?.href ?? null, size: parseFloat(one(li, "star")?.style["--m"] ?? "0"), unscored: within(li, "unscored").length > 0,
         current: tagged(li, "a")[0]?.attributes["aria-current"] === "true" })) },
@@ -239,6 +249,7 @@ const run = async () => {
     if (what === "press") await fixed[a].fire("click");
     if (what === "clipboard") clipboardFails = a === "fail";
     if (what === "span") bring(article(a));
+    if (what === "open") article(a).parentNode.open = true;
     if (what === "scroll") for (const handler of window.listeners?.scroll ?? []) handler({});
     if (what === "focus") tagged(article(a), "h2")[0].focus();
     if (what === "unload") { unloadBlocked = false; for (const handler of window.listeners?.beforeunload ?? []) handler({ preventDefault() { unloadBlocked = true; } }); }
@@ -385,17 +396,20 @@ def check_cards(page: str, scratch: Path, original: dict) -> None:
     (drawn,) = render(page, scratch)
     cards = drawn["cards"]
     number = {pr["title"]: pr["number"] for pr in original["prs"]}
-    check([number.get(c["title"]) for c in cards] == [418, 421, 131, 436, 58, 432, 134, 409, 405],
-          f"cards must sort Not ready, Your call, Ready to merge, then by verification effort times undo cost: {[number.get(c['title']) for c in cards]}")
-    check([c["rank"] for c in cards] == [str(i + 1) for i in range(len(cards))], "each card must carry its place in the order")
+    check([number.get(c["title"]) for c in cards] == [418, 421, 131, 58, 432, 134, 409, 405, 436],
+          f"cards that need a decision must sort Not ready, Your call, Ready to merge, then by verification effort times undo cost, "
+          f"and a decided card follows them all: {[number.get(c['title']) for c in cards]}")
+    check([c["rank"] for c in cards] == [str(i + 1) for i in range(len(cards) - 1)] + [""] and cards[-1]["id"] == "decided-1",
+          "each card that needs a decision must carry its place in the order, and a decided card none")
     calls = {pr["title"]: pr["call"] for pr in original["prs"]}
     check(all(c["state"] == calls[c["title"]] for c in cards), "each card must state the call its round data carries")
     check(len({c["state"] for c in cards}) == 3, "the sample must exercise all three calls")
     for c in cards:
         where = c["title"][:40]
         check(c["compactCall"] == c["state"], f"{where}: the narrow card header must repeat its current recommendation")
-        check(c["parts"] == PARTS, f"{where}: every card has the same parts in the same order, whatever its call: {c['parts']}")
-        check(c["head"][:3] == ["rank", "h2", "meta"] and c["body"] == ["card-prose", "aside"] and c["prose"] == ["does", "eli5"],
+        with_prior = ["card-head", "prior", *PARTS[1:]] if c["prior"] else PARTS
+        check(c["parts"] == with_prior, f"{where}: every card has the same parts in the same order, whatever its call: {c['parts']}")
+        check(c["head"][:3] == ["rank" if c["rank"] else "rank done", "h2", "meta"] and c["body"] == ["card-prose", "aside"] and c["prose"] == ["does", "eli5"],
               f"{where}: a card opens with its title and one metadata line, then What it does, then Explain like I'm 5, beside its facts: {c['head']} {c['body']} {c['prose']}")
         check(list(c["facts"]) == ["Held for", "Scope", "Not checked"] and all(c["facts"].values()),
               f"{where}: the facts list is held for, scope, not checked, each with something said: {c['facts']}")
@@ -498,17 +512,19 @@ def check_cards(page: str, scratch: Path, original: dict) -> None:
     check(shots["images"] == [png] and "Missing visual evidence" in shots["text"]
           and all(a["href"] != remote for a in visual_card["links"]),
           "only embedded raster images render, and unknown hosts cannot supply screenshot links")
-    check(card(drawn, by_number(original, 436)["title"])["posted"] is not None, "a card whose verdict was already posted must say so")
 
-    # The rail lists the cards in order, and a star grows with verification effort times undo cost.
+    # The rail lists the cards that need a decision in order, and a star grows with verification effort times undo cost.
     rail = drawn["rail"]["items"]
-    check([item["title"] for item in rail] == [c["title"] for c in cards] and [item["href"] for item in rail] == ["#" + c["id"] for c in cards],
-          "the rail must list every card in page order and link to it")
+    live = cards[:-1]
+    check([item["title"] for item in rail] == [c["title"] for c in live] and [item["href"] for item in rail] == ["#" + c["id"] for c in live],
+          "the rail must list every card that needs a decision in page order and link to it")
     sizes = {number[item["title"]]: item["size"] for item in rail}
-    check(sizes[418] > sizes[421] > sizes[436] > sizes[409] > 0 and sizes[421] == sizes[131],
+    check(sizes[418] > sizes[421] > sizes[409] > 0 and sizes[421] == sizes[131],
           f"a rail star must grow with verification effort times undo cost: {sizes}")
     check(next(item for item in rail if number[item["title"]] == 58)["unscored"], "a card nobody scored must be drawn as unscored in the rail")
-    check([link["href"] for link in drawn["rail"]["links"]] == ["#verdicts", "#in-flight", "#merged"], f"the rail must link to the sections below the cards: {drawn['rail']['links']}")
+    check([(link["text"], link["href"]) for link in drawn["rail"]["links"]][0] == ("Already decided (1)", "#decided")
+          and [link["href"] for link in drawn["rail"]["links"]] == ["#decided", "#verdicts", "#in-flight", "#merged"],
+          f"the rail must link to the sections below the cards, decided cards through one link: {drawn['rail']['links']}")
 
 
 def check_rows_and_audit(page: str, scratch: Path, original: dict) -> None:
@@ -516,7 +532,8 @@ def check_rows_and_audit(page: str, scratch: Path, original: dict) -> None:
     order = drawn["order"]
     check(order[-1] == "merged" and order.index("merged") > max(i for i, name in enumerate(order) if name.startswith("pr-")),
           f"the merged audit must be drawn after the last card, at the end of the page: {order}")
-    check(order == ["lede"] + [c["id"] for c in drawn["cards"]] + ["verdicts", "in-flight", "merged"], f"the page's sections are out of order: {order}")
+    check(order == ["lede"] + [c["id"] for c in drawn["cards"] if c["id"].startswith("pr-")] + ["decided", "verdicts", "in-flight", "merged"],
+          f"the page's sections are out of order: {order}")
     flight = drawn["flight"]
     check(len(flight["rows"]) == len(original["inFlight"]) and flight["controls"] == 0,
           f"each in-flight pull request is one row with no verdict controls: {len(flight['rows'])} rows, {flight['controls']} controls")
@@ -686,7 +703,8 @@ def check_storage(page: str, scratch: Path, original: dict) -> None:
     check(start["theme"] == "dark", "a stored theme must be restored")
     check(start["rail"]["items"][1]["state"] != card(start, kept["title"])["state"] and "Merge" in start["rail"]["items"][1]["state"],
           f"the rail must show a card's chosen verdict: {start['rail']['items'][1]['state']!r}")
-    check(start["bar"]["progress"].startswith("1 of 9") and start["bar"]["href"] == "#pr-1", f"the bar counts decided cards and links to the next undecided one: {start['bar']['progress']!r}")
+    check(start["bar"]["progress"].startswith("7 decisions left") and start["bar"]["href"] == "#pr-1",
+          f"the bar counts the decisions left and links to the next undecided card: {start['bar']['progress']!r}")
     check(pressed(card(cleared, kept["title"])) == [] and card(cleared, kept["title"])["notes"]["value"] == "" and key_of(kept) not in cleared["storage"]
           and cleared["box"]["value"] == "" and bool(cleared["announced"]),
           "Clear saved must empty this round's choices on the page and in the browser, and say so")
@@ -740,9 +758,97 @@ def check_keyboard(page: str, scratch: Path, original: dict) -> None:
           "Escape must close the jump list and return focus to Jump")
     decided = [["verdict", c["title"], "defer"] for c in render(page, scratch)[0]["cards"]]
     done = render(page, scratch, decided + [["focus", last], ["key", "n"]])[-1]
-    check(done["scrolled"] == "verdicts" and done["bar"]["progress"].startswith("9 of 9") and done["bar"]["href"] == "#verdicts",
+    check(done["scrolled"] == "verdicts" and done["bar"]["progress"].startswith("No decisions left") and done["bar"]["href"] == "#verdicts",
           "with every card decided, n and the bar's link go to the verdicts")
     check(third != first, "the sample needs three cards for the keyboard checks")
+
+
+def check_decided(page: str, scratch: Path, original: dict) -> None:
+    """A card whose verdict stands waits after the cards that need a decision; any other earlier verdict is shown read-only."""
+    decided, moved, held = by_number(original, 436), by_number(original, 418), by_number(original, 421)
+    live = [c["title"] for c in render(page, scratch)[0]["cards"] if c["id"].startswith("pr-")]
+    (start,) = render(page, scratch)
+    check(start["bar"]["progress"].startswith("8 decisions left") and start["bar"]["href"] == "#pr-1",
+          f"the bar must count only the cards that need a decision: {start['bar']['progress']!r}")
+    check("8 pull requests need a ruling" in start["lede"] and "1 already decided" in start["lede"]
+          and "3 not ready" in start["lede"],
+          f"the lede must count only the cards that need a decision, and say how many are already decided: {start['lede']!r}")
+    check(start["decided"] is not None and start["decided"]["heading"] == "Already decided (1)"
+          and [(r["title"], r["card"]) for r in start["decided"]["rows"]] == [(decided["title"], "decided-1")]
+          and "Request changes" in start["decided"]["rows"][0]["verdict"] and start["decided"]["rows"][0]["fresh"] == "",
+          f"a card whose verdict stands must be one compact row in the Already decided section: {start['decided']}")
+    shown = card(start, decided["title"])
+    check(shown["prior"] is not None and "Request changes" in shown["prior"]["text"]
+          and shown["prior"]["note"] == "“" + decided["postedVerdict"]["notes"] + "”" and pressed(shown) == [],
+          f"a decided card must show its standing verdict and the note as written, with nothing pressed: {shown['prior']}")
+    shown = card(start, moved["title"])
+    prior = moved["priorVerdict"]
+    check(shown["prior"] is not None and "Request changes" in shown["prior"]["text"] and prior["head"][:7] in shown["prior"]["text"]
+          and prior["head"] not in shown["prior"]["text"] and shown["prior"]["note"] == "“" + prior["notes"] + "”"
+          and "The head moved since." in shown["prior"]["text"] and pressed(shown) == [] and shown["rank"] == "1",
+          f"an earlier verdict at another head must be shown read-only with its short head, its note and why it came back: {shown['prior']}")
+    check(card(start, held["title"])["prior"] is None, "a card with no earlier verdict must draw no prior block")
+
+    # Copying with nothing pressed on the decided card leaves it out; n and j never land on it.
+    every = [["verdict", title, "defer"] for title in live]
+    steps = render(page, scratch, every + [["focus", live[-1]], ["key", "n"], ["span", live[-1]], ["key", "j"], ["copy", "bar"]])
+    done = steps[-1]
+    check("#436" not in done["clipboard"] and done["clipboard"].count("\n") == len(live) - 1,
+          f"a decided card adds no copied line unless a verdict is pressed on it: {done['clipboard']!r}")
+    check(steps[-4]["scrolled"] == "verdicts" and steps[-2]["scrolled"] == "pr-8",
+          f"n must skip a decided card and go to the verdicts, and j must stop at the last card that needs a decision: {[s['scrolled'] for s in steps[-4:-1]]}")
+    check(steps[-5]["bar"]["progress"].startswith("No decisions left") and steps[-5]["bar"]["href"] == "#verdicts",
+          f"with every card that needs a decision decided, the bar says so and links to the verdicts: {steps[-5]['bar']['progress']!r}")
+
+    # A verdict pressed on a decided card is a fresh choice: one copied line, and the card stays in its section.
+    _, chosen = render(page, scratch, [["verdict", decided["title"], "changes"]])
+    check(chosen["box"]["value"] == f"acme/ledger-app#436 @ {decided['head']} | request changes | "
+          and chosen["decided"]["rows"][0]["fresh"] == "Your verdict: Request changes" and chosen["cards"][-1]["id"] == "decided-1"
+          and chosen["bar"]["progress"].startswith("8 decisions left"),
+          f"pressing a verdict on a decided card must copy one line for it and keep it in the section: {chosen['box']['value']!r} {chosen['decided']}")
+
+    # Collapsed at the end of the page, the decided card never takes the reading line from the card above it.
+    steps = render(page, scratch, [["span", live[-1]], ["scroll"], ["key", "m"]])
+    check(pressed(card(steps[-1], live[-1])) == ["merge"] and steps[-1]["rail"]["items"][-1]["current"]
+          and pressed(card(steps[-1], decided["title"])) == [],
+          "with the decided row closed, a verdict key must act on the card on the reading line, and the rail must mark it")
+    # Opened, it can be read and decided from the keyboard, and the rail marks its section; k goes back to the cards that need a decision.
+    steps = render(page, scratch, [["open", decided["title"]], ["span", decided["title"]], ["scroll"], ["key", "c"], ["key", "j"], ["key", "k"]])
+    check(pressed(card(steps[4], decided["title"])) == ["changes"] and steps[4]["rail"]["links"][0]["current"],
+          f"an open decided card on the reading line must take the verdict keys, and the rail must mark its section: {steps[4]['rail']['links']}")
+    check(steps[5]["scrolled"] is None and steps[6]["scrolled"] == "pr-8", f"j and k must never land on a decided card: {[steps[5]['scrolled'], steps[6]['scrolled']]}")
+
+    # A choice saved before reload: one equal to the standing verdict is dropped (checked in storage); one equal to a
+    # verdict a hold came after survives, because that verdict no longer stands.
+    after_hold = copy.deepcopy(original)
+    by_number(after_hold, 421)["priorVerdict"] = {"verdict": "merge", "head": held["head"]}
+    saved = {key_of(held): json.dumps({"verdict": "merge", "notes": "", "saved": FAR_FUTURE})}
+    (reloaded,) = render(fill(json.dumps(after_hold), scratch)[0], scratch, stored=saved)
+    shown = card(reloaded, held["title"])
+    check("A hold came after it." in shown["prior"]["text"] and "Merge" in shown["prior"]["text"] and shown["prior"]["note"] is None,
+          f"an earlier verdict at this head must say a hold came after it: {shown['prior']}")
+    check(pressed(shown) == ["merge"] and key_of(held) in reloaded["storage"],
+          "a saved choice identical to a verdict a hold came after must survive a reload, still pressed")
+
+    # A blank note draws no quotes, and a note strangers could have shaped is drawn as text.
+    odd = copy.deepcopy(original)
+    del by_number(odd, 436)["postedVerdict"]["notes"]
+    by_number(odd, 418)["priorVerdict"]["notes"] = "<img src=x> </script> “quoted”"
+    (drawn,) = render(fill(json.dumps(odd), scratch)[0], scratch)
+    shown = card(drawn, decided["title"])
+    check(shown["prior"]["note"] is None and "“" not in shown["prior"]["text"], f"a blank note must draw no quoted text: {shown['prior']}")
+    shown = card(drawn, moved["title"])
+    check(shown["prior"]["built"] == 0 and "<img src=x>" in shown["prior"]["note"], f"a prior note must render as text and build no element: {shown['prior']}")
+
+    # Every card decided: nothing is left, and the verdicts box still collects fresh choices.
+    all_decided = copy.deepcopy(original)
+    for pr in all_decided["prs"]:
+        pr.pop("priorVerdict", None)
+        pr["postedVerdict"] = {"verdict": "merge"}
+    (drawn,) = render(fill(json.dumps(all_decided), scratch)[0], scratch)
+    check(drawn["bar"]["progress"].startswith("No decisions left") and drawn["bar"]["href"] == "#verdicts" and drawn["box"] is not None
+          and drawn["rail"]["items"] == [] and len(drawn["decided"]["rows"]) == len(original["prs"]),
+          f"when every card is decided, the bar says no decisions are left and links to the verdicts: {drawn['bar']['progress']!r}")
 
 
 def check_failing_safe(scratch: Path, original: dict) -> None:
@@ -757,7 +863,7 @@ def check_failing_safe(scratch: Path, original: dict) -> None:
     unknown = card(drawn, odd["prs"][0]["title"])
     check(unknown["state"] == "Your call" and not any(b["suggested"] for b in unknown["buttons"]) and pressed(unknown) == [],
           f"an unrecognized call must draw as Your call, with no verdict suggested: {unknown['state']}")
-    states = [c["state"] for c in drawn["cards"]]
+    states = [c["state"] for c in drawn["cards"] if c["id"].startswith("pr-")]
     check(states == sorted(states, key=["Not ready", "Your call", "Ready to merge"].index), f"a card with an unrecognized call sorts with Your call: {states}")
     check(card(drawn, ready["title"])["note"] is None and ready["suggestedNote"] not in json.dumps(drawn["cards"]),
           "a Ready to merge card must draw no suggested note even when the data carries one")
@@ -775,11 +881,15 @@ def check_failing_safe(scratch: Path, original: dict) -> None:
 def many_cards(original: dict, count: int) -> dict:
     """The sample with its cards repeated under new numbers until there are `count`."""
     big = copy.deepcopy(original)
+    # No card here carries an earlier verdict, so every card needs a decision and has the same parts.
+    for pr in big["prs"]:
+        pr.pop("postedVerdict", None)
+        pr.pop("priorVerdict", None)
+    plain = copy.deepcopy(big["prs"])
     while len(big["prs"]) < count:
-        pr = copy.deepcopy(original["prs"][len(big["prs"]) % len(original["prs"])])
+        pr = copy.deepcopy(plain[len(big["prs"]) % len(plain)])
         pr["number"] = 1000 + len(big["prs"])
         pr["title"] = f"{pr['title']} (again {len(big['prs'])})"
-        pr.pop("postedVerdict", None)
         big["prs"].append(pr)
     return big
 
@@ -920,7 +1030,7 @@ def main() -> int:
         with tempfile.TemporaryDirectory() as scratch:
             page, data = fill(raw, Path(scratch))
             check_filled(page, data, original)
-        for extra in (check_cards, check_rows_and_audit, check_use_this_note, check_copying, check_storage, check_keyboard):
+        for extra in (check_cards, check_rows_and_audit, check_use_this_note, check_copying, check_storage, check_keyboard, check_decided):
             with tempfile.TemporaryDirectory() as scratch:
                 try:
                     extra(page, Path(scratch), original)

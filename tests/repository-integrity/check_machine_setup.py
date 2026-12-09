@@ -265,6 +265,10 @@ class MachineSetupTest(unittest.TestCase):
         self.write_orca_profile("bbbbbbbb-0000-0000-0000-000000000002",
                                 ["livekit-cloud", "livekit-docs"])
         self.write_orca_profile("aaaaaaaa-0000-0000-0000-000000000001", None)
+        # A registered profile Orca has not started yet has no home directory.
+        unstarted = self.root / ".config/orca/claude-profiles/dddddddd-0000-0000-0000-000000000004"
+        unstarted.mkdir(parents=True)
+        (unstarted / "profile.json").write_text("{}")
         # An orphan without profile.json is skipped, even when it shares a registered prefix.
         self.write_orca_profile("aaaaaaaa-ffff-0000-0000-000000000000", [], registered=False)
         (self.root / ".config/orca/claude-profiles/selected-host").write_text("fixture")
@@ -275,6 +279,8 @@ class MachineSetupTest(unittest.TestCase):
                 "Missing Claude Code MCP server (Orca profile aaaaaaaa): livekit-cloud",
                 "Missing Claude Code MCP server (Orca profile aaaaaaaa): livekit-docs",
                 "Missing Claude Code MCP server (Orca profile cccccccc): livekit-cloud",
+                "Missing Claude Code MCP server (Orca profile dddddddd): livekit-cloud",
+                "Missing Claude Code MCP server (Orca profile dddddddd): livekit-docs",
             )),
         )
 

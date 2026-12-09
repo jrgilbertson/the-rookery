@@ -1,6 +1,6 @@
 ---
 name: The Rookery
-description: Engraved field-guide plates explain the delivery sequence and its feedback paths. The Night Flight Chart guides pull request decisions.
+description: Engraved field-guide plates explain the delivery sequence and its feedback paths.
 colors:
   raven-navy: "#042458"
   route-cobalt: "#0050CC"
@@ -19,40 +19,6 @@ colors:
   signal-ink: "#963E12"
   night-mist: "#242A36"
   night-signal-ink: "#F0A57E"
-  chart-day-ground: "#F1EDE0"
-  chart-day-sheet: "#FBF9F2"
-  chart-day-raised: "#E6ECF1"
-  chart-day-ink: "#0F1B33"
-  chart-day-muted: "#4A5568"
-  chart-day-line: "#CDCBBD"
-  chart-day-control: "#66728A"
-  chart-day-accent: "#B8300E"
-  chart-day-accent-ink: "#FFFFFF"
-  chart-day-attention: "#8A4B00"
-  chart-day-notready: "#5A3EA6"
-  chart-day-yourcall: "#1B5E9B"
-  chart-day-ready: "#1B6042"
-  chart-day-add: "#0B5D3B"
-  chart-day-add-wash: "#E6F1EA"
-  chart-day-del: "#8F2A1F"
-  chart-day-del-wash: "#F6E7E3"
-  chart-night-ground: "#0A1021"
-  chart-night-sheet: "#16233D"
-  chart-night-raised: "#1D2C4B"
-  chart-night-ink: "#F2F2E9"
-  chart-night-muted: "#AEB9CC"
-  chart-night-line: "#2E3E5E"
-  chart-night-control: "#7C8FB3"
-  chart-night-accent: "#FF4D2E"
-  chart-night-accent-ink: "#0A1021"
-  chart-night-attention: "#FFB36B"
-  chart-night-notready: "#CDB4FF"
-  chart-night-yourcall: "#9CCBFF"
-  chart-night-ready: "#8FD3B4"
-  chart-night-add: "#9BD3B5"
-  chart-night-add-wash: "#14302B"
-  chart-night-del: "#F0A99D"
-  chart-night-del-wash: "#3A2028"
 typography:
   display:
     fontFamily: "Didot, 'Bodoni 72', 'Bodoni MT', Georgia, serif"
@@ -86,16 +52,6 @@ typography:
     fontSize: "0.8rem"
     fontWeight: 400
     lineHeight: 1.55
-  chart-title:
-    fontFamily: "'Palatino Nova', Palatino, 'Book Antiqua', Georgia, serif"
-    fontSize: "1.375rem"
-    fontWeight: 400
-    lineHeight: 1.25
-  chart-body:
-    fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
-    fontSize: "1rem"
-    fontWeight: 400
-    lineHeight: 1.5
 rounded:
   card: "2px"
   circle: "50%"
@@ -107,36 +63,6 @@ spacing:
   xl: "24px"
   gutter: "28px"
   measure: "30rem"
-components:
-  chart-card:
-    backgroundColor: "{colors.chart-day-sheet}"
-    textColor: "{colors.chart-day-ink}"
-    typography: "{typography.chart-body}"
-    rounded: "{rounded.card}"
-  chart-control:
-    backgroundColor: "{colors.chart-day-sheet}"
-    textColor: "{colors.chart-day-ink}"
-    rounded: "{rounded.card}"
-    padding: "5px 12px"
-  chart-primary:
-    backgroundColor: "{colors.chart-day-accent}"
-    textColor: "{colors.chart-day-accent-ink}"
-    rounded: "{rounded.card}"
-    padding: "5px 12px"
-  chart-notes:
-    backgroundColor: "{colors.chart-day-sheet}"
-    textColor: "{colors.chart-day-ink}"
-    rounded: "{rounded.card}"
-    padding: "8px 12px"
-  chart-call:
-    backgroundColor: "{colors.chart-day-notready}"
-    textColor: "{colors.chart-day-accent-ink}"
-    rounded: "{rounded.card}"
-    padding: "0 10px"
-  chart-rail:
-    backgroundColor: "{colors.chart-day-ground}"
-    textColor: "{colors.chart-day-ink}"
-    padding: "8px 20px"
 ---
 
 # Design System: The Rookery
@@ -148,8 +74,6 @@ components:
 The Rookery looks like a natural-history field manual laid over a working draft table. Cool mist-blue paper, engraved navy corvids, graphite mechanisms, and measured construction lines make the work feel studied and practical rather than mythical or corporate. The result should make the technical system clear while retaining the warmth and memory of a hand-kept field guide.
 
 On an explanatory plate, every illustration explains an operation. Huginn and Muninn carry, inspect, install, select, or return knowledge; they do not pose beside an abstract idea. Routes and mechanisms show the order of work, where observation happens, and how feedback returns. One restrained orange signal marks the intervention, dispatch, or return that matters most. Scenes may change across repository-owned explanatory visuals. Each should show the same connected system, with evidence moving forward and distinct feedback paths improving future work.
-
-The Review Round uses a working-page variant called Night Flight Chart. The operator reads a diff at a particular commit, considers a recommendation and records a verdict. The interface uses the same two ravens as the plates. Huginn opens the round and Muninn marks the record of past merges.
 
 **Key Characteristics:**
 
@@ -191,12 +115,6 @@ On explanatory plates, navy signals authority, cobalt shows the sequence, and bl
 ### Night Paper
 
 Night Paper is the graphite-ground variant for explanatory plates. Keep chalk ink, graphite structure, cobalt routes and the orange intervention mark readable against it.
-
-### Night Flight Chart
-
-Working pages follow the system theme until the operator chooses one. The day chart has a warm paper ground and a lighter sheet. The night chart has a navy ground and a lighter navy sheet with chalk ink. Use the chart's raised surface for the recommendation. Hairlines divide related content; controls use the stronger edge.
-
-**The Working-Page Signal Rule.** The amber accent marks the active card, its position in the rail, keyboard focus and the primary action. A separate diamond and a written reason mark something requiring attention. Violet, blue and green distinguish the three recommendation calls, each with its name visible.
 
 ## Typography
 
@@ -240,13 +158,7 @@ The testing diagrams use HTML sources in `docs/assets/testing-flow.html` and `do
 - **Best-value mark.** A model's best-value effort sits in a soft tint of its line's color, edged with a 1px ring of the same color, so the mark belongs to its model rather than adding a navy layer over the lines. The tint goes under every line and point and the ring over them. The key shows the same mark in Raven Navy.
 - **Frontier chart.** The frontier chart marks the frontier instead of best-value efforts: a soft Raven Navy band with a dashed navy line runs under every line and point, and a 1.6px navy ring circles each setting on it. Models the routing page routes keep their provider colors; every other model is a Drafting Graphite dotted line, keyed as not routed here. A name is bold when its model has a setting on the frontier.
 
-### Working-page type
-
-Use the local Palatino stack for the round heading and PR titles. Use upright system sans for explanations, including the ELI5, labels and controls. Set labels in sentence case. Diff excerpts and shortcut keys use the local monospace stack. The page loads no fonts.
-
 ## Layout
-
-On a wide chart, a 300px navigation rail sits beside cards up to 1020px wide. The card puts the explanation beside the facts, with the recommendation and verdict controls below. At widths below 1100px the rail opens from Jump. At 980px and below, facts follow the explanation in a single column. At phone widths the verdict choices form a two-by-two grid and the notes field spans the card.
 
 The README introduces Huginn and Muninn with the card-cabinet scene in `docs/assets/huginn-and-muninn.svg`. Huginn waits with one more field note while Muninn pulls open a drawer in an overstuffed cabinet to make room for it. The SVG links the text-free plate `docs/assets/huginn-and-muninn-artwork.png` and keeps their names, roles, and caption as editable Baskerville text. The README shows `docs/assets/huginn-and-muninn.webp`, a lossless 1672 × 1121 render of that SVG. Update the vector text for copy changes, preserve the separate artwork plate, and export the WebP again.
 
@@ -271,17 +183,6 @@ The illustrations show physical depth without glossy card shadows, bloom, or flo
 Organic corvid silhouettes break against precise field geometry. Circular route nodes, seals, apertures, calibration rings, and return loops repeatedly mark the state of the work. Straight-edged jigs, gates, frames, and folded paper give each abstract job a physical form. Corners follow the depicted material. Cut paper may soften; wood and metal keep constructed edges. Do not apply one generic rounded-card radius throughout the scene.
 
 **The Mechanism Has Consequence Rule.** Every aperture, gate, jig, ring, or bridge must make the stage's operation clearer; remove decorative machinery that does not change the explanation.
-
-## Components
-
-### Review Round working page
-
-- **Header.** Huginn flies beside the round title in the sticky bar. Progress, copy, keyboard help and the theme switch remain within reach while reading. The small ticks below the bar hold the chart edge as cards scroll underneath.
-- **Flight line.** Each PR occupies one stop on a vertical line, with its title and call. The circle grows with verification effort times undo cost. An unscored PR gets an open circle. The active stop carries an outer accent ring.
-- **Decision card.** Show the PR title, metadata, what it does and its ELI5. On desktop the description runs at most 56ch wide. At 720px and below the card header repeats the recommendation so it stays visible before a long description. Keep the reason directly above the four verdicts. Choosing a verdict gives that button a solid ink fill. Use the active border for keyboard position. All four choices start empty. “Request changes with this note” selects that verdict and appends the note. The help text explains how the local choices reach GitHub after copying, pasting and confirmation.
-- **Evidence.** What it changes, Evidence and Risk each open independently. Keep the description, ELI5 and recommendation visible while their details are closed. Label additions and deletions in code with signs as well as diff colors.
-- **Controls.** Use a narrow edge, a 2px radius and a visible focus outline. Controls are at least 36px tall for a pointer and 44px for touch. At 720px and below the toolbar targets reach 44px even with a fine pointer. Let the notes field grow with its contents. A floating navigation or help panel gets a restrained shadow. When focus is inside help, card shortcuts are suspended.
-- **Merged audit.** Muninn perches at the audit heading. Counts and dates describe what was checked, and each listed merge explains why the recorded authority failed.
 
 ## Do's and Don'ts
 

@@ -299,26 +299,18 @@ published catalog and never move. It is a historical checkpoint with release
 notes, not a version to install from: ordinary installs follow `main`, and a
 correction gets a new release tag rather than moving an old one.
 
-### Review Round
-
-The pull requests, gathered across repositories, that the operator reviews in
-one sitting: every one in a repository they can merge in, and every one that
-asks for their review. Each is fixed at the head commit it was read at. The
-operator answers a round with one set of [verdicts](#verdict).
-
 ### Recommendation call
 
-The reader’s judgment about a pull request at its reviewed head, with one
-reason: `Ready to merge`, `Not ready`, or `Your call`. The operator can choose
-any of the four verdicts regardless of that recommendation.
+The [Captain](#captain)'s judgment about a held pull request at its reviewed
+head, shown on its [verdict card](#verdict-card) with one reason:
+`Ready to merge`, `Not ready`, or `Your call`. The operator can choose either
+verdict regardless of that recommendation.
 
 ### Verdict
 
 The operator's decision on one pull request at the head commit reviewed,
-given on its [verdict card](#verdict-card), in a GitHub comment, in the
-Captain's chat, or in a [Review Round](#review-round): `merge`,
-`request changes`, `defer`, or `not applicable` for a pull request that is not
-theirs to decide. A merge verdict covers the change as it stood at that
+given on its [verdict card](#verdict-card), in a GitHub comment, or in the
+Captain's chat: `merge` or `request changes`. A merge verdict covers the change as it stood at that
 commit. A later change to the pull request is judged by the review contract's
 [after-verdict rule](skills/repo-captain/references/review-contract.md#after-a-verdict).
 A merge verdict clears a hold on that pull request and never changes

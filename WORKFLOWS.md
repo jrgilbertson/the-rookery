@@ -8,7 +8,7 @@ My workflow has five main jobs: Research, Plan, Design, Build, and Ship. Maintai
 
 Each section explains what I do, which tools I use, and when I'm ready to move on. The tools come from four main sources:
 
-- **The Rookery** (installed from this repository): `storm-research`, `managing-issues`, `repo-captain`, `reviewing-prs`, `checking-skill-portability`, `active-learning`, `personal-chief-of-staff`, `managing-obsidian-tasks`, and the [scheduled automations](automations/README.md).
+- **The Rookery** (installed from this repository): `storm-research`, `managing-issues`, `repo-captain`, `checking-skill-portability`, `active-learning`, `personal-chief-of-staff`, `managing-obsidian-tasks`, and the [scheduled automations](automations/README.md).
 - **[Compound Engineering](https://github.com/EveryInc/compound-engineering-plugin)** (`ce-*` and `lfg`): `ce-ideate`, `ce-pov`, `ce-brainstorm`, `ce-plan`, `ce-debug`, `ce-work`, `lfg`, `ce-simplify-code`, `ce-code-review`, `ce-test-browser`, `ce-dogfood`, `ce-noslop`, `ce-commit-push-pr`, `ce-babysit-pr`, `ce-compound`, `ce-retro`, and `ce-optimize`.
 - **[Impeccable](https://github.com/pbakaus/impeccable)** (`impeccable *`): design briefs, interface audits and critiques, component extraction, and `DESIGN.md` documentation.
 - **[Orca](https://github.com/stablyai/orca)**: the agentic IDE that runs parallel worktrees, multi-harness agents, and scheduled automations.
@@ -21,7 +21,7 @@ Other skills named below (`grilling`, `writing-for-agents`, `last30days`, `human
 | [Plan](#plan) | State what to build and the limits it must respect | `ce-brainstorm`, `ce-plan`, `grilling` | The goal, completion checks, limits, inputs, tools, and final result are named |
 | [Design](#design) | Write a design brief and shared design rules | `impeccable shape`, `impeccable audit` and `critique`, `DESIGN.md` | The brief exists and the visual choices are written down |
 | [Build](#build) | Make and check one small part at a time | `ce-work`, `lfg`, `repo-captain`, Orca worktrees | Required CI checks pass, the work stays within its limits, and the design is followed |
-| [Ship](#ship) | Review and verify the change, then merge it | `ce-simplify-code`, `ce-code-review`, `ce-commit-push-pr`, `ce-babysit-pr`, `reviewing-prs` | A human has read the work and its explanation makes sense |
+| [Ship](#ship) | Review and verify the change, then merge it | `ce-simplify-code`, `ce-code-review`, `ce-commit-push-pr`, `ce-babysit-pr`, `repo-captain` | A human has read the work and its explanation makes sense |
 | [Maintain](#maintain) | Keep the repo useful and prevent repeated mistakes | Orca automations, `ce-compound`, `impeccable extract` | The lesson is saved in the strongest form that can enforce it |
 | [Learn](#learn) | Connect new knowledge to existing notes and name the gaps | `active-learning`, `atomic-note`, `personal-chief-of-staff` | Notes are linked and unanswered questions are named |
 
@@ -195,9 +195,7 @@ A successful bounded pipeline run and an interactive report that the PR looks re
 
 [Held changes](GLOSSARY.md#held-changes) follow those two tests, and [PR review labels](GLOSSARY.md#pr-review-labels) (`review:held`, `review:auto-merged`, `review:human-merged`) report where a PR stands without gating a merge.
 
-When PRs are waiting on me, [reviewing-prs](skills/reviewing-prs/SKILL.md) gathers open, non-draft PRs from repositories I can merge in, plus requests for my review elsewhere. It reads the raw diffs, including unlabeled PRs. Each decision card starts with what the change does and a simple explanation, then recommends a call and gives the reason. Blockers come first. In-flight rows flag changes that meet a hold test. The audit counts merges since each repository's last audit (seven days on first use) and lists gaps in merge authority.
-
-I choose a [verdict](GLOSSARY.md#verdict), check the exact comments and review actions, and confirm before anything posts. The posted comment names the commit I reviewed. The Captain acts on it at its next wake or when I say verdicts are in. If the head moved after a merge verdict, the Captain checks the delta under the [after-verdict rule](skills/repo-captain/references/review-contract.md#after-a-verdict). A request for changes goes back to its owning session. I merge or hand off any PR nobody owns.
+I answer each [verdict card](GLOSSARY.md#verdict-card) as it arrives. The posted [verdict](GLOSSARY.md#verdict) names the commit I reviewed. If the head moved after a merge verdict, the Captain checks the delta under the [after-verdict rule](skills/repo-captain/references/review-contract.md#after-a-verdict). A request for changes goes back to its owning session. I review PRs no Captain owns on GitHub, and merge or hand them off myself.
 
 One GitHub login does all of this, mine and the agents', so GitHub can't tell my verdict from an agent's comment. [ADR 001](docs/adr/001-verdict-trust-by-convention.md) explains why I accept that for now and the triggered upgrade that replaces it: giving agents their own GitHub App identity with write access and no approval or bypass permission so GitHub branch protection can authenticate sign-off directly. [ADR 003](docs/adr/003-loop-verdict-cards.md) explains why the Captain may post my Loop card answer as that verdict comment. One other part stays simple until triggered: each Captain keeps its charter and state local on one host (move hosts by copying the state folder until multi-host state sync is needed).
 

@@ -68,8 +68,6 @@ of the links and content. End-to-end testing means following the real
 operation far enough to establish the result; it does not always mean using a
 browser.
 
-The [Review Round fixtures](tests/reviewing-prs/README.md) exercise collection against a simulated GitHub, assembly from reader blocks, page rendering, and confirmed posting. Audit checkpoints and verdicts stay in temporary storage during tests.
-
 For setup and automation work, make the first implementation slice exercise
 the actual starting state, required hosted configuration, one successful
 operation, and a repeat operation before expanding the implementation. For

@@ -81,17 +81,24 @@ def cli_output(*command, timeout=30):
 def cli_json(*command, timeout=30):
     return json.loads(cli_output(*command, timeout=timeout))
 
+drifted = False
+
+def drift(line):
+    """Print one finding; any finding makes the check exit 1."""
+    global drifted
+    drifted = True
+    print(line)
+
 def report(label, expected, installed, *, show_extra=False):
     for name in sorted(expected - installed):
-        print(f"Missing {label}: {name}")
+        drift(f"Missing {label}: {name}")
     if show_extra:
         for name in sorted(installed - expected):
-            print(f"Unlisted {label}: {name}")
+            drift(f"Unlisted {label}: {name}")
 
 xdg_state_home = os.environ.get("XDG_STATE_HOME")
 skill_lock_dir = Path(xdg_state_home) / "skills" if xdg_state_home else home / ".agents"
 skill_lock = config_json(skill_lock_dir / ".skill-lock.json")
-claude_config = config_json(home / ".claude.json")
 agy_mcp_config = config_json(home / ".gemini/config/mcp_config.json")
 claude_plugins = cli_json("claude", "plugin", "list", "--json")
 expected_codex_plugins = {args[0] for args in documented("codex plugin add ")} | text_to_cad_plugins
@@ -150,7 +157,7 @@ report("Antigravity plugin",
 
 for server in ("typescript-language-server", "pyright-langserver"):
     if not shutil.which(server):
-        print(f"Missing language server: {server}")
+        drift(f"Missing language server: {server}")
 
 claude_ce = claude_user_plugins.get("compound-engineering@compound-engineering-plugin")
 agy_ce = agy_enabled_plugins.get("compound-engineering")
@@ -158,7 +165,7 @@ if claude_ce and agy_ce:
     agy_version = agy_ce.get("version")
     claude_version = claude_ce.get("version")
     if not agy_version or not claude_version or agy_version != claude_version:
-        print(
+        drift(
             f"Antigravity plugin version mismatch: compound-engineering "
             f"({agy_version or 'unknown'}) != Claude Code ({claude_version or 'unknown'})"
         )
@@ -174,17 +181,23 @@ agy_enabled_servers = (
     else set()
 )
 
-report("Claude Code MCP server",
-       {args[1] for args in documented("claude mcp add --scope user --transport ")},
-       set(claude_config.get("mcpServers", {})))
-codex_errors = list(codex_mcp_errors(codex_servers))
-for error in codex_errors:
-    print(error)
+expected_claude_mcp = {args[1] for args in documented("claude mcp add --scope user --transport ")}
+# Orca runs Claude Code with each registered account's profile home (its directory
+# holds profile.json) as CLAUDE_CONFIG_DIR, so each home has its own user MCP servers.
+claude_homes = [(home, "Claude Code MCP server")] + [
+    (profile.parent / "home", f"Claude Code MCP server (Orca profile {profile.parent.name[:8]})")
+    for profile in sorted(home.glob(".config/orca/claude-profiles/*/profile.json"))
+    if profile.is_file()
+]
+for claude_home, label in claude_homes:
+    claude_config = config_json(claude_home / ".claude.json")
+    report(label, expected_claude_mcp, set(claude_config.get("mcpServers", {})))
+for error in codex_mcp_errors(codex_servers):
+    drift(error)
 report("Antigravity MCP server",
        {name for args in documented("agy mcp add ") if (name := agy_mcp_name(args))},
        agy_enabled_servers)
 report("gh extension",
        {args[0] for args in documented("gh extension install ")},
        gh_extensions)
-if codex_errors:
-    raise SystemExit(1)
+raise SystemExit(1 if drifted else 0)

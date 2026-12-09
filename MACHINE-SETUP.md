@@ -343,8 +343,9 @@ export GH_PROMPT_DISABLED=1
 
 Run [`scripts/check-machine-setup.py`](scripts/check-machine-setup.py) from the
 repository root with Python 3.9 or later, all three harness CLIs (`claude`,
-`codex`, and `agy`), and `gh`. It prints nothing when the machine matches this
-manifest:
+`codex`, and `agy`), and `gh`. It prints nothing and exits with status 0 when
+the machine matches this manifest. Any line it prints is drift, and it then
+exits with status 1. It checks that:
 
 - Every listed skill is in the skills CLI lock, with no unlisted skills managed by the skills CLI.
 - `SKILL.md` exists in the shared `.agents/skills` (Codex and Antigravity) and `.claude/skills` (Claude Code) global skill directories for each listed locked skill and for Impeccable.
@@ -353,10 +354,14 @@ manifest:
 - When the text-to-cad installer is listed, its plugin is enabled in Claude Code, Codex, and Antigravity.
 - `typescript-language-server` and `pyright-langserver` are on `PATH`.
 - Every listed Claude Code, Codex, and Antigravity MCP server is registered and,
-  in Codex and Antigravity, enabled. The check reads the configuration without
-  starting servers. It exits with status 1 if a required Codex MCP server is
-  missing or disabled, or if Playwright's `--output-dir` or PostHog's
-  `x-posthog-mcp-consumer` header differs from the documented Codex settings.
+  in Codex and Antigravity, enabled, and Codex's Playwright `--output-dir` and
+  PostHog `x-posthog-mcp-consumer` header match the documented settings. Claude
+  Code servers are also checked in each registered Orca Claude profile: a
+  directory under `.config/orca/claude-profiles` in your home directory that
+  holds `profile.json`. Orca runs Claude Code with that directory's `home` as its
+  configuration directory, so the check reads `home/.claude.json` there and names
+  the profile by the first 8 characters of its directory name. The check reads
+  the configuration without starting servers.
 - Every listed `gh` extension (such as `github/gh-stack`) is installed.
 
 What the script leaves out:

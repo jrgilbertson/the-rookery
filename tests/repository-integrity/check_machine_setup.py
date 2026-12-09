@@ -68,7 +68,7 @@ class MachineSetupTest(unittest.TestCase):
 
     def check_machine(
         self, args, *, command="npx", headers=None, posthog_enabled=True, expected_error="",
-        script=SCRIPT, cwd=None, codex_plugins=None, expected_status=None,
+        script=SCRIPT, cwd=None, codex_plugins=None,
     ):
         servers = [
             {
@@ -91,9 +91,7 @@ class MachineSetupTest(unittest.TestCase):
             [sys.executable, str(script)], text=True, capture_output=True,
             cwd=cwd or self.root, env={"HOME": str(self.root), "PATH": str(self.bin)}, timeout=10,
         )
-        if expected_status is None:
-            expected_status = 1 if expected_error else 0
-        self.assertEqual(result.returncode, expected_status)
+        self.assertEqual(result.returncode, 1 if expected_error else 0)
         # Compare the entire diagnostic without echoing header values on failure.
         expected_stdout = expected_error + "\n" if expected_error else ""
         self.assertTrue(result.stdout == expected_stdout, "unexpected machine check output")
@@ -185,7 +183,7 @@ class MachineSetupTest(unittest.TestCase):
             del servers["shadcn"]
             self.write_agy_mcp_config(servers)
             self.check_machine(
-                **settings, expected_status=0, expected_error="\n".join((
+                **settings, expected_error="\n".join((
                     "Missing Antigravity MCP server: livekit-cloud",
                     "Missing Antigravity MCP server: shadcn",
                 )),
@@ -213,7 +211,7 @@ class MachineSetupTest(unittest.TestCase):
             self.stub_cli("agy", json.dumps([{"name": "compound-engineering", "enabled": True}]))
             self.check_machine(
                 **settings, codex_plugins={"earthtojake": json.dumps({"installed": []})},
-                expected_status=0, expected_error="\n".join((
+                expected_error="\n".join((
                     f"Missing Claude Code plugin: {plugin}",
                     f"Missing Codex plugin: {plugin}",
                     "Missing Antigravity plugin: text-to-cad",
@@ -226,7 +224,80 @@ class MachineSetupTest(unittest.TestCase):
         ))
         self.check_machine(
             ["@playwright/mcp", "--output-dir", DIRECTORY], headers={HEADER: "plugin-learn"},
-            expected_status=0, expected_error="Unlisted Claude Code plugin: text-to-cad@earthtojake",
+            expected_error="Unlisted Claude Code plugin: text-to-cad@earthtojake",
+        )
+
+    def write_claude_mcp_manifest(self):
+        lines = [
+            "claude mcp add --scope user --transport http livekit-cloud https://api.livekit.cloud/mcp",
+            "claude mcp add --scope user --transport http livekit-docs https://docs.livekit.io/mcp",
+        ]
+        for line in lines:
+            self.assertIn(line, DOCUMENT.splitlines())
+        (self.root / "MACHINE-SETUP.md").write_text(
+            MANIFEST + "\n```bash\n" + "\n".join(lines) + "\n```\n"
+        )
+
+    def write_orca_profile(self, profile_id, servers, *, registered=True):
+        """Create an Orca Claude profile; ``servers=None`` leaves out its .claude.json."""
+        profile = self.root / ".config/orca/claude-profiles" / profile_id
+        (profile / "home").mkdir(parents=True)
+        if registered:
+            (profile / "profile.json").write_text("{}")
+        if servers is not None:
+            (profile / "home/.claude.json").write_text(
+                json.dumps({"mcpServers": {name: {} for name in servers}})
+            )
+
+    def test_claude_mcp_servers_follow_the_manifest(self):
+        self.write_claude_mcp_manifest()
+        (self.root / ".claude.json").write_text(
+            json.dumps({"mcpServers": {"livekit-cloud": {}, "livekit-docs": {}}})
+        )
+        self.check_machine(["@playwright/mcp", "--output-dir", DIRECTORY],
+                           headers={HEADER: "plugin-learn"})
+
+    def test_claude_mcp_servers_in_each_orca_profile(self):
+        self.write_claude_mcp_manifest()
+        (self.root / ".claude.json").write_text(json.dumps({"mcpServers": {"livekit-docs": {}}}))
+        # Created out of sorted order; the output follows the sorted profile paths.
+        self.write_orca_profile("cccccccc-0000-0000-0000-000000000003", ["livekit-docs"])
+        self.write_orca_profile("bbbbbbbb-0000-0000-0000-000000000002",
+                                ["livekit-cloud", "livekit-docs"])
+        self.write_orca_profile("aaaaaaaa-0000-0000-0000-000000000001", None)
+        # A registered profile Orca has not started yet has no home directory.
+        unstarted = self.root / ".config/orca/claude-profiles/dddddddd-0000-0000-0000-000000000004"
+        unstarted.mkdir(parents=True)
+        (unstarted / "profile.json").write_text("{}")
+        # An orphan without profile.json is skipped, even when it shares a registered prefix.
+        self.write_orca_profile("aaaaaaaa-ffff-0000-0000-000000000000", [], registered=False)
+        (self.root / ".config/orca/claude-profiles/selected-host").write_text("fixture")
+        self.check_machine(
+            ["@playwright/mcp", "--output-dir", DIRECTORY], headers={HEADER: "plugin-learn"},
+            expected_error="\n".join((
+                "Missing Claude Code MCP server: livekit-cloud",
+                "Missing Claude Code MCP server (Orca profile aaaaaaaa): livekit-cloud",
+                "Missing Claude Code MCP server (Orca profile aaaaaaaa): livekit-docs",
+                "Missing Claude Code MCP server (Orca profile cccccccc): livekit-cloud",
+                "Missing Claude Code MCP server (Orca profile dddddddd): livekit-cloud",
+                "Missing Claude Code MCP server (Orca profile dddddddd): livekit-docs",
+            )),
+        )
+
+    def test_missing_gh_extension(self):
+        line = "gh extension install github/gh-stack"
+        self.assertIn(line, DOCUMENT.splitlines())
+        (self.root / "MACHINE-SETUP.md").write_text(MANIFEST + "\n```bash\n" + line + "\n```\n")
+        self.check_machine(
+            ["@playwright/mcp", "--output-dir", DIRECTORY], headers={HEADER: "plugin-learn"},
+            expected_error="Missing gh extension: github/gh-stack",
+        )
+
+    def test_missing_language_server(self):
+        (self.bin / "pyright-langserver").unlink()
+        self.check_machine(
+            ["@playwright/mcp", "--output-dir", DIRECTORY], headers={HEADER: "plugin-learn"},
+            expected_error="Missing language server: pyright-langserver",
         )
 
 

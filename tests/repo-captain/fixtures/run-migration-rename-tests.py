@@ -300,6 +300,20 @@ def companion_with_a_form_feed_line(repo: Repo) -> None:
 
 
 @case
+def inter_hunk_context_in_git_config(repo: Repo) -> None:
+    repo.git("config", "diff.interHunkContext", "10")
+    base = repo.commit(repo.base, {COMPANION: 'migrateUp("0041");\nlegacy("0042");\n'})
+    repo.publish(base)
+    reviewed = repo.commit(base, {OLD: SQL, COMPANION: 'migrateUp("0041");\nup("0042");\nlegacy("0042");\ndown("0042");\n'})
+    current = repo.commit(base, {NEW: SQL, COMPANION: 'migrateUp("0041");\nup("0043");\nlegacy("0042");\ndown("0043");\n'})
+    code, out = repo.run(reviewed, current)
+    check(code == 0, f"an unchanged line between two edits must keep its version under any diff config: {code} {out}")
+    current = repo.commit(base, {NEW: SQL, COMPANION: 'migrateUp("0041");\nup("0043");\nlegacy("0043");\ndown("0043");\n'})
+    code, out = repo.run(reviewed, current)
+    check(code == 3, f"swapping an unchanged default-branch line must refuse under any diff config: {code} {out}")
+
+
+@case
 def literal_marker_lines_in_a_file(repo: Repo) -> None:
     block = "\n".join([*(mark * 40 for mark in "<|="), "line2 pr", ">" * 40])
     reviewed = repo.commit(repo.base, {OLD: SQL, SETTINGS: settings(line2=block)})

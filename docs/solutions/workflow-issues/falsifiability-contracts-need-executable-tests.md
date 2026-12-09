@@ -207,19 +207,25 @@ more holes the same day:
 
 Hole 8 was fixed with its fixture before the gate's pull request opened, and
 holes 9 to 12 were recorded as open review findings on it. A review bot on the
-open pull request then reproduced holes 9, 11, and 12, and one more:
+open pull request then reproduced holes 9, 11, and 12, and two more:
 
 13. **A substitution applied where nothing may change.** The companion swap
     also ran on other migration files the pull request added, so a second
     migration whose `INSERT` value changed from `'0042'` to `'0043'` passed,
     though the contract returns any changed SQL line to the operator.
+14. **Configuration the gate did not pin.** `added_lines()` treated every line
+    in a `-U0` hunk as added. With `diff.interHunkContext` set in the clone,
+    hunks also hold unchanged lines, so a pre-existing `0042` line between two
+    edits took the swap: a valid rename refused, and a head that also
+    rewrote that default-branch line passed.
 
-Holes 9, 11, 12, and 13 were fixed with the fixtures
+Holes 9, 11, 12, 13, and 14 were fixed with the fixtures
 `literal_marker_lines_in_a_file`, `companion_left_on_the_old_version`,
-`companion_with_a_form_feed_line`, and `another_migration_swaps_the_version`,
-each red before its fix: the gate now refuses any input line that looks like
-its own merge marker, checks the swap on every shared path, splits text only
-where git counts lines, and swaps nothing inside another migration. Hole 10
+`companion_with_a_form_feed_line`, `another_migration_swaps_the_version`, and
+`inter_hunk_context_in_git_config`, each red before its fix: the gate now
+refuses any input line that looks like its own merge marker, checks the swap
+on every shared path, splits text only where git counts lines, swaps nothing
+inside another migration, and counts only a hunk's `+` lines as added. Hole 10
 stayed an open review finding as of this writing.
 
 ## Guidance

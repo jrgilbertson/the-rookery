@@ -50,7 +50,7 @@ VERSION = re.compile(r"([0-9]+)(?![0-9A-Za-z])")
 TOKEN = "0-9A-Za-z_"
 MARK = 40
 MARKS = {"<" * MARK: "ours", "|" * MARK: "base", "=" * MARK: "theirs", ">" * MARK: "end"}
-HUNK = re.compile(r"^@@ -[0-9]+(?:,[0-9]+)? \+([0-9]+)(?:,([0-9]+))? @@")
+HUNK = re.compile(r"^@@ -[0-9]+(?:,[0-9]+)? \+([0-9]+)(?:,[0-9]+)? @@")
 
 
 class Unread(Exception):
@@ -122,12 +122,17 @@ def added_lines(base: str, head: str, path: str) -> set:
         "--literal-pathspecs", "diff", "-U0", "--text", "--no-color", "--no-ext-diff", "--no-textconv",
         "--no-renames", base, head, "--", path,
     )
-    numbers = set()
+    # Count only "+" lines: diff.interHunkContext can put unchanged lines inside a -U0 hunk.
+    numbers, number = set(), None
     for line in patch.split("\n"):
         hunk = HUNK.match(line)
         if hunk:
-            start, count = int(hunk.group(1)), int(hunk.group(2) or 1)
-            numbers.update(range(start - 1, start - 1 + count))
+            number = int(hunk.group(1)) - 1
+        elif number is not None and line.startswith("+"):
+            numbers.add(number)
+            number += 1
+        elif number is not None and line.startswith(" "):
+            number += 1
     return numbers
 
 

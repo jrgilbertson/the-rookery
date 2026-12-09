@@ -11,8 +11,8 @@ permits a merge: every open pull request is read whether or not it has one.
 
 | Label | Meaning |
 | --- | --- |
-| `review:held` | PR held for human review in a Review Round |
-| `review:auto-merged` | Routine or charter pre-authorized PR merged automatically under Merge Approval |
+| `review:held` | PR held for the operator's verdict |
+| `review:auto-merged` | Routine or charter pre-authorized (per-issue or class) PR merged automatically under Merge Approval |
 | `review:human-merged` | Held PR merged after an explicit per-PR operator merge verdict |
 
 `review:auto-merged` and `review:human-merged` are applied only after GitHub
@@ -46,8 +46,8 @@ Detail: <one-line text>
 ```
 
 `hold` means the pull request waits for a verdict, `auto-merge` means it
-merged under Merge Approval as routine or under a charter per-issue
-pre-authorization (naming that pre-authorization in `Detail:`), and
+merged under Merge Approval as routine or under a charter pre-authorization,
+per-issue or class (naming that pre-authorization in `Detail:`), and
 `verdict-delta` means it merged under a merge verdict at a later head, after
 the change since review was judged routine (recording the delta's `V` and `U`
 scores in `Scores:`). Use `V=? U=?` when a diff cannot be read clearly. A
@@ -64,8 +64,9 @@ extracting the receipt kind, `Head:`, scores, and detail from either form.
 
 ## Verdict
 
-The operator's decision on one pull request, posted as a top-level comment,
-always exactly these three lines:
+The operator's decision on one pull request, posted as a top-level comment by
+the operator, or by the Captain from the operator's answer on that pull
+request's Loop verdict card. It is always exactly these three lines:
 
 ```text
 Verdict: <merge | request changes>
@@ -74,7 +75,8 @@ Notes: "<the operator's words on one line, or empty>"
 ```
 
 `Head:` is the commit the operator reviewed, even when the pull request has
-moved since.
+moved since. For a verdict posted from a Loop verdict card, that is the head
+the card showed.
 
 ## Who counts
 
@@ -113,7 +115,7 @@ conventions that prevent accidents, not authentication.
     `Fleet: hold`) has a `Head:` matching at least a 7-character hexadecimal
     prefix of `headRefOid` and is either `Fleet: verdict-delta` carrying
     routine scores (`V × U` below 3 with neither factor `?`) or
-    `Fleet: auto-merge` (under a charter per-issue pre-authorization)
+    `Fleet: auto-merge` (under a charter pre-authorization, per-issue or class)
   - with no operator verdict, authority passes only when the newest valid
     `Fleet:` receipt by the operator's login is `Fleet: auto-merge` with a
     `Head:` matching at least a 7-character hexadecimal prefix of `headRefOid`
@@ -169,6 +171,15 @@ branch only, never from the pull request, so a pull request cannot loosen the
 tests it is judged by. That default-branch guidance may change the list of
 sensitive kinds.
 
+A charter may also pre-authorize a named class of tooling change, such as
+lockfile-only bumps with zero known vulnerabilities or non-breaking SDK patch
+or minor bumps. A pull request in that class merges like a routine one. A
+class covers only the changes it names: any other change in the diff that
+meets a hold test still holds the pull request, such as a lockfile bump that
+also loosens a lint rule. No class pre-authorization covers a pull request
+that touches a user-visible interface, a database migration, access or
+authorization, privacy, or money.
+
 A pull request that meets neither test is routine. Purely additive test files
 (adding tests with no production runtime code, migration, or baseline-weakening
 edits) are routine (V <= 2, U = 1) even when they test a sensitive domain.
@@ -187,6 +198,12 @@ reviewed head and the current head, by the hold tests above and without the
 issue's stored scores:
 
 - A clean rebase meets neither test.
+- Renaming a migration file without changing its SQL counts as a clean
+  rebase and keeps the merge verdict, including edits elsewhere that only
+  replace the old version number with the new one. A change to even one line
+  of SQL, or any other edit, returns the pull request to the operator. Its
+  `verdict-delta` receipt records `Scores: V=1 U=1` and names the rename in
+  `Detail:`.
 - When the change between the heads meets neither test and quietly reverts
   nothing on the default branch, it merges under the same verdict, recorded by
   a `verdict-delta` receipt naming the change.

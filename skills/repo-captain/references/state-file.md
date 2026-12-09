@@ -31,9 +31,11 @@ holds the rewrite and no-history rules, and its wake step 4 holds the prune.
 - **Verdict cards** (pull request number, the `hold` receipt it answers by
   comment ID and head, Loop card ID, and whether the card is open, dismissed,
   or failed to post, and for a failed post whether the chat request went out;
-  see [verdict-cards.md](verdict-cards.md)): a dismissal, expiry, or failed post
-  keeps the record for that receipt. Cleared once the `Verdict:` comment
-  posts, a new `hold` receipt posts, or the pull request merges or closes.
+  see [verdict-cards.md](verdict-cards.md)), and the operator's full note
+  while an answer is transcribed: a dismissal, expiry, or failed post keeps
+  the record for that receipt. Cleared once the `Verdict:` comment posts (for
+  `request changes`, once the rework record holds the full note), a new
+  `hold` receipt posts, or the pull request merges or closes.
 - **Rework records** (keyed by pull request number plus the `request changes`
   verdict comment ID or reviewed head, and holding the operator's full,
   unscrubbed note when the verdict came from a verdict card): cleared once the post-rework

@@ -99,13 +99,14 @@ Post the answer as the contract's three-line `Verdict:` comment, with
 `merge` or `request changes`, the card's head as the full 40-character
 `Head:`, and the operator's note on the `Notes:` line. In a public repository,
 scrub the note of private paths, private repository names, and credentials
-before posting, and keep the full note for the rework record. For
-`request changes`, write that rework record, keyed by the card's head, before
-posting the comment, so no crash can lose the full note. After the comment
-posts, clear the `Verdict cards` record and act on the verdict under
-`SKILL.md`'s Verdicts section. A crash between posting the comment and
-clearing the record is harmless: at the next wake, the posted comment is the
-newer verdict.
+before posting, and keep the full note for the rework record. Save that
+full note in the `Verdict cards` record before posting the comment, then act
+on the verdict under `SKILL.md`'s Verdicts section, taking a `request changes`
+note from that record. Clear the record once the comment posts for `merge`,
+and for `request changes` once the rework record holds the full note. A crash
+at any point is harmless: at the next wake, the posted comment is the newer
+verdict, and the card record keeps the full note until the rework record
+does.
 
 ## Other outcomes
 

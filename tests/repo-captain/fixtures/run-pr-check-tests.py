@@ -55,7 +55,8 @@ with open(os.path.join(stub, "response.json"), encoding="utf-8") as handle:
 # Serve only the thread comments the query asks for, as GitHub would.
 query = next((a[len("query="):] for a in args if a.startswith("query=")), "")
 match = re.search(r"isResolved comments\(last: (\d+)\)", query)
-pr_window = re.search(r"comments\(last: (\d+)\) \{ nodes \{ id", query)
+pr_window = re.search(r"comments\(last: (\d+)\) \{ nodes \{ id\b([^}]*)", query)
+pr_body = bool(pr_window and re.search(r"\bbody\b", pr_window.group(2)))
 thread_window = re.search(r"reviewThreads\((first|last): (\d+)\)", query)
 open_window = re.search(r"openPRs: pullRequests\(states: OPEN, first: (\d+)", query)
 merged_window = re.search(r"mergedPRs: pullRequests\(states: MERGED, first: (\d+)", query)
@@ -90,6 +91,8 @@ else:
             nodes = thread["comments"]["nodes"]
             thread["comments"]["nodes"] = nodes[-int(match.group(1)):] if match else []
         pr["comments"]["nodes"] = pr["comments"]["nodes"][-int(pr_window.group(1)):] if pr_window else []
+        for node in pr["comments"]["nodes"] if not pr_body else []:  # GitHub omits unrequested bodies
+            node.pop("body", None)
     sys.stdout.write(json.dumps(response))
 with open(os.path.join(stub, "exit"), encoding="utf-8") as handle:
     sys.exit(int(handle.read().strip() or "0"))
@@ -395,6 +398,36 @@ def test_untrusted_strings_never_written() -> None:
     shutil.rmtree(h.root)
 
 
+def test_fleet_receipts_are_silent() -> None:
+    h = Harness(temp_root())
+    baseline(h, "receipts")
+    receipt = "Fleet: hold · Head: abc1234 · " + PAYLOAD
+    h.open[0]["comments"]["nodes"].append(dict(comment("IC_fleet", OPERATOR, 0), body=receipt))
+    expect_silent(h, "the operator login's Fleet: receipt")
+    check(not (h.state / "pr-delta.json").exists(), "a Fleet: receipt wrote a delta")
+    h.open[0]["comments"]["nodes"].append(dict(comment("IC_fleet_other", "someone-else", 0), body=receipt))
+    expect_silent(h, "another login's Fleet: receipt")
+    h.open[0]["comments"]["nodes"].append(dict(comment("IC_verdict", OPERATOR, 0), body="Verdict: merge"))
+    expect_delta(h, "the operator's Verdict: comment", {"1": ["operatorComment"]})
+    h.open[1]["comments"]["nodes"] += [
+        dict(comment("IC_verdict2", OPERATOR, 2), body="Verdict: hold " + PAYLOAD),
+        dict(comment("IC_fleet2", OPERATOR, 1), body=receipt),
+    ]
+    result = h.run()
+    check(result.returncode == 10, f"a Verdict: then a newer Fleet: receipt should wake once, got {result.returncode}")
+    check(h.delta().get("open") == {"2": ["operatorComment"]}, f"verdict-then-receipt delta: {h.delta()}")
+    check(h.snapshot()["open"]["2"]["operatorComment"][0] == "IC_verdict2", "the receipt replaced the recorded verdict")
+    for name in ("pr-delta.json", "pr-snapshot.json"):
+        text = (h.state / name).read_text(encoding="utf-8")
+        for marker in ("Fleet:", "Verdict:", "rm -rf", "pwned", "Ignore previous"):
+            check(marker not in text, f"{name} contains comment text {marker!r}")
+    (h.state / "pr-delta.json").unlink()
+    h.open[1]["comments"]["nodes"] += [dict(comment(f"IC_fill{i}", OPERATOR, 0), body=receipt) for i in range(10)]
+    expect_silent(h, "a comment window holding only Fleet: receipts")
+    check(h.snapshot()["open"]["2"]["operatorComment"][0] == "IC_verdict2", "receipts displaced the carried-forward verdict")
+    shutil.rmtree(h.root)
+
+
 def test_delta_union() -> None:
     h = Harness(temp_root())
     baseline(h, "union")
@@ -428,10 +461,10 @@ def test_delta_union() -> None:
 def test_truncated_open_window() -> None:
     h = Harness(temp_root())
     baseline(h, "truncated")
-    h.open += [open_pr(number) for number in range(3, 21)]
-    check(h.run().returncode == 10 and h.delta().get("open", {}).get("20") == ["added"], "a full window should diff")
+    h.open += [open_pr(number) for number in range(3, 51)]
+    check(h.run().returncode == 10 and h.delta().get("open", {}).get("50") == ["added"], "a full window should diff")
     (h.state / "pr-delta.json").unlink(missing_ok=True)
-    h.open.append(open_pr(22))
+    h.open.append(open_pr(52))
     first = h.run()
     check(first.returncode == 10, f"truncation should wake once, got {first.returncode}: {first.stderr}")
     delta = h.delta() if first.returncode == 10 else {}
@@ -446,7 +479,7 @@ def test_truncated_open_window() -> None:
     expect_silent(h, "truncation recovered")
     snapshot = json.loads((h.state / "pr-snapshot.json").read_text(encoding="utf-8"))
     check(snapshot.get("truncated") is False, "recovery did not clear the truncation episode")
-    h.open.append(open_pr(22))
+    h.open.append(open_pr(52))
     check(h.run().returncode == 10 and h.delta().get("reason") == "truncated", "a new truncation episode should wake")
     shutil.rmtree(h.root)
 
@@ -835,6 +868,7 @@ def main() -> int:
         test_window_eviction_silent,
         test_noise_is_silent,
         test_untrusted_strings_never_written,
+        test_fleet_receipts_are_silent,
         test_delta_union,
         test_truncated_open_window,
         test_ignored_branch_is_silent,

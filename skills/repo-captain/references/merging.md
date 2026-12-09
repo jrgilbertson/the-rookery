@@ -54,10 +54,14 @@ worktree by the repository's documented naming convention, without changing
 its SQL, and replace the old version number with the new one in companion
 files that cite it. With no documented convention, rename nothing: hold the
 pull request and post a `Decision`. Push, then run
-`scripts/migration-rename.py check --migrations <dir> <judged-head> <new-head>`.
-Exit 0 makes the move a clean rebase under the contract's after-verdict rule,
-needing no new local verify and no new verdict. Exit 3 or 1 holds the pull
-request with the script's reason in the receipt's `Detail:`.
+`scripts/migration-rename.py check --migrations <dir> <verdict-head> <new-head>`,
+where `<verdict-head>` is the standing merge verdict's `Head:`, so an edit
+pushed since the review counts against the rename; the renamed head stays the
+merge target. Exit 0 makes the move a clean rebase under the contract's
+after-verdict rule, needing no new local verify and no new verdict. Exit 3 or
+1 holds the pull request with the script's reason in the receipt's `Detail:`,
+including a rename that git cannot replay over default-branch changes without
+a conflict.
 
 While its pre-merge record stands, each wake re-enqueues an ejected or
 dequeued pull request at an unchanged head, even if its receipt spent a

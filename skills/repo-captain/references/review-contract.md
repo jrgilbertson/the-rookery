@@ -200,10 +200,11 @@ issue's stored scores:
 - A clean rebase meets neither test.
 - Renaming a migration file without changing its SQL counts as a clean
   rebase and keeps the merge verdict, including edits elsewhere that only
-  replace the old version number with the new one. A change to even one line
-  of SQL, or any other edit, returns the pull request to the operator. Its
-  `verdict-delta` receipt records `Scores: V=1 U=1` and names the rename in
-  `Detail:`.
+  replace the old version number with the new one. Its `verdict-delta`
+  receipt records `Scores: V=1 U=1` and names the rename in `Detail:`.
+- A rename that also changes even one line of SQL, or makes any other edit,
+  returns the pull request to the operator, recorded by a new `hold` receipt
+  at the current head that names the change in `Detail:`.
 - When the change between the heads meets neither test and quietly reverts
   nothing on the default branch, it merges under the same verdict, recorded by
   a `verdict-delta` receipt naming the change.

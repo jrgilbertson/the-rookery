@@ -19,14 +19,15 @@ Take one idea at a time.
 
 1. Ground it in a primary source: the one they handed over, one you find by searching, or one you ask them for. Never explain, draft, or write a note from your own knowledge alone, even when they say "just draft it"; without a source, ask for one.
 2. Talk it through. Explain the idea plainly from the source first, and connect it to notes the user already has. Do not ask them to guess, define, or predict the idea before you explain it. Then ask what it changes for them and what still seems unclear. Ask for an example from their own work, pointing to their material such as a project, a session, or a note. Offer an example only if they are stuck, because a handed-over example gets adopted rather than thought through. Move to drafting when they say they have it, or at once if they say "just draft it".
-3. Draft the note from the conversation's outcome and the user's direction. Include how the idea differs from any term it is easily confused with, and a link between those two notes. When `atomic-note` is installed, draft by its rules, placed, linked, and cited, with its card decided, and stop before it writes anything: it writes new notes and structure-note entries without asking. When `atomic-note` is not installed, draft a plain-text DAE (Definition, Analogy, Example) note instead, writing no files:
+3. Draft the note from the conversation's outcome and the user's direction. Include how the idea differs from any term it is easily confused with, and a link between those two notes. When `atomic-note` is installed, draft by its rules, placed, linked, and cited, with its card decided, and stop before it writes anything: it writes new notes and structure-note entries without asking. When `atomic-note` is not installed, draft a plain-text DAE (Definition, Analogy, Example) note instead, writing no files. In that draft, link related and easily confused notes inline as `[[Target|alias]]` where the prose first names them, so each link reads as part of its sentence rather than as a pointer like "see [[Note]]":
    - **Title:** short concept name.
-   - **Definition:** a concise definition in plain prose, including how the idea differs from any easily confused term.
+   - **Definition:** a concise definition in plain prose, including how the idea differs from any easily confused term, linked inline.
    - **Analogy:** a comparison to a familiar concrete pattern showing how the idea works.
    - **Example:** a concrete example, starting from the user's own work when discussed.
-   - **Links and placement:** related or easily confused notes to link, plus the suggested structure-note entry.
+   - **Appendix (optional):** include it only when a related or contrasting note never comes up in the prose, listing at most three such notes as flat bullets of exactly the form `- [[Target|alias]] — <why to open it>`.
    - **Sources:** the primary-source citation.
    - **Flashcard:** none, or a proposed card (Front/Back or Cloze) if the user wants recall practice.
+   - **Structure note:** the parent structure note and the entry to add there linking to this note; that entry is the note's only tie to its parent.
 4. Before showing the draft, compare what the user said, and the draft, with the source. Name any mismatch as a source-backed error or a question to check.
 5. Once the user approves the exact change, have `atomic-note` write it. If `atomic-note` is not available or cannot write here, give the approved draft as plain text, say it was not written, and never write it to their notes yourself.
 

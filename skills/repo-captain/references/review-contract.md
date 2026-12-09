@@ -1,8 +1,8 @@
 # Review contract
 
-The formats and tests that `reviewing-prs` and `repo-captain` share. Other
-sessions parse these formats, so keep the spelling exactly. Both skills ship
-an identical copy of this file.
+The formats and tests `repo-captain` uses to hold, merge, and record
+verdicts on pull requests. Other sessions parse these formats, so keep the
+spelling exactly.
 
 ## Labels
 
@@ -54,9 +54,8 @@ scores in `Scores:`). Use `V=? U=?` when a diff cannot be read clearly. A
 pull request merged under a `Verdict: merge` comment at the reviewed head
 needs no extra `Fleet:` receipt.
 
-**Reading receipts across formats.** Every receipt-reading path in
-`reviewing-prs` (open-PR bucketing and recent-merge checks) and `repo-captain`
-(verdict-spent detection and unauthorized-merge checks) accepts top-level
+**Reading receipts across formats.** Every receipt-reading path in the
+Captain (verdict-spent detection and unauthorized-merge checks) accepts top-level
 comments by the operator's exact login in either the four-line format above or
 the legacy single-line middle-dot format
 (`Fleet: <hold | auto-merge | verdict-delta> · Head: <short-sha> · V=<1-3> U=<1-3> · <detail>`),

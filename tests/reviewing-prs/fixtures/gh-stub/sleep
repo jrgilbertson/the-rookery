@@ -1,5 +1,0 @@
-#!/bin/sh
-# Stand-in for `sleep` in the reviewing-prs collection checks: records the
-# wait in $GH_STUB_DIR/sleeps and returns at once, so a retry's backoff is
-# checked without being waited out.
-printf '%s\n' "$1" >> "$GH_STUB_DIR/sleeps"

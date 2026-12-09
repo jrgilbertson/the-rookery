@@ -57,10 +57,8 @@ enforces:
   in [`GLOBAL-AGENTS.md`](../GLOBAL-AGENTS.md) and
   [`skills/managing-issues/references/prioritization.md`](../skills/managing-issues/references/prioritization.md)
   to match [`PRIORITIZATION.md`](../PRIORITIZATION.md); requires
-  [`skills/reviewing-prs/references/review-contract.md`](../skills/reviewing-prs/references/review-contract.md)
-  and [`skills/repo-captain/references/review-contract.md`](../skills/repo-captain/references/review-contract.md)
-  to stay byte-identical and keep the exact factor lines from
-  `PRIORITIZATION.md`.
+  [`skills/repo-captain/references/review-contract.md`](../skills/repo-captain/references/review-contract.md)
+  to keep the exact factor lines from `PRIORITIZATION.md`.
 - **Safe paths and text hygiene:** enforces path containment and allows only
   the root `CONCEPTS.md -> GLOSSARY.md` symlink; verifies UTF-8 on text files,
   final newlines, and no trailing whitespace.
@@ -137,14 +135,6 @@ enforces:
   unsafe paths, disallowed symlinks, skill-package link escapes, stale
   `HOME_PATH_EXAMPLES`, and directory-scoped home-path examples that reach
   outside their directory or go unused).
-- [`tests/reviewing-prs/fixtures/run-script-checks.py`](reviewing-prs/fixtures/run-script-checks.py):
-  exercises the [Review Round scripts](reviewing-prs/README.md) against synthetic
-  GitHub responses, reviewed diffs, reader blocks and verdicts. Each run uses
-  temporary audit state and records writes in a local stub.
-- [`tests/reviewing-prs/fixtures/run-template-checks.py`](reviewing-prs/fixtures/run-template-checks.py)
-  ([Reviewing PRs checks](reviewing-prs/README.md)): exercises the review page
-  template, CSP/nonce checks, DOM rendering, and saved-verdict behavior in
-  Node.js against synthetic round data.
 - [`tests/routing/fixtures/run-routing-checks.py`](routing/fixtures/run-routing-checks.py):
   runs [`scripts/routing/evidence.py`](../scripts/routing/evidence.py) as a
   subprocess against synthetic benchmark data.

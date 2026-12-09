@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 TOOLS = Path("scripts/evals")
 SUITES = ["active-learning", "managing-issues", "managing-obsidian-tasks",
-          "personal-chief-of-staff", "repo-captain", "reviewing-prs"]
+          "personal-chief-of-staff", "repo-captain"]
 
 
 def run(repo, *args, ok=True, env=None):

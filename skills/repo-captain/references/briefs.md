@@ -83,14 +83,15 @@ and scrub rules, and tells it to:
 `loop.answer`, or for an approval that went through you, find the operator's
 answer in your own chat. A card answer counts only when its `answeredBy` is
 the operator's Loop identity the charter records. Recompute each plan's
-sha256: a plan is approved only when the operator chose `approve-all` on a
-card that lists that path with that hash. Otherwise treat the plan as
-unapproved: keep only that leaf waiting and post a `Decision`. Run the overlap
-check on each approved plan's expected files, then start one fresh Executor
-per plan with the usual brief and `lfg <plan path>`: the first in the
-planner's kept worktree (`--worktree <selector>`, as for rework), and every
-other in a new worktree. Keep the planner's worktree until every plan in its
-batch has merged or been dropped.
+sha256: a plan is approved only when the operator approved that path at that
+hash, by choosing `approve-all` on a card that lists both or, for an approval
+through you, by approving in your chat a request that listed both. Otherwise
+treat the plan as unapproved: keep only that leaf waiting and post a
+`Decision`. Run the overlap check on each approved plan's expected files, then
+start one fresh Executor per plan with the usual brief and `lfg <plan path>`:
+the first in the planner's kept worktree (`--worktree <selector>`, as for
+rework), and every other in a new worktree. Keep the planner's worktree until
+every plan in its batch has merged or been dropped.
 
 ## UI/UX briefs
 

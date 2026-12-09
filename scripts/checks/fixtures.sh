@@ -75,12 +75,20 @@ while IFS= read -r variable; do
   unset "$variable"
 done < <(git rev-parse --local-env-vars)
 
-# Non-interactive Bash starts background jobs with SIGINT ignored, so an
-# interrupted or failed gate kills the runners it started.
 # macOS sets TMPDIR with a trailing slash.
 temporary_root=${TMPDIR:-/tmp}
 log_dir=$(mktemp -d "${temporary_root%/}/rookery-fixtures.XXXXXX")
-trap 'kill $(jobs -p) 2>/dev/null || true; rm -rf "$log_dir"' EXIT
+# Non-interactive Bash starts background jobs with SIGINT ignored, so an
+# interrupted or failed gate stops the runners it started. Each runner leads its
+# own process group, so the signal also reaches the processes the runner started.
+clean_up() {
+  local pid
+  for pid in $(jobs -p); do
+    kill -TERM -- "-$pid" "$pid" 2>/dev/null || true
+  done
+  rm -rf "$log_dir"
+}
+trap clean_up EXIT
 pids=()
 for index in "${!discovered[@]}"; do
   runner=${discovered[$index]}
@@ -88,7 +96,8 @@ for index in "${!discovered[@]}"; do
     *.sh) interpreter=bash ;;
     *) interpreter=python3 ;;
   esac
-  "$interpreter" "$runner" >"$log_dir/$index.log" 2>&1 &
+  python3 -c 'import os, sys; os.setpgid(0, 0); os.execvp(sys.argv[1], sys.argv[1:])' \
+    "$interpreter" "$runner" >"$log_dir/$index.log" 2>&1 &
   pids+=("$!")
 done
 

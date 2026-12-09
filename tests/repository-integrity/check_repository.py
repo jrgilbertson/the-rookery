@@ -1193,9 +1193,10 @@ def check_fixture_runners(temporary_root: Path) -> None:
     interrupted = make_fixture_repository(temporary_root, "fixture-interrupted")
     slow_started = temporary_root / "slow-started"
     slow_finished = temporary_root / "slow-finished"
+    # The runner's own child writes the marker, so stopping only the runner fails.
     write_runner(
         interrupted / "tests/slow/run-slow.sh",
-        f"touch {slow_started}\nsleep 1\ntouch {slow_finished}\n",
+        f"touch {slow_started}\nbash -c 'sleep 1; touch {slow_finished}'\n",
     )
     gate = subprocess.Popen(
         ["bash", "scripts/checks/fixtures.sh"],

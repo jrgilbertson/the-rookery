@@ -5,33 +5,19 @@ repo_root=$(git rev-parse --show-toplevel)
 cd "$repo_root"
 export PYTHONDONTWRITEBYTECODE=1
 
-runners=(
-  tests/changelog/fixtures/run-changelog-checks.py
-  tests/evals/fixtures/run-eval-checks.py
-  tests/managing-issues/fixtures/run-config-checks.py
-  tests/managing-obsidian-tasks/fixtures/run-asset-checks.py
-  tests/repo-captain/fixtures/run-default-branch-tests.py
-  tests/repo-captain/fixtures/run-migration-rename-tests.py
-  tests/repo-captain/fixtures/run-pr-check-tests.py
-  tests/repository-integrity/check_catalog.py
-  tests/repository-integrity/check_machine_setup.py
-  tests/repository-integrity/check_repository.py
-  tests/routing/fixtures/run-routing-checks.py
-)
-
-discovered=()
+# Git discovery is the roster; sorting fixes the order logs are replayed in.
+runners=()
 while IFS= read -r -d '' task_runner; do
   # Git still lists unstaged deletions; retain symlinks for the safety check.
   if [[ -e "$task_runner" || -L "$task_runner" ]]; then
-    discovered+=("$task_runner")
+    runners+=("$task_runner")
   fi
 done < <(git ls-files --cached --others --exclude-standard -z -- \
-  'tests/**/run-*.sh' 'tests/**/run-*.py' 'tests/**/check_*.py')
+  'tests/**/run-*.sh' 'tests/**/run-*.py' 'tests/**/check_*.py' | LC_ALL=C sort -zu)
 
-if ! diff -u \
-  <(printf '%s\n' "${runners[@]}" | LC_ALL=C sort) \
-  <(printf '%s\n' "${discovered[@]}" | LC_ALL=C sort); then
-  echo "fixtures: explicit roster does not match discovered runners" >&2
+# Bash before 4.4 treats "${runners[@]}" as unbound when the array is empty.
+if [[ ${#runners[@]} -eq 0 ]]; then
+  echo "fixtures: no runners discovered under tests/" >&2
   exit 1
 fi
 
@@ -74,17 +60,51 @@ then
   exit 1
 fi
 
+for runner in "${runners[@]}"; do
+  case "$runner" in
+    *.sh | *.py) ;;
+    *) echo "fixtures: unsupported runner $runner" >&2; exit 1 ;;
+  esac
+done
+
 # Git exports repository-local variables to hooks. The fixture runners build
 # disposable repositories, so let their Git commands resolve from each cwd.
 while IFS= read -r variable; do
   unset "$variable"
 done < <(git rev-parse --local-env-vars)
 
+# Start every runner at once, each with its own log. If the gate is stopped
+# early, stop the runners it started and remove their logs.
+log_dir=$(mktemp -d "${TMPDIR:-/tmp}/rookery-fixtures.XXXXXX")
+trap 'kill $(jobs -p) 2>/dev/null || true; rm -rf "$log_dir"' EXIT
+pids=()
+index=0
 for runner in "${runners[@]}"; do
-  echo "fixtures: $runner"
   case "$runner" in
-    *.sh) bash "$runner" ;;
-    *.py) python3 "$runner" ;;
-    *) echo "fixtures: unsupported runner $runner" >&2; exit 1 ;;
+    *.sh) bash "$runner" >"$log_dir/$index.log" 2>&1 & ;;
+    *.py) python3 "$runner" >"$log_dir/$index.log" 2>&1 & ;;
   esac
+  pids+=("$!")
+  index=$((index + 1))
 done
+
+# Wait in path order so output is the same however the runners finish. A
+# counter, not an array, records failures so an all-pass run expands nothing.
+failures=0
+index=0
+for runner in "${runners[@]}"; do
+  status=0
+  wait "${pids[$index]}" || status=$?
+  echo "fixtures: $runner"
+  cat "$log_dir/$index.log"
+  if [[ $status -ne 0 ]]; then
+    echo "fixtures: $runner failed with exit status $status" >&2
+    failures=$((failures + 1))
+  fi
+  index=$((index + 1))
+done
+
+if [[ $failures -ne 0 ]]; then
+  echo "fixtures: $failures runner(s) failed" >&2
+  exit 1
+fi

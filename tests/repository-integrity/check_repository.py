@@ -9,11 +9,13 @@ import json
 import os
 import shlex
 import shutil
+import signal
 import stat
 import subprocess
 import sys
 import tarfile
 import tempfile
+import time
 from pathlib import Path
 from typing import Literal
 
@@ -24,20 +26,6 @@ LINT = ROOT / "scripts/checks/lint.sh"
 FIXTURES = ROOT / "scripts/checks/fixtures.sh"
 SYNC = ROOT / "scripts/sync-global-agents.sh"
 INSTALLER = ROOT / "scripts/checks/install-verification-tools.sh"
-
-FIXTURE_RUNNERS = (
-    "tests/changelog/fixtures/run-changelog-checks.py",
-    "tests/evals/fixtures/run-eval-checks.py",
-    "tests/managing-issues/fixtures/run-config-checks.py",
-    "tests/managing-obsidian-tasks/fixtures/run-asset-checks.py",
-    "tests/repo-captain/fixtures/run-default-branch-tests.py",
-    "tests/repo-captain/fixtures/run-migration-rename-tests.py",
-    "tests/repo-captain/fixtures/run-pr-check-tests.py",
-    "tests/repository-integrity/check_catalog.py",
-    "tests/repository-integrity/check_machine_setup.py",
-    "tests/repository-integrity/check_repository.py",
-    "tests/routing/fixtures/run-routing-checks.py",
-)
 
 
 def run_checker(repository: Path) -> subprocess.CompletedProcess[str]:
@@ -1011,6 +999,173 @@ def check_install_verification_tools(temporary_root: Path) -> None:
     )
 
 
+def make_fixture_repository(temporary_root: Path, name: str) -> Path:
+    repository = temporary_root / name
+    script = repository / "scripts/checks/fixtures.sh"
+    script.parent.mkdir(parents=True)
+    shutil.copy2(FIXTURES, script)
+    subprocess.run(["git", "init", "-q", repository], check=True)
+    return repository
+
+
+def write_runner(path: Path, body: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    interpreter = "bash" if path.suffix == ".sh" else "python3"
+    path.write_text(f"#!/usr/bin/env {interpreter}\n{body}", encoding="utf-8")
+
+
+def fixture_environment(log_root: Path) -> dict[str, str]:
+    # A private TMPDIR shows whether the gate removed its log directory.
+    log_root.mkdir(exist_ok=True)
+    return {**os.environ, "TMPDIR": str(log_root)}
+
+
+def run_fixture_gate(repository: Path, log_root: Path) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        ["bash", "scripts/checks/fixtures.sh"],
+        cwd=repository,
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=60,
+        env=fixture_environment(log_root),
+    )
+
+
+def check_fixture_runners(temporary_root: Path) -> None:
+    log_root = temporary_root / "fixture-logs"
+
+    # Unsafe runners stop the gate before any runner starts.
+    unsafe = make_fixture_repository(temporary_root, "fixture-unsafe")
+    marker = temporary_root / "runner-executed"
+    safe_marker = temporary_root / "safe-runner-executed"
+    outside_runner = temporary_root / "outside-runner.sh"
+    outside_runner.write_text(f"#!/usr/bin/env bash\nprintf ran >{marker}\n", encoding="utf-8")
+    write_runner(unsafe / "tests/safe/run-safe.sh", f"printf ran >{safe_marker}\n")
+    linked_runner = unsafe / "tests/linked/run-linked.sh"
+    linked_runner.parent.mkdir(parents=True)
+    linked_runner.symlink_to(outside_runner)
+    linked_result = run_fixture_gate(unsafe, log_root)
+    require(
+        linked_result.returncode != 0
+        and "fixtures: symbolic-link runner is not allowed:" in linked_result.stderr
+        and not marker.exists()
+        and not safe_marker.exists(),
+        "fixture check did not reject the symbolic-link runner before execution: "
+        f"{linked_result.stderr}",
+    )
+    linked_runner.unlink()
+
+    # Git keeps listing a staged runner after its directory becomes a symlink.
+    parent_runner = unsafe / "tests/parent/run-parent.sh"
+    write_runner(parent_runner, "exit 0\n")
+    subprocess.run(["git", "add", "tests/parent/run-parent.sh"], cwd=unsafe, check=True)
+    shutil.rmtree(parent_runner.parent)
+    outside_directory = temporary_root / "outside-directory"
+    write_runner(outside_directory / "run-parent.sh", f"printf ran >{marker}\n")
+    parent_runner.parent.symlink_to(outside_directory, target_is_directory=True)
+    parent_result = run_fixture_gate(unsafe, log_root)
+    require(
+        parent_result.returncode != 0
+        and "fixtures: symbolic-link runner is not allowed:" in parent_result.stderr
+        and not marker.exists()
+        and not safe_marker.exists(),
+        "fixture check did not reject a runner under a symbolic-link directory "
+        f"before execution: {parent_result.stderr}",
+    )
+    parent_runner.parent.unlink()
+    subprocess.run(["git", "rm", "-q", "--cached", "tests/parent/run-parent.sh"], cwd=unsafe, check=True)
+
+    # Discovery is the roster: a runner no list names still runs.
+    write_runner(unsafe / "tests/unlisted/run-unlisted.sh", f"printf ran >{marker}\n")
+    unlisted_result = run_fixture_gate(unsafe, log_root)
+    require(
+        unlisted_result.returncode == 0
+        and marker.exists()
+        and safe_marker.exists()
+        and "fixtures: tests/unlisted/run-unlisted.sh" in unlisted_result.stdout,
+        f"fixture check did not run a discovered runner: {unlisted_result.stderr}",
+    )
+
+    empty = make_fixture_repository(temporary_root, "fixture-empty")
+    empty_result = run_fixture_gate(empty, log_root)
+    require(
+        empty_result.returncode == 1 and "fixtures: no runners discovered" in empty_result.stderr,
+        f"fixture check accepted a repository with no runners: {empty_result.stderr}",
+    )
+
+    # Each runner waits for the other's marker, so only a concurrent start passes.
+    # The alphabetically first runner finishes last, so replay order is tested.
+    parallel = make_fixture_repository(temporary_root, "fixture-parallel")
+    started = temporary_root / "parallel-started"
+    started.mkdir()
+    for name, other, extra in (("alpha", "beta", "sleep 1\n"), ("beta", "alpha", "")):
+        write_runner(
+            parallel / f"tests/{name}/run-{name}.sh",
+            f"touch {started / name}\n"
+            "attempt=0\n"
+            f"until [[ -e {started / other} ]]; do\n"
+            "  attempt=$((attempt + 1))\n"
+            f"  if [[ $attempt -gt 50 ]]; then echo '{name} never saw {other}'; exit 1; fi\n"
+            "  sleep 0.1\n"
+            "done\n"
+            f"{extra}"
+            f"echo '{name} stdout'\n"
+            f"echo '{name} stderr' >&2\n",
+        )
+    write_runner(
+        parallel / "tests/gamma/check_gamma.py",
+        "import sys\nprint('gamma output', flush=True)\nsys.exit(3)\n",
+    )
+    parallel_result = run_fixture_gate(parallel, log_root)
+    expected_stdout = (
+        "fixtures: tests/alpha/run-alpha.sh\nalpha stdout\nalpha stderr\n"
+        "fixtures: tests/beta/run-beta.sh\nbeta stdout\nbeta stderr\n"
+        "fixtures: tests/gamma/check_gamma.py\ngamma output\n"
+    )
+    require(
+        parallel_result.returncode == 1
+        and parallel_result.stdout == expected_stdout
+        and "fixtures: tests/gamma/check_gamma.py failed with exit status 3"
+        in parallel_result.stderr
+        and "run-alpha.sh failed" not in parallel_result.stderr
+        and "run-beta.sh failed" not in parallel_result.stderr,
+        "fixture check did not run runners concurrently, replay logs in path order, "
+        f"and report only the failed runner:\nstdout:\n{parallel_result.stdout}\n"
+        f"stderr:\n{parallel_result.stderr}",
+    )
+    require(
+        not any(log_root.iterdir()),
+        f"fixture check left log directories behind: {sorted(log_root.iterdir())}",
+    )
+
+    # Stopping the gate stops the runners it started.
+    interrupted = make_fixture_repository(temporary_root, "fixture-interrupted")
+    slow_started = temporary_root / "slow-started"
+    slow_finished = temporary_root / "slow-finished"
+    write_runner(
+        interrupted / "tests/slow/run-slow.sh",
+        f"touch {slow_started}\nsleep 1\ntouch {slow_finished}\n",
+    )
+    gate = subprocess.Popen(
+        ["bash", "scripts/checks/fixtures.sh"],
+        cwd=interrupted,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        env=fixture_environment(log_root),
+    )
+    deadline = time.monotonic() + 10
+    while not slow_started.exists() and time.monotonic() < deadline:
+        time.sleep(0.05)
+    gate.send_signal(signal.SIGTERM)
+    gate.wait(timeout=10)
+    time.sleep(1.5)
+    require(
+        slow_started.exists() and not slow_finished.exists() and not any(log_root.iterdir()),
+        "fixture check left a runner or its logs behind after it was terminated",
+    )
+
+
 def main() -> int:
     with tempfile.TemporaryDirectory(prefix="rookery-repository-check-") as temporary:
         temporary_root = Path(temporary)
@@ -1281,61 +1436,7 @@ def main() -> int:
             "lint executed a symlinked repository checker before validating it",
         )
 
-        fixture_repository = temporary_root / "fixture-repository"
-        fixture_repository.mkdir()
-        subprocess.run(["git", "init", "-q", fixture_repository], check=True)
-        fixture_script = fixture_repository / "scripts/checks/fixtures.sh"
-        fixture_script.parent.mkdir(parents=True)
-        shutil.copy2(FIXTURES, fixture_script)
-        marker = temporary_root / "runner-executed"
-        outside_runner = temporary_root / "outside-runner.sh"
-        outside_runner.write_text(
-            f"#!/usr/bin/env bash\nprintf ran >{marker}\n",
-            encoding="utf-8",
-        )
-        for runner_name in FIXTURE_RUNNERS:
-            runner = fixture_repository / runner_name
-            runner.parent.mkdir(parents=True, exist_ok=True)
-            if runner_name == FIXTURE_RUNNERS[0]:
-                runner.symlink_to(outside_runner)
-            elif runner.suffix == ".sh":
-                runner.write_text("#!/usr/bin/env bash\nexit 0\n", encoding="utf-8")
-            else:
-                runner.write_text("#!/usr/bin/env python3\n", encoding="utf-8")
-        fixture_result = subprocess.run(
-            ["bash", "scripts/checks/fixtures.sh"],
-            cwd=fixture_repository,
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        require(
-            fixture_result.returncode != 0
-            and "fixtures: symbolic-link runner is not allowed:" in fixture_result.stderr
-            and not marker.exists(),
-            "fixture check did not reject the symbolic-link runner before execution: "
-            f"{fixture_result.stderr}",
-        )
-
-        first_runner = fixture_repository / FIXTURE_RUNNERS[0]
-        first_runner.unlink()
-        first_runner.write_text("#!/usr/bin/env bash\nexit 0\n", encoding="utf-8")
-        unlisted_runner = fixture_repository / "tests/unlisted/run-unlisted.sh"
-        unlisted_runner.parent.mkdir(parents=True)
-        unlisted_runner.write_text(f"#!/usr/bin/env bash\nprintf ran >{marker}\n", encoding="utf-8")
-        unlisted_result = subprocess.run(
-            ["bash", "scripts/checks/fixtures.sh"],
-            cwd=fixture_repository,
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        require(
-            unlisted_result.returncode != 0
-            and "fixtures: explicit roster does not match discovered runners" in unlisted_result.stderr
-            and not marker.exists(),
-            f"fixture check accepted a runner missing from its roster: {unlisted_result.stderr}",
-        )
+        check_fixture_runners(temporary_root)
 
     print(
         "PASS: repository checks reject malformed content, tracked transient "

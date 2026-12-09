@@ -99,7 +99,6 @@ def report(label, expected, installed, *, show_extra=False):
 xdg_state_home = os.environ.get("XDG_STATE_HOME")
 skill_lock_dir = Path(xdg_state_home) / "skills" if xdg_state_home else home / ".agents"
 skill_lock = config_json(skill_lock_dir / ".skill-lock.json")
-claude_config = config_json(home / ".claude.json")
 agy_mcp_config = config_json(home / ".gemini/config/mcp_config.json")
 claude_plugins = cli_json("claude", "plugin", "list", "--json")
 expected_codex_plugins = {args[0] for args in documented("codex plugin add ")} | text_to_cad_plugins
@@ -182,9 +181,17 @@ agy_enabled_servers = (
     else set()
 )
 
-report("Claude Code MCP server",
-       {args[1] for args in documented("claude mcp add --scope user --transport ")},
-       set(claude_config.get("mcpServers", {})))
+expected_claude_mcp = {args[1] for args in documented("claude mcp add --scope user --transport ")}
+# Orca runs Claude Code with each registered account's profile home (its directory
+# holds profile.json) as CLAUDE_CONFIG_DIR, so each home has its own user MCP servers.
+claude_homes = [(home, "Claude Code MCP server")] + [
+    (profile_home, f"Claude Code MCP server (Orca profile {profile_home.parent.name[:8]})")
+    for profile_home in sorted(home.glob(".config/orca/claude-profiles/*/home"))
+    if (profile_home.parent / "profile.json").is_file()
+]
+for claude_home, label in claude_homes:
+    claude_config = config_json(claude_home / ".claude.json")
+    report(label, expected_claude_mcp, set(claude_config.get("mcpServers", {})))
 for error in codex_mcp_errors(codex_servers):
     drift(error)
 report("Antigravity MCP server",

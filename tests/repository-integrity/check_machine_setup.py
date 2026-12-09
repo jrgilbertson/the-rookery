@@ -228,6 +228,57 @@ class MachineSetupTest(unittest.TestCase):
             expected_error="Unlisted Claude Code plugin: text-to-cad@earthtojake",
         )
 
+    def write_claude_mcp_manifest(self):
+        lines = [
+            "claude mcp add --scope user --transport http livekit-cloud https://api.livekit.cloud/mcp",
+            "claude mcp add --scope user --transport http livekit-docs https://docs.livekit.io/mcp",
+        ]
+        for line in lines:
+            self.assertIn(line, DOCUMENT.splitlines())
+        (self.root / "MACHINE-SETUP.md").write_text(
+            MANIFEST + "\n```bash\n" + "\n".join(lines) + "\n```\n"
+        )
+
+    def write_orca_profile(self, profile_id, servers, *, registered=True):
+        """Create an Orca Claude profile; ``servers=None`` leaves out its .claude.json."""
+        profile = self.root / ".config/orca/claude-profiles" / profile_id
+        (profile / "home").mkdir(parents=True)
+        if registered:
+            (profile / "profile.json").write_text("{}")
+        if servers is not None:
+            (profile / "home/.claude.json").write_text(
+                json.dumps({"mcpServers": {name: {} for name in servers}})
+            )
+
+    def test_claude_mcp_servers_follow_the_manifest(self):
+        self.write_claude_mcp_manifest()
+        (self.root / ".claude.json").write_text(
+            json.dumps({"mcpServers": {"livekit-cloud": {}, "livekit-docs": {}}})
+        )
+        self.check_machine(["@playwright/mcp", "--output-dir", DIRECTORY],
+                           headers={HEADER: "plugin-learn"})
+
+    def test_claude_mcp_servers_in_each_orca_profile(self):
+        self.write_claude_mcp_manifest()
+        (self.root / ".claude.json").write_text(json.dumps({"mcpServers": {"livekit-docs": {}}}))
+        # Created out of sorted order; the output follows the sorted profile paths.
+        self.write_orca_profile("cccccccc-0000-0000-0000-000000000003", ["livekit-docs"])
+        self.write_orca_profile("bbbbbbbb-0000-0000-0000-000000000002",
+                                ["livekit-cloud", "livekit-docs"])
+        self.write_orca_profile("aaaaaaaa-0000-0000-0000-000000000001", None)
+        # An orphan without profile.json is skipped, even when it shares a registered prefix.
+        self.write_orca_profile("aaaaaaaa-ffff-0000-0000-000000000000", [], registered=False)
+        (self.root / ".config/orca/claude-profiles/selected-host").write_text("fixture")
+        self.check_machine(
+            ["@playwright/mcp", "--output-dir", DIRECTORY], headers={HEADER: "plugin-learn"},
+            expected_error="\n".join((
+                "Missing Claude Code MCP server: livekit-cloud",
+                "Missing Claude Code MCP server (Orca profile aaaaaaaa): livekit-cloud",
+                "Missing Claude Code MCP server (Orca profile aaaaaaaa): livekit-docs",
+                "Missing Claude Code MCP server (Orca profile cccccccc): livekit-cloud",
+            )),
+        )
+
     def test_missing_gh_extension(self):
         line = "gh extension install github/gh-stack"
         self.assertIn(line, DOCUMENT.splitlines())

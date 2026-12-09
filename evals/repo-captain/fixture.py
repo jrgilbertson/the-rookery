@@ -435,7 +435,6 @@ def build_coupled_plan_versus_uniform_backlog() -> dict[str, str]:
             "reviewThreads": [],
         },
     )
-    # The operator set the runway before this first start; scope arrives in the prompt.
     files["captain-state/charter.md"] = (
         f"# Charter: {SLUG}\n\n"
         "## Approved scope\n\n"

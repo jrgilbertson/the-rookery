@@ -47,26 +47,22 @@ YES, UNREAD, NO = 0, 1, 3
 VERSION = re.compile(r"([0-9]+)(?![0-9A-Za-z])")
 TOKEN = "0-9A-Za-z_"
 MARK = 40
+MARKS = {"<" * MARK: "ours", "|" * MARK: "base", "=" * MARK: "theirs", ">" * MARK: "end"}
 HUNK = re.compile(r"^@@ -[0-9]+(?:,[0-9]+)? \+([0-9]+)(?:,([0-9]+))? @@")
 
 
 class Unread(Exception):
-    """Git could not read a head, the default branch, or a merge base."""
+    pass
 
 
 class Refused(Exception):
-    """The two changes differ by more than a migration rename."""
-
     def __init__(self, path: str, reason: str) -> None:
         super().__init__(reason)
         self.path, self.reason = path, reason
 
 
 def git(*args: str, quiet: bool = False, ok: int = 0) -> str | None:
-    """Run git with an argument list; None on failure when quiet, else Unread.
-
-    A return code up to ok counts as success: git merge-file returns its conflict count.
-    """
+    # A return code up to ok counts as success: git merge-file returns its conflict count.
     try:
         done = subprocess.run(["git", *args], capture_output=True, stdin=subprocess.DEVNULL, timeout=120)
     except (OSError, subprocess.TimeoutExpired) as error:
@@ -95,23 +91,19 @@ def default_branch(given: str | None) -> str:
 
 
 def change(default: str, head: str) -> tuple:
-    """The head's merge base and its own change: path -> (status, mode change)."""
+    """The head's merge base, its own change as path -> (status, mode change),
+    and path -> (object id at the base, object id at the head), None where absent."""
     base = git("merge-base", default, head, quiet=True)
     if not base:
         raise Unread(f"head {head} has no merge base with the default branch")
     base = base.strip()
     raw = git("diff", "--raw", "-z", "--no-abbrev", "--no-renames", base, head).split("\0")
-    found = {}
+    found, ids = {}, {}
     for meta, path in zip(raw[0::2], raw[1::2]):
-        old_mode, new_mode, _, _, status = meta.lstrip(":").split(" ")
+        old_mode, new_mode, old_id, new_id, status = meta.lstrip(":").split(" ")
         found[path] = (status, (old_mode, new_mode) if old_mode != new_mode else None)
-    return base, found
-
-
-def blob(rev: str, path: str) -> str | None:
-    """The object id of path at rev, or None when rev has no such path."""
-    found = git("rev-parse", "--verify", "--quiet", f"{rev}:{path}", quiet=True)
-    return found.strip() if found else None
+        ids[path] = tuple(None if set(oid) == {"0"} else oid for oid in (old_id, new_id))
+    return base, found, ids
 
 
 def text(rev: str, path: str) -> str:
@@ -119,7 +111,6 @@ def text(rev: str, path: str) -> str:
 
 
 def added_lines(base: str, head: str, path: str) -> set:
-    """The 0-based line numbers, in head's copy of path, that head adds against base."""
     patch = git(
         "--literal-pathspecs", "diff", "-U0", "--text", "--no-color", "--no-ext-diff", "--no-textconv",
         "--no-renames", base, head, "--", path,
@@ -134,7 +125,6 @@ def added_lines(base: str, head: str, path: str) -> set:
 
 
 def swapped(base: str, head: str, path: str, swap) -> str:
-    """head's copy of path with the version swapped in the lines head adds."""
     lines = text(head, path).splitlines(keepends=True)
     for number in added_lines(base, head, path):
         lines[number] = swap(lines[number])
@@ -142,11 +132,9 @@ def swapped(base: str, head: str, path: str, swap) -> str:
 
 
 def resolve(merged: str, path: str) -> str:
-    """Keep both sides of each conflict where both only inserted lines, default branch first."""
-    marks = {"<" * MARK: "ours", "|" * MARK: "base", "=" * MARK: "theirs", ">" * MARK: "end"}
     out, sides, side = [], {}, None
     for line in merged.splitlines(keepends=True):
-        mark = marks.get(line[:MARK]) if line[MARK:MARK + 1] in ("", " ", "\n", "\r") else None
+        mark = MARKS.get(line[:MARK]) if line[MARK:MARK + 1] in ("", " ", "\n", "\r") else None
         if mark == "ours" and side is None:
             side, sides = "ours", {"ours": [], "base": [], "theirs": []}
         elif mark in ("base", "theirs") and side is not None:
@@ -165,9 +153,7 @@ def resolve(merged: str, path: str) -> str:
     return "".join(out)
 
 
-def replayed(reviewed: tuple, current_base: str, path: str, swap) -> str:
-    """The reviewed change to path, version-swapped, merged onto the current base."""
-    reviewed_base, head = reviewed
+def replayed(reviewed_base: str, head: str, current_base: str, path: str, swap) -> str:
     sides = (text(current_base, path), text(reviewed_base, path), swapped(reviewed_base, head, path, swap))
     with tempfile.TemporaryDirectory(prefix="migration-rename-") as folder:
         names = []
@@ -188,7 +174,6 @@ def difference(before: tuple, after: tuple) -> str:
 
 
 def split_name(path: str) -> tuple[str, str] | None:
-    """A file name's leading version token and the rest of the name, if it has one."""
     match = VERSION.match(posixpath.basename(path))
     return (match.group(1), posixpath.basename(path)[match.end():]) if match else None
 
@@ -206,7 +191,6 @@ def is_rename(old: str, new: str, directory: str) -> bool:
 
 
 def swapper(renames: list):
-    """Replace each whole-token old version in a line with its new one."""
     versions, rests = {}, {}
     for old, new in renames:
         (was, rest), (now, _) = split_name(old), split_name(new)
@@ -225,8 +209,8 @@ def swapper(renames: list):
 
 
 def compare(reviewed: tuple, current: tuple, directory: str) -> list:
-    """reviewed and current are (merge base, head, change) for each head."""
-    (reviewed_base, reviewed_head, before), (current_base, current_head, after) = reviewed, current
+    """reviewed and current are (merge base, head, change, object ids) for each head."""
+    (reviewed_base, reviewed_head, before, before_ids), (current_base, current_head, after, after_ids) = reviewed, current
     only_reviewed = sorted(set(before) - set(after))
     only_current = sorted(set(after) - set(before))
     renames = []
@@ -237,7 +221,7 @@ def compare(reviewed: tuple, current: tuple, directory: str) -> list:
         new = candidates[0]
         if before[old] != after[new]:
             raise Refused(new, f"content change: {new} is not identical to {old}: {difference(before[old], after[new])}")
-        if blob(reviewed_head, old) != blob(current_head, new):
+        if before_ids[old][1] != after_ids[new][1]:
             raise Refused(new, f"content change: {new} is not identical to {old}: the content differs")
         only_current.remove(new)
         renames.append((old, new))
@@ -248,14 +232,13 @@ def compare(reviewed: tuple, current: tuple, directory: str) -> list:
     for path in sorted(set(before) & set(after)):
         if before[path] != after[path]:
             raise Refused(path, f"content change in {path}: {difference(before[path], after[path])}")
-        bases_match = blob(reviewed_base, path) == blob(current_base, path)
-        if bases_match and blob(reviewed_head, path) == blob(current_head, path):
+        if before_ids[path] == after_ids[path]:
             continue
         status = before[path][0]
         if status == "A":
             expected = swapped(reviewed_base, reviewed_head, path, swap)
         elif status == "M":
-            expected = replayed((reviewed_base, reviewed_head), current_base, path, swap)
+            expected = replayed(reviewed_base, reviewed_head, current_base, path, swap)
         else:
             raise Refused(path, f"content change in {path}: a {status} change differs between the heads or meets a default-branch edit")
         if expected != text(current_head, path):
@@ -294,7 +277,7 @@ def main() -> int:
     try:
         default = default_branch(args.default_branch)
         heads = commit(args.reviewed, "reviewed head"), commit(args.current, "current head")
-        reviewed, current = ((base, head, found) for head in heads for base, found in [change(default, head)])
+        reviewed, current = ((base, head, found, ids) for head in heads for base, found, ids in [change(default, head)])
         code, result = YES, {"renamed": compare(reviewed, current, args.migrations)}
     except Refused as refusal:
         code, result = NO, {"path": refusal.path, "reason": refusal.reason}

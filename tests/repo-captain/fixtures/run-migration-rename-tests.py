@@ -239,6 +239,15 @@ def default_branch_and_pull_request_edit_the_same_line(repo: Repo) -> None:
     current = repo.commit(main, {NEW: SQL, SETTINGS: settings(line5="line5 main\nline5 pr")})
     code, out = repo.run(reviewed, current)
     check(code == 3 and SETTINGS in out.get("reason", ""), f"a hand-resolved conflict on the same line must refuse: {code} {out}")
+    reviewed = repo.commit(repo.base, {SETTINGS: settings(line5="line5 pr")})
+    merged = subprocess.run(  # exit 1 reports the conflict this case needs
+        ["git", "merge-tree", "--write-tree", f"--merge-base={repo.base}", main, reviewed],
+        cwd=repo.path, capture_output=True, text=True, env=git_env(), stdin=subprocess.DEVNULL, timeout=30, check=False,
+    )
+    tree = merged.stdout.split("\n")[0]
+    current = repo.commit(main, {SETTINGS: repo.git("cat-file", "blob", f"{tree}:{SETTINGS}") + "\n"})
+    code, out = repo.run(reviewed, current)
+    check(code == 3 and SETTINGS in out.get("reason", ""), f"a head that commits git's conflict markers verbatim must refuse: {code} {out}")
 
 
 @case
@@ -345,21 +354,6 @@ def rename_plus_an_unrelated_edit(repo: Repo) -> None:
 
 @case
 def rebased_onto_newer_default_branch(repo: Repo) -> None:
-    reviewed = repo.commit(repo.base, {OLD: SQL, COMPANION: 'migrateUp("0041");\nmigrateUp("0042");\n'})
-    main = repo.commit(
-        repo.base,
-        {
-            f"{MIGRATIONS}/0042_add_currency.sql": "alter table invoices add column currency text;\n",
-            COMPANION: 'migrateUp("0041");\nmigrateUp("0042");\n',
-            "README.md": "readme, newer\n",
-        },
-    )
-    repo.publish(main)
-    current = repo.commit(
-        main, {NEW: SQL, COMPANION: 'migrateUp("0041");\nmigrateUp("0042");\nmigrateUp("0043");\n'}
-    )
-    code, out = repo.run(reviewed, current)
-    check(code == 0 and renames(out) == [(OLD, NEW)], f"a rebase past a new 0042 that renumbers the PR's line should pass: {code} {out}")
     reviewed = repo.commit(repo.base, {OLD: SQL, SETTINGS: settings(line2="line2 pr"), COMPANION: 'migrateUp("0041");\nmigrateUp("0042");\n'})
     main = repo.commit(
         repo.base,
@@ -372,6 +366,79 @@ def rebased_onto_newer_default_branch(repo: Repo) -> None:
     current = repo.commit(main, {NEW: SQL, SETTINGS: settings(line2="line2 pr"), COMPANION: 'migrateUp("0041");\nmigrateUp("0043");\n'})
     code, out = repo.run(reviewed, current)
     check(code == 0 and renames(out) == [(OLD, NEW)], f"a rebase onto a newer default branch with only the rename should pass: {code} {out}")
+
+
+@case
+def default_branch_appends_at_the_same_spot(repo: Repo) -> None:
+    reviewed = repo.commit(repo.base, {OLD: SQL, COMPANION: 'migrateUp("0041");\nmigrateUp("0042_add_tax_id");\n'})
+    main = repo.commit(
+        repo.base,
+        {
+            f"{MIGRATIONS}/0042_add_currency.sql": "alter table invoices add column currency text;\n",
+            COMPANION: 'migrateUp("0041");\nmigrateUp("0042_add_currency");\n',
+        },
+    )
+    repo.publish(main)
+    current = repo.commit(
+        main, {NEW: SQL, COMPANION: 'migrateUp("0041");\nmigrateUp("0042_add_currency");\nmigrateUp("0043_add_tax_id");\n'}
+    )
+    code, out = repo.run(reviewed, current)
+    check(code == 3 and COMPANION in out.get("reason", ""), f"appends that conflict with the default branch must refuse, not be merged by hand: {code} {out}")
+    repo.commit(main, {".gitattributes": "* merge=union\n"})
+    code, out = repo.run(reviewed, current)
+    check(code == 3 and COMPANION in out.get("reason", ""), f"a union merge attribute in the checkout must not resolve the conflict: {code} {out}")
+    main = repo.commit(repo.base, {COMPANION: 'migrateUp("0041");\nmigrateUp("0042");\n'})
+    repo.publish(main)
+    reviewed = repo.commit(repo.base, {OLD: SQL, COMPANION: 'migrateUp("0041");\nmigrateUp("0042");\n'})
+    current = repo.commit(main, {NEW: SQL, COMPANION: 'migrateUp("0041");\nmigrateUp("0042");\nmigrateUp("0043");\n'})
+    code, out = repo.run(reviewed, current)
+    check(code == 3 and COMPANION in out.get("reason", ""), f"a line the current head adds beyond the replayed change must refuse: {code} {out}")
+
+
+@case
+def changed_submodule_pointer(repo: Repo) -> None:
+    first = repo.git("commit-tree", EMPTY_TREE, "-m", "first")
+    second = repo.git("commit-tree", EMPTY_TREE, "-m", "second")
+    gitmodules = '[submodule "lib"]\n\tpath = vendor/lib\n\turl = ./lib\n\tignore = all\n'
+    (repo.path / "vendor/lib").mkdir(parents=True)  # an unpopulated submodule keeps its gitlink through add -A
+    repo.git("update-index", "--add", "--cacheinfo", f"160000,{first},vendor/lib")
+    base = repo.commit("HEAD", {".gitmodules": gitmodules})
+    repo.publish(base)
+    repo.git("config", "diff.ignoreSubmodules", "all")
+    reviewed = repo.commit(base, {OLD: SQL})
+    current = repo.commit(base, {NEW: SQL})
+    code, out = repo.run(reviewed, current)
+    check(code == 0 and renames(out) == [(OLD, NEW)], f"a rename beside an unchanged submodule should pass: {code} {out}")
+    repo.git("update-index", "--cacheinfo", f"160000,{second},vendor/lib")
+    current = repo.commit("HEAD", {})
+    code, out = repo.run(reviewed, current)
+    check(code == 3 and "vendor/lib" in out.get("reason", ""), f"a changed submodule pointer must refuse under any submodule config: {code} {out}")
+
+
+@case
+def version_that_reads_as_an_ordinary_number(repo: Repo) -> None:
+    old, new = f"{MIGRATIONS}/5_add_col.sql", f"{MIGRATIONS}/6_add_col.sql"
+    reviewed = repo.commit(repo.base, {old: SQL, SETTINGS: settings(line3="retry_limit = 5")})
+    current = repo.commit(repo.base, {new: SQL, SETTINGS: settings(line3="retry_limit = 6")})
+    code, out = repo.run(reviewed, current)
+    check(code == 3 and old in out.get("reason", ""), f"an unpadded short version must refuse rather than swap ordinary numbers: {code} {out}")
+    old, new = f"{MIGRATIONS}/20261201090000_add_col.sql", f"{MIGRATIONS}/20261208090000_add_col.sql"
+    reviewed = repo.commit(repo.base, {old: SQL, COMPANION: 'migrateUp("0041");\nmigrateUp("20261201090000");\n'})
+    current = repo.commit(repo.base, {new: SQL, COMPANION: 'migrateUp("0041");\nmigrateUp("20261208090000");\n'})
+    code, out = repo.run(reviewed, current)
+    check(code == 0 and renames(out) == [(old, new)], f"a timestamp version rename should pass: {code} {out}")
+    reviewed = repo.commit(repo.base, {f"{MIGRATIONS}/0043_add_col.sql": SQL})
+    current = repo.commit(repo.base, {f"{MIGRATIONS}/0042_add_col.sql": SQL})
+    code, out = repo.run(reviewed, current)
+    check(code == 3, f"a rename to an earlier version must refuse: {code} {out}")
+
+
+@case
+def renaming_a_default_branch_migration(repo: Repo) -> None:
+    reviewed = repo.commit(repo.base, {OLD: SQL})
+    current = repo.commit(repo.base, {OLD: SQL, f"{MIGRATIONS}/0041_init.sql": None, f"{MIGRATIONS}/0044_init.sql": "create table invoices (id int);\n"})
+    code, out = repo.run(reviewed, current)
+    check(code == 3, f"renaming a migration the pull request did not add must refuse: {code} {out}")
 
 
 @case
@@ -455,7 +522,7 @@ def test_source() -> None:
     tree = ast.parse(source)
     imports = {alias.name.split(".")[0] for node in ast.walk(tree) if isinstance(node, ast.Import) for alias in node.names}
     imports |= {node.module.split(".")[0] for node in ast.walk(tree) if isinstance(node, ast.ImportFrom) and node.module}
-    allowed = {"__future__", "argparse", "json", "posixpath", "re", "subprocess", "sys", "tempfile"}
+    allowed = {"__future__", "argparse", "difflib", "json", "os", "posixpath", "re", "subprocess", "sys"}
     check(imports <= allowed, f"migration-rename.py imports outside its stdlib allowlist: {sorted(imports - allowed)}")
     calls = [n for n in ast.walk(tree) if isinstance(n, ast.Call)]
     runs = [n for n in calls if getattr(n.func, "attr", "") == "run"]

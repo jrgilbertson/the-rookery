@@ -226,7 +226,24 @@ Holes 9, 11, 12, 13, and 14 were fixed with the fixtures
 refuses any input line that looks like its own merge marker, checks the swap
 on every shared path, splits text only where git counts lines, swaps nothing
 inside another migration, and counts only a hunk's `+` lines as added. Hole 10
-stayed an open review finding as of this writing.
+stayed an open review finding.
+
+A fourth review round found a fifteenth hole of the same kind as 14: with
+`diff.ignoreSubmodules=all` in the clone, or `ignore = all` in `.gitmodules`,
+the raw diff dropped a changed submodule pointer, so a rename beside a new
+dependency commit still passed. Rather than patch it, the operator chose to
+replace the hand-built parts with git plumbing. `git merge-tree` now replays
+the reviewed change and any conflict refuses, `git diff-tree` compares the
+result with the current head, and Python aligns a companion file's lines with
+`difflib`, so no merge-marker or hunk parser remains for input to imitate.
+Holes 9, 12, and 14 went with the code they lived in. Every git call pins the
+settings that could change the answer, including
+`--ignore-submodules=none`. Pinning mattered for the new design too: a
+`merge=union` attribute in the checkout silently resolved a conflict until
+the merge read attributes from the empty tree. Hole 10 closed by refusing
+versions that read as ordinary numbers: a version must be zero-padded or at
+least 8 digits, so the gate holds `5_add_col.sql` for a verdict instead of
+swapping every `5`. Each of these has a fixture that fails without its guard.
 
 ## Guidance
 

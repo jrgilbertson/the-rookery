@@ -2,32 +2,30 @@
 """Answer whether a pull request moved between two heads only by renaming a migration.
 
 check --migrations DIR REVIEWED CURRENT [--default-branch REF]
-    Run inside a clone. REVIEWED is the full commit SHA that was reviewed and
-    CURRENT the full SHA the pull request points at now. The default branch is
-    the one origin/HEAD names; REF stands in only when origin/HEAD is not set.
+    Run inside a clone, with Git 2.40 or newer. REVIEWED is the full commit SHA
+    the standing verdict names and CURRENT the full SHA the pull request points
+    at now. The default branch is the one origin/HEAD names; REF stands in only
+    when origin/HEAD is not set.
 
-    Each head's change is the pull request's own: the paths it changes
-    against its own merge base with the default branch. Each path the current
-    head changes must hold exactly the reviewed change replayed onto the
-    current merge base: a three-way merge of the current base, the reviewed
-    base, and the reviewed head, with every changed line kept in its place.
-    Where the default branch and the pull request only inserted lines at the
-    same spot, the default branch's lines come first. Any other overlap, a
-    default-branch edit the current head drops, or a pull request line that
-    moved refuses, and so does any input line that looks like the merge's own
-    conflict marker. A clean rebase onto newer default-branch commits therefore
-    still matches, and default-branch commits never count as the change.
-
-    The two changes must be identical except for:
-    - a migration file under DIR that moves to a new name in the same
-      directory with identical content, where the new name differs from the
-      old only in its leading version token (0042 in 0042_add_tax_id.sql, or a
-      timestamp such as 20261208123456);
-    - the pull request's added lines outside other migration files under DIR,
-      in which every whole-token old version is replaced with the new one. A
+    Git replays the reviewed change onto the current head's merge base with the
+    default branch (git merge-tree, from the reviewed head's merge base). Any
+    conflict refuses. The replayed tree and the current head's tree must then
+    be identical except for:
+    - a migration file the pull request added under DIR that moves to a new
+      name in the same directory with identical content and mode, where the
+      new name differs only in a later leading version token of the same
+      length. The token must be zero-padded (0042 in 0042_add_tax_id.sql) or at
+      least 8 digits (a date or timestamp such as 20261208123456), so it cannot
+      be mistaken for an ordinary number;
+    - in files outside DIR's migrations, the lines the replayed change added,
+      where every whole-token old version must be replaced with the new one. A
       token is whole when no letter, digit, or underscore touches it, except
       that the renamed file's own name may follow it (0042_add_tax_id), so
-      10042, v0042x, and count_0042 never change.
+      10042, v0042x, and count_0042 never change. No other line may change.
+
+    A changed submodule pointer or file mode refuses. Git reads no system or
+    global configuration and no attributes from the checkout, and hides no
+    submodule change, so clone settings cannot change the answer.
 
 Exit 0: yes, with the renamed paths in the JSON line on stdout (an empty list
 when nothing changed). Exit 3: no, with the reason and the path it names.
@@ -38,19 +36,22 @@ it as no. Every value reaches git as its own argument, never through a shell.
 from __future__ import annotations
 
 import argparse
+import difflib
 import json
+import os
 import posixpath
 import re
 import subprocess
 import sys
-import tempfile
 
 YES, UNREAD, NO = 0, 1, 3
 VERSION = re.compile(r"([0-9]+)(?![0-9A-Za-z])")
 TOKEN = "0-9A-Za-z_"
-MARK = 40
-MARKS = {"<" * MARK: "ours", "|" * MARK: "base", "=" * MARK: "theirs", ">" * MARK: "end"}
-HUNK = re.compile(r"^@@ -[0-9]+(?:,[0-9]+)? \+([0-9]+)(?:,[0-9]+)? @@")
+EMPTY_TREES = {40: "4b825dc642cb6eb9a060e54bf8d69288fbee4904", 64: "6ef19b41225c5369f1c104d45d8d85efa9b057b53b14b4b9b939dd74decc5321"}
+# A clone's settings must not change the answer, so every git call pins them.
+GIT = ["git", "-c", f"core.attributesFile={os.devnull}", "-c", "diff.ignoreSubmodules=none", "-c", "merge.renormalize=false", "-c", "merge.directoryRenames=conflict"]
+ENV = {**os.environ, "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull, "GIT_ATTR_NOSYSTEM": "1"}
+FILES = ("100644", "100755")
 
 
 class Unread(Exception):
@@ -63,132 +64,48 @@ class Refused(Exception):
         self.path, self.reason = path, reason
 
 
-def git(*args: str, quiet: bool = False, ok: int = 0) -> str | None:
-    # A return code up to ok counts as success: git merge-file returns its conflict count.
+def git(*args: str, ok: tuple = (0,)) -> tuple[int, str]:
     try:
-        done = subprocess.run(["git", *args], capture_output=True, stdin=subprocess.DEVNULL, timeout=120)
+        done = subprocess.run([*GIT, *args], capture_output=True, stdin=subprocess.DEVNULL, env=ENV, timeout=120)
     except (OSError, subprocess.TimeoutExpired) as error:
         raise Unread(f"git did not run: {error}") from error
-    if not 0 <= done.returncode <= ok:
-        if quiet:
-            return None
-        message = done.stderr.decode("utf-8", "replace").strip()[:300]
-        raise Unread(message or f"git {args[0]} failed")
-    return done.stdout.decode("utf-8", "surrogateescape")
+    if done.returncode not in ok:
+        raise Unread(done.stderr.decode("utf-8", "replace").strip()[:300] or f"git {args[0]} failed")
+    return done.returncode, done.stdout.decode("utf-8", "surrogateescape")
 
 
 def commit(ref: str, what: str) -> str:
-    found = git("rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}", quiet=True)
-    if not found:
+    code, found = git("rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}", ok=(0, 1, 128))
+    if code:
         raise Unread(f"{what} {ref} is not a commit in this clone")
     return found.strip()
 
 
 def default_branch(given: str | None) -> str:
-    named = git("symbolic-ref", "--quiet", "refs/remotes/origin/HEAD", quiet=True)
-    ref = named.strip() if named else given
+    code, named = git("symbolic-ref", "--quiet", "refs/remotes/origin/HEAD", ok=(0, 1, 128))
+    ref = named.strip() if not code else given
     if not ref:
         raise Unread("origin/HEAD is not set and no --default-branch was given")
     return commit(ref, "default branch")
 
 
-def change(default: str, head: str) -> tuple:
-    """The head's merge base, its own change as path -> (status, mode change),
-    and path -> (object id at the base, object id at the head), None where absent."""
-    base = git("merge-base", default, head, quiet=True)
-    if not base:
+def merge_base(default: str, head: str) -> str:
+    code, base = git("merge-base", default, head, ok=(0, 1))
+    if code:
         raise Unread(f"head {head} has no merge base with the default branch")
-    base = base.strip()
-    raw = git("diff", "--raw", "-z", "--no-abbrev", "--no-renames", base, head).split("\0")
-    found, ids = {}, {}
-    for meta, path in zip(raw[0::2], raw[1::2]):
-        old_mode, new_mode, old_id, new_id, status = meta.lstrip(":").split(" ")
-        found[path] = (status, (old_mode, new_mode) if old_mode != new_mode else None)
-        ids[path] = tuple(None if set(oid) == {"0"} else oid for oid in (old_id, new_id))
-    return base, found, ids
+    return base.strip()
 
 
-def text(rev: str, path: str) -> str:
-    return git("cat-file", "blob", f"{rev}:{path}")
+def entries(old: str, new: str) -> dict:
+    """path -> [old mode, new mode, old object id, new object id, status] between two trees."""
+    raw = git("diff-tree", "-r", "-z", "--raw", "--no-abbrev", "--no-renames", "--ignore-submodules=none", old, new)[1].split("\0")
+    return {path: meta.lstrip(":").split(" ") for meta, path in zip(raw[0::2], raw[1::2])}
 
 
-def lines(content: str) -> list:
+def lines(tree: str, path: str) -> list | None:
     # Split where git counts lines, at newlines only: str.splitlines also breaks on form feeds and U+2028.
-    return content.split("\n")
-
-
-def added_lines(base: str, head: str, path: str) -> set:
-    patch = git(
-        "--literal-pathspecs", "diff", "-U0", "--text", "--no-color", "--no-ext-diff", "--no-textconv",
-        "--no-renames", base, head, "--", path,
-    )
-    # Count only "+" lines: diff.interHunkContext can put unchanged lines inside a -U0 hunk.
-    numbers, number = set(), None
-    for line in patch.split("\n"):
-        hunk = HUNK.match(line)
-        if hunk:
-            number = int(hunk.group(1)) - 1
-        elif number is not None and line.startswith("+"):
-            numbers.add(number)
-            number += 1
-        elif number is not None and line.startswith(" "):
-            number += 1
-    return numbers
-
-
-def swapped(base: str, head: str, path: str, swap) -> str:
-    split = lines(text(head, path))
-    for number in added_lines(base, head, path):
-        split[number] = swap(split[number])
-    return "\n".join(split)
-
-
-def marker(line: str) -> str | None:
-    return MARKS.get(line[:MARK]) if line[MARK:MARK + 1] in ("", " ", "\n", "\r") else None
-
-
-def resolve(merged: str, path: str) -> str:
-    out, sides, side = [], {}, None
-    for line in lines(merged):
-        mark = marker(line)
-        if mark == "ours" and side is None:
-            side, sides = "ours", {"ours": [], "base": [], "theirs": []}
-        elif mark in ("base", "theirs") and side is not None:
-            side = mark
-        elif mark == "end" and side is not None:
-            if sides["base"]:
-                raise Refused(path, f"content change in {path}: the default branch and the pull request change the same lines")
-            out += sides["ours"] + sides["theirs"]
-            side = None
-        elif side is not None:
-            sides[side].append(line)
-        else:
-            out.append(line)
-    if side is not None:
-        raise Refused(path, f"content change in {path}: the replayed change could not be read")
-    return "\n".join(out)
-
-
-def replayed(reviewed_base: str, head: str, current_base: str, path: str, swap) -> str:
-    sides = (text(current_base, path), text(reviewed_base, path), swapped(reviewed_base, head, path, swap))
-    if any(marker(line) for side in sides for line in lines(side)):
-        raise Refused(path, f"content change in {path}: it holds a line that looks like a merge marker")
-    with tempfile.TemporaryDirectory(prefix="migration-rename-") as folder:
-        names = []
-        for name, content in zip(("ours", "base", "theirs"), sides):
-            names.append(f"{folder}/{name}")
-            with open(names[-1], "wb") as handle:
-                handle.write(content.encode("utf-8", "surrogateescape"))
-        merged = git("merge-file", "-p", "--diff3", f"--marker-size={MARK}", *names, quiet=True, ok=127)
-    if merged is None:
-        raise Refused(path, f"content change in {path}: the reviewed change cannot be replayed onto the default branch")
-    return resolve(merged, path)
-
-
-def difference(before: tuple, after: tuple) -> str:
-    if before[0] != after[0]:
-        return f"the change type differs ({before[0]} then {after[0]})"
-    return "the file mode or type differs"
+    code, blob = git("rev-parse", "--verify", "--quiet", f"{tree}:{path}", ok=(0, 1))
+    return None if code else git("cat-file", "blob", blob.strip())[1].split("\n")
 
 
 def split_name(path: str) -> tuple[str, str] | None:
@@ -196,16 +113,16 @@ def split_name(path: str) -> tuple[str, str] | None:
     return (match.group(1), posixpath.basename(path)[match.end():]) if match else None
 
 
+def is_migration(path: str, directory: str) -> bool:
+    return path.startswith(directory + "/") and split_name(path) is not None
+
+
 def is_rename(old: str, new: str, directory: str) -> bool:
-    inside = all(p.startswith(directory + "/") for p in (old, new))
-    named = split_name(old), split_name(new)
-    return (
-        inside
-        and posixpath.dirname(old) == posixpath.dirname(new)
-        and None not in named
-        and named[0][1] == named[1][1]
-        and named[0][0] != named[1][0]
-    )
+    if not (is_migration(old, directory) and is_migration(new, directory)) or posixpath.dirname(old) != posixpath.dirname(new):
+        return False
+    (was, rest), (now, again) = split_name(old), split_name(new)
+    distinct = len(was) >= 8 or (len(was) >= 2 and was.startswith("0"))
+    return rest == again and len(was) == len(now) and now > was and distinct
 
 
 def swapper(renames: list):
@@ -226,43 +143,60 @@ def swapper(renames: list):
     return lambda line: pattern.sub(lambda match: versions[match.group(0)], line)
 
 
-def compare(reviewed: tuple, current: tuple, directory: str) -> list:
-    """reviewed and current are (merge base, head, change, object ids) for each head."""
-    (reviewed_base, reviewed_head, before, before_ids), (current_base, current_head, after, after_ids) = reviewed, current
-    only_reviewed = sorted(set(before) - set(after))
-    only_current = sorted(set(after) - set(before))
+def swapped(base: list, replayed: list, swap) -> list:
+    """The replayed lines, with the version swapped on each line the replayed change added to the base."""
+    out = list(replayed)
+    for tag, _, _, start, end in difflib.SequenceMatcher(None, base, replayed, autojunk=False).get_opcodes():
+        if tag != "equal":
+            out[start:end] = [swap(line) for line in replayed[start:end]]
+    return out
+
+
+def compare(default: str, reviewed: str, current: str, directory: str) -> list:
+    reviewed_base, current_base = merge_base(default, reviewed), merge_base(default, current)
+    empty = f"--attr-source={EMPTY_TREES[len(reviewed)]}"  # a merge=union attribute would hide a conflict
+    code, merged = git(empty, "merge-tree", "--write-tree", "-z", "--name-only", f"--merge-base={reviewed_base}", current_base, reviewed, ok=(0, 1))
+    expected, *conflicts = merged.split("\0\0", 1)[0].split("\0")
+    if code:
+        path = min(conflicts, default="")
+        raise Refused(path, f"content change in {path}: the reviewed change conflicts with the default branch, so git cannot replay it")
+    own, moved = entries(reviewed_base, reviewed), entries(expected, current)
+    for path, (old_mode, new_mode, _, _, status) in sorted(moved.items()):
+        if "160000" in (old_mode, new_mode):
+            raise Refused(path, f"{path} is a submodule whose pointer changed")
+        if status == "M" and old_mode != new_mode:
+            raise Refused(path, f"content change in {path}: the file mode or type differs")
+    gone = {path for path, entry in moved.items() if entry[4] == "D"}
+    added = {path for path, entry in moved.items() if entry[4] == "A"}
     renames = []
-    for old in only_reviewed:
-        candidates = [new for new in only_current if is_rename(old, new, directory)]
-        if before[old][0] != "A" or len(candidates) != 1:
-            raise Refused(old, f"{old} is in the reviewed change but has no single migration rename in the current one")
-        new = candidates[0]
-        if before[old] != after[new]:
-            raise Refused(new, f"content change: {new} is not identical to {old}: {difference(before[old], after[new])}")
-        if before_ids[old][1] != after_ids[new][1]:
-            raise Refused(new, f"content change: {new} is not identical to {old}: the content differs")
-        only_current.remove(new)
-        renames.append((old, new))
-    if only_current:
-        path = only_current[0]
-        raise Refused(path, f"{path} is in the current change but not the reviewed one")
-    swap = swapper(renames)
-    for path in sorted(set(before) & set(after)):
-        if before[path] != after[path]:
-            raise Refused(path, f"content change in {path}: {difference(before[path], after[path])}")
-        status = before[path][0]
-        # Another migration's SQL keeps every line as reviewed: only companions take the version swap.
-        own = (lambda line: line) if path.startswith(directory + "/") and split_name(path) else swap
-        if status == "A":
-            expected = swapped(reviewed_base, reviewed_head, path, own)
-        elif status == "M":
-            expected = replayed(reviewed_base, reviewed_head, current_base, path, own)
-        elif before_ids[path] == after_ids[path]:
+    for old in sorted(gone):
+        candidates = [new for new in added if is_rename(old, new, directory)]
+        if len(candidates) != 1 or own.get(old, "")[4:] != ["A"]:
             continue
-        else:
-            raise Refused(path, f"content change in {path}: a {status} change differs between the heads or meets a default-branch edit")
-        if expected != text(current_head, path):
-            raise Refused(path, f"content change in {path}: it is not the reviewed change replayed onto the default branch")
+        new = candidates[0]
+        if (moved[old][0], moved[old][2]) != (moved[new][1], moved[new][3]):
+            raise Refused(new, f"content change: {new} is not identical to {old}: the content or file mode differs")
+        renames.append((old, new))
+        gone.discard(old)
+        added.discard(new)
+    unmatched = sorted(gone | added | {path for path, entry in moved.items() if entry[4] not in ("D", "A", "M")})
+    if unmatched:
+        raise Refused(unmatched[0], f"{unmatched[0]} changed beyond the reviewed change and a migration rename")
+    modified = {path for path, entry in moved.items() if entry[4] == "M"}
+    swap = swapper(renames)
+    # With a rename, every path the pull request changed must take the swap, even where the current head left it alone.
+    for path in sorted(modified | (set(own) if renames else set())):
+        mode = moved[path][1] if path in modified else own[path][1]
+        if is_migration(path, directory) or mode not in FILES:
+            if path in modified:
+                raise Refused(path, f"content change in {path}: only a companion file's version references may change")
+            continue
+        replayed = lines(expected, path)
+        if replayed is None:
+            continue
+        want = swapped(lines(current_base, path) or [], replayed, swap)
+        if want != (lines(current, path) if path in modified else replayed):
+            raise Refused(path, f"content change in {path}: it is not the reviewed change with only the migration version swapped")
     return [{"old": old, "new": new} for old, new in renames]
 
 
@@ -296,9 +230,8 @@ def main() -> int:
     args = parser.parse_args()
     try:
         default = default_branch(args.default_branch)
-        heads = commit(args.reviewed, "reviewed head"), commit(args.current, "current head")
-        reviewed, current = ((base, head, found, ids) for head in heads for base, found, ids in [change(default, head)])
-        code, result = YES, {"renamed": compare(reviewed, current, args.migrations)}
+        reviewed, current = commit(args.reviewed, "reviewed head"), commit(args.current, "current head")
+        code, result = YES, {"renamed": compare(default, reviewed, current, args.migrations)}
     except Refused as refusal:
         code, result = NO, {"path": refusal.path, "reason": refusal.reason}
     except (Unread, ValueError) as error:

@@ -109,9 +109,13 @@ enforces:
   runs the shipped `skills/repo-captain/scripts/migration-rename.py` against
   throwaway Git repositories with no global configuration. It covers a pure
   migration rename, companion lines that swap only the version, whole-token
-  version matching, clean rebases onto a newer default branch, dropped
-  default-branch edits, an added line moved to another place, a hand-resolved
-  edit to a line the default branch also changed, mode and binary changes, moves outside the migration
+  version matching, versions that read as ordinary numbers, clean rebases
+  onto a newer default branch, appends that conflict with the default branch
+  (also under a `merge=union` attribute), dropped default-branch edits, an
+  added line moved to another place, a hand-resolved edit to a line the
+  default branch also changed, committed conflict markers, a changed
+  submodule pointer under ignoring configuration, renaming a default-branch
+  migration, mode and binary changes, moves outside the migration
   directory, unreadable heads and default branches, shell text in paths kept
   as data, and the script's stdlib-only, shell-free source.
 - [`tests/repo-captain/fixtures/run-pr-check-tests.py`](repo-captain/fixtures/run-pr-check-tests.py):

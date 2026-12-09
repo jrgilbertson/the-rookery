@@ -32,11 +32,12 @@ branch name, or comment body into `$state`. The loop sends the wake line when:
   merge-queue status, unresolved inline thread, `CHANGES_REQUESTED` review,
   or the operator's own top-level comment changed on an open pull request,
   or the merge-commit CI of a pull request merged in the last 24 hours changed
-  or stayed absent 10 minutes after merging. Bot comments and comment-only reviews do
-  not count.
+  or stayed absent 10 minutes after merging. Bot comments, comment-only
+  reviews, and the Captain's own `Fleet:` receipts, which it posts under the
+  operator's login, do not count; a `Verdict:` comment does.
 - **Polling degraded** (exit 10): an authentication error, the third
   consecutive failed poll, or more open pull requests than the query's newest
-  20. It wakes once per episode. A clean poll ends an error episode, and a
+  50. It wakes once per episode. A clean poll ends an error episode, and a
   poll that sees every open pull request ends a truncation episode; until
   then the heartbeat and sweep drive full rereads.
 - **Heartbeat**: 30 minutes since the last wake while `$state/wake-heartbeat`

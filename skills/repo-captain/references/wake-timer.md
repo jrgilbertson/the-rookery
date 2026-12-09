@@ -111,37 +111,8 @@ report the failed check in the catch-up.
 
 ## Per-harness scheduling and PID ownership
 
-- **Antigravity:** Always inspect active tasks with `manage_task` list before
-  calling `schedule`. Antigravity allows only one active
-  `TimerCondition: "any"` timer, so never arm one beside the daemon wake cron,
-  and after any user interrupt or session restart, re-check `manage_task` list
-  before assuming the wake timer survived. If `manage_task` list omits a
-  candidate scheduled task's prompt or `IsDaemon` metadata, inspect that
-  candidate with `manage_task` status. Filter strictly to tasks carrying the
-  Captain's wake prompt and leave unrelated background tasks untouched:
-  - **Normal wake (sole Captain confirmed, nonzero active counts):** stop any
-    non-daemon or one-shot task carrying the wake prompt with `manage_task`
-    kill. If one or more valid daemon (`IsDaemon: true`) wake timers are
-    running, keep one (preferring the TaskId recorded in `state.md` — and
-    retaining that active recorded TaskId rather than killing and re-arming it
-    if list/status does not surface `IsDaemon`), kill any duplicate wake
-    timers, and update `state.md` only if the retained TaskId changed. Only
-    when zero valid wake timers exist, arm one with `schedule`
-    (`CronExpression: "*/30 * * * *"`, `IsDaemon: true`) and record its task
-    ID in `state.md`.
-  - **Detached loop beside the cron:** the daemon cron stays as the heartbeat.
-    When the wake target above is a chat target, also keep one detached wake
-    loop under the process rules in the next bullet. If the loop cannot start
-    or exits, each cron wake runs `pr-check.py` once in the foreground at
-    Step 2 and reads `pr-delta.json` itself.
-  - **Stop at zero (sole Captain confirmed, all counts zero):** stop every
-    Captain wake timer in `manage_task` list with `manage_task` kill, clear
-    the timer ID from `state.md`, and stop the detached loop as below.
-  - **Stand-down (Step 1 duplicate Captain):** stop only Captain wake timers
-    in this conversation's own `manage_task` list and this session's own
-    detached loop, and write nothing to `state.md`.
-- **Claude Code and Codex (terminal or chat), and Antigravity's loop:** the
-  detached wake loop below. Always verify `[ -n "$state" ] && [ -n "$target" ]`
+- **Claude Code, Codex, and Antigravity (terminal or chat):** the detached
+  wake loop below. Always verify `[ -n "$state" ] && [ -n "$target" ]`
   before scanning or stopping any process. Do not rely on
   `cat "$state/wake.pid"` alone, because a race or interrupted restart can
   leave an earlier duplicate loop running. Instead scan the current user's
@@ -159,19 +130,47 @@ report the failed check in the catch-up.
     PID in `$state/wake.pid`), `kill` any extras, and atomically sync
     `$state/wake.pid` without launching another loop. Launch the detached
     loop below only when zero valid loops match this session's exact target.
+    On Antigravity, once a loop for this target is confirmed running, stop
+    every Captain wake cron in `manage_task` list with `manage_task` kill,
+    whether the fallback below armed it or an earlier rule kept it beside the
+    loop, and clear its timer ID from `state.md` if one is recorded.
   - **Stop at zero (sole Captain confirmed, all counts zero):** `kill` every
     matching wake loop for `$state` (this session's target and any orphaned
     stale targets) and
     `rm -f "$state/wake.pid" "$state/wake-heartbeat" "$state/ignore-branches"`.
+    On Antigravity, also stop every Captain wake cron in `manage_task` list
+    with `manage_task` kill and clear the timer ID from `state.md`.
   - **Stand-down (Step 1 duplicate Captain):** `kill` only matching wake loops
     whose exact trailing target equals this session's own `$target`. Never
     `kill` a loop carrying another target and never modify or delete files in
-    `$state`, because they belong to the live Captain.
+    `$state`, because they belong to the live Captain. On Antigravity, also
+    stop Captain wake crons in this conversation's own `manage_task` list, and
+    write nothing to `state.md`.
   - **Never `kill` a PID whose command line is not a wake loop's**, because
     the PID may now belong to another process.
   - Because `setsid -f` returns before the child writes `wake.pid`, verify
     startup through the bounded wait in the launch snippet below; if that
     check fails, no timer is running.
+  - **Antigravity fallback (no wake target, or the launch snippet's startup
+    check failed):** arm the native daemon cron instead. Always inspect active
+    tasks with `manage_task` list before calling `schedule`. Antigravity
+    allows only one active `TimerCondition: "any"` timer, so never arm one
+    beside the daemon wake cron, and after any user interrupt or session
+    restart, re-check `manage_task` list before assuming the wake timer
+    survived. If `manage_task` list omits a candidate scheduled task's prompt
+    or `IsDaemon` metadata, inspect that candidate with `manage_task` status.
+    Filter strictly to tasks carrying the Captain's wake prompt and leave
+    unrelated background tasks untouched. Stop any non-daemon or one-shot task
+    carrying the wake prompt with `manage_task` kill. If one or more valid
+    daemon (`IsDaemon: true`) wake timers are running, keep one (preferring
+    the TaskId recorded in `state.md`, and retaining that active recorded
+    TaskId rather than killing and re-arming it if list/status does not
+    surface `IsDaemon`), kill any duplicate wake timers, and update `state.md`
+    only if the retained TaskId changed. Only when zero valid wake timers
+    exist, arm one with `schedule` (`CronExpression: "*/30 * * * *"`,
+    `IsDaemon: true`) and record its task ID in `state.md`. Each cron wake
+    runs `pr-check.py` once in the foreground at Step 2 and reads
+    `pr-delta.json` itself, and its normal wake tries the loop again first.
 - **Other harnesses (non-Antigravity, non-Claude Code, non-Codex):**
   - First prefer a native recurring daemon timer owned by this session that
     returns the session to idle (`done` in Orca) between wakes without

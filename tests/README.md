@@ -105,6 +105,19 @@ enforces:
   closing evidence (merged into the default branch or a stack parent, open,
   unknown, an uppercase SHA), fail-closed reads, refused arguments, and the
   script's read-only source.
+- [`tests/repo-captain/fixtures/run-migration-rename-tests.py`](repo-captain/fixtures/run-migration-rename-tests.py):
+  runs the shipped `skills/repo-captain/scripts/migration-rename.py` against
+  throwaway Git repositories with no global configuration. It covers a pure
+  migration rename, companion lines that swap only the version, whole-token
+  version matching, versions that read as ordinary numbers, clean rebases
+  onto a newer default branch, appends that conflict with the default branch
+  (also under a `merge=union` attribute), dropped default-branch edits, an
+  added line moved to another place, a hand-resolved edit to a line the
+  default branch also changed, committed conflict markers, a changed
+  submodule pointer under ignoring configuration, renaming a default-branch
+  migration, mode and binary changes, moves outside the migration
+  directory, unreadable heads and default branches, shell text in paths kept
+  as data, and the script's stdlib-only, shell-free source.
 - [`tests/repo-captain/fixtures/run-pr-check-tests.py`](repo-captain/fixtures/run-pr-check-tests.py):
   runs the shipped `skills/repo-captain/scripts/pr-check.py` with a read-only
   `gh` stub first on `PATH`. It covers snapshot changes, ignored noise,

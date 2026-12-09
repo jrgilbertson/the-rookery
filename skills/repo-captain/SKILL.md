@@ -104,14 +104,15 @@ hold only what those sources cannot show.
 
 - `charter.md` holds the operator's recorded words, quoted with the date:
   approved scope, Merge Approval, each per-issue held-change pre-authorization
-  naming its issue, the Loop workspace, and standing instructions such as "stop
-  pulling forward". A pre-authorization never extends to an issue added later.
+  naming its issue, each class pre-authorization with its stated bar, the
+  `Runway:` number, the Loop workspace, the operator's Loop identity, and
+  standing instructions such as "stop pulling forward". A pre-authorization never extends to an issue added later.
 - `state.md` stays active-only. Load [references/state-file.md](references/state-file.md)
   before reading or writing it; it lists every record (holder, timer, briefs,
   pre-merge, rework, bounce, `## Unread Autonomous Calls`, typed
   `Open decisions`, stall notice) with its clear condition and format.
   - **Rewrite, don't patch.** When `state.md` passes about 120 lines, and
-    after each Review Round or wave completes, rewrite the whole file from
+    after each wave completes, rewrite the whole file from
     live GitHub, tracker, and Orca facts, carrying over only records whose
     clear conditions are unmet.
   - **No history.** Keep no resolved wave summaries, old handoff narratives,
@@ -130,7 +131,8 @@ On first setup, verify `review:held`, `review:auto-merged`, and
 
 ## Every wake
 
-A wake is the Captain's own timer firing, an operator message, or a restart.
+A wake is the Captain's own timer firing, an operator message, a Loop answer
+arriving, or a restart.
 Run these steps in order every time:
 
 1. **Confirm you are the only Captain.** Load and follow
@@ -151,7 +153,8 @@ Run these steps in order every time:
    that routine pull-forward will be on once approved unless they say to stop.
    Dispatch nothing and merge nothing until both are recorded. Read Impeccable
    Loop answers with `loop.answer` here, so an answer applies before any merge
-   or dispatch in this wake.
+   or dispatch in this wake, and transcribe verdict-card answers under
+   [references/verdict-cards.md](references/verdict-cards.md).
 4. **Reconcile state with live facts.** Before writing any new update, delete
    every `state.md` row whose clear condition is met, checking settled
    pre-merge records, finished rework records, and completed or abandoned
@@ -171,10 +174,10 @@ Run these steps in order every time:
 5. **Act on unspent verdicts**, under [Verdicts](#verdicts).
 6. **Merge routine pull requests** ([Merging](#merging)) and update the tracker
    for every pull request you judged or merged ([Tracker](#tracker)).
-7. **Dispatch** within approved scope ([Plan and dispatch](#plan-and-dispatch)),
-   or pull forward when scope is done ([Pull-forward](#pull-forward)): start
-   now all approved work that shares no files with active work and has no
-   start-order blocker. Load [references/briefs.md](references/briefs.md)
+7. **Dispatch** within approved scope ([Plan and dispatch](#plan-and-dispatch))
+   and refill the runway ([Pull-forward](#pull-forward)): start now all
+   approved work with no hard overlap with active work and no start-order
+   blocker. Load [references/briefs.md](references/briefs.md)
    before writing or amending a brief.
 8. **Post new decisions and alerts**, under
    [Operator attention](#operator-attention).
@@ -201,20 +204,26 @@ leaf per Executor. Start a planning Executor at once for every other issue, and
 one for each set of `ready` issues sharing files, an API, or a migration, under
 [references/briefs.md](references/briefs.md#planning-executors).
 
-**Check overlap before every dispatch.** Compare the leaf's expected files
-with the files of every active brief and the diff of every open pull request
-from a branch in this repository, whoever opened it. A fork's pull request
-reserves nothing, since the Captain never acts on forks. Serialize any leaf
-that overlaps. Separate fragment files such as `changelog.d/*.md` never
-collide, and append-only files never reserve. A leaf stacked on a held pull
+**Check overlap before every dispatch.** Compare the leaf with every active
+brief and every open pull request from a branch in this repository, whoever
+opened it. A fork's pull request reserves nothing, since the Captain never
+acts on forks. A leaf waits only on a hard overlap: it needs an API, type,
+schema, or component the other adds; both change the same database object;
+or both heavily rewrite the same file. A file is heavily rewritten when an
+approved plan or the issue's Scope says it restructures, moves, or rewrites
+it, an active brief's `Files:` line marks it `(heavy)`, or an open pull
+request's diff changes more than half its lines. Leaves that only lightly
+touch a shared file start in parallel: the merge queue or a rebase resolves
+the edits, and the repository's own checks catch database-object collisions
+the plans did not predict. Separate fragment files such as `changelog.d/*.md`
+never collide, and append-only files never reserve. A leaf stacked on a held pull
 request does not conflict with that pull request's own files. When an
 Executor asks whether it may take on new work or files, answer from this check
-and the charter, deferring anything that overlaps an active brief, and add
+and the charter, deferring anything with a hard overlap, and add
 what you approve to its brief before answering.
 
 **Start order versus merge order.** A prerequisite blocks starting a leaf
-only when they share files or migrations, or the leaf needs an API, type,
-schema, or component the prerequisite adds. Any other prerequisite, tracker
+only on a hard overlap. Any other prerequisite, tracker
 `blocks` link included, orders merging only: start the leaf now with plain
 `lfg`, and order its merge under [Merging](#merging).
 
@@ -222,9 +231,8 @@ schema, or component the prerequisite adds. Any other prerequisite, tracker
 verification-queue rules govern how many workers and verification runs go at
 once; cap nothing below them. Before throttling below them, or proposing a
 change to the repository's CPU or memory rule, gather host and run
-measurements and get the operator's approval over Loop. Serializing
-overlapping leaves, start order, the one-migration rule, and one-at-a-time
-merging still apply.
+measurements and get the operator's approval over Loop. Hard-overlap waits,
+start order, the one-migration rule, and one-at-a-time merging still apply.
 
 **When direction changes**, amend the brief. If the amendment invalidates
 what a working Executor is building, stop it with `worker-stop` and start it
@@ -293,11 +301,12 @@ already held follows [Verdicts](#verdicts) instead.
   is never routine: hold it, and merge only on a verdict.
 - **Changes requested.** A pull request whose latest verdict is `request
   changes` stays held, whatever its diff scores, until a later merge verdict.
-- **Pre-authorized.** A held change that a charter per-issue pre-authorization
-  covers merges like a routine one, naming the pre-authorization in `Detail:`
+- **Pre-authorized.** A held change that a charter pre-authorization covers,
+  per-issue or class within the contract's floor, merges like a routine one, naming the pre-authorization in `Detail:`
   and recording the merge in `state.md`'s `## Unread Autonomous Calls`.
-- **Held.** Everything else gets `review:held` and a four-line `Fleet: hold`
-  receipt. While waiting for a verdict, the Captain may rebase it in its kept
+- **Held.** Everything else gets `review:held`, a four-line `Fleet: hold`
+  receipt, and its own Loop verdict card under
+  [references/verdict-cards.md](references/verdict-cards.md). While waiting for a verdict, the Captain may rebase it in its kept
   worktree to stay mergeable, never while it sits in a merge queue.
 - **Worktrees.** Keep every `OPEN`, held, merge-queue, and rework checkout.
   Remove Executor worktrees by the teardown in
@@ -307,9 +316,9 @@ already held follows [Verdicts](#verdicts) instead.
 
 ## Verdicts
 
-Verdict comments on GitHub are the only handoff from the operator's Review
-Round. Act on them at the next wake, or at once when the operator says
-verdicts are in. A verdict counts only under the contract's trust rules. It is
+A verdict comes from a `Verdict:` comment the operator posts on GitHub, or from a verdict-card answer or the
+operator's words in this chat, which you first post at that head as the contract's three-line `Verdict:` comment.
+Act on it at the next wake, or at once when the operator gives it. A verdict counts only under the contract's trust rules. It is
 spent once a later valid `Fleet:` receipt from the Captain (in either the
 four-line or legacy single-line format) sits on the same pull request, or once
 `state.md` records the rework started for that verdict comment ID or reviewed
@@ -327,20 +336,31 @@ head, so a restart or a later wake never acts on it twice.
     changed.
 - **Request changes.** Record the rework in `state.md` keyed by pull request
   plus the verdict comment ID or reviewed head, then dispatch it with the
-  verdict's notes as the brief amendment in the pull request's kept worktree.
+  verdict's notes (a verdict card's full, unscrubbed note) as the brief
+  amendment in the pull request's kept worktree.
   When the rework lands, post a new four-line `Fleet: hold` receipt at the new
   head (and clear the rework record from `state.md`).
 
 ## Pull-forward
 
-When approved scope runs dry, and the charter does not say to stop, take
-open leaves from anywhere in the canonical tracker:
+Keep a runway of approved work, so workers never wait on planning. The
+charter records `Runway: <n>` in the operator's words. With none recorded,
+post one `Decision` asking for it, and meanwhile pull forward only when
+approved scope runs dry. Unless the charter says to stop pulling forward,
+each wake counts the approved leaves waiting to start (`ready` issues and
+approved plans whose build has not started) plus the leaves under a live
+planning Executor or awaiting a batch approval card. When that count is below
+the runway, start planning Executors for the shortfall, bundling related
+leaves, on the next leaves from approved scope first, then from anywhere in
+the canonical tracker:
 
 - only leaves whose start-order blockers are satisfied
 - only issues assigned to the operator, whoever opened them; any other issue
   joins scope only through the operator's recorded words
 - highest Leverage first
-- a leaf that Plan and dispatch would plan starts as a planning Executor
+
+No leaf becomes `ready` or starts building without the operator's approval of
+its plan.
 
 Each leaf taken joins approved scope, so its routine pull request merges
 under Merge Approval.

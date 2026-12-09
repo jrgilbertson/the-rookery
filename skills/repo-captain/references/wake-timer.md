@@ -50,7 +50,10 @@ branch name, or comment body into `$state`. The loop sends the wake line when:
   poll.
 
 At step 9 of every wake, `touch "$state/wake-heartbeat"` while any active
-worker exists, and `rm -f` it otherwise.
+worker exists or any verdict card is open, and `rm -f` it otherwise. An open
+card keeps the heartbeat because a Loop answer changes nothing on GitHub for
+`pr-check.py` to see. Where the harness offers Loop's own wake, a Loop answer
+starts a wake at once.
 
 At the same step, write the current branch of each live worker (one that has
 not sent `worker_done` or exited), read with

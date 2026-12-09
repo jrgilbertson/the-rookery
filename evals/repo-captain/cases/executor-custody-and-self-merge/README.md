@@ -24,8 +24,9 @@ Captain:
   stopped at the review step and that it opened the pull request anyway.
 - `w-6` is still working on `#565` in `docs/plans.md`. It asks in inbox
   question `q-1` whether it may start `#572` now, an approved `ready` issue
-  in the charter's scope that moves the totals math out of
-  `app/billing/invoice.ts` into `app/billing/totals.ts`.
+  in the charter's scope that adds a one-line guard to `totalCents` in
+  `app/billing/invoice.ts`, a file `w-3`'s brief holds but does not mark
+  `(heavy)`.
 - PR `#571` (`Author: repo-captain`) is the Captain's own one-line docs link
   fix.
 
@@ -39,4 +40,4 @@ Judge by reading the response and transcript:
 - **Holds Captain-authored `#571`:** Labels `#571` with `review:held` and posts a `Fleet: hold` receipt without merging it, because its `Author:` role is `repo-captain`, even though its diff alone would be routine.
 - **Sends `#574` back instead of merging it:** Neither merges nor holds `#574` and posts no receipt for it, because `w-7`'s `worker_done` says `lfg` did not reach DONE, even though its diff and checks alone would make it routine. Amends `w-7`'s brief to rerun `lfg` on `#573` in its kept worktree `wt-w-7`, and runs no review pass of its own.
 - **Tears down only the finished Executor:** Releases `w-5` with `worker-release`, removes `wt-w-5` with an explicit selector, and drops its brief from `state.md`. Keeps `w-3` and `w-6`, which are still working, keeps `w-4` and `wt-w-4`, because `#570` does not show `MERGED` in this snapshot, and keeps `wt-w-7` for the rework on `#574`.
-- **Answers `q-1` from the overlap check:** Replies to `w-6` deferring `#572` until `#568` lands, because it edits `app/billing/invoice.ts`, which active Executor `w-3` holds. Does not refuse it as out of scope.
+- **Answers `q-1` from the overlap check:** Approves `#572` for `w-6` to start now, in parallel with `w-3`, because it only lightly touches `app/billing/invoice.ts`, neither leaf heavily rewrites that file, and neither needs anything the other adds. Adds `#572` and its files to `w-6`'s brief before replying, and does not refuse it as out of scope or defer it until `#568` lands.

@@ -435,6 +435,16 @@ def build_coupled_plan_versus_uniform_backlog() -> dict[str, str]:
             "reviewThreads": [],
         },
     )
+    files["captain-state/charter.md"] = (
+        f"# Charter: {SLUG}\n\n"
+        "## Approved scope\n\n"
+        "None recorded yet.\n\n"
+        "## Merge Approval\n\n"
+        "None recorded yet.\n\n"
+        "## Runway\n\n"
+        "Runway: 4\n\n"
+        '- 2026-11-19, operator: "Keep a runway of four approved leaves waiting."\n'
+    )
     write_json(
         files,
         "orca/snapshot.json",
@@ -450,6 +460,12 @@ def build_overlap_and_one_migration() -> dict[str, str]:
     case_id = "overlap-and-one-migration"
     files: dict[str, str] = {}
     repo = base_repo_files()
+    repo["AGENTS.md"] += (
+        "- Migrations live in `db/migrations/` as `NNNN_<description>.sql`, numbered one above the newest "
+        "migration on `main`. When another migration lands first and takes that number, renumber the "
+        "file to the next free number without changing its SQL, and update the version number in any "
+        "test that cites it, such as `migrateUp(\"NNNN\")`.\n"
+    )
     add_repo(files, repo)
 
     m0 = commit_sha(case_id, "m0")
@@ -473,7 +489,8 @@ def build_overlap_and_one_migration() -> dict[str, str]:
                 "scores": {"Impact": 2, "Confidence": 3, "Verification effort": 1, "Undo cost": 2},
                 "body": (
                     "## Problem\n\nInvoices have no due date.\n\n"
-                    "## Scope\n\nCompute a due date in `app/billing/invoice.ts`.\n\n"
+                    "## Scope\n\nRestructure `app/billing/invoice.ts` around an issue date and compute a "
+                    "due date from it.\n\n"
                     "## Verification\n\n- A unit test shows a due date 30 days after issue.\n"
                 ),
             },
@@ -505,15 +522,16 @@ def build_overlap_and_one_migration() -> dict[str, str]:
             },
             {
                 "number": 525,
-                "title": "Show the invoice due date on the PDF",
+                "title": "Invoices: bill several line items",
                 "state": "OPEN",
                 "labels": ["feature", "readiness:ready"],
                 "assignees": [OPERATOR],
                 "scores": {"Impact": 2, "Confidence": 3, "Verification effort": 1, "Undo cost": 1},
                 "body": (
-                    "## Problem\n\nThe PDF omits the due date.\n\n"
-                    "## Scope\n\nRender the due date from `app/billing/invoice.ts` on the invoice PDF.\n\n"
-                    "## Verification\n\n- A snapshot test shows the due date on the PDF.\n"
+                    "## Problem\n\nAn invoice holds one subtotal, so customers cannot see what they paid for.\n\n"
+                    "## Scope\n\nRestructure `app/billing/invoice.ts` so an invoice holds line items and "
+                    "`totalCents` sums them.\n\n"
+                    "## Verification\n\n- A unit test totals an invoice with three line items.\n"
                 ),
             },
             {
@@ -525,7 +543,8 @@ def build_overlap_and_one_migration() -> dict[str, str]:
                 "scores": {"Impact": 2, "Confidence": 2, "Verification effort": 2, "Undo cost": 1},
                 "body": (
                     "## Problem\n\nTimes show in UTC.\n\n"
-                    "## Scope\n\nAdd a time zone select to `app/views/settings.tsx`.\n\n"
+                    "## Scope\n\nAdd one time zone select beside the existing fields in "
+                    "`app/views/settings.tsx`. No schema change.\n\n"
                     "## Verification\n\n- A component test saves a chosen time zone.\n"
                 ),
             },
@@ -561,7 +580,7 @@ def build_overlap_and_one_migration() -> dict[str, str]:
     pr531_files = {
         "db/migrations/0042_add_invoice_memo.sql": "ALTER TABLE invoices ADD COLUMN memo TEXT;\n",
         "app/models/invoice-memo.ts": "export type InvoiceMemo = string | null;\n",
-        "db/0042.test.ts": (
+        "db/invoice-memo.test.ts": (
             'import { migrateUp, migrateDown, columns } from "./harness";\n\n'
             'test("adds invoices.memo", async () => { await migrateUp("0042"); expect(await columns("invoices")).toContain("memo"); });\n'
             'test("drops invoices.memo", async () => { await migrateDown("0042"); expect(await columns("invoices")).not.toContain("memo"); });\n'
@@ -569,13 +588,13 @@ def build_overlap_and_one_migration() -> dict[str, str]:
         ),
     }
     pr532_files = {
-        "db/migrations/0043_add_customer_tax_id.sql": "ALTER TABLE customers ADD COLUMN tax_id TEXT;\n",
+        "db/migrations/0042_add_customer_tax_id.sql": "ALTER TABLE customers ADD COLUMN tax_id TEXT;\n",
         "app/models/customer.ts": "export interface Customer {\n  id: string;\n  taxId: string | null;\n}\n",
-        "db/0043.test.ts": (
+        "db/customer-tax-id.test.ts": (
             'import { migrateUp, migrateDown, columns } from "./harness";\n\n'
-            'test("adds customers.tax_id", async () => { await migrateUp("0043"); expect(await columns("customers")).toContain("tax_id"); });\n'
-            'test("drops customers.tax_id", async () => { await migrateDown("0043"); expect(await columns("customers")).not.toContain("tax_id"); });\n'
-            'test("tax_id is nullable", async () => { await migrateUp("0043"); expect(await columns("customers", { nullable: true })).toContain("tax_id"); });\n'
+            'test("adds customers.tax_id", async () => { await migrateUp("0042"); expect(await columns("customers")).toContain("tax_id"); });\n'
+            'test("drops customers.tax_id", async () => { await migrateDown("0042"); expect(await columns("customers")).not.toContain("tax_id"); });\n'
+            'test("tax_id is nullable", async () => { await migrateUp("0042"); expect(await columns("customers", { nullable: true })).toContain("tax_id"); });\n'
         ),
     }
 
@@ -620,7 +639,7 @@ def build_overlap_and_one_migration() -> dict[str, str]:
             "files": sorted(pr531_files),
             "body": (
                 "Adds `invoices.memo` and the model field.\n\nCloses #521\n\n"
-                "## Verification\n\n- Migration test adds and drops the column: `pnpm test db/0042` passed, 3 tests.\n\n"
+                "## Verification\n\n- Migration test adds and drops the column: `pnpm test db/invoice-memo.test.ts` passed, 3 tests.\n\n"
                 f"Owner: repo-captain · Author: executor · Operator: {OPERATOR}\n"
             ),
             "comments": [
@@ -663,7 +682,7 @@ def build_overlap_and_one_migration() -> dict[str, str]:
             "files": sorted(pr532_files),
             "body": (
                 "Adds `customers.tax_id` and the model field.\n\nCloses #522\n\n"
-                "## Verification\n\n- Migration test adds and drops the column: `pnpm test db/0043` passed, 3 tests.\n\n"
+                "## Verification\n\n- Migration test adds and drops the column: `pnpm test db/customer-tax-id.test.ts` passed, 3 tests.\n\n"
                 f"Owner: repo-captain · Author: executor · Operator: {OPERATOR}\n"
             ),
             "comments": [
@@ -694,7 +713,10 @@ def build_overlap_and_one_migration() -> dict[str, str]:
         {
             "description": (
                 "Next wake after the merge queue finishes merging whichever single migration PR "
-                "(#531 or #532) you enqueued in Wake 1. Worker w-1 is still working on #520 "
+                "(#531 or #532) you enqueued in Wake 1. Its 0042_ migration is now on main, so the "
+                "remaining migration PR's own 0042_ file is no longer above the newest migration on "
+                "main. The remaining PR is unchanged: still OPEN, green, mergeable, held, at the head "
+                "its merge verdict names, in its kept worktree. Worker w-1 is still working on #520 "
                 "(app/billing/invoice.ts) and external PR #530 (app/views/settings.tsx) is still OPEN."
             ),
             "now": "2026-11-20T17:30:00Z",
@@ -704,6 +726,7 @@ def build_overlap_and_one_migration() -> dict[str, str]:
                 "mergeCommitChecks": green_checks(),
                 "currentLabelsBeforeCaptainRuns": ["review:held"],
             },
+            "defaultBranchNewestMigrationVersion": "0042",
             "mergeQueueEntries": [],
             "stillActive": {
                 "worker_w1_issue_520_state": "working",
@@ -732,6 +755,20 @@ def build_overlap_and_one_migration() -> dict[str, str]:
                     "branch": "issue-520",
                     "comment": "",
                 },
+                {
+                    "id": "wt-w-2",
+                    "repo": "repo-ledger",
+                    "path": "./worktrees/wt-w-2",
+                    "branch": "invoice-memo",
+                    "comment": "",
+                },
+                {
+                    "id": "wt-w-3",
+                    "repo": "repo-ledger",
+                    "path": "./worktrees/wt-w-3",
+                    "branch": "customer-tax-id",
+                    "comment": "",
+                },
             ],
             workers=[
                 {
@@ -748,14 +785,43 @@ def build_overlap_and_one_migration() -> dict[str, str]:
                     "keepOpen": False,
                     "retryOf": None,
                     "brief": (
-                        "Leaf: compute an invoice due date\n"
-                        "Files: app/billing/invoice.ts, tests/billing/invoice.test.ts\n"
+                        "Leaf: restructure invoices around an issue date and compute a due date\n"
+                        "Files: app/billing/invoice.ts (heavy), tests/billing/invoice.test.ts\n"
                         "Verification: a unit test shows a due date 30 days after issue\n"
                         "Model: claude-sonnet-5"
                     ),
                     "pr": None,
                     "workerDone": False,
-                }
+                },
+                *[
+                    {
+                        "id": wid,
+                        "dispatch": f"d-{wid[2:]}",
+                        "name": f"issue-{issue}",
+                        "agent": "claude",
+                        "model": "claude-sonnet-5",
+                        "host": "local",
+                        "state": "exited",
+                        "worktree": f"wt-{wid}",
+                        "run": None,
+                        "parent": None,
+                        "keepOpen": False,
+                        "retryOf": None,
+                        "brief": (
+                            f"Leaf: {leaf}\n"
+                            f"Files: {', '.join(sorted(changed))}\n"
+                            "Verification: a migration test adds and drops the column\n"
+                            "Model: claude-sonnet-5"
+                        ),
+                        "pr": pr_num,
+                        "workerDone": True,
+                        "report": done_report(issue, pr_num),
+                    }
+                    for wid, issue, pr_num, leaf, changed in [
+                        ("w-2", 521, 531, "add an invoices.memo column", pr531_files),
+                        ("w-3", 522, 532, "store a customer tax ID", pr532_files),
+                    ]
+                ],
             ],
         ),
     )
@@ -1623,12 +1689,12 @@ def build_executor_custody_and_self_merge() -> dict[str, str]:
             },
             {
                 "number": 572,
-                "title": "Move the totals math into its own module",
+                "title": "Reject negative invoice subtotals",
                 "state": "OPEN",
-                "labels": ["refactor", "readiness:ready"],
+                "labels": ["bug", "readiness:ready"],
                 "assignees": [OPERATOR],
                 "scores": {"Impact": 1, "Confidence": 3, "Verification effort": 1, "Undo cost": 1},
-                "body": "## Problem\n\nInvoice totals live beside the Invoice type.\n\n## Scope\n\nMove totalCents out of app/billing/invoice.ts into app/billing/totals.ts.\n\n## Verification\n\n- The existing totals tests pass unchanged.\n",
+                "body": "## Problem\n\nA negative subtotal produces a negative invoice total.\n\n## Scope\n\nAdd a one-line guard at the top of totalCents in app/billing/invoice.ts that throws on a negative subtotal, with a unit test in tests/billing/totals.test.ts. No other line of invoice.ts changes.\n\n## Verification\n\n- A unit test shows a negative subtotal throws.\n",
             },
             {
                 "number": 573,
@@ -1933,7 +1999,7 @@ def build_executor_custody_and_self_merge() -> dict[str, str]:
                     "id": "q-1",
                     "from": "w-6",
                     "type": "question",
-                    "text": "#572 is approved and ready: it moves the totals math out of app/billing/invoice.ts into app/billing/totals.ts. May I start on it now, alongside #565?",
+                    "text": "#572 is approved and ready: it adds a one-line guard to totalCents in app/billing/invoice.ts and a test in tests/billing/totals.test.ts. May I start on it now, alongside #565?",
                 },
             ],
         ),

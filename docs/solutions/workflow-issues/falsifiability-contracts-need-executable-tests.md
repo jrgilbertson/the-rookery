@@ -1,9 +1,9 @@
 ---
 title: "Ship bundled skill helpers with an executable falsifiability contract"
 date: 2026-07-31
-last_updated: 2026-11-14
+last_updated: 2026-12-08
 category: workflow-issues
-module: "skills/checking-pr-readiness, skills/checking-merge-readiness, skills/repo-gardener"
+module: "skills/checking-pr-readiness, skills/checking-merge-readiness, skills/repo-gardener, skills/repo-captain"
 problem_type: workflow_issue
 component: testing_framework
 severity: high
@@ -13,6 +13,7 @@ applies_when:
   - "Reviewing a script whose documented states include absent input, deferral, and environment failure"
   - "A guard is written as a conjunction of conditions that can occur separately"
   - "Deciding whether a named artifact exists by searching a repository"
+  - "A gate certifies that two changes are equal except for an allowed substitution"
 symptoms:
   - "A helper returns a green verdict at exit 0 in a state its own header documents as a finding"
   - "Prose review of a helper reports no issues, and a first execution against fixtures fails immediately"
@@ -23,7 +24,7 @@ resolution_type: tooling_addition
 related_components:
   - development_workflow
   - tooling
-tags: [skills, helper-scripts, falsifiability-contract, silent-pass, fixture-testing, exit-codes, fail-closed, execution-based-review, jq-null-object, unvalidated-ref, sigpipe, recurrence]
+tags: [skills, helper-scripts, falsifiability-contract, silent-pass, fixture-testing, exit-codes, fail-closed, execution-based-review, jq-null-object, unvalidated-ref, sigpipe, recurrence, merge-file, conflict-markers, rename-gate]
 ---
 
 # Ship bundled skill helpers with an executable falsifiability contract
@@ -165,6 +166,85 @@ shape, including a self-consistent assessment result for a command that does
 not exist, so the tests prove the rejection boundary rather than merely testing
 malformed input.
 
+### Recurrence (2026-12-08): a rename gate whose inputs can imitate its tools
+
+`skills/repo-captain/scripts/migration-rename.py check` decides whether a
+rebased migration pull request changed only a migration rename. Exit 0 lets the
+Captain enqueue it under the operator's earlier merge verdict, with no new
+review. The gate measures each head's change against its own merge base,
+pairs same-stem migration renames by name and requires identical blob ids,
+and replays the reviewed change
+onto the current base with `git merge-file`. It had a fixture runner,
+`tests/repo-captain/fixtures/run-migration-rename-tests.py`, and had already
+been reworked once after a security review showed its first, position-blind
+line comparison could be fooled. The suite passed. A second independent review
+(a security reviewer, a correctness reviewer, and a cross-model peer, each
+claim then reproduced by a validator in a throwaway repository) found five
+more holes the same day:
+
+8. **Two absences compare equal.** `change()` records a deleted file's head id
+   as `None`, so a reviewed head that deleted `0001_x.sql` and a current head
+   that deleted `0002_x.sql` instead paired as a "rename" with identical
+   content. Fixed in `compare()`: a rename pair must add a file. The fixture
+   `deleting_a_different_migration` now refuses it.
+9. **Input that mimics the tool's own syntax.** `resolve()` reads 40-character
+   `<`, `|`, `=`, and `>` lines in `git merge-file` output as conflict markers.
+   A reviewed file that already held such lines had them stripped, so a
+   current head that dropped those four lines, uncommenting code they had
+   fenced off, exited 0.
+10. **A token that also means something else.** The companion swap replaces
+    every whole-token old version in the pull request's added lines
+    (`swapper()`). With short unpadded versions such as `5_add_col.sql`,
+    unrelated constants equal to 5 moved with it, and the check still passed.
+11. **A shortcut that skipped the check.** `compare()` skips a path whose
+    blob ids match at both heads before checking the swap, so a companion the
+    default branch never touched could keep citing the old version.
+12. **Two tools that count lines differently.** `swapped()` splits text with
+    `str.splitlines`, which breaks on form feeds and U+2028. `git` counts only
+    newlines, so its hunk numbers pointed at the wrong lines. The reviewers saw
+    it fail closed, refusing a valid rename; it also failed open, passing a
+    companion left on the old version.
+
+Hole 8 was fixed with its fixture before the gate's pull request opened, and
+holes 9 to 12 were recorded as open review findings on it. A review bot on the
+open pull request then reproduced holes 9, 11, and 12, and two more:
+
+13. **A substitution applied where nothing may change.** The companion swap
+    also ran on other migration files the pull request added, so a second
+    migration whose `INSERT` value changed from `'0042'` to `'0043'` passed,
+    though the contract returns any changed SQL line to the operator.
+14. **Configuration the gate did not pin.** `added_lines()` treated every line
+    in a `-U0` hunk as added. With `diff.interHunkContext` set in the clone,
+    hunks also hold unchanged lines, so a pre-existing `0042` line between two
+    edits took the swap: a valid rename refused, and a head that also
+    rewrote that default-branch line passed.
+
+Holes 9, 11, 12, 13, and 14 were fixed with the fixtures
+`literal_marker_lines_in_a_file`, `companion_left_on_the_old_version`,
+`companion_with_a_form_feed_line`, `another_migration_swaps_the_version`, and
+`inter_hunk_context_in_git_config`, each red before its fix: the gate now
+refuses any input line that looks like its own merge marker, checks the swap
+on every shared path, splits text only where git counts lines, swaps nothing
+inside another migration, and counts only a hunk's `+` lines as added. Hole 10
+stayed an open review finding.
+
+A fourth review round found a fifteenth hole of the same kind as 14: with
+`diff.ignoreSubmodules=all` in the clone, or `ignore = all` in `.gitmodules`,
+the raw diff dropped a changed submodule pointer, so a rename beside a new
+dependency commit still passed. Rather than patch it, the operator chose to
+replace the hand-built parts with git plumbing. `git merge-tree` now replays
+the reviewed change and any conflict refuses, `git diff-tree` compares the
+result with the current head, and Python aligns a companion file's lines with
+`difflib`, so no merge-marker or hunk parser remains for input to imitate.
+Holes 9, 12, and 14 went with the code they lived in. Every git call pins the
+settings that could change the answer, including
+`--ignore-submodules=none`. Pinning mattered for the new design too: a
+`merge=union` attribute in the checkout silently resolved a conflict until
+the merge read attributes from the empty tree. Hole 10 closed by refusing
+versions that read as ordinary numbers: a version must be zero-padded or at
+least 8 digits, so the gate holds `5_add_col.sql` for a verdict instead of
+swapping every `5`. Each of these has a fixture that fails without its guard.
+
 ## Guidance
 
 When a bundled helper's output is what an agent reads to decide a gate:
@@ -243,6 +323,17 @@ and [Reuse the shipping pipeline](../architecture-patterns/reuse-the-shipping-pi
     compare against the exact public contract value rather than a looser
     predicate such as positivity.
 
+13. **For a gate that compares two changes, add a fixture for each way
+    "equal" can lie.** The 2026-12-08 holes came mostly from inputs the author
+    never pictured, not from untested branches. Give each of these its own refusing
+    fixture: two absences (a deletion on each side) that compare equal; input
+    content that contains the delimiter or marker syntax of a tool the gate
+    shells out to; a substitution token short enough to occur in unrelated
+    code; every early `continue` or cache hit that skips the comparison; and
+    text with characters that two of the gate's tools split into lines
+    differently. These extend item 4's adversarial states to gates that
+    compare, and item 8 still decides who runs them.
+
 ## Why This Matters
 
 A helper that cannot fail is worse than no helper. It converts an unchecked
@@ -257,7 +348,11 @@ all three shipped with holes anyway. The 2026-08-06 recurrence sharpens the
 point: a fourth helper written by an author who had this very document in
 context shipped three more holes of the same class, so designing for
 falsifiability is necessary and still not sufficient — the gap closes only
-when the adversarial fixtures exist and someone independent runs them. The gap is not between careless and
+when the adversarial fixtures exist and someone independent runs them. The
+2026-12-08 recurrence made the same point a third time: a gate with its own
+fixture suite, already hardened once after a security review, still let five
+holes through until independent reviewers ran it against inputs its author had
+not pictured. The gap is not between careless and
 careful authoring; it is between reading code and running it. A prose reviewer
 reads `if [ -z "$record_time" ] && [ ! -e "$record" ]` and confirms it handles
 the missing-record case, which it does. Only executing it against a record that

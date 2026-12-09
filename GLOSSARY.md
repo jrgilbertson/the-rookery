@@ -192,9 +192,17 @@ without merging. In [ROUTING.md](ROUTING.md), the Executor row recommends the
 model for this role.
 
 A planning Executor is the variant a [Captain](#captain) starts for work that
-is not ready to build: it plans that work with the operator over Impeccable
-Loop, stops once the operator approves the plan, and never implements it. A
-fresh Executor builds the approved plan.
+is not ready to build: it plans a bundle of related leaves with the operator
+over Impeccable Loop, asks the operator to approve all their plans on one
+card, stops once they do, and never implements them. A fresh Executor builds
+each approved plan.
+
+### Runway
+
+The number of operator-approved leaves a [Captain](#captain) keeps waiting to
+start, set by the operator as `Runway:` in the charter. Leaves being planned
+or awaiting a batch approval card count toward it, so the Captain plans ahead
+only for the shortfall and workers never wait on planning.
 
 ### Merge Approval
 
@@ -204,8 +212,9 @@ rolling scope: the work the operator handed over in recorded words, plus any
 leaves assigned to the operator that the Captain pulls forward
 when approved scope runs dry (unless told to stop). It also includes any
 per-issue held-change pre-authorization the operator recorded under a stated
-bar, and any change the operator made to the scope, the merge bar, or the held
-changes. Only the operator's recorded approval creates or changes it. It covers
+bar, any class pre-authorization of a named kind of tooling change (never a
+user-visible interface, migration, access, privacy, or money), and any change
+the operator made to the scope, the merge bar, or the held changes. Only the operator's recorded approval creates or changes it. It covers
 merging and nothing else.
 
 ### Held Changes
@@ -213,7 +222,7 @@ merging and nothing else.
 The changes that wait for the operator, however clean the pull request,
 unless the operator pre-authorized them. Two tests decide: a list of sensitive
 kinds, and a score line on verification effort and undo cost. The review
-contract's [hold tests](skills/reviewing-prs/references/review-contract.md#hold-tests)
+contract's [hold tests](skills/repo-captain/references/review-contract.md#hold-tests)
 state both. A project's own guidance, or the operator's edit, can change the
 list of sensitive kinds; only the operator's own edit moves the score line.
 
@@ -305,21 +314,31 @@ any of the four verdicts regardless of that recommendation.
 
 ### Verdict
 
-The operator's decision on one pull request in a [Review Round](#review-round),
-at the head commit reviewed: `merge`, `request changes`, `defer`, or
-`not applicable` for a pull request that is not theirs to decide. A merge
-verdict covers the change as it stood at that commit. A later change to the
-pull request is judged by the review contract's
-[after-verdict rule](skills/reviewing-prs/references/review-contract.md#after-a-verdict).
+The operator's decision on one pull request at the head commit reviewed,
+given on its [verdict card](#verdict-card), in a GitHub comment, in the
+Captain's chat, or in a [Review Round](#review-round): `merge`,
+`request changes`, `defer`, or `not applicable` for a pull request that is not
+theirs to decide. A merge verdict covers the change as it stood at that
+commit. A later change to the pull request is judged by the review contract's
+[after-verdict rule](skills/repo-captain/references/review-contract.md#after-a-verdict).
 A merge verdict clears a hold on that pull request and never changes
 [Merge Approval](#merge-approval).
+
+### Verdict card
+
+The Impeccable Loop card a [Captain](#captain) posts for each pull request it
+holds, as soon as it holds it. It names the reviewed head, says what changed,
+lists the findings, and gives the Captain's
+[recommendation call](#recommendation-call); the operator answers Merge or
+Request changes, and the Captain posts that answer as the
+[verdict](#verdict) comment.
 
 ### PR Review Labels
 
 Three GitHub labels that show where a pull request stands in review.
-`review:held` marks one waiting for the operator in a
-[Review Round](#review-round). `review:auto-merged` marks a routine or charter
-pre-authorized one merged under [Merge Approval](#merge-approval).
+`review:held` marks one waiting for the operator's [verdict](#verdict).
+`review:auto-merged` marks a routine or charter pre-authorized (per-issue or
+class) one merged under [Merge Approval](#merge-approval).
 `review:human-merged` marks a held pull request merged after a per-PR merge
 [verdict](#verdict). Both post-merge labels replace `review:held` if it was
 present, once GitHub confirms the merge. The labels are for visibility and

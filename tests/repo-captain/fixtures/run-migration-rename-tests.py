@@ -280,6 +280,33 @@ def deleting_a_different_migration(repo: Repo) -> None:
 
 
 @case
+def companion_left_on_the_old_version(repo: Repo) -> None:
+    companion = 'migrateUp("0041");\nmigrateUp("0042");\n'
+    reviewed = repo.commit(repo.base, {OLD: SQL, COMPANION: companion})
+    current = repo.commit(repo.base, {NEW: SQL, COMPANION: companion})
+    code, out = repo.run(reviewed, current)
+    check(code == 3 and COMPANION in out.get("reason", ""), f"a companion still on the old version must refuse: {code} {out}")
+
+
+@case
+def literal_marker_lines_in_a_file(repo: Repo) -> None:
+    block = "\n".join([*(mark * 40 for mark in "<|="), "line2 pr", ">" * 40])
+    reviewed = repo.commit(repo.base, {OLD: SQL, SETTINGS: settings(line2=block)})
+    current = repo.commit(repo.base, {NEW: SQL, SETTINGS: settings(line2="line2 pr")})
+    code, out = repo.run(reviewed, current)
+    check(code == 3 and SETTINGS in out.get("reason", ""), f"dropping lines that look like merge markers must refuse: {code} {out}")
+
+
+@case
+def another_migration_swaps_the_version(repo: Repo) -> None:
+    other = f"{MIGRATIONS}/0044_record_version.sql"
+    reviewed = repo.commit(repo.base, {OLD: SQL, other: "insert into migration_audit values ('0042');\n"})
+    current = repo.commit(repo.base, {NEW: SQL, other: "insert into migration_audit values ('0043');\n"})
+    code, out = repo.run(reviewed, current)
+    check(code == 3 and other in out.get("reason", ""), f"a version swap inside another migration's SQL must refuse: {code} {out}")
+
+
+@case
 def rename_plus_an_unrelated_edit(repo: Repo) -> None:
     reviewed = repo.commit(repo.base, {OLD: SQL})
     current = repo.commit(repo.base, {NEW: SQL, "README.md": "readme, edited\n"})

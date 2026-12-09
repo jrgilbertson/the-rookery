@@ -14,7 +14,8 @@ check --migrations DIR REVIEWED CURRENT [--default-branch REF]
     Where the default branch and the pull request only inserted lines at the
     same spot, the default branch's lines come first. Any other overlap, a
     default-branch edit the current head drops, or a pull request line that
-    moved refuses. A clean rebase onto newer default-branch commits therefore
+    moved refuses, and so does any input line that looks like the merge's own
+    conflict marker. A clean rebase onto newer default-branch commits therefore
     still matches, and default-branch commits never count as the change.
 
     The two changes must be identical except for:
@@ -22,10 +23,11 @@ check --migrations DIR REVIEWED CURRENT [--default-branch REF]
       directory with identical content, where the new name differs from the
       old only in its leading version token (0042 in 0042_add_tax_id.sql, or a
       timestamp such as 20261208123456);
-    - the pull request's added lines, in which every whole-token old version
-      is replaced with the new one. A token is whole when no letter, digit, or
-      underscore touches it, except that the renamed file's own name may follow
-      it (0042_add_tax_id), so 10042, v0042x, and count_0042 never change.
+    - the pull request's added lines outside other migration files under DIR,
+      in which every whole-token old version is replaced with the new one. A
+      token is whole when no letter, digit, or underscore touches it, except
+      that the renamed file's own name may follow it (0042_add_tax_id), so
+      10042, v0042x, and count_0042 never change.
 
 Exit 0: yes, with the renamed paths in the JSON line on stdout (an empty list
 when nothing changed). Exit 3: no, with the reason and the path it names.
@@ -131,10 +133,14 @@ def swapped(base: str, head: str, path: str, swap) -> str:
     return "".join(lines)
 
 
+def marker(line: str) -> str | None:
+    return MARKS.get(line[:MARK]) if line[MARK:MARK + 1] in ("", " ", "\n", "\r") else None
+
+
 def resolve(merged: str, path: str) -> str:
     out, sides, side = [], {}, None
     for line in merged.splitlines(keepends=True):
-        mark = MARKS.get(line[:MARK]) if line[MARK:MARK + 1] in ("", " ", "\n", "\r") else None
+        mark = marker(line)
         if mark == "ours" and side is None:
             side, sides = "ours", {"ours": [], "base": [], "theirs": []}
         elif mark in ("base", "theirs") and side is not None:
@@ -155,6 +161,8 @@ def resolve(merged: str, path: str) -> str:
 
 def replayed(reviewed_base: str, head: str, current_base: str, path: str, swap) -> str:
     sides = (text(current_base, path), text(reviewed_base, path), swapped(reviewed_base, head, path, swap))
+    if any(marker(line) for side in sides for line in side.splitlines(keepends=True)):
+        raise Refused(path, f"content change in {path}: it holds a line that looks like a merge marker")
     with tempfile.TemporaryDirectory(prefix="migration-rename-") as folder:
         names = []
         for name, content in zip(("ours", "base", "theirs"), sides):
@@ -232,13 +240,15 @@ def compare(reviewed: tuple, current: tuple, directory: str) -> list:
     for path in sorted(set(before) & set(after)):
         if before[path] != after[path]:
             raise Refused(path, f"content change in {path}: {difference(before[path], after[path])}")
-        if before_ids[path] == after_ids[path]:
-            continue
         status = before[path][0]
+        # Another migration's SQL keeps every line as reviewed: only companions take the version swap.
+        own = (lambda line: line) if path.startswith(directory + "/") and split_name(path) else swap
         if status == "A":
-            expected = swapped(reviewed_base, reviewed_head, path, swap)
+            expected = swapped(reviewed_base, reviewed_head, path, own)
         elif status == "M":
-            expected = replayed(reviewed_base, reviewed_head, current_base, path, swap)
+            expected = replayed(reviewed_base, reviewed_head, current_base, path, own)
+        elif before_ids[path] == after_ids[path]:
+            continue
         else:
             raise Refused(path, f"content change in {path}: a {status} change differs between the heads or meets a default-branch edit")
         if expected != text(current_head, path):

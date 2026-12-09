@@ -212,9 +212,12 @@ setsid -f env PR_CHECK="$check" PR_REPO="$repo" PR_OPERATOR="$operator" sh -c 't
   last=$(date +%s) pending= sweep=
   last_sweep=$last
   while sleep 180; do
-    now=$(date +%s) due=
+    now=$(date +%s) due= had= claim=
+    if [ -e "$1/pr-delta.json" ]; then had=1 claim=$(ls -i "$1/pr-delta.read.json" 2>/dev/null); fi
     python3 "$PR_CHECK" --repo "$PR_REPO" --operator "$PR_OPERATOR" --state "$1" >/dev/null 2>&1
-    if [ $? -eq 10 ]; then pending=1; fi
+    if [ $? -eq 10 ]; then
+      if [ -z "$had" ] || [ "$claim" != "$(ls -i "$1/pr-delta.read.json" 2>/dev/null)" ]; then pending=1; fi
+    fi
     if [ $((now - last_sweep)) -ge 7200 ]; then sweep=1; fi
     if [ -n "$pending" ] || [ -n "$sweep" ]; then due=1; fi
     if [ -e "$1/wake-heartbeat" ] && [ $((now - last)) -ge 1800 ]; then due=1; fi
@@ -258,3 +261,10 @@ folder and wake target before returning success. The loop exits on its own
 once Orca reports the Captain's terminal closed, its chat unknown, or its
 target a chat session's terminal handle. Any other failed send, such as Orca
 restarting, is retried at the next poll.
+
+A send queues the wake behind a running turn, so the loop sends a delta wake
+only when `pr-delta.json` did not exist before the poll or the Captain claimed
+it while the poll ran. An unclaimed file means a wake for it is already queued
+or running, and `pr-check.py` has unioned the new change into it, so a second
+wake would only reread the same file. Heartbeat and sweep wakes are not
+coalesced.

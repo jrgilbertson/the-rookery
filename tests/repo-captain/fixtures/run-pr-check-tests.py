@@ -627,6 +627,10 @@ LOOP_STUBS = {
 printf '%s\n' "$*" >> "$STUB_DIR/orca.log"
 if [ -e "$state/pr-delta.json" ]; then echo delta; else echo none; fi >> "$STUB_DIR/delta.log"
 if [ -e "$STUB_DIR/orca-fail" ]; then cat "$STUB_DIR/orca-fail"; rm -f "$STUB_DIR/orca-fail"; exit 1; fi
+# A woken Captain claims the delta at Step 2 by renaming it.
+if [ ! -e "$STUB_DIR/no-claim" ] && [ -e "$state/pr-delta.json" ]; then
+  mv -f "$state/pr-delta.json" "$state/pr-delta.read.json"
+fi
 printf '{"ok":true}\n'
 ''',
     "sleep": r'''#!/bin/sh
@@ -653,8 +657,18 @@ with open(os.path.join(stub, "check.log"), encoding="utf-8") as log:
 with open(os.path.join(stub, "codes"), encoding="utf-8") as handle:
     codes = handle.read().split()
 code = int(codes[n - 1]) if n <= len(codes) else 0
+state = sys.argv[sys.argv.index("--state") + 1]
+claim_during = os.path.join(stub, "claim-during")
+if os.path.exists(claim_during):
+    with open(claim_during, encoding="utf-8") as handle:
+        claim_now = str(n) in handle.read().split()
+else:
+    claim_now = False
+if claim_now:
+    # The Captain claims the earlier delta while this poll runs.
+    os.replace(os.path.join(state, "pr-delta.json"), os.path.join(state, "pr-delta.read.json"))
 if code == 10:
-    with open(os.path.join(sys.argv[sys.argv.index("--state") + 1], "pr-delta.json"), "w", encoding="utf-8") as out:
+    with open(os.path.join(state, "pr-delta.json"), "w", encoding="utf-8") as out:
         out.write('{"kind":"delta"}')
 sys.exit(code)
 ''',
@@ -662,7 +676,8 @@ sys.exit(code)
 
 
 def run_loop(target: str, codes: list[int], clock: list[int], max_sleeps: int,
-             heartbeat: bool = False, orca_fail: str | None = None) -> tuple[list[str], Path]:
+             heartbeat: bool = False, orca_fail: str | None = None, claim: bool = True,
+             claim_during: list[int] | None = None) -> tuple[list[str], Path]:
     root = temp_root()
     bin_dir, stub, state = root / "bin", root / "stub", root / "state with space"
     for path in (bin_dir, stub, state):
@@ -679,7 +694,11 @@ def run_loop(target: str, codes: list[int], clock: list[int], max_sleeps: int,
         (state / "wake-heartbeat").write_text("", encoding="utf-8")
     if orca_fail:
         (stub / "orca-fail").write_text(orca_fail, encoding="utf-8")
-    env = {k: v for k, v in os.environ.items() if not k.startswith("ORCA_")}
+    if not claim:
+        (stub / "no-claim").write_text("", encoding="utf-8")
+    if claim_during:
+        (stub / "claim-during").write_text(" ".join(map(str, claim_during)), encoding="utf-8")
+    env ={k: v for k, v in os.environ.items() if not k.startswith("ORCA_")}
     env.update({
         "PATH": f"{bin_dir}{os.pathsep}{env['PATH']}",
         "STUB_DIR": str(stub),
@@ -817,6 +836,30 @@ def test_wake_loop() -> None:
     seen = at_send(root)
     check(len(sends) == 2 and seen == ["none", "none"],
           f"a failed sweep should retry as a sweep at the next poll, sent {len(sends)}, saw {seen}")
+    shutil.rmtree(root)
+
+    sends, root = run_loop("term_9", codes=[10, 10, 10], clock=[0, 180, 360, 540], max_sleeps=3, claim=False)
+    check(sends == [terminal_send],
+          f"deltas unioned into an unclaimed pr-delta.json should coalesce into one wake, sent {sends}")
+    shutil.rmtree(root)
+
+    sends, root = run_loop("term_9", codes=[10, 10, 10], clock=[0, 180, 360, 540], max_sleeps=3)
+    check(len(sends) == 3, f"each delta claimed before the next poll should get its own wake, sent {len(sends)}")
+    shutil.rmtree(root)
+
+    sends, root = run_loop("term_9", codes=[10, 10, 0], clock=[0, 180, 360, 540], max_sleeps=3, claim=False,
+                           orca_fail='{"ok":false,"error":{"code":"runtime_unavailable"}}')
+    check(len(sends) == 2, f"a failed delta wake should be retried while its delta stays unclaimed, sent {len(sends)}")
+    shutil.rmtree(root)
+
+    sends, root = run_loop("term_9", codes=[10, 0, 0], clock=[0, 180, 1000, 2000], max_sleeps=3, claim=False,
+                           heartbeat=True)
+    check(len(sends) == 2, f"an unclaimed delta must not suppress the 30-minute heartbeat, sent {len(sends)}")
+    shutil.rmtree(root)
+
+    sends, root = run_loop("term_9", codes=[10, 10], clock=[0, 180, 360], max_sleeps=2, claim=False,
+                           claim_during=[2])
+    check(len(sends) == 2, f"a delta written after a mid-poll claim needs its own wake, sent {len(sends)}")
     shutil.rmtree(root)
 
 

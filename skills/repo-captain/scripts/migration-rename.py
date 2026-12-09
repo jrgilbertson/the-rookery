@@ -112,6 +112,11 @@ def text(rev: str, path: str) -> str:
     return git("cat-file", "blob", f"{rev}:{path}")
 
 
+def lines(content: str) -> list:
+    # Split where git counts lines, at newlines only: str.splitlines also breaks on form feeds and U+2028.
+    return content.split("\n")
+
+
 def added_lines(base: str, head: str, path: str) -> set:
     patch = git(
         "--literal-pathspecs", "diff", "-U0", "--text", "--no-color", "--no-ext-diff", "--no-textconv",
@@ -127,10 +132,10 @@ def added_lines(base: str, head: str, path: str) -> set:
 
 
 def swapped(base: str, head: str, path: str, swap) -> str:
-    lines = text(head, path).splitlines(keepends=True)
+    split = lines(text(head, path))
     for number in added_lines(base, head, path):
-        lines[number] = swap(lines[number])
-    return "".join(lines)
+        split[number] = swap(split[number])
+    return "\n".join(split)
 
 
 def marker(line: str) -> str | None:
@@ -139,7 +144,7 @@ def marker(line: str) -> str | None:
 
 def resolve(merged: str, path: str) -> str:
     out, sides, side = [], {}, None
-    for line in merged.splitlines(keepends=True):
+    for line in lines(merged):
         mark = marker(line)
         if mark == "ours" and side is None:
             side, sides = "ours", {"ours": [], "base": [], "theirs": []}
@@ -156,12 +161,12 @@ def resolve(merged: str, path: str) -> str:
             out.append(line)
     if side is not None:
         raise Refused(path, f"content change in {path}: the replayed change could not be read")
-    return "".join(out)
+    return "\n".join(out)
 
 
 def replayed(reviewed_base: str, head: str, current_base: str, path: str, swap) -> str:
     sides = (text(current_base, path), text(reviewed_base, path), swapped(reviewed_base, head, path, swap))
-    if any(marker(line) for side in sides for line in side.splitlines(keepends=True)):
+    if any(marker(line) for side in sides for line in lines(side)):
         raise Refused(path, f"content change in {path}: it holds a line that looks like a merge marker")
     with tempfile.TemporaryDirectory(prefix="migration-rename-") as folder:
         names = []

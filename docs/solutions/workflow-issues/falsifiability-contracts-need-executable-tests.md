@@ -201,24 +201,26 @@ more holes the same day:
     default branch never touched could keep citing the old version.
 12. **Two tools that count lines differently.** `swapped()` splits text with
     `str.splitlines`, which breaks on form feeds and U+2028. `git` counts only
-    newlines, so its hunk numbers pointed at the wrong lines. This one failed
-    closed: it refused a valid rename.
+    newlines, so its hunk numbers pointed at the wrong lines. The reviewers saw
+    it fail closed, refusing a valid rename; it also failed open, passing a
+    companion left on the old version.
 
 Hole 8 was fixed with its fixture before the gate's pull request opened, and
 holes 9 to 12 were recorded as open review findings on it. A review bot on the
-open pull request then reproduced holes 9 and 11 and one more:
+open pull request then reproduced holes 9, 11, and 12, and one more:
 
 13. **A substitution applied where nothing may change.** The companion swap
     also ran on other migration files the pull request added, so a second
     migration whose `INSERT` value changed from `'0042'` to `'0043'` passed,
     though the contract returns any changed SQL line to the operator.
 
-Holes 9, 11, and 13 were fixed with the fixtures
-`literal_marker_lines_in_a_file`, `companion_left_on_the_old_version`, and
-`another_migration_swaps_the_version`, each red before its fix: the gate now
-refuses any input line that looks like its own merge marker, checks the swap
-on every shared path, and swaps nothing inside another migration. Holes 10 and
-12 stayed open review findings as of this writing.
+Holes 9, 11, 12, and 13 were fixed with the fixtures
+`literal_marker_lines_in_a_file`, `companion_left_on_the_old_version`,
+`companion_with_a_form_feed_line`, and `another_migration_swaps_the_version`,
+each red before its fix: the gate now refuses any input line that looks like
+its own merge marker, checks the swap on every shared path, splits text only
+where git counts lines, and swaps nothing inside another migration. Hole 10
+stayed an open review finding as of this writing.
 
 ## Guidance
 

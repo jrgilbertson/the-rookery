@@ -289,6 +289,17 @@ def companion_left_on_the_old_version(repo: Repo) -> None:
 
 
 @case
+def companion_with_a_form_feed_line(repo: Repo) -> None:
+    reviewed = repo.commit(repo.base, {OLD: SQL, COMPANION: 'migrateUp("0041");\n// \f section\nmigrateUp("0042");\n'})
+    current = repo.commit(repo.base, {NEW: SQL, COMPANION: 'migrateUp("0041");\n// \f section\nmigrateUp("0043");\n'})
+    code, out = repo.run(reviewed, current)
+    check(code == 0, f"git counts only newlines, so a form feed must not shift the swapped line: {code} {out}")
+    current = repo.commit(repo.base, {NEW: SQL, COMPANION: 'migrateUp("0041");\n// \f section\nmigrateUp("0042");\n'})
+    code, out = repo.run(reviewed, current)
+    check(code == 3, f"a companion left on the old version past a form feed must refuse: {code} {out}")
+
+
+@case
 def literal_marker_lines_in_a_file(repo: Repo) -> None:
     block = "\n".join([*(mark * 40 for mark in "<|="), "line2 pr", ">" * 40])
     reviewed = repo.commit(repo.base, {OLD: SQL, SETTINGS: settings(line2=block)})

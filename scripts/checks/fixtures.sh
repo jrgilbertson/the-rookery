@@ -5,7 +5,8 @@ repo_root=$(git rev-parse --show-toplevel)
 cd "$repo_root"
 export PYTHONDONTWRITEBYTECODE=1
 
-# Sorting fixes the order logs are replayed in.
+# Sorting fixes the order logs are replayed in, and deduplicating runs a
+# runner with merge-conflict stages once. Python sorts because macOS sort has no -z.
 discovered=()
 while IFS= read -r -d '' task_runner; do
   # Git still lists unstaged deletions; retain symlinks for the safety check.
@@ -13,7 +14,8 @@ while IFS= read -r -d '' task_runner; do
     discovered+=("$task_runner")
   fi
 done < <(git ls-files --cached --others --exclude-standard -z -- \
-  'tests/**/run-*.sh' 'tests/**/run-*.py' 'tests/**/check_*.py' | LC_ALL=C sort -zu)
+  'tests/**/run-*.sh' 'tests/**/run-*.py' 'tests/**/check_*.py' |
+  python3 -c 'import sys; sys.stdout.buffer.write(b"".join(p + b"\0" for p in sorted(set(sys.stdin.buffer.read().split(b"\0")) - {b""})))')
 
 # Bash before 4.4 treats "${discovered[@]}" as unbound when the array is empty.
 if [[ ${#discovered[@]} -eq 0 ]]; then
@@ -75,7 +77,9 @@ done < <(git rev-parse --local-env-vars)
 
 # Non-interactive Bash starts background jobs with SIGINT ignored, so an
 # interrupted or failed gate kills the runners it started.
-log_dir=$(mktemp -d "${TMPDIR:-/tmp}/rookery-fixtures.XXXXXX")
+# macOS sets TMPDIR with a trailing slash.
+temporary_root=${TMPDIR:-/tmp}
+log_dir=$(mktemp -d "${temporary_root%/}/rookery-fixtures.XXXXXX")
 trap 'kill $(jobs -p) 2>/dev/null || true; rm -rf "$log_dir"' EXIT
 pids=()
 for index in "${!discovered[@]}"; do

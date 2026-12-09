@@ -1092,6 +1092,59 @@ def check_fixture_runners(temporary_root: Path) -> None:
         f"fixture check accepted a repository with no runners: {empty_result.stderr}",
     )
 
+    # macOS ships BSD sort, which rejects -z, and a TMPDIR that ends in a slash.
+    # Git lists a runner with conflict stages once per stage; it must run once.
+    portable = make_fixture_repository(temporary_root, "fixture-portable")
+    bsd_bin = temporary_root / "bsd-sort-bin"
+    bsd_bin.mkdir()
+    bsd_sort = bsd_bin / "sort"
+    bsd_sort.write_text(
+        "#!/bin/sh\n"
+        'for arg in "$@"; do\n'
+        '  case "$arg" in -*z*) echo "sort: illegal option -- z" >&2; exit 2 ;; esac\n'
+        "done\n"
+        f'exec {shutil.which("sort")} "$@"\n',
+        encoding="utf-8",
+    )
+    bsd_sort.chmod(0o755)
+    for name in ("b", "a"):
+        write_runner(portable / f"tests/{name}/run-{name}.sh", f"echo {name}\n")
+    conflicted = portable / "tests/c/run-c.sh"
+    write_runner(conflicted, "echo c\n")
+    blob = subprocess.run(
+        ["git", "hash-object", "-w", "tests/c/run-c.sh"],
+        cwd=portable, capture_output=True, text=True, check=True,
+    ).stdout.strip()
+    subprocess.run(
+        ["git", "update-index", "--index-info"],
+        cwd=portable,
+        input="".join(f"100644 {blob} {stage}\ttests/c/run-c.sh\n" for stage in (1, 2, 3)),
+        text=True,
+        check=True,
+    )
+    portable_result = subprocess.run(
+        ["bash", "scripts/checks/fixtures.sh"],
+        cwd=portable,
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=60,
+        env={
+            **fixture_environment(log_root),
+            "TMPDIR": f"{log_root}/",
+            "PATH": f"{bsd_bin}{os.pathsep}{os.environ['PATH']}",
+        },
+    )
+    require(
+        portable_result.returncode == 0
+        and portable_result.stdout
+        == "fixtures: tests/a/run-a.sh\na\nfixtures: tests/b/run-b.sh\nb\n"
+        "fixtures: tests/c/run-c.sh\nc\n"
+        and not any(log_root.iterdir()),
+        "fixture check did not discover runners once each, in path order, without "
+        f"GNU sort -z:\nstdout:\n{portable_result.stdout}\nstderr:\n{portable_result.stderr}",
+    )
+
     # Each runner waits for the other's marker, so only a concurrent start passes.
     # The alphabetically first runner finishes last, so replay order is tested.
     parallel = make_fixture_repository(temporary_root, "fixture-parallel")

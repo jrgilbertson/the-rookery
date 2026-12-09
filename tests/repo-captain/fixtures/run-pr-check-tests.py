@@ -642,6 +642,14 @@ if [ "$1" = 180 ]; then
 fi
 exec REAL_SLEEP "$@"
 ''',
+    "ls": r'''#!/bin/sh
+# The Captain claims the delta between the loop's two pre-poll checks.
+if [ -e "$STUB_DIR/claim-at-ls" ] && [ -e "$state/pr-delta.json" ]; then
+  rm -f "$STUB_DIR/claim-at-ls"
+  mv -f "$state/pr-delta.json" "$state/pr-delta.read.json"
+fi
+exec REAL_LS "$@"
+''',
     "date": r'''#!/bin/sh
 n=$(($(cat "$STUB_DIR/dates" 2>/dev/null || echo 0) + 1))
 printf '%s\n' "$n" > "$STUB_DIR/dates"
@@ -677,15 +685,16 @@ sys.exit(code)
 
 def run_loop(target: str, codes: list[int], clock: list[int], max_sleeps: int,
              heartbeat: bool = False, orca_fail: str | None = None, claim: bool = True,
-             claim_during: list[int] | None = None) -> tuple[list[str], Path]:
+             claim_during: list[int] | None = None, claim_at_ls: bool = False) -> tuple[list[str], Path]:
     root = temp_root()
     bin_dir, stub, state = root / "bin", root / "stub", root / "state with space"
     for path in (bin_dir, stub, state):
         path.mkdir()
     real_sleep = shutil.which("sleep") or "/bin/sleep"
+    real_ls = shutil.which("ls") or "/bin/ls"
     for name, body in LOOP_STUBS.items():
         path = (stub if name == "check" else bin_dir) / name
-        path.write_text(body.replace("REAL_SLEEP", real_sleep), encoding="utf-8")
+        path.write_text(body.replace("REAL_SLEEP", real_sleep).replace("REAL_LS", real_ls), encoding="utf-8")
         path.chmod(0o755)
     (stub / "codes").write_text("".join(f"{c}\n" for c in codes), encoding="utf-8")
     (stub / "clock").write_text("".join(f"{c}\n" for c in clock), encoding="utf-8")
@@ -698,7 +707,9 @@ def run_loop(target: str, codes: list[int], clock: list[int], max_sleeps: int,
         (stub / "no-claim").write_text("", encoding="utf-8")
     if claim_during:
         (stub / "claim-during").write_text(" ".join(map(str, claim_during)), encoding="utf-8")
-    env ={k: v for k, v in os.environ.items() if not k.startswith("ORCA_")}
+    if claim_at_ls:
+        (stub / "claim-at-ls").write_text("", encoding="utf-8")
+    env = {k: v for k, v in os.environ.items() if not k.startswith("ORCA_")}
     env.update({
         "PATH": f"{bin_dir}{os.pathsep}{env['PATH']}",
         "STUB_DIR": str(stub),
@@ -860,6 +871,13 @@ def test_wake_loop() -> None:
     sends, root = run_loop("term_9", codes=[10, 10], clock=[0, 180, 360], max_sleeps=2, claim=False,
                            claim_during=[2])
     check(len(sends) == 2, f"a delta written after a mid-poll claim needs its own wake, sent {len(sends)}")
+    shutil.rmtree(root)
+
+    sends, root = run_loop("term_9", codes=[10, 10], clock=[0, 180, 360], max_sleeps=2, claim=False,
+                           claim_at_ls=True)
+    check(len(sends) == 2,
+          f"a claim between the loop's pre-poll checks must not hide the next delta; read pr-delta.read.json's "
+          f"identity before testing pr-delta.json, sent {len(sends)}")
     shutil.rmtree(root)
 
 

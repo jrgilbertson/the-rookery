@@ -68,7 +68,7 @@ class MachineSetupTest(unittest.TestCase):
 
     def check_machine(
         self, args, *, command="npx", headers=None, posthog_enabled=True, expected_error="",
-        script=SCRIPT, cwd=None, codex_plugins=None, expected_status=None,
+        script=SCRIPT, cwd=None, codex_plugins=None,
     ):
         servers = [
             {
@@ -91,9 +91,8 @@ class MachineSetupTest(unittest.TestCase):
             [sys.executable, str(script)], text=True, capture_output=True,
             cwd=cwd or self.root, env={"HOME": str(self.root), "PATH": str(self.bin)}, timeout=10,
         )
-        if expected_status is None:
-            expected_status = 1 if expected_error else 0
-        self.assertEqual(result.returncode, expected_status)
+        # Any printed drift fails the check, so the exit status follows the output.
+        self.assertEqual(result.returncode, 1 if expected_error else 0)
         # Compare the entire diagnostic without echoing header values on failure.
         expected_stdout = expected_error + "\n" if expected_error else ""
         self.assertTrue(result.stdout == expected_stdout, "unexpected machine check output")
@@ -185,7 +184,7 @@ class MachineSetupTest(unittest.TestCase):
             del servers["shadcn"]
             self.write_agy_mcp_config(servers)
             self.check_machine(
-                **settings, expected_status=0, expected_error="\n".join((
+                **settings, expected_error="\n".join((
                     "Missing Antigravity MCP server: livekit-cloud",
                     "Missing Antigravity MCP server: shadcn",
                 )),
@@ -213,7 +212,7 @@ class MachineSetupTest(unittest.TestCase):
             self.stub_cli("agy", json.dumps([{"name": "compound-engineering", "enabled": True}]))
             self.check_machine(
                 **settings, codex_plugins={"earthtojake": json.dumps({"installed": []})},
-                expected_status=0, expected_error="\n".join((
+                expected_error="\n".join((
                     f"Missing Claude Code plugin: {plugin}",
                     f"Missing Codex plugin: {plugin}",
                     "Missing Antigravity plugin: text-to-cad",
@@ -226,7 +225,23 @@ class MachineSetupTest(unittest.TestCase):
         ))
         self.check_machine(
             ["@playwright/mcp", "--output-dir", DIRECTORY], headers={HEADER: "plugin-learn"},
-            expected_status=0, expected_error="Unlisted Claude Code plugin: text-to-cad@earthtojake",
+            expected_error="Unlisted Claude Code plugin: text-to-cad@earthtojake",
+        )
+
+    def test_missing_gh_extension(self):
+        line = "gh extension install github/gh-stack"
+        self.assertIn(line, DOCUMENT.splitlines())
+        (self.root / "MACHINE-SETUP.md").write_text(MANIFEST + "\n```bash\n" + line + "\n```\n")
+        self.check_machine(
+            ["@playwright/mcp", "--output-dir", DIRECTORY], headers={HEADER: "plugin-learn"},
+            expected_error="Missing gh extension: github/gh-stack",
+        )
+
+    def test_missing_language_server(self):
+        (self.bin / "pyright-langserver").unlink()
+        self.check_machine(
+            ["@playwright/mcp", "--output-dir", DIRECTORY], headers={HEADER: "plugin-learn"},
+            expected_error="Missing language server: pyright-langserver",
         )
 
 

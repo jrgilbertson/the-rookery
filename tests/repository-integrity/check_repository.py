@@ -31,6 +31,7 @@ FIXTURE_RUNNERS = (
     "tests/managing-issues/fixtures/run-config-checks.py",
     "tests/managing-obsidian-tasks/fixtures/run-asset-checks.py",
     "tests/repo-captain/fixtures/run-default-branch-tests.py",
+    "tests/repo-captain/fixtures/run-migration-rename-tests.py",
     "tests/repo-captain/fixtures/run-pr-check-tests.py",
     "tests/repository-integrity/check_catalog.py",
     "tests/repository-integrity/check_machine_setup.py",

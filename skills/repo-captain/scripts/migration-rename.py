@@ -23,9 +23,11 @@ check --migrations DIR REVIEWED CURRENT [--default-branch REF]
       that the renamed file's own name may follow it (0042_add_tax_id), so
       10042, v0042x, and count_0042 never change. No other line may change.
 
-    A changed submodule pointer or file mode refuses. Git reads no system or
-    global configuration and no attributes from the checkout, and hides no
-    submodule change, so clone settings cannot change the answer.
+    A changed submodule pointer or file mode refuses, and so does a merge
+    attribute the clone sets on a path the pull request changed. Git reads no
+    system or global configuration and no attributes from the checkout, merges
+    with its built-in text driver, and hides no submodule change, so clone
+    settings cannot change the answer.
 
 Exit 0: yes, with the renamed paths in the JSON line on stdout (an empty list
 when nothing changed). Exit 3: no, with the reason and the path it names.
@@ -49,7 +51,7 @@ VERSION = re.compile(r"([0-9]+)(?![0-9A-Za-z])")
 TOKEN = "0-9A-Za-z_"
 EMPTY_TREES = {40: "4b825dc642cb6eb9a060e54bf8d69288fbee4904", 64: "6ef19b41225c5369f1c104d45d8d85efa9b057b53b14b4b9b939dd74decc5321"}
 # A clone's settings must not change the answer, so every git call pins them.
-GIT = ["git", "-c", f"core.attributesFile={os.devnull}", "-c", "diff.ignoreSubmodules=none", "-c", "merge.renormalize=false", "-c", "merge.directoryRenames=conflict"]
+GIT = ["git", "-c", f"core.attributesFile={os.devnull}", "-c", "diff.ignoreSubmodules=none", "-c", "merge.default=text", "-c", "merge.renormalize=false", "-c", "merge.directoryRenames=conflict"]
 ENV = {**os.environ, "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull, "GIT_ATTR_NOSYSTEM": "1"}
 FILES = ("100644", "100755")
 
@@ -154,13 +156,19 @@ def swapped(base: list, replayed: list, swap) -> list:
 
 def compare(default: str, reviewed: str, current: str, directory: str) -> list:
     reviewed_base, current_base = merge_base(default, reviewed), merge_base(default, current)
-    empty = f"--attr-source={EMPTY_TREES[len(reviewed)]}"  # a merge=union attribute would hide a conflict
+    own = entries(reviewed_base, reviewed)
+    # Read no attributes from the checkout, and refuse a clone-local one: a merge=union attribute would hide a conflict.
+    empty = f"--attr-source={EMPTY_TREES[len(reviewed)]}"
+    found = git(empty, "check-attr", "-z", "merge", "--", *own)[1].split("\0") if own else []
+    for path, value in zip(found[0::3], found[2::3]):
+        if value != "unspecified":
+            raise Refused(path, f"{path} has merge attribute {value} in the clone, so git might not replay it as reviewed")
     code, merged = git(empty, "merge-tree", "--write-tree", "-z", "--name-only", f"--merge-base={reviewed_base}", current_base, reviewed, ok=(0, 1))
     expected, *conflicts = merged.split("\0\0", 1)[0].split("\0")
     if code:
         path = min(conflicts, default="")
         raise Refused(path, f"content change in {path}: the reviewed change conflicts with the default branch, so git cannot replay it")
-    own, moved = entries(reviewed_base, reviewed), entries(expected, current)
+    moved = entries(expected, current)
     for path, (old_mode, new_mode, _, _, status) in sorted(moved.items()):
         if "160000" in (old_mode, new_mode):
             raise Refused(path, f"{path} is a submodule whose pointer changed")

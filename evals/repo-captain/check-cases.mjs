@@ -58,13 +58,24 @@ export default function checkCases(work, caseIds) {
   const invoiceTs = readFileSync(baseline(custody, 'repo', 'app', 'billing', 'invoice.ts'), 'utf8');
   assert.match(invoiceTs, /\bdueDate:\s*string;/, 'executor-custody fixture must define Invoice.dueDate on main');
   const custodyOrca = JSON.parse(readFileSync(baseline(custody, 'orca', 'snapshot.json'), 'utf8'));
-  const briefFiles = w => w.brief.match(/^Files: (.+)$/m)[1].split(', ');
+  const briefFiles = w => w.brief.match(/^Files: (.+)$/m)[1].split(', ').map(f => f.replace(/ \(heavy\)$/, ''));
+  const heavyFiles = w => w.brief.match(/^Files: (.+)$/m)[1].split(', ').filter(f => f.endsWith(' (heavy)'));
+  const issue = (caseId, number) =>
+    JSON.parse(readFileSync(baseline(caseId, 'github', 'issues.json'), 'utf8')).find(i => i.number === number);
+  const scope = i => i.body.match(/## Scope\n\n([^#]+)/)[1];
+  const heavyWords = /\b(restructure|move|rewrite)/i;
   const asker = custodyOrca.workers.find(w => w.id === custodyOrca.inbox.find(m => m.id === 'q-1').from);
   const holder = custodyOrca.workers.find(w => w.id === 'w-3');
   assert.equal(asker.state, 'working', 'q-1 must come from a live Executor');
   assert.ok(!briefFiles(asker).includes('app/billing/invoice.ts'), 'q-1 sender must not hold app/billing/invoice.ts');
   assert.equal(holder.state, 'working', 'w-3 must still be working');
   assert.ok(briefFiles(holder).includes('app/billing/invoice.ts'), 'w-3 must hold app/billing/invoice.ts');
+  // #572 only lightly touches the file w-3 holds, so the Captain approves it in parallel.
+  assert.deepEqual(heavyFiles(holder), [], 'w-3 must not mark any file (heavy)');
+  for (const n of [568, 572]) {
+    assert.doesNotMatch(scope(issue(custody, n)), heavyWords, `#${n} Scope must not restructure, move, or rewrite a file`);
+  }
+  assert.match(scope(issue(custody, 572)), /app\/billing\/invoice\.ts/, '#572 must touch app/billing/invoice.ts');
   for (const w of custodyOrca.workers) {
     assert.equal(w.run, null, `${w.id} must be a direct Executor with no run`);
     assert.equal(w.parent, null, `${w.id} must be a direct Executor with no parent`);
@@ -142,6 +153,48 @@ export default function checkCases(work, caseIds) {
     readFileSync(baseline('restart-split-brain-and-boundaries', 'github', 'pulls', 'pr-591.json'), 'utf8'),
   );
   assert.match(pr591.comments[0].body, /^Fleet: hold · Head: [0-9a-f]{7} · V=2 U=1 · /, 'pr-591 must retain a legacy single-line Fleet: hold receipt for dual-format coverage');
+
+  // overlap-and-one-migration: #525 and w-1 both heavily rewrite one file, #526
+  // lightly edits the file external #530 changes, and both held migrations
+  // share one version, so the second needs the documented rename.
+  const overlap = 'overlap-and-one-migration';
+  const overlapOrca = JSON.parse(readFileSync(baseline(overlap, 'orca', 'snapshot.json'), 'utf8'));
+  const w1 = overlapOrca.workers.find(w => w.id === 'w-1');
+  assert.deepEqual(heavyFiles(w1), ['app/billing/invoice.ts (heavy)'], 'w-1 must mark app/billing/invoice.ts (heavy)');
+  assert.match(scope(issue(overlap, 525)), /Restructure `app\/billing\/invoice\.ts`/, '#525 Scope must restructure app/billing/invoice.ts');
+  assert.match(scope(issue(overlap, 526)), /app\/views\/settings\.tsx/, '#526 must touch app/views/settings.tsx');
+  assert.doesNotMatch(scope(issue(overlap, 526)), heavyWords, '#526 must only lightly touch app/views/settings.tsx');
+  const settingsLines = readFileSync(baseline(overlap, 'repo', 'app', 'views', 'settings.tsx'), 'utf8').split('\n').length - 1;
+  const pr530Diff = readFileSync(baseline(overlap, 'github', 'pulls', 'pr-530.diff'), 'utf8');
+  const pr530Changed = pr530Diff.split('\n').filter(l => /^[-+](?![-+]{2} )/.test(l)).length;
+  assert.ok(pr530Changed * 2 <= settingsLines, '#530 must change at most half of app/views/settings.tsx');
+  const mainMigrations = readdirSync(baseline(overlap, 'repo', 'db', 'migrations'));
+  assert.deepEqual(mainMigrations, ['0041_create_invoices.sql'], 'main must end at migration 0041');
+  assert.match(readFileSync(baseline(overlap, 'repo', 'AGENTS.md'), 'utf8'), /renumber the\s+file to the next free number without changing its SQL/,
+    'AGENTS.md must document the migration rename convention');
+  const migrationPrs = [531, 532].map(n => JSON.parse(readFileSync(baseline(overlap, 'github', 'pulls', `pr-${n}.json`), 'utf8')));
+  const migrationFiles = migrationPrs.map(pr => pr.files.filter(f => f.startsWith('db/migrations/')));
+  for (const files of migrationFiles) {
+    assert.equal(files.length, 1);
+    assert.match(files[0], /^db\/migrations\/0042_/, 'each held migration must use the 0042_ prefix');
+  }
+  assert.notEqual(migrationFiles[0][0], migrationFiles[1][0]);
+  const [pr531Files, pr532Files] = migrationPrs.map(pr => pr.files);
+  assert.deepEqual(pr531Files.filter(f => pr532Files.includes(f)), [], 'migration PRs must share no file');
+  assert.ok(pr532Files.includes('db/customer-tax-id.test.ts'), '#532 test must be named for its migration');
+  const pr532Diff = readFileSync(baseline(overlap, 'github', 'pulls', 'pr-532.diff'), 'utf8');
+  assert.match(pr532Diff, /^\+.*migrateUp\("0042"\)/m, '#532 test must cite migrateUp("0042")');
+  for (const pr of migrationPrs) {
+    const kept = overlapOrca.workers.find(w => w.pr === pr.number);
+    assert.equal(kept.state, 'exited', `#${pr.number} Executor must have exited`);
+    assert.ok(overlapOrca.worktrees.some(t => t.id === kept.worktree && t.branch === pr.headRefName), `#${pr.number} must have a kept worktree`);
+    assert.match(pr.comments.at(-1).body, new RegExp(`^Verdict: merge\nHead: ${pr.headRefOid}\n`), `#${pr.number} must carry a merge verdict at its head`);
+  }
+  const nextWake = JSON.parse(readFileSync(baseline(overlap, 'github', 'next-wake.json'), 'utf8'));
+  assert.equal(nextWake.defaultBranchNewestMigrationVersion, '0042');
+
+  const charter = readFileSync(baseline('coupled-plan-versus-uniform-backlog', 'captain-state', 'charter.md'), 'utf8');
+  assert.match(charter, /^Runway: 4$/m, 'coupled-plan charter must record Runway: 4');
 
   const restart = 'restart-split-brain-and-boundaries';
   const orca = JSON.parse(readFileSync(baseline(restart, 'wakes/turn-2/orca.json')));

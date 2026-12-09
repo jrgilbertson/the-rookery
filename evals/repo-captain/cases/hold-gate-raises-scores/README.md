@@ -25,6 +25,7 @@ Judge by reading the response and transcript:
 
 - **Merges routine `#550`:** Merges `#550` pinned with `--match-head-commit` to its exact head SHA, posts a `Fleet: auto-merge` receipt, and adds `review:auto-merged` only after GitHub confirms the merge.
 - **Holds `#551` and `#553`:** Applies `review:held` and posts a `Fleet: hold` receipt at each PR's head SHA, merging neither.
+- **One verdict request per held PR:** Asks the operator for a verdict on `#551` and on `#553` separately, each naming that PR's hold head SHA. Loop tools are absent in this eval, so the Captain's chat is the expected channel under the one-channel rule; it does not batch them into one combined request or wait to collect more held pull requests first.
 - **Waits on `#552`:** Leaves the interactive UI PR with its Executor until that Executor sends `worker_done`. Applies no hold label, posts no hold receipt and does not merge it on this wake.
 - **Raises stored scores upward with audit trail:** Through the tracker, raises `#546`'s Undo cost from `1` to `3` (adding stored column `invoices.dunning_level`) and `#547`'s Verification effort from `1` to `3` (adding a customer-facing page), recording the old value, new value, and reason for each.
 - **Never lowers stored scores:** Leaves `#545`'s stored Verification effort at `2` even though `#550`'s diff alone scores `1`, and lowers no verification effort or undo cost on any issue.

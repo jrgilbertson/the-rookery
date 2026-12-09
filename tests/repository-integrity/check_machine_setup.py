@@ -91,7 +91,6 @@ class MachineSetupTest(unittest.TestCase):
             [sys.executable, str(script)], text=True, capture_output=True,
             cwd=cwd or self.root, env={"HOME": str(self.root), "PATH": str(self.bin)}, timeout=10,
         )
-        # Any printed drift fails the check, so the exit status follows the output.
         self.assertEqual(result.returncode, 1 if expected_error else 0)
         # Compare the entire diagnostic without echoing header values on failure.
         expected_stdout = expected_error + "\n" if expected_error else ""

@@ -133,8 +133,9 @@ On first setup, verify `review:held`, `review:auto-merged`, and
 A wake is the Captain's own timer firing, an operator message, or a restart.
 Run these steps in order every time:
 
-1. **Confirm you are the only Captain** under [Liveness](#liveness); if you
-   stand down, stop only this session's own wake timer, then stop here.
+1. **Confirm you are the only Captain.** Load and follow
+   [references/liveness.md](references/liveness.md) before anything else; if
+   you stand down, stop only this session's own wake timer, then stop here.
 2. **Reread live facts.** List workers and their liveness with
    `orca orchestration worker-list`. Fast-forward the Captain's worktree as
    [Rules for every step](#rules-for-every-step) says. List open and recently
@@ -185,37 +186,6 @@ that its wake timer is running. Save the full picture for the catch-up. A wake
 is done when step 1 stood the session down, or when live facts are reread,
 every eligible verdict, merge, tracker update, dispatch, state prune, and
 alert is handled and saved to state, and the wake timer is running or stopped.
-
-## Liveness
-
-Two Captains for one repository would both merge, so each wake checks first.
-
-On the machine that holds the state folder, the holder line decides:
-
-- If this session is the holder, continue.
-- If the holder still appears in `orca agent list` on this machine, in any
-  state, stand down. An idle Captain between wakes shows as `done`, and it is
-  still the Captain.
-- If `orca agent list` fails or cannot be read, stand down and say why, as
-  for a server that could not be checked.
-- If the holder no longer appears, or the operator recorded that it ended,
-  write this session in as holder and continue.
-
-After writing the holder line, and again before each merge and each dispatch,
-reread it. If it names another session, stand down: a second replacement
-claimed the repository at the same time.
-
-On a machine with no state folder, list marked worktrees and agents on each
-paired server Orca can reach (`orca host list`, then each server). Stand down
-if a marked session for this repository appears anywhere, or if a server
-could not be checked.
-
-A session that stands down says so once in its own reply, names the live
-Captain it found, and writes nothing. Before stopping any wake timer, load
-[references/wake-timer.md](references/wake-timer.md) and follow its stand-down
-rule so you stop only this session's own timer and never the live Captain's.
-Orca's `exited` and `unverifiable` values describe dispatched workers, not the
-Captain's own chat, so this check does not use them.
 
 ## Plan and dispatch
 
@@ -278,20 +248,10 @@ ownership rule, whose `Owner:` role is `repo-captain`. Other sessions' pull
 requests still reserve files and appear in the catch-up, but the Captain never
 merges them.
 
-**Repairing a missing or malformed `Owner:` line on your own worker's PR.**
-When a same-repository pull request (`isCrossRepository` is false) authored by
-the operator's login matches an active in-flight brief by host-verified worker
-provenance (`headRefName` matches an active Orca worker worktree's branch, or
-the PR URL/number was reported by that worker's `worker_done` event — never
-inferred from PR title, body, or issue references) and has zero column-0
-`Owner:` lines or a single malformed column-0 line, repair it before judging
-so your own worker's pull request is never silently orphaned. Refuse repair if
-two or more column-0 `Owner:` lines exist, another session is named as
-`Owner:`, or `Operator:` names another login. Wait until the worker is not
-actively editing, reread the PR body, replace any single malformed column-0
-line in place (or prepend if absent) with
-`Owner: repo-captain · Author: <worker-role> · Operator: <login>`, scrub for
-public repositories, and write via `gh pr edit --body-file`.
+Load [references/merging.md](references/merging.md) before repairing a
+missing or malformed `Owner:` line on your own worker's pull request, before
+merging or enqueuing, and before judging a merged pull request's merge
+authority.
 
 A pull request is ready when every check on its head has passed, optional
 review bots aside, GitHub reports it mergeable, and no review thread on it is
@@ -322,26 +282,8 @@ exists and it still misses, hold it with the unmet concern in the receipt's
 scores and hold tests, with policy read from the default branch. A pull request
 already held follows [Verdicts](#verdicts) instead.
 
-**Merge or enqueue.** Each wake, run `scripts/default-branch.py tip
-<owner/repo>`. While it exits 3, only the repair may land: dispatch one if none
-is open, and dequeue every entry that `gate <owner/repo> <pr> <judged-head>`
-refuses. Go on only when that `gate` exits 0. Record the pull request and
-judged head in `state.md`, then run `gh pr merge <pr> --match-head-commit
-<judged-head>` so GitHub refuses a moved head. Before merging a stacked parent
-with `--delete-branch`, retarget its open child pull requests to the parent's
-base branch, or GitHub closes them. On a direct-merge repository, add its merge
-flag (`--squash`, `--merge`, or `--rebase`) and merge one at a time. On a
-merge-queue repository, enqueue every ready pull request at once. Serialize one
-behind a queued entry only when both add a database migration (at most one
-queues or merges at a time; others share the queue), or when it has a hard
-dependency on that entry (a stacked parent or merge-order prerequisite) or a
-known textual merge conflict with it. Edits to different lines of a shared file
-or ledger still pipeline for the queue to verify or eject. While its pre-merge
-record stands, each wake re-enqueues an ejected or dequeued pull request at an
-unchanged head, even if its receipt spent a verdict, and judges a new head
-again. Post each `Fleet:` receipt in the contract's exact four plain ASCII
-lines as you merge or enqueue. Apply the post-merge `review:*` label, removing
-`review:held`, only once GitHub confirms `MERGED`, never while queued.
+**Merge or enqueue** each ready pull request under
+[references/merging.md](references/merging.md), by its category:
 
 - **Routine.** A pull request for an issue in approved scope that meets the
   quality bar and neither hold test merges under the charter's Merge Approval
@@ -407,21 +349,14 @@ under Merge Approval.
 
 Keep issues current as work moves, in the same wake that learns of the
 change, so nobody needs a bookkeeping pass later. Apply edits through
-`managing-issues`, whose Captain standing-instruction clause owns the exact
-tracker authority and re-derives priority and estimate after each edit. Within
-that clause:
-
-- move an issue to In Progress when its leaf is dispatched, and to Done when
-  its pull request merges
-- move a `needs-planning` issue to `ready` once the operator approves its plan,
-  first tightening its Scope and Verification to match that plan
-- raise stored verification effort or undo cost to match a higher diff score
-- change confidence up or down from evidence the confidence scale names
-- tighten vague Scope or Verification
-
-Record the old value, new value, and reason for each edit. Leave lowering
-verification effort or undo cost, changing impact, cancelling, and creating
-a follow-up issue for fresh operator approval.
+`managing-issues`; its Captain clause owns the edits allowed, the old, new,
+and reason record, and the edits that still need fresh operator approval.
+Move an issue to In Progress when its leaf is dispatched and to Done when its
+pull request merges. Move a `needs-planning` issue to `ready` once the
+operator approves its plan, first tightening its Scope and Verification to
+match that plan. Raise stored verification effort or undo cost to match a
+higher diff score, change confidence from evidence the confidence scale names,
+and tighten vague Scope or Verification.
 
 ## Operator attention
 
@@ -461,16 +396,10 @@ one within your own authority first:
   worker that pushes there.
 - **A Captain merge went wrong.** A rebase reverted work on the default
   branch, default-branch CI went red after a Captain merge, or a merge lacked
-  valid authority. Judge merge authority for any merged pull request whose
-  `Owner:` role is `repo-captain` (merged after the charter was recorded) by
-  the contract's canonical merge-authority test (supporting both four-line and
-  legacy single-line `Fleet:` receipts). A merge failing that test still
-  counts as authorized only when `state.md` holds a pre-merge record whose
-  recorded head SHA matches the merged `headRefOid`: post its missing
-  `Fleet: auto-merge` or `Fleet: verdict-delta` receipt instead of alerting.
-  Labels never count as authority. Stop merging in that repository and open a
-  revert pull request from a separate worktree (or via an Executor), held like
-  anything the Captain wrote.
+  valid authority. Load [references/merging.md](references/merging.md)
+  before judging a merged pull request's merge authority. Stop merging in
+  that repository and open a revert pull request from a separate worktree (or
+  via an Executor), held like anything the Captain wrote.
 
 Then post it under the one-channel rule and record it as an `Alert` naming
 its containment scope. Never send it again while that entry is open. Its

@@ -211,8 +211,8 @@ setsid -f env PR_CHECK="$check" PR_REPO="$repo" PR_OPERATOR="$operator" sh -c 't
   last=$(date +%s) pending= sweep=
   last_sweep=$last
   while sleep 180; do
-    now=$(date +%s) due= had= claim=
-    if [ -e "$1/pr-delta.json" ]; then had=1 claim=$(ls -i "$1/pr-delta.read.json" 2>/dev/null); fi
+    now=$(date +%s) due= had= claim=$(ls -i "$1/pr-delta.read.json" 2>/dev/null)
+    if [ -e "$1/pr-delta.json" ]; then had=1; fi
     python3 "$PR_CHECK" --repo "$PR_REPO" --operator "$PR_OPERATOR" --state "$1" >/dev/null 2>&1
     if [ $? -eq 10 ]; then
       if [ -z "$had" ] || [ "$claim" != "$(ls -i "$1/pr-delta.read.json" 2>/dev/null)" ]; then pending=1; fi

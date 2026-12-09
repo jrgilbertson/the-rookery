@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Tell the repo-captain wake loop whether GitHub pull-request state moved.
 
-One read-only GraphQL query becomes a structural snapshot (no titles, branch
-names, or comment bodies). Same-repository open pull requests whose head branch
-is listed in $state/ignore-branches advance the snapshot without waking.
+One read-only GraphQL query becomes a structural snapshot that stores no titles,
+branch names, or comment bodies; bodies are read only to skip the Captain's own
+`Fleet:` receipts. Same-repository open pull requests whose head branch is
+listed in $state/ignore-branches advance the snapshot without waking.
 Exit 0: nothing moved. Exit 10: wake the Captain and read pr-delta.json.
 Exit 1: the fetch failed below the wake threshold.
 """
@@ -25,7 +26,7 @@ query($owner: String!, $name: String!) {
         number headRefName isCrossRepository headRefOid mergeable mergeStateStatus mergeQueueEntry { state }
         reviewThreads(last: 50) { nodes { isResolved comments(last: 20) { nodes { updatedAt } } } }
         latestOpinionatedReviews(first: 10) { nodes { state updatedAt } }
-        comments(last: 10) { nodes { id updatedAt author { login } } }
+        comments(last: 10) { nodes { id body updatedAt author { login } } }
       }
     }
     mergedPRs: pullRequests(states: MERGED, first: 50, orderBy: {field: UPDATED_AT, direction: DESC}) {
@@ -90,7 +91,8 @@ def open_entry(pr: dict, operator: str) -> dict:
     unresolved = [thread for thread in pr["reviewThreads"]["nodes"] if not thread["isResolved"]]
     thread_times = [c["updatedAt"] for thread in unresolved for c in thread["comments"]["nodes"]]
     changes = [r["updatedAt"] for r in pr["latestOpinionatedReviews"]["nodes"] if r["state"] == "CHANGES_REQUESTED"]
-    mine = [c for c in pr["comments"]["nodes"] if (c.get("author") or {}).get("login") == operator]
+    mine = [c for c in pr["comments"]["nodes"]  # the Captain posts its Fleet: receipts as the operator
+            if (c.get("author") or {}).get("login") == operator and not (c.get("body") or "").startswith("Fleet:")]
     latest = max(mine, key=lambda c: (c["updatedAt"], c["id"]), default=None)
     queue = pr.get("mergeQueueEntry")
     return {

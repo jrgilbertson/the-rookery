@@ -1,8 +1,8 @@
 ---
 name: repo-captain
-description: "Run one persistent Captain or team lead for a repo in Orca. Start, resume, or check a multi-epic fleet, order overlapping files or migrations, merge routine PRs, pull forward the operator's issues, carry out verdicts, or report what needs the operator. Not for one plan or PR (ce-work), cross-repo reviews (reviewing-prs), or issue edits alone (managing-issues)."
+description: "Run one persistent Captain or team lead for a repo in Orca. Start, resume, or check a multi-epic fleet, order overlapping files or migrations, merge routine PRs, pull forward the operator's issues, carry out verdicts, or report what needs the operator. Not for one plan or PR (ce-work) or issue edits alone (managing-issues)."
 license: MIT
-compatibility: "Requires Orca CLI (github.com/stablyai/orca), git, authenticated gh, python3 3.9+, a session-owned wake timer, managing-issues, gh-stack (github.com/github/gh-stack), and Compound Engineering's lfg, ce-brainstorm, ce-plan, ce-work, ce-code-review, ce-test-browser, ce-commit-push-pr, ce-babysit-pr, and ce-resolve-pr-feedback (github.com/EveryInc/compound-engineering-plugin). Optional: reviewing-prs; impeccable (github.com/pbakaus/impeccable) for UI and for asking the operator through its Loop."
+compatibility: "Requires Orca CLI (github.com/stablyai/orca), git, authenticated gh, python3 3.9+, a session-owned wake timer, managing-issues, gh-stack (github.com/github/gh-stack), and Compound Engineering's lfg, ce-brainstorm, ce-plan, ce-work, ce-code-review, ce-test-browser, ce-commit-push-pr, ce-babysit-pr, and ce-resolve-pr-feedback (github.com/EveryInc/compound-engineering-plugin). Optional: impeccable (github.com/pbakaus/impeccable) for UI and for asking the operator through its Loop."
 ---
 
 # Repo Captain

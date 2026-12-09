@@ -100,12 +100,7 @@ RULE_COPIES = (
     "skills/managing-issues/references/prioritization.md",
 )
 
-# Each skill ships its own copy of the review contract, because a package
-# cannot read another package's files. The copies must stay byte-identical.
-CONTRACT_COPIES = (
-    "skills/reviewing-prs/references/review-contract.md",
-    "skills/repo-captain/references/review-contract.md",
-)
+CONTRACT = "skills/repo-captain/references/review-contract.md"
 
 
 def candidate_files() -> list[Path]:
@@ -327,7 +322,6 @@ ARCHIVED_EVAL_RECORDS = {
     "ac1cdded189a5b88fb206fd647bd0a22d5c63ac958e5992ab553bb3b8e02aca4",  # personal-chief-of-staff/2026-11-30-promptfoo
     "872e0cd535ea65df322ccccacffb33f9a9ef184b8bbad30b4585b98db10b5b3d",  # personal-chief-of-staff/2026-11-30-promptfoo-playbook-rules
     "48de649429f8e51588adf21d3425e19e03d50486adf1a64c4629837e1040d838",  # repo-captain/2026-11-28-promptfoo
-    "2ffda17dfecf65f36b66451be00f881a9a5fd514632aa8a1a74af28424dc0b35",  # reviewing-prs/2026-11-28-promptfoo
 }
 
 
@@ -416,25 +410,6 @@ def check_rule_copies(errors: list[str]) -> None:
             errors.append(f"{copy}: '{RULE_HEADING}' section differs from {RULE_SOURCE}")
 
 
-def check_contract_copies(errors: list[str]) -> None:
-    paths = [ROOT / copy for copy in CONTRACT_COPIES]
-    if not any(path.exists() for path in paths):
-        return
-    contents: list[bytes | None] = []
-    for copy, path in zip(CONTRACT_COPIES, paths):
-        if path.is_symlink():
-            contents.append(None)  # main() reports the symbolic link itself
-        elif not path.is_file():
-            errors.append(f"{copy}: missing; it must be a copy of the shared review contract")
-            contents.append(None)
-        else:
-            contents.append(path.read_bytes())
-    first = contents[0]
-    for copy, content in zip(CONTRACT_COPIES[1:], contents[1:]):
-        if first is not None and content is not None and content != first:
-            errors.append(f"{copy}: differs from {CONTRACT_COPIES[0]}")
-
-
 def check_contract_factor_lines(errors: list[str]) -> None:
     source = ROOT / RULE_SOURCE
     if source.is_symlink() or not source.is_file():
@@ -444,20 +419,18 @@ def check_contract_factor_lines(errors: list[str]) -> None:
     if section is None:
         return  # check_rule_copies reports a missing or repeated section
     factors = [line for line in section.splitlines() if line.startswith("- ")]
-    for copy in CONTRACT_COPIES:
-        path = ROOT / copy
-        if path.is_symlink() or not path.is_file():
-            continue
-        contract = readable_text(path)
-        if contract is not None and any(line not in contract.splitlines() for line in factors):
-            errors.append(f"{copy}: its factor lines differ from the '{RULE_HEADING}' section of {RULE_SOURCE}")
+    path = ROOT / CONTRACT
+    if path.is_symlink() or not path.is_file():
+        return
+    contract = readable_text(path)
+    if contract is not None and any(line not in contract.splitlines() for line in factors):
+        errors.append(f"{CONTRACT}: its factor lines differ from the '{RULE_HEADING}' section of {RULE_SOURCE}")
 
 
 def main() -> int:
     errors: list[str] = []
     check_tracked_transient_paths(errors)
     check_rule_copies(errors)
-    check_contract_copies(errors)
     check_contract_factor_lines(errors)
     checked_files: set[str] = set()
     directory_examples_used: dict[str, set[str]] = {}

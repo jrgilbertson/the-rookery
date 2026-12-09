@@ -17,7 +17,7 @@ owns needs a card when all of these hold:
   mergeable;
 - no operator `Verdict:` comment on it is newer than that receipt;
 - `state.md` holds no rework record for it;
-- `state.md` holds no `Verdict cards` record for that hold head, whether open,
+- `state.md` holds no `Verdict cards` record for that receipt, whether open,
   dismissed, or failed.
 
 Restarts, missed wakes, and pull requests held before verdict cards existed
@@ -72,16 +72,19 @@ or other people's data; otherwise the card carries the preview target and no
 images.
 
 Write a `Verdict cards` record in `state.md` with the returned card ID. When
-the post fails, record it as failed and ask in the Captain's chat under the
-one-channel rule instead.
+the post fails, record it as failed, ask in the Captain's chat under the
+one-channel rule instead, and then mark the record asked. A failed record not
+yet marked asked gets its chat request at the next wake, so a crash between
+the two never leaves the pull request unasked.
 
 ## Reading and transcribing an answer
 
 At wake step 3, read each open card with `loop.answer`. Transcribe an answer
 only when all of these hold:
 
-- it comes from the card ID the `Verdict cards` record holds for the current
-  hold head;
+- it comes from the card ID the `Verdict cards` record holds for the newest
+  `hold` receipt, so a card posted before a later hold, even one at the same
+  head, never overrides it;
 - `loop.answer`'s `answeredBy` is the operator's Loop identity the charter
   records;
 - no operator `Verdict:` comment on the pull request is newer than the card's
@@ -96,10 +99,13 @@ Post the answer as the contract's three-line `Verdict:` comment, with
 `merge` or `request changes`, the card's head as the full 40-character
 `Head:`, and the operator's note on the `Notes:` line. In a public repository,
 scrub the note of private paths, private repository names, and credentials
-before posting, and keep the full note for the rework record. Then clear the
-`Verdict cards` record and act on the verdict under `SKILL.md`'s Verdicts
-section. A crash between posting the comment and clearing the record is
-harmless: at the next wake, the posted comment is the newer verdict.
+before posting, and keep the full note for the rework record. For
+`request changes`, write that rework record, keyed by the card's head, before
+posting the comment, so no crash can lose the full note. After the comment
+posts, clear the `Verdict cards` record and act on the verdict under
+`SKILL.md`'s Verdicts section. A crash between posting the comment and
+clearing the record is harmless: at the next wake, the posted comment is the
+newer verdict.
 
 ## Other outcomes
 
@@ -115,7 +121,8 @@ harmless: at the next wake, the posted comment is the newer verdict.
 ## Replacing and withdrawing
 
 When the pull request returns to the operator with a new `hold` receipt,
-post a new card under the same `question_key`, which replaces the old one,
-and record the new card ID for the new hold head. When the pull request
-merges or closes, withdraw its open card with `loop.withdraw` and clear the
-record. A pull request never has more than one open verdict card.
+even at the same head, post a new card under the same `question_key`, which
+replaces the old one, and record the new card ID for the new receipt. When the
+pull request merges or closes, withdraw its open card with `loop.withdraw`
+and clear the record. A pull request never has more than one open verdict
+card.

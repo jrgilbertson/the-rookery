@@ -128,7 +128,8 @@ enforces:
   and catalog mismatches, report each passing package's body line count, and
   accept a 500-line body while rejecting 501 lines.
 - [`tests/repository-integrity/check_machine_setup.py`](repository-integrity/check_machine_setup.py)
-  runs `scripts/check-machine-setup.py` against offline Codex MCP configurations.
+  runs `scripts/check-machine-setup.py` against offline configurations, including
+  Orca Claude profile homes, and checks that any printed drift exits with status 1.
 - [`tests/repository-integrity/check_repository.py`](repository-integrity/check_repository.py):
   exercises failure paths in `repository.py`, `lint.sh`, `fixtures.sh`, and
   `sync-global-agents.sh` (malformed content, tracked transient artifacts,

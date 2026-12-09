@@ -104,14 +104,14 @@ hold only what those sources cannot show.
 
 - `charter.md` holds the operator's recorded words, quoted with the date:
   approved scope, Merge Approval, each per-issue held-change pre-authorization
-  naming its issue, the Loop workspace, and standing instructions such as "stop
-  pulling forward". A pre-authorization never extends to an issue added later.
+  naming its issue, the Loop workspace, the operator's Loop identity, and
+  standing instructions such as "stop pulling forward". A pre-authorization never extends to an issue added later.
 - `state.md` stays active-only. Load [references/state-file.md](references/state-file.md)
   before reading or writing it; it lists every record (holder, timer, briefs,
   pre-merge, rework, bounce, `## Unread Autonomous Calls`, typed
   `Open decisions`, stall notice) with its clear condition and format.
   - **Rewrite, don't patch.** When `state.md` passes about 120 lines, and
-    after each Review Round or wave completes, rewrite the whole file from
+    after each wave completes, rewrite the whole file from
     live GitHub, tracker, and Orca facts, carrying over only records whose
     clear conditions are unmet.
   - **No history.** Keep no resolved wave summaries, old handoff narratives,
@@ -130,7 +130,8 @@ On first setup, verify `review:held`, `review:auto-merged`, and
 
 ## Every wake
 
-A wake is the Captain's own timer firing, an operator message, or a restart.
+A wake is the Captain's own timer firing, an operator message, a Loop answer
+arriving, or a restart.
 Run these steps in order every time:
 
 1. **Confirm you are the only Captain.** Load and follow
@@ -151,7 +152,8 @@ Run these steps in order every time:
    that routine pull-forward will be on once approved unless they say to stop.
    Dispatch nothing and merge nothing until both are recorded. Read Impeccable
    Loop answers with `loop.answer` here, so an answer applies before any merge
-   or dispatch in this wake.
+   or dispatch in this wake, and transcribe verdict-card answers under
+   [references/verdict-cards.md](references/verdict-cards.md).
 4. **Reconcile state with live facts.** Before writing any new update, delete
    every `state.md` row whose clear condition is met, checking settled
    pre-merge records, finished rework records, and completed or abandoned
@@ -296,8 +298,9 @@ already held follows [Verdicts](#verdicts) instead.
 - **Pre-authorized.** A held change that a charter per-issue pre-authorization
   covers merges like a routine one, naming the pre-authorization in `Detail:`
   and recording the merge in `state.md`'s `## Unread Autonomous Calls`.
-- **Held.** Everything else gets `review:held` and a four-line `Fleet: hold`
-  receipt. While waiting for a verdict, the Captain may rebase it in its kept
+- **Held.** Everything else gets `review:held`, a four-line `Fleet: hold`
+  receipt, and its own Loop verdict card under
+  [references/verdict-cards.md](references/verdict-cards.md). While waiting for a verdict, the Captain may rebase it in its kept
   worktree to stay mergeable, never while it sits in a merge queue.
 - **Worktrees.** Keep every `OPEN`, held, merge-queue, and rework checkout.
   Remove Executor worktrees by the teardown in
@@ -307,9 +310,9 @@ already held follows [Verdicts](#verdicts) instead.
 
 ## Verdicts
 
-Verdict comments on GitHub are the only handoff from the operator's Review
-Round. Act on them at the next wake, or at once when the operator says
-verdicts are in. A verdict counts only under the contract's trust rules. It is
+A verdict comes from a verdict-card answer you transcribe, a `Verdict:`
+comment the operator posts on GitHub, or the operator's words in this chat.
+Act on it at the next wake, or at once when the operator gives it. A verdict counts only under the contract's trust rules. It is
 spent once a later valid `Fleet:` receipt from the Captain (in either the
 four-line or legacy single-line format) sits on the same pull request, or once
 `state.md` records the rework started for that verdict comment ID or reviewed
@@ -327,7 +330,8 @@ head, so a restart or a later wake never acts on it twice.
     changed.
 - **Request changes.** Record the rework in `state.md` keyed by pull request
   plus the verdict comment ID or reviewed head, then dispatch it with the
-  verdict's notes as the brief amendment in the pull request's kept worktree.
+  verdict's notes (a verdict card's full, unscrubbed note) as the brief
+  amendment in the pull request's kept worktree.
   When the rework lands, post a new four-line `Fleet: hold` receipt at the new
   head (and clear the rework record from `state.md`).
 

@@ -28,8 +28,14 @@ holds the rewrite and no-history rules, and its wake step 4 holds the prune.
   push triggers and the prior default-branch commit also has zero checks, or
   when a subsequent timer wake (or any wake at least 10 minutes after
   `mergedAt`) still observes zero checks on the merge commit.
+- **Verdict cards** (pull request number, hold head, Loop card ID, and
+  whether the card is open, dismissed, or failed to post; see
+  [verdict-cards.md](verdict-cards.md)): a dismissal, expiry, or failed post
+  keeps the record for that hold head. Cleared once the `Verdict:` comment
+  posts, a new `hold` receipt posts, or the pull request merges or closes.
 - **Rework records** (keyed by pull request number plus the `request changes`
-  verdict comment ID or reviewed head): cleared once the post-rework
+  verdict comment ID or reviewed head, and holding the operator's full,
+  unscrubbed note when the verdict came from a verdict card): cleared once the post-rework
   `Fleet: hold` receipt posts on GitHub or the pull request merges or closes.
 - **Bounce records** (keyed by pull request number plus the head that missed
   `SKILL.md`'s quality bar): cleared once the pull request merges, closes, or

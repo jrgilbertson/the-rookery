@@ -19,6 +19,9 @@ overlap, worktree, and alert rules stay in `SKILL.md`.
   creating a new worktree. Before any start into a kept worktree, check
   `orca orchestration worker-list` for a live worker already in that worktree
   and adopt it rather than start a second one.
+- **UI/UX leaves.** Run a UI/UX leaf and its rework on the Captain's own
+  machine, so the Captain can read its screenshots to attach them to the
+  verdict card.
 
 ## Worker brief template
 
@@ -95,6 +98,11 @@ Any brief for a UI/UX leaf adds these instructions without changing how `lfg` ru
 - **Design judgment.** UI Executors ask the operator for design
   choices themselves, through Impeccable and Loop as their own instructions
   say, including interactive `impeccable critique` and `/impeccable live`.
+- **Screenshots for the verdict card.** Capture the final pushed head at
+  1280 px and 390 px wide against fixture or seeded data. Keep the PNG files
+  in a per-run directory outside the repository, name their absolute paths in
+  `worker_done`, and add a line confirming they show no secrets, tokens, or
+  other people's data.
 
 ## Teardown
 

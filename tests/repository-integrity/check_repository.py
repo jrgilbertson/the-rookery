@@ -1015,7 +1015,6 @@ def write_runner(path: Path, body: str) -> None:
 
 
 def fixture_environment(log_root: Path) -> dict[str, str]:
-    # A private TMPDIR shows whether the gate removed its log directory.
     log_root.mkdir(exist_ok=True)
     return {**os.environ, "TMPDIR": str(log_root)}
 
@@ -1076,7 +1075,6 @@ def check_fixture_runners(temporary_root: Path) -> None:
     parent_runner.parent.unlink()
     subprocess.run(["git", "rm", "-q", "--cached", "tests/parent/run-parent.sh"], cwd=unsafe, check=True)
 
-    # Discovery is the roster: a runner no list names still runs.
     write_runner(unsafe / "tests/unlisted/run-unlisted.sh", f"printf ran >{marker}\n")
     unlisted_result = run_fixture_gate(unsafe, log_root)
     require(
@@ -1139,7 +1137,6 @@ def check_fixture_runners(temporary_root: Path) -> None:
         f"fixture check left log directories behind: {sorted(log_root.iterdir())}",
     )
 
-    # Stopping the gate stops the runners it started.
     interrupted = make_fixture_repository(temporary_root, "fixture-interrupted")
     slow_started = temporary_root / "slow-started"
     slow_finished = temporary_root / "slow-finished"

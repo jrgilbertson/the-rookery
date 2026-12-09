@@ -5,7 +5,7 @@ repo_root=$(git rev-parse --show-toplevel)
 cd "$repo_root"
 export PYTHONDONTWRITEBYTECODE=1
 
-# Git discovery is the roster; sorting fixes the order logs are replayed in.
+# Sorting fixes the order logs are replayed in.
 discovered=()
 while IFS= read -r -d '' task_runner; do
   # Git still lists unstaged deletions; retain symlinks for the safety check.
@@ -73,26 +73,25 @@ while IFS= read -r variable; do
   unset "$variable"
 done < <(git rev-parse --local-env-vars)
 
-# Start every runner at once, each with its own log. If the gate is stopped
-# early, stop the runners it started and remove their logs.
+# Non-interactive Bash starts background jobs with SIGINT ignored, so an
+# interrupted or failed gate kills the runners it started.
 log_dir=$(mktemp -d "${TMPDIR:-/tmp}/rookery-fixtures.XXXXXX")
 trap 'kill $(jobs -p) 2>/dev/null || true; rm -rf "$log_dir"' EXIT
 pids=()
-index=0
-for runner in "${discovered[@]}"; do
+for index in "${!discovered[@]}"; do
+  runner=${discovered[$index]}
   case "$runner" in
-    *.sh) bash "$runner" >"$log_dir/$index.log" 2>&1 & ;;
-    *.py) python3 "$runner" >"$log_dir/$index.log" 2>&1 & ;;
+    *.sh) interpreter=bash ;;
+    *) interpreter=python3 ;;
   esac
+  "$interpreter" "$runner" >"$log_dir/$index.log" 2>&1 &
   pids+=("$!")
-  index=$((index + 1))
 done
 
-# Wait in path order so output is the same however the runners finish. A
-# counter, not an array, records failures so an all-pass run expands nothing.
+# A counter, not an array, records failures so an all-pass run expands nothing.
 failures=0
-index=0
-for runner in "${discovered[@]}"; do
+for index in "${!discovered[@]}"; do
+  runner=${discovered[$index]}
   status=0
   wait "${pids[$index]}" || status=$?
   echo "fixtures: $runner"
@@ -101,7 +100,6 @@ for runner in "${discovered[@]}"; do
     echo "fixtures: $runner failed with exit status $status" >&2
     failures=$((failures + 1))
   fi
-  index=$((index + 1))
 done
 
 if [[ $failures -ne 0 ]]; then

@@ -100,7 +100,6 @@ RULE_COPIES = (
     "skills/managing-issues/references/prioritization.md",
 )
 
-# The review contract carries the rule's factor lines, so it must keep them exact.
 CONTRACT = "skills/repo-captain/references/review-contract.md"
 
 

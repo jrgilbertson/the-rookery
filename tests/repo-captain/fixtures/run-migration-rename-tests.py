@@ -269,6 +269,17 @@ def one_byte_change_to_the_renamed_sql(repo: Repo) -> None:
 
 
 @case
+def deleting_a_different_migration(repo: Repo) -> None:
+    first, second = f"{MIGRATIONS}/0001_add_index.sql", f"{MIGRATIONS}/0002_add_index.sql"
+    base = repo.commit(repo.base, {first: SQL, second: SQL})
+    repo.publish(base)
+    reviewed = repo.commit(base, {first: None})
+    current = repo.commit(base, {second: None})
+    code, out = repo.run(reviewed, current)
+    check(code == 3 and first in out.get("reason", ""), f"deleting a different migration is not a rename and must refuse: {code} {out}")
+
+
+@case
 def rename_plus_an_unrelated_edit(repo: Repo) -> None:
     reviewed = repo.commit(repo.base, {OLD: SQL})
     current = repo.commit(repo.base, {NEW: SQL, "README.md": "readme, edited\n"})

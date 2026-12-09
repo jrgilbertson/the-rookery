@@ -216,7 +216,7 @@ def compare(reviewed: tuple, current: tuple, directory: str) -> list:
     renames = []
     for old in only_reviewed:
         candidates = [new for new in only_current if is_rename(old, new, directory)]
-        if len(candidates) != 1:
+        if before[old][0] != "A" or len(candidates) != 1:
             raise Refused(old, f"{old} is in the reviewed change but has no single migration rename in the current one")
         new = candidates[0]
         if before[old] != after[new]:

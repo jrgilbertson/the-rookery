@@ -6,22 +6,22 @@ cd "$repo_root"
 export PYTHONDONTWRITEBYTECODE=1
 
 # Git discovery is the roster; sorting fixes the order logs are replayed in.
-runners=()
+discovered=()
 while IFS= read -r -d '' task_runner; do
   # Git still lists unstaged deletions; retain symlinks for the safety check.
   if [[ -e "$task_runner" || -L "$task_runner" ]]; then
-    runners+=("$task_runner")
+    discovered+=("$task_runner")
   fi
 done < <(git ls-files --cached --others --exclude-standard -z -- \
   'tests/**/run-*.sh' 'tests/**/run-*.py' 'tests/**/check_*.py' | LC_ALL=C sort -zu)
 
-# Bash before 4.4 treats "${runners[@]}" as unbound when the array is empty.
-if [[ ${#runners[@]} -eq 0 ]]; then
+# Bash before 4.4 treats "${discovered[@]}" as unbound when the array is empty.
+if [[ ${#discovered[@]} -eq 0 ]]; then
   echo "fixtures: no runners discovered under tests/" >&2
   exit 1
 fi
 
-if ! python3 - "$repo_root" "${runners[@]}" <<'PY'
+if ! python3 - "$repo_root" "${discovered[@]}" <<'PY'
 import sys
 from pathlib import Path
 
@@ -60,7 +60,7 @@ then
   exit 1
 fi
 
-for runner in "${runners[@]}"; do
+for runner in "${discovered[@]}"; do
   case "$runner" in
     *.sh | *.py) ;;
     *) echo "fixtures: unsupported runner $runner" >&2; exit 1 ;;
@@ -79,7 +79,7 @@ log_dir=$(mktemp -d "${TMPDIR:-/tmp}/rookery-fixtures.XXXXXX")
 trap 'kill $(jobs -p) 2>/dev/null || true; rm -rf "$log_dir"' EXIT
 pids=()
 index=0
-for runner in "${runners[@]}"; do
+for runner in "${discovered[@]}"; do
   case "$runner" in
     *.sh) bash "$runner" >"$log_dir/$index.log" 2>&1 & ;;
     *.py) python3 "$runner" >"$log_dir/$index.log" 2>&1 & ;;
@@ -92,7 +92,7 @@ done
 # counter, not an array, records failures so an all-pass run expands nothing.
 failures=0
 index=0
-for runner in "${runners[@]}"; do
+for runner in "${discovered[@]}"; do
   status=0
   wait "${pids[$index]}" || status=$?
   echo "fixtures: $runner"

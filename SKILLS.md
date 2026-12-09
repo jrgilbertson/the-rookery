@@ -117,9 +117,10 @@ Run `lefthook run pre-push --force` before shipping. The `pre-push` gate in
   repository text/JSON/links (`scripts/checks/repository.py`), shell/Python/Ruby/YAML
   syntax, and GitHub Actions workflows (`actionlint`).
 - `current-tree-secrets`: scans the working tree with `gitleaks`.
-- `fixtures` (`scripts/checks/fixtures.sh`): verifies the explicit runner roster
-  and executes the deterministic offline runners listed in
-  [Fixture runners](tests/README.md#fixture-runners-scriptschecksfixturessh).
+- `fixtures` (`scripts/checks/fixtures.sh`): discovers the deterministic
+  offline runners listed in
+  [Fixture runners](tests/README.md#fixture-runners-scriptschecksfixturessh),
+  rejects unsafe runner paths, and runs them in parallel with logs in path order.
 - `global-agents-freshness` (`scripts/sync-global-agents.sh --check`): confirms
   `GLOBAL-AGENTS.md` matches the maintainer's local global guidance when
   `rookery.globalAgentsSource` is configured (no-op when unset).

@@ -32,11 +32,14 @@ running the gate grades the tree without installing Git hooks):
 - **`current-tree-secrets`**: runs `gitleaks dir --redact --no-banner
   --no-color .` to scan the working tree for secrets.
 - **`fixtures`** ([`scripts/checks/fixtures.sh`](../scripts/checks/fixtures.sh)):
-  confirms its explicit runner roster matches every discovered
-  `tests/**/run-*.sh`, `tests/**/run-*.py`, and `tests/**/check_*.py` regular
-  file inside the repository (rejecting symlinks and escaping paths), unsets
-  Git hook-local environment variables, and runs the offline runners
-  listed below.
+  discovers every tracked or untracked, non-ignored `tests/**/run-*.sh`,
+  `tests/**/run-*.py`, and `tests/**/check_*.py` file and runs it; there is
+  no roster to update. Before any runner starts, it fails if it finds no
+  runners or any runner that is a symlink, sits under a symlinked directory,
+  escapes the repository, or is not a regular file. It then unsets Git
+  hook-local environment variables, starts the offline runners listed below
+  in parallel, and prints each runner's `fixtures: <path>` header and log in
+  sorted path order. It names every failed runner and exits 1 if any failed.
 - **`global-agents-freshness`**
   ([`scripts/sync-global-agents.sh`](../scripts/sync-global-agents.sh)
   `--check`): when a maintainer opts in via `git config
@@ -146,8 +149,9 @@ This directory owns deterministic fixture checks. [EVALS.md](../EVALS.md)
 covers behavioral evaluation and its records.
 
 Each fixture runner creates disposable state and requires no model calls.
-Retain synthetic fixture inputs that these tests consume. Add a runner to the
-explicit roster in `scripts/checks/fixtures.sh` when adding a deterministic
-helper test; discovery checks that the roster is complete. Fixtures in this
+Retain synthetic fixture inputs that these tests consume. A new deterministic
+helper test named to match `scripts/checks/fixtures.sh` discovery runs without
+further registration. Runners run concurrently, so each must keep its state in
+its own temporary directory. Fixtures in this
 public repository must be synthetic and safe to publish. Keep real-use traces,
 private session logs, and generated review pages outside the repository.

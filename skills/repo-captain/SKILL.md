@@ -316,8 +316,8 @@ already held follows [Verdicts](#verdicts) instead.
 
 ## Verdicts
 
-A verdict comes from a verdict-card answer you transcribe, a `Verdict:`
-comment the operator posts on GitHub, or the operator's words in this chat.
+A verdict comes from a `Verdict:` comment the operator posts on GitHub, or from a verdict-card answer or the
+operator's words in this chat, which you first post at that head as the contract's three-line `Verdict:` comment.
 Act on it at the next wake, or at once when the operator gives it. A verdict counts only under the contract's trust rules. It is
 spent once a later valid `Fleet:` receipt from the Captain (in either the
 four-line or legacy single-line format) sits on the same pull request, or once

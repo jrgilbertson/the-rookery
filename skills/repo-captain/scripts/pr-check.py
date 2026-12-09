@@ -21,7 +21,7 @@ from datetime import datetime, timezone
 QUERY = """
 query($owner: String!, $name: String!) {
   repository(owner: $owner, name: $name) {
-    openPRs: pullRequests(states: OPEN, first: 20, orderBy: {field: CREATED_AT, direction: DESC}) {
+    openPRs: pullRequests(states: OPEN, first: 50, orderBy: {field: CREATED_AT, direction: DESC}) {
       pageInfo { hasNextPage } nodes {
         number headRefName isCrossRepository headRefOid mergeable mergeStateStatus mergeQueueEntry { state }
         reviewThreads(last: 50) { nodes { isResolved comments(last: 20) { nodes { updatedAt } } } }

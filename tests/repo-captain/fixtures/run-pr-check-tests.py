@@ -461,10 +461,10 @@ def test_delta_union() -> None:
 def test_truncated_open_window() -> None:
     h = Harness(temp_root())
     baseline(h, "truncated")
-    h.open += [open_pr(number) for number in range(3, 21)]
-    check(h.run().returncode == 10 and h.delta().get("open", {}).get("20") == ["added"], "a full window should diff")
+    h.open += [open_pr(number) for number in range(3, 51)]
+    check(h.run().returncode == 10 and h.delta().get("open", {}).get("50") == ["added"], "a full window should diff")
     (h.state / "pr-delta.json").unlink(missing_ok=True)
-    h.open.append(open_pr(22))
+    h.open.append(open_pr(52))
     first = h.run()
     check(first.returncode == 10, f"truncation should wake once, got {first.returncode}: {first.stderr}")
     delta = h.delta() if first.returncode == 10 else {}
@@ -479,7 +479,7 @@ def test_truncated_open_window() -> None:
     expect_silent(h, "truncation recovered")
     snapshot = json.loads((h.state / "pr-snapshot.json").read_text(encoding="utf-8"))
     check(snapshot.get("truncated") is False, "recovery did not clear the truncation episode")
-    h.open.append(open_pr(22))
+    h.open.append(open_pr(52))
     check(h.run().returncode == 10 and h.delta().get("reason") == "truncated", "a new truncation episode should wake")
     shutil.rmtree(h.root)
 

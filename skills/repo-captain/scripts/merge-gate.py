@@ -202,14 +202,13 @@ def red(target: dict) -> tuple[set, dict]:
 
 
 def read_pages(owner: str, name: str, pr: int, pull: dict, fields: list[str]) -> None:
-    """Replace each paged connection in pull with all of its nodes, or raise Unread."""
     for field in fields:
         connection = pull[field]
         nodes, info = list(connection["nodes"]), connection["pageInfo"]
+        query = PAGE.replace("CONNECTION", PAGED[field].replace("ARGS", "first: 100, after: $after"))
         while info["hasNextPage"]:
             if not info.get("endCursor"):
                 raise Unread(f"{field} reported another page without a cursor")
-            query = PAGE.replace("CONNECTION", PAGED[field].replace("ARGS", "first: 100, after: $after"))
             page = graphql(query, owner=owner, name=name, pr=pr, after=info["endCursor"])["pullRequest"]
             if page["headRefOid"] != pull["headRefOid"]:
                 raise Unread(f"the pull request head moved while its {field} were read")
@@ -219,7 +218,6 @@ def read_pages(owner: str, name: str, pr: int, pull: dict, fields: list[str]) ->
 
 
 def required(base: dict) -> set:
-    """The check names the base branch requires, from branch protection and rulesets."""
     if not base:
         raise Unread("the base branch could not be read")
     rules = base["rules"]
@@ -232,18 +230,17 @@ def required(base: dict) -> set:
     return found
 
 
-def head_checks(base: dict, commit: dict) -> tuple[list[str], dict]:
+def head_checks(base: dict, failed: set, passed: set, running: set) -> tuple[list[str], dict]:
     needed = required(base)
-    failed, passed, running = checks(commit)
     reasons = []
-    for check in sorted(needed):
-        kinds = {kind for kind, name in failed | passed | running if name == check}
-        if any((kind, check) in failed for kind in kinds):
-            reasons.append(f"required check {check} failed")
-        elif any((kind, check) in running for kind in kinds):
-            reasons.append(f"required check {check} is still running")
+    for context in sorted(needed):
+        kinds = {kind for kind, name in failed | passed | running if name == context}
+        if any((kind, context) in failed for kind in kinds):
+            reasons.append(f"required check {context} failed")
+        elif any((kind, context) in running for kind in kinds):
+            reasons.append(f"required check {context} is still running")
         elif not kinds:
-            reasons.append(f"required check {check} has not reported on the head")
+            reasons.append(f"required check {context} has not reported on the head")
     if not needed and not failed | passed | running:
         reasons.append("no checks reported on the head, and the base requires none")
     optional = {
@@ -255,7 +252,6 @@ def head_checks(base: dict, commit: dict) -> tuple[list[str], dict]:
 
 
 def red_main(owner: str, name: str, target: dict, head: str, judged: str, passed: set) -> dict:
-    """The red-main lock. While the tip is red, only the repair may land."""
     failed, found = red(target)
     if not failed:
         return {**found, "allow": True}
@@ -283,7 +279,8 @@ def check(owner: str, name: str, pr: int, judged: str, operator: str) -> tuple[i
     reasons = []
     if head != judged:
         reasons.append(f"head {head} is not the judged head {judged}")
-    check_reasons, listed = head_checks(pull["baseRef"], commits[0]["commit"])
+    failed, passed, running = checks(commits[0]["commit"])
+    check_reasons, listed = head_checks(pull["baseRef"], failed, passed, running)
     reasons += check_reasons
     if pull["mergeable"] == "CONFLICTING":
         reasons.append("the pull request conflicts with its base branch")
@@ -292,7 +289,6 @@ def check(owner: str, name: str, pr: int, judged: str, operator: str) -> tuple[i
     unresolved = sum(1 for thread in pull["reviewThreads"] if not thread["isResolved"])
     if unresolved:
         reasons.append(f"{unresolved} unresolved review thread(s)")
-    _, passed, _ = checks(commits[0]["commit"])
     lock = red_main(owner, name, repo["defaultBranchRef"]["target"], head, judged, passed)
     if not lock["allow"]:
         reasons.append(f"red main: {lock['reason']}")
@@ -302,7 +298,7 @@ def check(owner: str, name: str, pr: int, judged: str, operator: str) -> tuple[i
     elif owner_role != "repo-captain":
         reasons.append(f"owner role is {owner_role}, not repo-captain")
     found = records(pull["comments"], operator)
-    verdict_reasons, verdict = verdict_state(found, head, [e for e in pull["timelineItems"] if e])
+    verdict_reasons, verdict = verdict_state(found, head, pull["timelineItems"])
     reasons += verdict_reasons
     result = {
         "allow": not reasons,
@@ -319,7 +315,6 @@ def check(owner: str, name: str, pr: int, judged: str, operator: str) -> tuple[i
 
 
 def ownership(pull: dict, operator: str) -> tuple[str, str | None, str | None]:
-    """The owner status (none, trusted, or ambiguous), the owner role, and the author role."""
     if pull["isCrossRepository"] or (pull.get("author") or {}).get("login") != operator:
         return "none", None, None
     body = (pull.get("body") or "").replace("\r\n", "\n")
@@ -333,7 +328,6 @@ def ownership(pull: dict, operator: str) -> tuple[str, str | None, str | None]:
 
 
 def record(comment: dict) -> dict | None:
-    """A verdict, a receipt, a malformed look-alike, or None for any other comment."""
     body = (comment.get("body") or "").replace("\r\n", "\n")
     text = "\n".join(line.rstrip() for line in body.split("\n")).rstrip()
     found = {"comment": comment["url"], "at": comment["createdAt"]}
@@ -352,7 +346,6 @@ def record(comment: dict) -> dict | None:
 
 
 def records(comments: list, operator: str) -> list[dict]:
-    """The operator's verdicts, receipts, and malformed look-alikes, oldest first."""
     mine = sorted((c for c in comments if (c.get("author") or {}).get("login") == operator), key=lambda c: c["createdAt"])
     return [found for found in map(record, mine) if found]
 
@@ -383,7 +376,7 @@ def verdict_state(found: list[dict], head: str, events: list) -> tuple[list[str]
         "head": verdict["head"],
         "comment": verdict["comment"],
         "spent": any(r["kind"] == "receipt" for r in later),
-        "base_changed_after_verdict": any(event["createdAt"] > verdict["at"] for event in events),
+        "base_changed_after_verdict": any(event and event["createdAt"] > verdict["at"] for event in events),
     }
 
 
@@ -392,7 +385,6 @@ def routine(receipt: dict) -> bool:
 
 
 def decide(found: list[dict], head: str) -> tuple[bool, str, str | None]:
-    """The contract's merge-authority test: (passes, why, the deciding comment)."""
     newest = newest_verdict(found)
     after = [r for r in found[(newest + 1 if newest is not None else 0):] if r["kind"] == "receipt"]
     if newest is not None:
@@ -430,8 +422,9 @@ def authority(owner: str, name: str, pr: int, operator: str) -> tuple[int, dict]
     read_pages(owner, name, pr, pull, ["comments"])
     head = pull["headRefOid"]
     found = records(pull["comments"], operator)
-    passed, why, deciding = decide(found, head)
-    if pull["state"] != "MERGED":
+    if pull["state"] == "MERGED":
+        passed, why, deciding = decide(found, head)
+    else:
         passed, why, deciding = False, f"pull request is {str(pull['state']).lower()}, not merged", None
     result = {
         "authority": passed,

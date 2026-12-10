@@ -118,7 +118,6 @@ def ruleset(*contexts: str) -> dict:
 
 
 def pull(**changes) -> dict:
-    """A same-repository pull request by the operator that the gate allows, changed by keyword."""
     pr = {
         "state": "OPEN",
         "isCrossRepository": False,

@@ -172,6 +172,7 @@ def checks(commit: dict) -> tuple[set, set, set]:
     """The commit's failed, passed, and still-running checks as (type, name) pairs.
 
     A check run and a commit status may share a name, and each must pass on its own.
+    A name with a failed run counts as failed, and one with a run still going as running.
     """
     contexts = ((commit or {}).get("statusCheckRollup") or {}).get("contexts") or {}
     if (contexts.get("pageInfo") or {}).get("hasNextPage"):
@@ -187,7 +188,7 @@ def checks(commit: dict) -> tuple[set, set, set]:
             (passed if node.get("state") == "SUCCESS" else failed).add(("StatusContext", node["context"]))
         else:
             running.add(("StatusContext", node["context"]))
-    return failed, passed - failed, running - failed - passed
+    return failed, passed - failed - running, running - failed
 
 
 def names(found: set) -> list[str]:

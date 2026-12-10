@@ -196,6 +196,11 @@ def test_checks() -> None:
     shared = [run_check("Tests Status"), status_context("Tests Status", "PENDING")]
     code, out, _ = gate([main_reply(pull(head_checks=shared))])
     check(code == 3, f"a status still running beside a passed run of the same required name denies: {code} {out}")
+    twins = [run_check("Tests Status"), run_check("Tests Status", None, "IN_PROGRESS")]
+    code, out, _ = gate([main_reply(pull(head_checks=twins))])
+    check(code == 3 and any("Tests Status" in r and "running" in r for r in out.get("reasons", [])), f"a run still running beside a passed run of the same required name denies: {code} {out}")
+    code, out, _ = gate([main_reply(pull(head_checks=twins + [run_check("docs"), run_check("docs", None, "IN_PROGRESS")]))])
+    check(out.get("checks", {}).get("optional_running") == ["docs"], f"an optional run still running beside a passed twin stays listed: {code} {out}")
 
     none = {"refUpdateRule": None, "rules": {"pageInfo": {"hasNextPage": False}, "nodes": []}}
     loose = [run_check("build", "FAILURE"), run_check("docs", None, "IN_PROGRESS")]

@@ -1,7 +1,7 @@
 ---
 title: "Ship bundled skill helpers with an executable falsifiability contract"
 date: 2026-07-31
-last_updated: 2026-12-08
+last_updated: 2026-12-09
 category: workflow-issues
 module: "skills/checking-pr-readiness, skills/checking-merge-readiness, skills/repo-gardener, skills/repo-captain"
 problem_type: workflow_issue
@@ -14,6 +14,7 @@ applies_when:
   - "A guard is written as a conjunction of conditions that can occur separately"
   - "Deciding whether a named artifact exists by searching a repository"
   - "A gate certifies that two changes are equal except for an allowed substitution"
+  - "A gate collapses several results that share one key into a single state"
 symptoms:
   - "A helper returns a green verdict at exit 0 in a state its own header documents as a finding"
   - "Prose review of a helper reports no issues, and a first execution against fixtures fails immediately"
@@ -24,7 +25,7 @@ resolution_type: tooling_addition
 related_components:
   - development_workflow
   - tooling
-tags: [skills, helper-scripts, falsifiability-contract, silent-pass, fixture-testing, exit-codes, fail-closed, execution-based-review, jq-null-object, unvalidated-ref, sigpipe, recurrence, merge-file, conflict-markers, rename-gate]
+tags: [skills, helper-scripts, falsifiability-contract, silent-pass, fixture-testing, exit-codes, fail-closed, execution-based-review, jq-null-object, unvalidated-ref, sigpipe, recurrence, merge-file, conflict-markers, rename-gate, merge-gate, check-rollup, mutation-testing]
 ---
 
 # Ship bundled skill helpers with an executable falsifiability contract
@@ -245,6 +246,32 @@ versions that read as ordinary numbers: a version must be zero-padded or at
 least 8 digits, so the gate holds `5_add_col.sql` for a verdict instead of
 swapping every `5`. Each of these has a fixture that fails without its guard.
 
+### Recurrence (2026-12-09): a merge gate that passed its own mutation pass
+
+`skills/repo-captain/scripts/merge-gate.py check` tells the Captain whether a
+pull request may merge now. Exit 0 lets it merge. The gate's `checks()` sorts
+the head's check rollup into failed, passed, and still-running sets keyed by
+check type and name. Before the gate's pull request opened, its author ran a
+mutation pass. It deleted each of the 47 guards in turn, and
+`tests/repo-captain/fixtures/run-merge-gate-tests.py` failed for every one.
+An independent review (a correctness reviewer and a cross-model peer, each on
+its own) still found a sixteenth hole:
+
+16. **A pass that hid a result still coming in.** `checks()` returned
+    `running - failed - passed`. Two check runs with one required name, one
+    finished green and one still in progress, left the name only in `passed`,
+    so the gate allowed the merge while that required check was still running.
+    The runner covered a check run and a commit status sharing a name, but not
+    two runs of the same type. The fix makes running outrank passed: `checks()`
+    now returns `passed - failed - running, running - failed`. The runner's
+    fixtures for a required and an optional pair of same-named runs failed
+    before the fix.
+
+The mutation pass could not have found it. Deleting a guard tests only the
+guards the author wrote, and here the defect was a precedence rule nobody had
+written. A clean mutation score means the fixtures pin the code that exists. It
+says nothing about the cases the code leaves out.
+
 ## Guidance
 
 When a bundled helper's output is what an agent reads to decide a gate:
@@ -333,6 +360,13 @@ and [Reuse the shipping pipeline](../architecture-patterns/reuse-the-shipping-pi
     text with characters that two of the gate's tools split into lines
     differently. These extend item 4's adversarial states to gates that
     compare, and item 8 still decides who runs them.
+
+14. **When a gate folds several results for one key into one state, let the
+    least settled state win, and give the fold a fixture.** Failed outranks
+    still running, and still running outranks passed. Add a fixture with two
+    results under one key in each pair of states, including two of the same
+    type. Treat a mutation pass that deletes each guard as proof that the
+    fixtures pin the existing guards, not that no guard is missing.
 
 ## Why This Matters
 

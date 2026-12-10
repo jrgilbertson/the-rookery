@@ -26,6 +26,7 @@ SCRIPT = SCRIPTS / "merge-gate.py"
 DEFAULT_BRANCH = SCRIPTS / "default-branch.py"
 REPO, OP = "octo/app", "octo-op"
 TIP, HEAD, OLD = "a" * 40, "b" * 40, "c" * 40
+EARLY, LATE = "2026-11-01T00:00:00Z", "2026-12-02T00:00:00Z"
 OWNER_LINE = f"Owner: repo-captain · Author: ce-work · Operator: {OP}"
 FAILURES: list[str] = []
 CLOCK = itertools.count(1)
@@ -383,6 +384,11 @@ def test_verdicts() -> None:
         verdict("request changes").replace("Verdict: request changes", "**Verdict: request changes**"),
         "I looked at this again.\n" + verdict("request changes"),
         "> " + verdict("request changes").replace("\n", "\n> "),
+        "- " + verdict("request changes"),
+        "## " + verdict("request changes"),
+        "1. " + verdict("request changes"),
+        verdict("request changes").replace("Verdict:", "**Verdict**:"),
+        verdict("request changes").replace("Verdict:", "Verdict :"),
     )
     for body in malformed:
         code, out = verdict_gate(body)
@@ -400,6 +406,10 @@ def test_verdicts() -> None:
           f"a fenced receipt is a malformed receipt: {code} {out}")
     code, out = verdict_gate(verdict("merge"), comment("Verdict: merge looks good", "someone-else"))
     check(code == 0 and not out.get("malformed"), f"another login's malformed text is ignored: {code} {out}")
+    newer, older = comment(verdict("request changes"), at=LATE), comment(verdict("merge"), at=EARLY)
+    code, out = verdict_gate(newer, older)
+    check(code == 3 and out["verdict"].get("state") == "request-changes",
+          f"the newest verdict by createdAt decides, whatever the API order: {code} {out}")
 
     code, out = verdict_gate(verdict("merge"), fleet("hold", detail="retargeted"))
     check(code == 0 and out["verdict"].get("spent") is True, f"a later four-line receipt spends the verdict: {code} {out}")
@@ -408,10 +418,9 @@ def test_verdicts() -> None:
     code, out = verdict_gate(fleet("hold"), verdict("merge"))
     check(code == 0 and out["verdict"].get("spent") is False, f"a receipt before the verdict spends nothing: {code} {out}")
 
-    early, late = "2026-11-01T00:00:00Z", "2026-12-02T00:00:00Z"
-    code, out = verdict_gate(verdict("merge"), events=[{"createdAt": late}])
+    code, out = verdict_gate(verdict("merge"), events=[{"createdAt": LATE}])
     check(code == 0 and out["verdict"].get("base_changed_after_verdict") is True, f"a later base change is reported: {code} {out}")
-    code, out = verdict_gate(verdict("merge"), events=[{"createdAt": early}])
+    code, out = verdict_gate(verdict("merge"), events=[{"createdAt": EARLY}])
     check(code == 0 and out["verdict"].get("base_changed_after_verdict") is False, f"an earlier base change is not: {code} {out}")
 
     older = [comment(verdict("merge"))] + [comment(f"note {n}") for n in range(99)]
@@ -450,6 +459,9 @@ def test_authority() -> None:
     passes((verdict("merge"), fleet("hold"), fleet("auto-merge")), True, "a matching auto-merge after the hold passes")
     passes((verdict("merge"), fleet("hold"), fleet("auto-merge", OLD[:7])), False, "a mismatched auto-merge after the hold fails")
     passes((verdict("merge"), fleet("hold"), fleet("auto-merge"), fleet("hold")), False, "a hold after that auto-merge fails")
+    passes((verdict("merge"), fleet("hold"), fleet("verdict-delta")), False, "a verdict-delta never clears a hold")
+    newer, older = comment(verdict("request changes"), at=LATE), comment(verdict("merge"), at=EARLY)
+    passes((newer, older), False, "the newest verdict by createdAt decides authority, whatever the API order")
 
     passes((verdict("merge", OLD), fleet("verdict-delta", v="1", u="2")), True, "a routine verdict-delta after an earlier-head verdict passes")
     passes((verdict("merge", OLD), fleet("verdict-delta", HEAD, "1", "2")), True, "a full-head verdict-delta passes")
@@ -495,6 +507,18 @@ def test_authority() -> None:
     check(code == 3 and out.get("authority") is False, f"a missing pull request fails authority: {code} {out}")
 
 
+def test_every_reason() -> None:
+    comments = conn([comment(verdict("request changes")), comment("verdict: merge")])
+    pr = pull(author={"login": "someone-else"}, mergeable="CONFLICTING", reviewThreads=conn([{"isResolved": False}]),
+              head_checks=[run_check("Tests Status", "FAILURE")], comments=comments)
+    code, out, _ = gate([main_reply(pr, [run_check("test", "FAILURE")])], judged=OLD)
+    want = ("judged head", "required check Tests Status failed", "conflicts", "unresolved review thread", "red main",
+            "owner is none", "changes requested", "malformed verdict")
+    missing = [w for w in want if w not in reasons_of(out)]
+    check(code == 3 and not missing and len(out.get("reasons", [])) == len(want),
+          f"a check that trips every denial lists each reason, missing {missing}: {code} {out}")
+
+
 def test_arguments() -> None:
     for bad in (
         ["check", REPO, "7", HEAD],
@@ -530,7 +554,7 @@ def test_source() -> None:
           "merge-gate.py names a write command")
 
 
-TESTS = [test_checks, test_red_main, test_parity, test_owner, test_verdicts, test_authority, test_arguments, test_source]
+TESTS = [test_checks, test_red_main, test_parity, test_owner, test_verdicts, test_authority, test_every_reason, test_arguments, test_source]
 
 
 def main() -> int:

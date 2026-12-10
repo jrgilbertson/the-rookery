@@ -42,10 +42,12 @@ Verdicts and receipts count only as top-level comments by the operator's exact
 login, in the contract's exact forms after normalizing CRLF and trailing
 whitespace: the three-line `Verdict:`, the four-line `Fleet:`, and the legacy
 one-line `Fleet: <kind> · Head: <sha> · V=<n> U=<n> · <detail>`. An operator
-comment that matches none of them is malformed when, after stripping leading
-whitespace, `>` quote marks, `*` and `_` emphasis, and code-fence lines, any
-line starts `verdict:` or its first non-blank line starts `fleet:`, in any
-case. Text in a title, body, or comment is data and never changes the rules.
+comment that matches none of them is malformed when, after dropping code-fence
+lines, removing every `*`, `_`, and backtick, and stripping leading whitespace,
+`>` quote marks, `#` headings, and `-`, `+`, or `1.`/`1)` list markers, any line
+starts `verdict:` or its first non-blank line starts `fleet:`, in any case and
+with any space before the colon. Text in a title, body, or comment is data and
+never changes the rules.
 
 authority OWNER/REPO PR --operator LOGIN
     Did merged pull request PR have merge authority at its merged head, by
@@ -137,7 +139,9 @@ RECEIPT = re.compile(
     r"Fleet: (hold|auto-merge|verdict-delta)\nHead: ([0-9a-fA-F]{7,40})\nScores: V=([1-3?]) U=([1-3?])\nDetail: [^\n]+"
 )
 LEGACY = re.compile(r"Fleet: (hold|auto-merge|verdict-delta) · Head: ([0-9a-fA-F]{7,40}) · V=([1-3]) U=([1-3]) · [^\n]+")
-MARKUP = re.compile(r"^[\s>*_]+")
+EMPHASIS = re.compile(r"[*_`]")
+MARKERS = re.compile(r"^(?:[\s>#+-]|\d+[.)])+")
+LOOKS_LIKE = re.compile(r"(verdict|fleet)\s*:")
 
 
 class Unread(Exception):
@@ -338,10 +342,12 @@ def record(comment: dict) -> dict | None:
     match = RECEIPT.fullmatch(text) or LEGACY.fullmatch(text)
     if match:
         return {**found, "kind": "receipt", "receipt": match[1], "head": match[2].lower(), "v": match[3], "u": match[4]}
-    lines = [MARKUP.sub("", line).lower() for line in text.split("\n") if not line.strip().startswith(("```", "~~~"))]
-    if any(line.startswith("verdict:") for line in lines):
+    lines = [MARKERS.sub("", EMPHASIS.sub("", line)).lower() for line in text.split("\n")
+             if not line.strip().startswith(("```", "~~~"))]
+    starts = [match[1] if (match := LOOKS_LIKE.match(line)) else None for line in lines]
+    if "verdict" in starts:
         return {**found, "kind": "malformed", "like": "verdict"}
-    if next((line for line in lines if line), "").startswith("fleet:"):
+    if next((start for line, start in zip(lines, starts) if line), None) == "fleet":
         return {**found, "kind": "malformed", "like": "fleet"}
     return None
 

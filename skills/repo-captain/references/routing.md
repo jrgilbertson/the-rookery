@@ -71,7 +71,9 @@ every other role keeps dispatching. Post one `Decision` for the role under the
 one-channel rule, naming the role and the earliest `resetsAt` among its
 exhausted choices in the operator's local time, or saying that no choice's
 agent is installed. It is the Stall notice for those leaves.
-Every later wake rereads quota; once a choice can be picked, start the waiting
+Every later wake rereads quota. A waiting role keeps no wake timer running, so
+with nothing else in flight the next wake comes from the operator's answer to
+that card or any other message. Once a choice can be picked, start the waiting
 leaves, withdraw the card with `loop.withdraw`, and delete the entry.
 
 ## Operator words

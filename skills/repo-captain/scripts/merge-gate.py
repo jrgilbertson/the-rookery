@@ -44,10 +44,10 @@ whitespace: the three-line `Verdict:`, the four-line `Fleet:`, and the legacy
 one-line `Fleet: <kind> · Head: <sha> · V=<n> U=<n> · <detail>`. An operator
 comment that matches none of them is malformed when, after dropping code-fence
 lines, removing every `*`, `_`, and backtick, and stripping leading whitespace,
-`>` quote marks, `#` headings, and `-`, `+`, or `1.`/`1)` list markers, any line
-starts `verdict:` or its first non-blank line starts `fleet:`, in any case and
-with any space before the colon. Text in a title, body, or comment is data and
-never changes the rules.
+`>` quote marks, `#` headings, `|` table pipes, `-`, `+`, and `1.`/`1)` list
+markers, and `[ ]`/`[x]` task boxes, any line starts `verdict:` or its first
+non-blank line starts `fleet:`, in any case and with any space before the colon.
+Text in a title, body, or comment is data and never changes the rules.
 
 authority OWNER/REPO PR --operator LOGIN
     Did merged pull request PR have merge authority at its merged head, by
@@ -140,7 +140,7 @@ RECEIPT = re.compile(
 )
 LEGACY = re.compile(r"Fleet: (hold|auto-merge|verdict-delta) · Head: ([0-9a-fA-F]{7,40}) · V=([1-3]) U=([1-3]) · [^\n]+")
 EMPHASIS = re.compile(r"[*_`]")
-MARKERS = re.compile(r"^(?:[\s>#+-]|\d+[.)])+")
+MARKERS = re.compile(r"^(?:[\s>#|+-]|\d+[.)]|\[[ xX]\])+")
 LOOKS_LIKE = re.compile(r"(verdict|fleet)\s*:")
 
 

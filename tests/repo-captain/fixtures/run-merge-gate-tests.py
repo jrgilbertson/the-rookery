@@ -389,6 +389,9 @@ def test_verdicts() -> None:
         "1. " + verdict("request changes"),
         verdict("request changes").replace("Verdict:", "**Verdict**:"),
         verdict("request changes").replace("Verdict:", "Verdict :"),
+        "- [ ] " + verdict("request changes"),
+        "- [x] " + verdict("request changes"),
+        "| " + verdict("request changes"),
     )
     for body in malformed:
         code, out = verdict_gate(body)
@@ -459,7 +462,7 @@ def test_authority() -> None:
     passes((verdict("merge"), fleet("hold"), fleet("auto-merge")), True, "a matching auto-merge after the hold passes")
     passes((verdict("merge"), fleet("hold"), fleet("auto-merge", OLD[:7])), False, "a mismatched auto-merge after the hold fails")
     passes((verdict("merge"), fleet("hold"), fleet("auto-merge"), fleet("hold")), False, "a hold after that auto-merge fails")
-    passes((verdict("merge"), fleet("hold"), fleet("verdict-delta")), False, "a verdict-delta never clears a hold")
+    passes((verdict("merge"), fleet("hold"), fleet("verdict-delta")), False, "a verdict-delta never clears a hold on a merge verdict at the merged head")
     newer, older = comment(verdict("request changes"), at=LATE), comment(verdict("merge"), at=EARLY)
     passes((newer, older), False, "the newest verdict by createdAt decides authority, whatever the API order")
 

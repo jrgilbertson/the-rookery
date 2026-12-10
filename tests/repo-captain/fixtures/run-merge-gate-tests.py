@@ -340,14 +340,14 @@ def test_owner() -> None:
         (OWNER_LINE + " extra", "ambiguous"),
     ):
         code, out, _ = gate([main_reply(pull(body=body))])
-        check(code == 3 and out.get("owner") == want and "owner" in reasons_of(out), f"{body!r} should read {want} and deny: {code} {out}")
+        check(code == 3 and out.get("owner") == want and f"owner is {want}" in reasons_of(out), f"{body!r} should read {want} and deny: {code} {out}")
     code, out, _ = gate([main_reply(pull(body=OWNER_LINE.replace("Owner: repo-captain", "Owner: ce-work")))])
     check(code == 3 and out.get("owner") == "trusted" and "repo-captain" in reasons_of(out), f"an owner role other than repo-captain denies: {code} {out}")
     code, out, _ = gate([main_reply(pull(body=OWNER_LINE.replace("Author: ce-work", "Author: repo-captain")))])
     check(code == 0 and out.get("author_role") == "repo-captain", f"a Captain-authored pull request is reported, not judged: {code} {out}")
     for changes in ({"isCrossRepository": True}, {"author": {"login": "someone-else"}}, {"author": None}):
         code, out, _ = gate([main_reply(pull(**changes))])
-        check(code == 3 and out.get("owner") == "none", f"{changes} never has an owner: {code} {out}")
+        check(code == 3 and out.get("owner") == "none" and "owner is none" in reasons_of(out), f"{changes} never has an owner: {code} {out}")
 
 
 def test_verdicts() -> None:
@@ -391,6 +391,9 @@ def test_verdicts() -> None:
     code, out = verdict_gate(verdict("merge"), "Fleet: hold\nHead: zz\nScores: V=1 U=1\nDetail: x")
     check(code == 0 and out["verdict"].get("spent") is False and out.get("malformed", [{}])[0].get("like") == "fleet",
           f"a malformed receipt never denies and spends nothing: {code} {out}")
+    code, out = verdict_gate(verdict("merge"), "```\n" + fleet("hold") + "\n```")
+    check(code == 0 and out["verdict"].get("spent") is False and out.get("malformed", [{}])[0].get("like") == "fleet",
+          f"a fenced receipt is a malformed receipt: {code} {out}")
     code, out = verdict_gate(verdict("merge"), comment("Verdict: merge looks good", "someone-else"))
     check(code == 0 and not out.get("malformed"), f"another login's malformed text is ignored: {code} {out}")
 
@@ -419,6 +422,75 @@ def test_verdicts() -> None:
     check(bool(calls) and "reviews(" not in calls[0][4] and "latestReviews" not in calls[0][4], "verdicts are read only from top-level comments")
 
 
+def authority(*bodies: str | dict, state: str = "MERGED", replies: list | None = None) -> tuple[int, dict]:
+    comments = [b if isinstance(b, dict) else comment(b) for b in bodies]
+    reply = data({"pullRequest": {"state": state, "headRefOid": HEAD, "comments": conn(comments)}})
+    code, out, _ = run(["authority", REPO, "7", "--operator", OP], replies or [reply])
+    return code, out
+
+
+def test_authority() -> None:
+    def passes(bodies: tuple, want: bool, message: str) -> dict:
+        code, out = authority(*bodies)
+        check(code == (0 if want else 3) and out.get("authority") is want, f"{message}: {code} {out}")
+        return out
+
+    passes((verdict("merge"), verdict("request changes", OLD)), False, "a newest request changes fails authority")
+    passes((verdict("request changes"),), False, "a request changes at the merged head fails authority")
+    passes((verdict("request changes", OLD), fleet("auto-merge")), False, "a receipt never clears a request changes")
+    passes((verdict("request changes"), verdict("merge")), True, "an older request changes then a merge verdict passes")
+    merge = comment(verdict("merge"))
+    out = passes((merge,), True, "a merge verdict at the merged head passes")
+    check(out.get("deciding") == merge["url"], f"the deciding comment is named: {out}")
+    passes((verdict("merge"), fleet("hold")), False, "a newer hold supersedes a merge verdict at the merged head")
+    passes((verdict("merge"), fleet("hold"), fleet("auto-merge")), True, "a matching auto-merge after the hold passes")
+    passes((verdict("merge"), fleet("hold"), fleet("auto-merge", OLD[:7])), False, "a mismatched auto-merge after the hold fails")
+    passes((verdict("merge"), fleet("hold"), fleet("auto-merge"), fleet("hold")), False, "a hold after that auto-merge fails")
+
+    passes((verdict("merge", OLD), fleet("verdict-delta", v="1", u="2")), True, "a routine verdict-delta after an earlier-head verdict passes")
+    passes((verdict("merge", OLD), fleet("verdict-delta", HEAD, "1", "2")), True, "a full-head verdict-delta passes")
+    passes((verdict("merge", OLD), fleet("verdict-delta", v="2", u="2")), False, "a verdict-delta with V x U of 4 fails")
+    passes((verdict("merge", OLD), fleet("verdict-delta", v="?", u="1")), False, "a verdict-delta with an unread score fails")
+    passes((verdict("merge", OLD), fleet("verdict-delta", HEAD[:6], "1", "1")), False, "a 6-character head prefix fails")
+    passes((verdict("merge", OLD), fleet("verdict-delta", OLD[:7], "1", "1")), False, "a mismatched head prefix fails")
+    passes((verdict("merge", OLD), fleet("auto-merge")), True, "an auto-merge after an earlier-head verdict passes")
+    passes((verdict("merge", OLD), fleet("verdict-delta"), fleet("hold")), False, "a newer hold after the verdict-delta fails")
+    passes((verdict("merge", OLD),), False, "an earlier-head verdict with no receipt fails")
+    passes((fleet("verdict-delta"), verdict("merge", OLD)), False, "a receipt before the earlier-head verdict does not count")
+
+    passes((fleet("auto-merge"),), True, "with no verdict, a matching auto-merge passes")
+    passes((), False, "with no verdict and no receipt, authority fails")
+    passes((fleet("auto-merge"), fleet("hold")), False, "with no verdict, a newer hold fails")
+    passes((fleet("verdict-delta"),), False, "with no verdict, a verdict-delta is not enough")
+
+    passes((legacy("auto-merge"),), True, "a legacy auto-merge receipt passes")
+    passes((verdict("merge", OLD), legacy("verdict-delta", v="1", u="2")), True, "a legacy verdict-delta passes")
+    passes((verdict("merge"), legacy("hold"), legacy("auto-merge")), True, "a legacy hold then auto-merge passes")
+    passes((verdict("merge"), legacy("hold")), False, "a legacy hold supersedes the verdict")
+
+    passes((comment(fleet("auto-merge"), "someone-else"),), False, "another login's receipt is ignored")
+    passes((verdict("merge"), comment(verdict("request changes"), "someone-else")), True, "another login's verdict is ignored")
+    passes((verdict("merge"), comment(fleet("hold"), "someone-else")), True, "another login's hold is ignored")
+
+    for bad in ("Verdict: request changes", "Fleet: hold", "verdict: merge\nHead: abc"):
+        before = passes((bad, verdict("merge")), True, f"a malformed {bad!r} before the deciding verdict changes nothing")
+        after = passes((verdict("merge"), bad), True, f"a malformed {bad!r} after the deciding verdict changes nothing")
+        check(len(before.get("malformed", [])) == 1 and len(after.get("malformed", [])) == 1, f"malformed comments are listed: {before} {after}")
+        passes((fleet("auto-merge"), bad), True, f"a malformed {bad!r} with no verdict changes nothing")
+
+    code, out = authority(verdict("merge"), state="OPEN")
+    check(code == 3 and "not merged" in reasons_of(out), f"an open pull request fails authority: {code} {out}")
+    first = [comment(verdict("merge", OLD))] + [comment(f"note {n}") for n in range(99)]
+    page = data({"pullRequest": {"headRefOid": HEAD, "comments": conn([comment(fleet("auto-merge"))])}})
+    head = data({"pullRequest": {"state": "MERGED", "headRefOid": HEAD, "comments": conn(first, "c1")}})
+    code, out = authority(replies=[head, page])
+    check(code == 0, f"a receipt on the second page of comments counts: {code} {out}")
+    code, out = authority(replies=[head, {"stderr": "HTTP 502\n", "exit": 1}])
+    check(code == 1 and out.get("authority") is False, f"a comment page that fails to load fails closed: {code} {out}")
+    code, out = authority(replies=[not_found("Could not resolve to a PullRequest with the number of 7.")])
+    check(code == 3 and out.get("authority") is False, f"a missing pull request fails authority: {code} {out}")
+
+
 def test_arguments() -> None:
     for bad in (
         ["check", REPO, "7", HEAD],
@@ -428,6 +500,9 @@ def test_arguments() -> None:
         ["check", REPO, "7", HEAD, "--operator", "a--b"],
         ["check", REPO, "7", HEAD, "--operator", "a" * 40],
         ["check", "octo", "7", HEAD, "--operator", OP],
+        ["authority", REPO, "7"],
+        ["authority", REPO, "x", "--operator", OP],
+        ["authority", REPO, "7", "--operator", "$(id)"],
     ):
         code, _, calls = run(bad, [])
         check(code == 2 and not calls, f"{bad} should be refused before any read: {code} {calls}")
@@ -451,7 +526,7 @@ def test_source() -> None:
           "merge-gate.py names a write command")
 
 
-TESTS = [test_checks, test_red_main, test_parity, test_owner, test_verdicts, test_arguments, test_source]
+TESTS = [test_checks, test_red_main, test_parity, test_owner, test_verdicts, test_authority, test_arguments, test_source]
 
 
 def main() -> int:

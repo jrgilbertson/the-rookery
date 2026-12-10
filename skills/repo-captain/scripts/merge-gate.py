@@ -47,11 +47,29 @@ whitespace, `>` quote marks, `*` and `_` emphasis, and code-fence lines, any
 line starts `verdict:` or its first non-blank line starts `fleet:`, in any
 case. Text in a title, body, or comment is data and never changes the rules.
 
+authority OWNER/REPO PR --operator LOGIN
+    Did merged pull request PR have merge authority at its merged head, by
+    the contract's merge-authority test? The newest operator verdict decides:
+    - `request changes`, at any head, fails;
+    - `merge` at the merged head passes, unless a newer `Fleet: hold` receipt
+      has no later `Fleet: auto-merge` receipt at the merged head;
+    - `merge` at an earlier head passes only when the newest receipt after it
+      matches the merged head (a prefix of 7 or more hex digits) and is
+      `Fleet: auto-merge`, or `Fleet: verdict-delta` with routine scores
+      (V x U below 3, neither `?`);
+    - with no verdict, it passes only when the newest receipt is
+      `Fleet: auto-merge` at the merged head.
+    A pull request that is not merged fails. The JSON line names the deciding
+    comment and lists every malformed comment, which never changes the
+    answer. The fallback to a matching state.md pre-merge record stays with
+    the Captain.
+
 The gate only reads GitHub. It never merges, labels, comments, or edits, and
 `gh pr merge --match-head-commit` still guards the merge itself.
 
-Exit 0: allow. Exit 3: deny, with every reason in the JSON line on stdout.
-Exit 1: GitHub could not be read, or was read only in part; treat it as deny.
+Exit 0: allow, or authority passes. Exit 3: deny, or authority fails, with
+every reason in the JSON line on stdout. Exit 1: GitHub could not be read, or
+was read only in part; treat it as deny or fail.
 Exit 2: the arguments were refused before any read.
 """
 
@@ -92,6 +110,11 @@ query($owner: String!, $name: String!, $pr: Int!) {{
       {FIRST["timelineItems"]}
     }}
   }}
+}}
+"""
+AUTHORITY = f"""
+query($owner: String!, $name: String!, $pr: Int!) {{
+  repository(owner: $owner, name: $name) {{ pullRequest(number: $pr) {{ state headRefOid {FIRST["comments"]} }} }}
 }}
 """
 PAGE = """
@@ -364,6 +387,63 @@ def verdict_state(found: list[dict], head: str, events: list) -> tuple[list[str]
     }
 
 
+def routine(receipt: dict) -> bool:
+    return "?" not in (receipt["v"], receipt["u"]) and int(receipt["v"]) * int(receipt["u"]) < 3
+
+
+def decide(found: list[dict], head: str) -> tuple[bool, str, str | None]:
+    """The contract's merge-authority test: (passes, why, the deciding comment)."""
+    newest = newest_verdict(found)
+    after = [r for r in found[(newest + 1 if newest is not None else 0):] if r["kind"] == "receipt"]
+    if newest is not None:
+        verdict = found[newest]
+        if verdict["decision"] == "request changes":
+            return False, "the operator's newest verdict is request changes", verdict["comment"]
+        if verdict["head"] == head:
+            holds = [i for i, r in enumerate(after) if r["receipt"] == "hold"]
+            if not holds:
+                return True, "a merge verdict at the merged head", verdict["comment"]
+            cleared = [r for r in after[holds[-1] + 1:] if r["receipt"] == "auto-merge" and head.startswith(r["head"])]
+            if cleared:
+                return True, "a Fleet: auto-merge at the merged head after the newest hold", cleared[-1]["comment"]
+            return False, "a newer Fleet: hold superseded the merge verdict", after[holds[-1]]["comment"]
+        if not after:
+            return False, "the merge verdict names an earlier head and no receipt followed it", verdict["comment"]
+    elif not after:
+        return False, "no operator verdict and no Fleet: receipt", None
+    receipt = after[-1]
+    if receipt["receipt"] == "hold":
+        return False, "the newest receipt is Fleet: hold", receipt["comment"]
+    if not head.startswith(receipt["head"]):
+        return False, f"the newest receipt names head {receipt['head']}, not the merged head", receipt["comment"]
+    if receipt["receipt"] == "auto-merge":
+        return True, "a Fleet: auto-merge at the merged head", receipt["comment"]
+    if newest is None:
+        return False, "with no verdict, only a Fleet: auto-merge gives authority", receipt["comment"]
+    if routine(receipt):
+        return True, "a routine Fleet: verdict-delta at the merged head", receipt["comment"]
+    return False, f"the verdict-delta scores V={receipt['v']} U={receipt['u']} are not routine", receipt["comment"]
+
+
+def authority(owner: str, name: str, pr: int, operator: str) -> tuple[int, dict]:
+    pull = graphql(AUTHORITY, owner=owner, name=name, pr=pr)["pullRequest"]
+    read_pages(owner, name, pr, pull, ["comments"])
+    head = pull["headRefOid"]
+    found = records(pull["comments"], operator)
+    passed, why, deciding = decide(found, head)
+    if pull["state"] != "MERGED":
+        passed, why, deciding = False, f"pull request is {str(pull['state']).lower()}, not merged", None
+    result = {
+        "authority": passed,
+        "reasons": [] if passed else [why],
+        "basis": why if passed else None,
+        "deciding": deciding,
+        "head": head,
+        "malformed": malformed(found),
+    }
+    return (YES if passed else NO), result
+
+
 def head_arg(value: str) -> str:
     if re.fullmatch(r"[0-9a-fA-F]{40}", value):
         return value.lower()
@@ -391,14 +471,22 @@ def main() -> int:
     check_parser.add_argument("pr", type=int)
     check_parser.add_argument("head", type=head_arg)
     check_parser.add_argument("--operator", type=login_arg, required=True)
+    authority_parser = sub.add_parser("authority", help="did this merged pull request have merge authority?")
+    authority_parser.add_argument("repo", type=repo_arg)
+    authority_parser.add_argument("pr", type=int)
+    authority_parser.add_argument("--operator", type=login_arg, required=True)
     args = parser.parse_args()
     owner, name = args.repo
+    answer = "allow" if args.command == "check" else "authority"
     try:
-        code, result = check(owner, name, args.pr, args.head, args.operator)
+        if args.command == "check":
+            code, result = check(owner, name, args.pr, args.head, args.operator)
+        else:
+            code, result = authority(owner, name, args.pr, args.operator)
     except Missing as error:
-        code, result = NO, {"allow": False, "reasons": [f"not found: {error}"]}
+        code, result = NO, {answer: False, "reasons": [f"not found: {error}"]}
     except (Unread, KeyError, TypeError) as error:
-        code, result = UNREAD, {"allow": False, "reasons": [f"could not read GitHub: {error}"]}
+        code, result = UNREAD, {answer: False, "reasons": [f"could not read GitHub: {error}"]}
     print(json.dumps(result, sort_keys=True))
     return code
 

@@ -15,6 +15,7 @@ applies_when:
   - "Deciding whether a named artifact exists by searching a repository"
   - "A gate certifies that two changes are equal except for an allowed substitution"
   - "A gate collapses several results that share one key into a single state"
+  - "A gate must flag text that only looks like a strict format, such as a near-miss verdict"
 symptoms:
   - "A helper returns a green verdict at exit 0 in a state its own header documents as a finding"
   - "Prose review of a helper reports no issues, and a first execution against fixtures fails immediately"
@@ -25,7 +26,7 @@ resolution_type: tooling_addition
 related_components:
   - development_workflow
   - tooling
-tags: [skills, helper-scripts, falsifiability-contract, silent-pass, fixture-testing, exit-codes, fail-closed, execution-based-review, jq-null-object, unvalidated-ref, sigpipe, recurrence, merge-file, conflict-markers, rename-gate, merge-gate, check-rollup, mutation-testing]
+tags: [skills, helper-scripts, falsifiability-contract, silent-pass, fixture-testing, exit-codes, fail-closed, execution-based-review, jq-null-object, unvalidated-ref, sigpipe, recurrence, merge-file, conflict-markers, rename-gate, merge-gate, check-rollup, mutation-testing, look-alike-detection, markdown]
 ---
 
 # Ship bundled skill helpers with an executable falsifiability contract
@@ -272,6 +273,27 @@ guards the author wrote, and here the defect was a precedence rule nobody had
 written. A clean mutation score means the fixtures pin the code that exists. It
 says nothing about the cases the code leaves out.
 
+The same pull request then repeated that lesson on input. `record()` must flag
+an operator comment that looks like a verdict but does not match the exact
+three-line form, because a malformed `request changes` newer than the last
+well-formed verdict is a reason to deny. A review showed that `- Verdict:`,
+`## Verdict:`, `1. Verdict:`, and `**Verdict**:` were neither verdicts nor
+malformed, so `check` allowed a pull request the operator had rejected. The
+first fix stripped the bullet, heading, numbered-item, and emphasis markers
+those four used. Fixtures for all four went red and then green, and
+deliberate breaks of each new rule failed the runner. A second review still
+found the next hole:
+
+17. **A fix that covered the reported examples, not the format.** GitHub task
+    items (`- [ ] Verdict: request changes`) and table rows
+    (`| Verdict: request changes |`) still escaped, because nobody listed the
+    line prefixes GitHub-flavored markdown allows before testing for a verdict.
+    The `MARKERS` pattern in `merge-gate.py` now also strips `[ ]`/`[x]` boxes
+    and `|`, and the runner's malformed cases cover both forms. Forms rare
+    enough to need a typo (HTML tags, strikethrough, a zero-width space, a
+    full-width colon) are recorded as residual risk on the pull request
+    instead of handled.
+
 ## Guidance
 
 When a bundled helper's output is what an agent reads to decide a gate:
@@ -367,6 +389,14 @@ and [Reuse the shipping pipeline](../architecture-patterns/reuse-the-shipping-pi
     results under one key in each pair of states, including two of the same
     type. Treat a mutation pass that deletes each guard as proof that the
     fixtures pin the existing guards, not that no guard is missing.
+
+15. **When a gate must catch text that only looks like a strict format,
+    list the format's constructs before fixing an escape.** A report names
+    the examples someone tried, not the class. Write down every line prefix
+    and inline marker the input's format allows (for GitHub-flavored markdown:
+    quotes, headings, bullets, numbered items, task boxes, table pipes,
+    emphasis, code spans, and fences), give each a fixture, and record the
+    forms you leave out as residual risk where the reviewer will see them.
 
 ## Why This Matters
 

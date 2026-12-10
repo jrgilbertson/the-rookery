@@ -342,12 +342,12 @@ def record(comment: dict) -> dict | None:
     match = RECEIPT.fullmatch(text) or LEGACY.fullmatch(text)
     if match:
         return {**found, "kind": "receipt", "receipt": match[1], "head": match[2].lower(), "v": match[3], "u": match[4]}
-    lines = [MARKERS.sub("", EMPHASIS.sub("", line)).lower() for line in text.split("\n")
-             if not line.strip().startswith(("```", "~~~"))]
-    starts = [match[1] if (match := LOOKS_LIKE.match(line)) else None for line in lines]
+    lines = (MARKERS.sub("", EMPHASIS.sub("", line)).lower() for line in text.split("\n")
+             if not line.strip().startswith(("```", "~~~")))
+    starts = [match[1] if (match := LOOKS_LIKE.match(line)) else None for line in lines if line]
     if "verdict" in starts:
         return {**found, "kind": "malformed", "like": "verdict"}
-    if next((start for line, start in zip(lines, starts) if line), None) == "fleet":
+    if starts[:1] == ["fleet"]:
         return {**found, "kind": "malformed", "like": "fleet"}
     return None
 

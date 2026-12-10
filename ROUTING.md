@@ -252,7 +252,8 @@ Everything the script needs is in [`docs/routing/`](docs/routing/). `results.csv
 8. **Write the rows** in `recommendations.csv`. Take the Executor and Captain rows from the report's `rows` section, and Design/taste and Writing from its `preference` section. Apply any adjustment a role input supports, and write each one as a line. The routing checks fail when a pick names a different model or effort from the report, unless its `judgment` column says `yes`.
 9. **Scan the last 30 days** for what practitioners report about the settings in the rows. Record what bears on a row in `role-inputs.csv` as a report.
 10. **Apply judgment.** Change any pick I disagree with, set its `judgment` column to `yes`, and write the adjustment with what would change my mind.
-11. **Update the page:** the recommendations figure's alt text, which must name every pick, the base table, each role's evidence tables, the chart alt text, the revisit conditions, and the review date.
+11. **Copy the rows into `repo-captain`.** Copy the final `recommendations.csv` to `skills/repo-captain/assets/recommendations.csv`, which the skill ships as its default routing.
+12. **Update the page:** the recommendations figure's alt text, which must name every pick, the base table, each role's evidence tables, the chart alt text, the revisit conditions, and the review date.
 
 ```bash
 python3 scripts/routing/evidence.py import --format frontiercode --file data.json --version 2.0 --date YYYY-MM-DD --url https://cognition.com/data/frontier-code-2.0/data.json
@@ -262,6 +263,7 @@ python3 scripts/routing/evidence.py import --format table --suite "AA Index with
 python3 scripts/routing/evidence.py changes
 python3 scripts/routing/evidence.py report
 python3 scripts/routing/evidence.py charts
+cp docs/routing/recommendations.csv skills/repo-captain/assets/recommendations.csv
 ```
 
-The repository checks fail when a committed chart no longer matches the data, when `recommendations.csv` drifts from the method without a `judgment` mark, when the [Names and effort labels](#names-and-effort-labels) tables diverge from `models.csv` and `efforts.csv`, or when the recommendations figure's alt text misses a pick or review date. Nothing checks the other figures typed into this page, so step 11 is still manual.
+The repository checks fail when a committed chart no longer matches the data, when `recommendations.csv` drifts from the method without a `judgment` mark, when `repo-captain`'s copy of it differs, when the [Names and effort labels](#names-and-effort-labels) tables diverge from `models.csv` and `efforts.csv`, or when the recommendations figure's alt text misses a pick or review date. Nothing checks the other figures typed into this page, so step 12 is still manual.

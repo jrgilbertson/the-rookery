@@ -18,6 +18,7 @@ HERE = Path(__file__).resolve().parent
 REPO_ROOT = HERE.parents[2]
 SCRIPT = REPO_ROOT / "scripts" / "routing" / "evidence.py"
 SYNTHETIC = HERE / "synthetic"
+PACKAGED_ROWS = REPO_ROOT / "skills" / "repo-captain" / "assets" / "recommendations.csv"
 
 failures: list[str] = []
 
@@ -669,6 +670,23 @@ def check_charts() -> None:
     failures.extend(page_alt_text_problems())
     failures.extend(page_names_problems())
     failures.extend(recommendation_drift(REPO_ROOT / "docs" / "routing"))
+    failures.extend(packaged_rows_drift(REPO_ROOT / "docs" / "routing" / "recommendations.csv", PACKAGED_ROWS))
+
+    # The packaged-rows gate must fail on a copy that differs and on one that is missing.
+    with tempfile.TemporaryDirectory() as tmp:
+        source, copy = Path(tmp) / "source.csv", Path(tmp) / "packaged.csv"
+        shutil.copy(REPO_ROOT / "docs" / "routing" / "recommendations.csv", source)
+        shutil.copy(source, copy)
+        check(packaged_rows_drift(source, copy) == [], "the packaged-rows gate should pass an identical copy")
+        with copy.open("a") as handle:
+            handle.write(" ")
+        problems = packaged_rows_drift(source, copy)
+        check(any(str(copy) in problem and "differs" in problem for problem in problems),
+              f"the packaged-rows gate missed a copy that differs: {problems}")
+        copy.unlink()
+        problems = packaged_rows_drift(source, copy)
+        check(any(str(copy) in problem and "missing" in problem for problem in problems),
+              f"the packaged-rows gate missed a missing copy: {problems}")
 
     with tempfile.TemporaryDirectory() as tmp:
         data = Path(tmp) / "routing"
@@ -797,6 +815,19 @@ def recommendation_drift(data_dir: Path) -> list[str]:
                 problems.append(f"recommendations.csv lists {row['model']} at {row['effort']} for {row['role']}, but the method computes {want['model']} at {want['effort']}: "
                                 "update the pick, or mark it as judgment and explain it in ROUTING.md")
     return problems
+
+
+def packaged_rows_drift(source: Path, copy: Path) -> list[str]:
+    """repo-captain ships the recommendations as its default routing, so its copy must match the source byte for byte."""
+    def shown(path: Path) -> str:
+        return str(path.relative_to(REPO_ROOT)) if path.is_relative_to(REPO_ROOT) else str(path)
+
+    fix = f"copy {shown(source)} to {shown(copy)}"
+    if not copy.is_file():
+        return [f"{shown(copy)} is missing: {fix}"]
+    if copy.read_bytes() != source.read_bytes():
+        return [f"{shown(copy)} differs from {shown(source)}: {fix}"]
+    return []
 
 
 def stale_charts(charts_dir: Path) -> list[str]:

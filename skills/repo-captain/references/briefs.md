@@ -35,7 +35,8 @@ Every brief carries:
   `ce-code-review`, or other step prompts in place of `lfg` or any of its
   steps, and say in `worker_done` whether `lfg` reached DONE or the step it
   stopped at, naming each `lfg` step or check that did not run and why
-- the model picked
+- the agent, model, and effort picked under [routing.md](routing.md), naming
+  no model for the review skills `lfg` runs
 - the subagent rule: the skills the brief names, such as `lfg`, `ce-plan`, and
   the skills they call, may run their own subagents; start no other workers
 - the ownership line on its own line starting at column 0 in the pull request

@@ -64,11 +64,17 @@ A planning Executor plans a bundle of related leaves with the operator over
 Loop, one plan file per leaf or per set of coupled `ready` issues, then stops.
 Start it like a direct Executor. It reserves no files, since it writes only
 the repository's ignored plan path.
-Its brief carries the model, the question rule, the subagent rule, and the bot
-and scrub rules, and tells it to:
+Its brief carries the model, the question rule, the bot and scrub rules, and
+the subagent rule written out for planning: `ce-brainstorm`, `ce-plan`, and
+the skills they call, such as `ce-doc-review`, may run their own subagents;
+start no other workers. The brief tells it to:
 
-- run `ce-brainstorm`, then `ce-plan`, asking the operator every question
-  through Loop under the question rule
+- run `ce-brainstorm`, then `ce-plan`, and any skill they call along the way,
+  asking the operator every question through Loop under the question rule,
+  and confirm, each time before posting the approval card, that each plan
+  passed `ce-doc-review`, which `ce-plan` runs: the review covered the
+  plan's current text, and its result leaves no open finding or decision or
+  the card lists each one for the operator
 - get the operator's approval of every plan in the bundle on one batch Loop
   card, or through the Captain when Loop can't take it under the question
   rule: a `choose` card with `approve-all` and `revise` (with a note) that

@@ -4,11 +4,6 @@
 tip OWNER/REPO
     Is the default branch's tip free of failed checks? Checks still running
     count as not failed.
-gate OWNER/REPO PR HEAD
-    The red-main lock: may the Captain merge or enqueue pull request PR at
-    HEAD, the full head SHA it judged? Yes while the tip has no failed check.
-    While it has one, yes only for the repair: a judged head that contains the
-    red tip and passes every check that failed there, whoever broke it.
 landed OWNER/REPO REF
     Closing evidence: did commit REF (7 to 40 hex digits), or pull request #N,
     land on the default branch? A pull request merged into any other branch,
@@ -17,7 +12,8 @@ landed OWNER/REPO REF
 Exit 0: yes. Exit 3: no, with the reason in the JSON line on stdout.
 Exit 1: GitHub could not be read; treat it as no.
 Adapted from the main_reasons and evidence_reasons checks in Compound
-Engineering's afg skill.
+Engineering's afg skill. The red-main lock that runs before each merge lives in
+merge-gate.py check.
 """
 
 from __future__ import annotations
@@ -37,16 +33,6 @@ TIP = f"""
 query($owner: String!, $name: String!) {{
   repository(owner: $owner, name: $name) {{
     defaultBranchRef {{ target {{ ... on Commit {{ oid statusCheckRollup {{ {CONTEXTS} }} }} }} }}
-  }}
-}}
-"""
-GATE = f"""
-query($owner: String!, $name: String!, $pr: Int!) {{
-  repository(owner: $owner, name: $name) {{
-    defaultBranchRef {{ target {{ ... on Commit {{ oid statusCheckRollup {{ {CONTEXTS} }} }} }} }}
-    pullRequest(number: $pr) {{
-      headRefOid commits(last: 1) {{ nodes {{ commit {{ oid statusCheckRollup {{ {CONTEXTS} }} }} }} }}
-    }}
   }}
 }}
 """
@@ -128,33 +114,6 @@ def tip(owner: str, name: str) -> tuple[int, dict]:
     return (NO if failed else YES), found
 
 
-def gate(owner: str, name: str, pr: int, judged: str) -> tuple[int, dict]:
-    repo = graphql(GATE, owner=owner, name=name, pr=pr)
-    target = repo["defaultBranchRef"]["target"]
-    failed, found = red(target)
-    if not failed:
-        return YES, found
-    head = (repo.get("pullRequest") or {}).get("headRefOid")
-    if not head:
-        return NO, {**found, "reason": f"pull request #{pr} was not found"}
-    if head != judged:
-        return NO, {**found, "reason": f"pull request #{pr} head {head} is not the judged head {judged}"}
-    commits = repo["pullRequest"]["commits"]["nodes"]
-    if not commits or commits[0]["commit"]["oid"] != head:
-        raise Unread(f"pull request #{pr} head moved while it was read")
-    _, passed = checks(commits[0]["commit"])
-    branch = graphql(COMPARE, owner=owner, name=name, head=head)["defaultBranchRef"]
-    if branch["target"]["oid"] != target["oid"]:
-        raise Unread("the default branch moved while it was read")
-    status = branch["compare"]["status"]
-    if status not in ("AHEAD", "IDENTICAL"):
-        return NO, {**found, "reason": f"head {head} does not contain the red tip"}
-    unfixed = failed - passed
-    if unfixed:
-        return NO, {**found, "reason": "head has not passed: " + ", ".join(names(unfixed))}
-    return YES, {**found, "repair": True}
-
-
 def landed(owner: str, name: str, ref: str) -> tuple[int, dict]:
     if ref.startswith("#"):
         repo = graphql(MERGED, owner=owner, name=name, pr=int(ref[1:]))
@@ -176,12 +135,6 @@ def ref_arg(value: str) -> str:
     raise argparse.ArgumentTypeError("give a commit SHA (7 to 40 hex digits) or a pull request as #N")
 
 
-def head_arg(value: str) -> str:
-    if re.fullmatch(r"[0-9a-fA-F]{40}", value):
-        return value.lower()
-    raise argparse.ArgumentTypeError("give the judged head as a full 40-digit commit SHA")
-
-
 def repo_arg(value: str) -> tuple[str, str]:
     owner, _, name = value.partition("/")
     if owner and name and "/" not in name:
@@ -194,10 +147,6 @@ def main() -> int:
     sub = parser.add_subparsers(dest="command", required=True)
     tip_parser = sub.add_parser("tip", help="is the default branch free of failed checks?")
     tip_parser.add_argument("repo", type=repo_arg)
-    gate_parser = sub.add_parser("gate", help="may this pull request merge now at its judged head?")
-    gate_parser.add_argument("repo", type=repo_arg)
-    gate_parser.add_argument("pr", type=int)
-    gate_parser.add_argument("head", type=head_arg)
     landed_parser = sub.add_parser("landed", help="is this commit or #pull request on the default branch?")
     landed_parser.add_argument("repo", type=repo_arg)
     landed_parser.add_argument("ref", type=ref_arg)
@@ -206,8 +155,6 @@ def main() -> int:
     try:
         if args.command == "tip":
             code, result = tip(owner, name)
-        elif args.command == "gate":
-            code, result = gate(owner, name, args.pr, args.head)
         else:
             code, result = landed(owner, name, args.ref)
     except Missing as error:

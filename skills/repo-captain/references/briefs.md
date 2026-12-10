@@ -71,8 +71,10 @@ start no other workers. The brief tells it to:
 
 - run `ce-brainstorm`, then `ce-plan`, and any skill they call along the way,
   asking the operator every question through Loop under the question rule,
-  and confirm that each plan passed `ce-doc-review`, which `ce-plan` runs,
-  before posting the approval card
+  and confirm, each time before posting the approval card, that each plan
+  passed `ce-doc-review`, which `ce-plan` runs: the review covered the
+  plan's current text, and its result leaves no open finding or decision or
+  the card lists each one for the operator
 - get the operator's approval of every plan in the bundle on one batch Loop
   card, or through the Captain when Loop can't take it under the question
   rule: a `choose` card with `approve-all` and `revise` (with a note) that

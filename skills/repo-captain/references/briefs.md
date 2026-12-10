@@ -49,7 +49,11 @@ Every brief carries:
   Ask the Captain with `orca orchestration ask` first when the charter may
   already settle the question (scope, overlap, or an earlier operator
   decision), and whenever Loop can't take it (no tools, no workspace named, or
-  a failed post)
+  a failed post). Before asking the operator to choose between technical
+  approaches, adopt a tool or pattern, or weigh a consequential tradeoff, run
+  `ce-pov` first so the Loop card leads with a grounded recommendation and
+  real alternatives; skip `ce-pov` for simple approvals, missing facts, or
+  open product scoping.
 - the instruction to show evidence beside each Verification item in the pull
   request body
 - the instruction to keep local service and database stacks running through
@@ -65,9 +69,9 @@ Loop, one plan file per leaf or per set of coupled `ready` issues, then stops.
 Start it like a direct Executor. It reserves no files, since it writes only
 the repository's ignored plan path.
 Its brief carries the model, the question rule, the bot and scrub rules, and
-the subagent rule written out for planning: `ce-brainstorm`, `ce-plan`, and
-the skills they call, such as `ce-doc-review`, may run their own subagents;
-start no other workers. The brief tells it to:
+the subagent rule written out for planning: `ce-brainstorm`, `ce-plan`,
+`ce-pov`, and the skills they call, such as `ce-doc-review`, may run their own
+subagents; start no other workers. The brief tells it to:
 
 - run `ce-brainstorm`, then `ce-plan`, and any skill they call along the way,
   asking the operator every question through Loop under the question rule,

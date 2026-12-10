@@ -47,7 +47,13 @@ holds the rewrite and no-history rules, and its wake step 4 holds the prune.
   clears only as [Clearing an entry](#clearing-an-entry) says.
 - **Typed `Open decisions`** (`Decision`, `Human action`, or `Alert` with
   containment scope): cleared only once the operator answers or confirms
-  completion.
+  completion, except that a role's routing `Decision` also clears once a
+  choice in its row can be picked (see [routing.md](routing.md)).
+- **`Routing override`** (the operator's temporary routing words: the
+  provider conserved or the model put first, the role when one is named,
+  and an absolute expiry with its time zone or the provider's `resetsAt`;
+  see [routing.md](routing.md)): cleared at that expiry or when the
+  operator lifts it.
 - **Stall notice**: auto-clears when live facts show work can move.
 
 ## Unread Autonomous Calls

@@ -107,6 +107,8 @@ hold only what those sources cannot show.
   naming its issue, each class pre-authorization with its stated bar, the
   `Runway:` number, the Loop workspace, the operator's Loop identity, and
   standing instructions such as "stop pulling forward". A pre-authorization never extends to an issue added later.
+  Model and quota rules go to the host routing file or `state.md` under
+  [references/routing.md](references/routing.md), never here.
 - `state.md` stays active-only. Load [references/state-file.md](references/state-file.md)
   before reading or writing it; it lists every record (holder, timer, briefs,
   pre-merge, rework, bounce, `## Unread Autonomous Calls`, typed
@@ -245,9 +247,9 @@ use `--on`), and reuse a pull request's kept worktree for its rework, under
 operator named a machine, use it; when a start on a server fails, report it
 and keep working here.
 
-**Pick a model for each dispatch** from what the current host offers and name
-it in the brief. Use only the current repository and host configuration rather
-than another repository's model config.
+**Pick each worker's agent, model, and effort** under
+[references/routing.md](references/routing.md), loaded before every worker
+start, retry, and rework start, and name all three in the brief.
 
 ## Merging
 

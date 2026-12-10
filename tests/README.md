@@ -141,7 +141,9 @@ enforces:
   outside their directory or go unused).
 - [`tests/routing/fixtures/run-routing-checks.py`](routing/fixtures/run-routing-checks.py):
   runs [`scripts/routing/evidence.py`](../scripts/routing/evidence.py) as a
-  subprocess against synthetic benchmark data.
+  subprocess against synthetic benchmark data, and checks that
+  `skills/repo-captain/assets/recommendations.csv` matches
+  `docs/routing/recommendations.csv` byte for byte.
 
 ## Boundaries
 

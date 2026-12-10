@@ -13,7 +13,7 @@ DeepSeek V4.1 Flash,DeepSeek V4.1 Flash,DeepSeek,current,
 DeepSeek V4.1 Flash 1017,DeepSeek V4.1 Flash,,,The 1017 build is the release the other sources test.
 DeepSeek-V4.1-Flash (1017),DeepSeek V4.1 Flash,,,Design Arena names the same 1017 build with hyphens.
 ERNIE 5.5 Flash Preview,ERNIE 5.5 Flash Preview,Baidu,current,Artificial Analysis dates the release 2026-11-23.
-GLM-5.3,GLM-5.3,Zhipu,current,
+GLM-5.3,GLM-5.3,Zhipu,superseded,Replaced by GLM-5.4.
 GLM 5.3,GLM-5.3,,,"Same model; the sources differ only in spacing, hyphens, or a maker prefix."
 GLM-5.3-Flash,GLM-5.3-Flash,Zhipu,current,
 GLM 5.3 Flash,GLM-5.3-Flash,,,"Same model; the sources differ only in spacing, hyphens, or a maker prefix."
@@ -21,7 +21,7 @@ GLM-5.2,GLM-5.2,Zhipu,superseded,Replaced by GLM-5.3.
 GLM 5.2,GLM-5.2,,,"Same model; the sources differ only in spacing, hyphens, or a maker prefix."
 Hy4,Hy4,Tencent,current,
 Tencent Hy4,Hy4,,,"Same model; the sources differ only in spacing, hyphens, or a maker prefix."
-Ling 3.1 Flash,Ling 3.1 Flash,Ant Group,current,
+Ling 3.1 Flash,Ling 3.1 Flash,Ant Group,superseded,Replaced by Ling 3.2 Flash.
 Ling-3.1-flash,Ling 3.1 Flash,,,"Same model; the sources differ only in spacing, hyphens, or a maker prefix."
 MiMo-V2.6-Flash,MiMo-V2.6-Flash,Xiaomi,current,
 MiMo V2.6 Flash,MiMo-V2.6-Flash,,,"Same model; the sources differ only in spacing, hyphens, or a maker prefix."
@@ -29,7 +29,7 @@ MiMo-V2.6-Pro,MiMo-V2.6-Pro,Xiaomi,current,
 MiMo V2.6 Pro,MiMo-V2.6-Pro,,,"Same model; the sources differ only in spacing, hyphens, or a maker prefix."
 MiniMax-M2.7,MiniMax-M2.7,MiniMax,superseded,Replaced by MiniMax-M3.
 MiniMax M2.7,MiniMax-M2.7,,,"Same model; the sources differ only in spacing, hyphens, or a maker prefix."
-MiniMax-M3,MiniMax-M3,MiniMax,current,
+MiniMax-M3,MiniMax-M3,MiniMax,superseded,Replaced by MiniMax-M4.
 MiniMax M3,MiniMax-M3,,,"Same model; the sources differ only in spacing, hyphens, or a maker prefix."
 MiniMax-M3.1-Flash,MiniMax-M3.1-Flash,MiniMax,current,
 MiniMax M3.1 Flash,MiniMax-M3.1-Flash,,,"Same model; the sources differ only in spacing, hyphens, or a maker prefix."
@@ -63,3 +63,14 @@ SWE-1.6,SWE-1.6,Cognition,superseded,Replaced by SWE-2.1.
 Kimi K3,Kimi K3,Moonshot,superseded,Replaced by Kimi K3.1 Pro.
 Inkling Small,Inkling Small,Thinking Machines,superseded,Replaced by Inkling 2 Small.
 Gemini 4 Argon,Gemini 4 Argon,Google,superseded,"Google pulled it from the Gemini app when Neon launched, and Antigravity drops it on 2026-11-30."
+Amazon Ergo,Amazon Ergo,Amazon,current,
+Ergo 1.0,Amazon Ergo,,,Vals Index names it Ergo 1.0; Artificial Analysis and VulcanBench name it Amazon Ergo.
+GLM-5.4,GLM-5.4,Zhipu,current,
+GLM 5.4,GLM-5.4,,,"Same model; the sources differ only in spacing, hyphens, or a maker prefix."
+Hy4 Flash,Hy4 Flash,Tencent,current,
+Tencent Hy4 Flash,Hy4 Flash,,,"Same model; the sources differ only in spacing, hyphens, or a maker prefix."
+Ling 3.2 Flash,Ling 3.2 Flash,Ant Group,current,
+MiniMax-M4,MiniMax-M4,MiniMax,current,
+Muse Ember 1.1,Muse Ember 1.1,Meta,current,
+Muse Ember,Muse Ember,Meta,superseded,Replaced by Muse Ember 1.1.
+Solar Mini 4.5,Solar Mini 4.5,Upstage,current,

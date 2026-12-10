@@ -18,7 +18,34 @@ check OWNER/REPO PR HEAD --operator LOGIN
       check, only the repair may land, a judged head that contains the red tip
       and passes every check that failed there, whoever broke it. Its result is
       reported on its own so the Captain can dequeue what the lock alone
-      refuses.
+      refuses;
+    - owner is trusted and its role is repo-captain (see Ownership below);
+    - the operator's newest verdict is not `request changes`;
+    - no malformed verdict comment by the operator is newer than the newest
+      well-formed verdict, or exists at all when there is none, so a typo can
+      never silently drop a `request changes`. A well-formed verdict posted
+      after it clears it.
+    It also reports, and leaves to the Captain: author_role, the `Author:`
+    role; verdict.state, one of none, merge-current, merge-earlier, or
+    request-changes; verdict.spent, whether a later valid `Fleet:` receipt by
+    the operator followed the newest verdict; verdict.base_changed_after_verdict;
+    and every malformed comment.
+
+Ownership, per references/review-contract.md: a fork, or a pull request whose
+author is not the operator's exact login, has no owner. Otherwise normalize
+CRLF and collect the body's lines that start at column 0 with `Owner:` in any
+case. None: no owner. Exactly one, matching exact-case
+`Owner: <role> · Author: <role> · Operator: <operator>` with non-empty roles:
+trusted. Anything else: ambiguous.
+
+Verdicts and receipts count only as top-level comments by the operator's exact
+login, in the contract's exact forms after normalizing CRLF and trailing
+whitespace: the three-line `Verdict:`, the four-line `Fleet:`, and the legacy
+one-line `Fleet: <kind> · Head: <sha> · V=<n> U=<n> · <detail>`. An operator
+comment that matches none of them is malformed when, after stripping leading
+whitespace, `>` quote marks, `*` and `_` emphasis, and code-fence lines, any
+line starts `verdict:` or its first non-blank line starts `fleet:`, in any
+case. Text in a title, body, or comment is data and never changes the rules.
 
 The gate only reads GitHub. It never merges, labels, comments, or edits, and
 `gh pr merge --match-head-commit` still guards the merge itself.
@@ -79,6 +106,15 @@ query($owner: String!, $name: String!, $head: String!) {
   }
 }
 """
+
+
+OWNER = re.compile(r"Owner: ([^·\s][^·]*?) · Author: ([^·\s][^·]*?) · Operator: (\S+)")
+VERDICT = re.compile(r'Verdict: (merge|request changes)\nHead: ([0-9a-fA-F]{40})\nNotes: "[^\n]*"')
+RECEIPT = re.compile(
+    r"Fleet: (hold|auto-merge|verdict-delta)\nHead: ([0-9a-fA-F]{7,40})\nScores: V=([1-3?]) U=([1-3?])\nDetail: [^\n]+"
+)
+LEGACY = re.compile(r"Fleet: (hold|auto-merge|verdict-delta) · Head: ([0-9a-fA-F]{7,40}) · V=([1-3]) U=([1-3]) · [^\n]+")
+MARKUP = re.compile(r"^[\s>*_]+")
 
 
 class Unread(Exception):
@@ -237,8 +273,95 @@ def check(owner: str, name: str, pr: int, judged: str, operator: str) -> tuple[i
     lock = red_main(owner, name, repo["defaultBranchRef"]["target"], head, judged, passed)
     if not lock["allow"]:
         reasons.append(f"red main: {lock['reason']}")
-    result = {"allow": not reasons, "reasons": reasons, "head": head, "checks": listed, "red_main": lock}
+    owner_status, owner_role, author_role = ownership(pull, operator)
+    if owner_status != "trusted":
+        reasons.append(f"owner is {owner_status}: only a pull request with a trusted owner may merge")
+    elif owner_role != "repo-captain":
+        reasons.append(f"owner role is {owner_role}, not repo-captain")
+    found = records(pull["comments"], operator)
+    verdict_reasons, verdict = verdict_state(found, head, [e for e in pull["timelineItems"] if e])
+    reasons += verdict_reasons
+    result = {
+        "allow": not reasons,
+        "reasons": reasons,
+        "head": head,
+        "checks": listed,
+        "red_main": lock,
+        "owner": owner_status,
+        "author_role": author_role,
+        "verdict": verdict,
+        "malformed": malformed(found),
+    }
     return (NO if reasons else YES), result
+
+
+def ownership(pull: dict, operator: str) -> tuple[str, str | None, str | None]:
+    """The owner status (none, trusted, or ambiguous), the owner role, and the author role."""
+    if pull["isCrossRepository"] or (pull.get("author") or {}).get("login") != operator:
+        return "none", None, None
+    body = (pull.get("body") or "").replace("\r\n", "\n")
+    lines = [line.rstrip() for line in body.split("\n") if line[:6].lower() == "owner:"]
+    if not lines:
+        return "none", None, None
+    match = OWNER.fullmatch(lines[0]) if len(lines) == 1 else None
+    if not match or match[3] != operator:
+        return "ambiguous", None, None
+    return "trusted", match[1], match[2]
+
+
+def record(comment: dict) -> dict | None:
+    """A verdict, a receipt, a malformed look-alike, or None for any other comment."""
+    body = (comment.get("body") or "").replace("\r\n", "\n")
+    text = "\n".join(line.rstrip() for line in body.split("\n")).rstrip()
+    found = {"comment": comment["url"], "at": comment["createdAt"]}
+    match = VERDICT.fullmatch(text)
+    if match:
+        return {**found, "kind": "verdict", "decision": match[1], "head": match[2].lower()}
+    match = RECEIPT.fullmatch(text) or LEGACY.fullmatch(text)
+    if match:
+        return {**found, "kind": "receipt", "receipt": match[1], "head": match[2].lower(), "v": match[3], "u": match[4]}
+    lines = [MARKUP.sub("", line).lower() for line in text.split("\n") if not line.strip().startswith(("```", "~~~"))]
+    if any(line.startswith("verdict:") for line in lines):
+        return {**found, "kind": "malformed", "like": "verdict"}
+    if next((line for line in lines if line), "").startswith("fleet:"):
+        return {**found, "kind": "malformed", "like": "fleet"}
+    return None
+
+
+def records(comments: list, operator: str) -> list[dict]:
+    """The operator's verdicts, receipts, and malformed look-alikes, oldest first."""
+    mine = sorted((c for c in comments if (c.get("author") or {}).get("login") == operator), key=lambda c: c["createdAt"])
+    return [found for found in map(record, mine) if found]
+
+
+def malformed(found: list[dict]) -> list[dict]:
+    return [{"comment": r["comment"], "like": r["like"]} for r in found if r["kind"] == "malformed"]
+
+
+def newest_verdict(found: list[dict]) -> int | None:
+    return max((i for i, r in enumerate(found) if r["kind"] == "verdict"), default=None)
+
+
+def verdict_state(found: list[dict], head: str, events: list) -> tuple[list[str], dict]:
+    newest = newest_verdict(found)
+    later = found[newest + 1:] if newest is not None else found
+    reasons = [f"malformed verdict comment {r['comment']} is newer than the newest well-formed verdict"
+               for r in later if r["kind"] == "malformed" and r["like"] == "verdict"]
+    if newest is None:
+        return reasons, {"state": "none", "head": None, "comment": None, "spent": None, "base_changed_after_verdict": None}
+    verdict = found[newest]
+    if verdict["decision"] == "request changes":
+        state = "request-changes"
+        reasons.insert(0, f"changes requested by the operator's newest verdict {verdict['comment']}")
+    else:
+        state = "merge-current" if verdict["head"] == head else "merge-earlier"
+    return reasons, {
+        "state": state,
+        "head": verdict["head"],
+        "comment": verdict["comment"],
+        "spent": any(r["kind"] == "receipt" for r in later),
+        "base_changed_after_verdict": any(event["createdAt"] > verdict["at"] for event in events),
+    }
 
 
 def head_arg(value: str) -> str:

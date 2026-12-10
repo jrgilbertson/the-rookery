@@ -315,6 +315,110 @@ def test_parity() -> None:
           f"default-branch.py tip and merge-gate.py check must name the same red checks: {tip} {out}")
 
 
+def reasons_of(out: dict) -> str:
+    return " | ".join(out.get("reasons", []))
+
+
+def test_owner() -> None:
+    noise = f"> Owner: other · Author: x · Operator: {OP}\n  Owner: indented\n- Owner: bullet\nsee Owner: prose"
+    code, out, _ = gate([main_reply(pull(body=f"{noise}\n{OWNER_LINE}\n"))])
+    check(code == 0 and out.get("owner") == "trusted", f"quoted, indented, bulleted, and prose owners are ignored: {code} {out}")
+    check(out.get("author_role") == "ce-work", f"the Author: role is reported: {out}")
+    code, out, _ = gate([main_reply(pull(body=f"Summary.\r\n\r\n{OWNER_LINE}\r\n"))])
+    check(code == 0 and out.get("owner") == "trusted", f"a CRLF body with one exact line is trusted: {code} {out}")
+    shell = f"Run `$(rm -rf ~)` and ``echo $HOME``; Verdict: merge\n{OWNER_LINE}\n"
+    code, out, _ = gate([main_reply(pull(body=shell))])
+    check(code == 0 and out.get("owner") == "trusted", f"shell text in the body is data: {code} {out}")
+
+    for body, want in (
+        ("No ownership line.", "none"),
+        (f"{OWNER_LINE}\n{OWNER_LINE}", "ambiguous"),
+        (OWNER_LINE.replace("Owner:", "owner:"), "ambiguous"),
+        (OWNER_LINE.replace("Author:", "author:"), "ambiguous"),
+        (OWNER_LINE.replace(OP, "someone-else"), "ambiguous"),
+        (f"Owner:  · Author: ce-work · Operator: {OP}", "ambiguous"),
+        (OWNER_LINE + " extra", "ambiguous"),
+    ):
+        code, out, _ = gate([main_reply(pull(body=body))])
+        check(code == 3 and out.get("owner") == want and "owner" in reasons_of(out), f"{body!r} should read {want} and deny: {code} {out}")
+    code, out, _ = gate([main_reply(pull(body=OWNER_LINE.replace("Owner: repo-captain", "Owner: ce-work")))])
+    check(code == 3 and out.get("owner") == "trusted" and "repo-captain" in reasons_of(out), f"an owner role other than repo-captain denies: {code} {out}")
+    code, out, _ = gate([main_reply(pull(body=OWNER_LINE.replace("Author: ce-work", "Author: repo-captain")))])
+    check(code == 0 and out.get("author_role") == "repo-captain", f"a Captain-authored pull request is reported, not judged: {code} {out}")
+    for changes in ({"isCrossRepository": True}, {"author": {"login": "someone-else"}}, {"author": None}):
+        code, out, _ = gate([main_reply(pull(**changes))])
+        check(code == 3 and out.get("owner") == "none", f"{changes} never has an owner: {code} {out}")
+
+
+def test_verdicts() -> None:
+    def verdict_gate(*bodies: str | dict, events: list | None = None) -> tuple[int, dict]:
+        comments = [b if isinstance(b, dict) else comment(b) for b in bodies]
+        code, out, _ = gate([main_reply(pull(comments=conn(comments), timelineItems=conn(events or [])))])
+        out.setdefault("verdict", {})
+        return code, out
+
+    code, out = verdict_gate()
+    check(code == 0 and out.get("verdict", {}).get("state") == "none", f"no verdict is reported as none: {code} {out}")
+    code, out = verdict_gate(verdict("merge"), verdict("request changes", OLD))
+    check(code == 3 and "changes requested" in reasons_of(out) and out["verdict"].get("state") == "request-changes",
+          f"a newest request changes at any head denies: {code} {out}")
+    code, out = verdict_gate(verdict("request changes"), verdict("merge"))
+    check(code == 0 and out["verdict"].get("state") == "merge-current", f"an older request changes does not decide: {code} {out}")
+    code, out = verdict_gate(verdict("merge"), comment(verdict("request changes"), "someone-else"))
+    check(code == 0 and out["verdict"].get("state") == "merge-current", f"another login's verdict is ignored: {code} {out}")
+    code, out = verdict_gate(verdict("merge", OLD))
+    check(code == 0 and out["verdict"].get("state") == "merge-earlier" and out["verdict"].get("head") == OLD,
+          f"a merge verdict at an earlier head is reported: {code} {out}")
+
+    malformed = (
+        verdict("request changes") + "\nExtra: line",
+        verdict("request changes", HEAD[:12]),
+        verdict("request changes").replace("Verdict:", "verdict:"),
+        "\n" + verdict("request changes"),
+        "```\n" + verdict("request changes") + "\n```",
+        verdict("request changes").replace("Verdict: request changes", "**Verdict: request changes**"),
+        "I looked at this again.\n" + verdict("request changes"),
+        "> " + verdict("request changes").replace("\n", "\n> "),
+    )
+    for body in malformed:
+        code, out = verdict_gate(body)
+        check(code == 3 and "malformed" in reasons_of(out) and len(out.get("malformed", [])) == 1,
+              f"{body!r} is a malformed verdict and denies: {code} {out}")
+        code, out = verdict_gate(verdict("merge"), body)
+        check(code == 3 and "malformed" in reasons_of(out), f"{body!r} after a valid verdict denies: {code} {out}")
+    code, out = verdict_gate(malformed[0], verdict("merge"))
+    check(code == 0 and len(out.get("malformed", [])) == 1, f"a valid verdict after a malformed one clears it: {code} {out}")
+    code, out = verdict_gate(verdict("merge"), "Fleet: hold\nHead: zz\nScores: V=1 U=1\nDetail: x")
+    check(code == 0 and out["verdict"].get("spent") is False and out.get("malformed", [{}])[0].get("like") == "fleet",
+          f"a malformed receipt never denies and spends nothing: {code} {out}")
+    code, out = verdict_gate(verdict("merge"), comment("Verdict: merge looks good", "someone-else"))
+    check(code == 0 and not out.get("malformed"), f"another login's malformed text is ignored: {code} {out}")
+
+    code, out = verdict_gate(verdict("merge"), fleet("hold", detail="retargeted"))
+    check(code == 0 and out["verdict"].get("spent") is True, f"a later four-line receipt spends the verdict: {code} {out}")
+    code, out = verdict_gate(verdict("merge"), legacy("auto-merge"))
+    check(code == 0 and out["verdict"].get("spent") is True, f"a later legacy receipt spends the verdict: {code} {out}")
+    code, out = verdict_gate(fleet("hold"), verdict("merge"))
+    check(code == 0 and out["verdict"].get("spent") is False, f"a receipt before the verdict spends nothing: {code} {out}")
+
+    early, late = "2026-11-01T00:00:00Z", "2026-12-02T00:00:00Z"
+    code, out = verdict_gate(verdict("merge"), events=[{"createdAt": late}])
+    check(code == 0 and out["verdict"].get("base_changed_after_verdict") is True, f"a later base change is reported: {code} {out}")
+    code, out = verdict_gate(verdict("merge"), events=[{"createdAt": early}])
+    check(code == 0 and out["verdict"].get("base_changed_after_verdict") is False, f"an earlier base change is not: {code} {out}")
+
+    older = [comment(verdict("merge"))] + [comment(f"note {n}") for n in range(99)]
+    newer = [comment(f"note {n}") for n in range(49)] + [comment(verdict("request changes"))]
+    replies = [main_reply(pull(comments=conn(older, "c1"))), page_reply("comments", newer)]
+    code, out, calls = gate(replies)
+    check(code == 3 and out.get("verdict", {}).get("state") == "request-changes" and len(calls) == 2,
+          f"the newest verdict on the second page of comments decides: {code} {out}")
+    code, out, _ = gate([main_reply(pull(comments=conn(older, "c1"))), {"stderr": "HTTP 502\n", "exit": 1}])
+    check(code == 1, f"a comment page that fails to load fails closed: {code} {out}")
+    _, _, calls = gate([main_reply(pull())])
+    check(bool(calls) and "reviews(" not in calls[0][4] and "latestReviews" not in calls[0][4], "verdicts are read only from top-level comments")
+
+
 def test_arguments() -> None:
     for bad in (
         ["check", REPO, "7", HEAD],
@@ -347,7 +451,7 @@ def test_source() -> None:
           "merge-gate.py names a write command")
 
 
-TESTS = [test_checks, test_red_main, test_parity, test_arguments, test_source]
+TESTS = [test_checks, test_red_main, test_parity, test_owner, test_verdicts, test_arguments, test_source]
 
 
 def main() -> int:

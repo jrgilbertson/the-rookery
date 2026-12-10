@@ -8,7 +8,11 @@ and the merge categories.
 ## Repairing a missing or malformed `Owner:` line
 
 Repair the line on your own worker's pull request before judging it, so that
-pull request is never silently orphaned. Repair only when all of these hold:
+pull request is never silently orphaned. Consider a repair only when
+`scripts/merge-gate.py check` reports `owner` as `none` or `ambiguous`. The
+conditions below, read from the body, still decide: `ambiguous` also covers two
+or more column-0 `Owner:` lines and another `Operator:` login, which they
+refuse. Repair only when all of these hold:
 
 - the pull request is from this repository (`isCrossRepository` is false) and
   authored by the operator's login;
@@ -28,9 +32,30 @@ public repositories, and write via `gh pr edit --body-file`.
 ## Merge or enqueue
 
 Each wake, run `scripts/default-branch.py tip <owner/repo>`. While it exits 3,
-only the repair may land: dispatch one if none is open, and dequeue every entry
-that `gate <owner/repo> <pr> <judged-head>` refuses. Go on only when that
-`gate` exits 0.
+only the repair may land: dispatch one if none is open.
+
+Before each merge or enqueue, run
+`scripts/merge-gate.py check <owner/repo> <pr> <judged-head> --operator <login>`
+and go on only at exit 0. It only reads GitHub, and names every reason it
+denies: the head is not the judged head; a check the base branch requires
+failed, is still running, or never reported; GitHub reports a conflict or has
+not computed mergeability yet; a review thread is unresolved; the owner is not
+a trusted `repo-captain`; the operator's newest verdict is `request changes`; a
+malformed verdict comment is newer than the newest well-formed one; or the
+red-main lock in `red_main` refuses. Exit 1 means it could not read GitHub:
+treat it as a deny and try again at a later wake. While the tip is red, dequeue
+every entry whose `red_main.allow` is false.
+
+Exit 0 is necessary, not sufficient. The ready test still applies to the
+optional checks the gate lists under `optional_failed` and `optional_running`:
+any that is not a review bot means not ready. The gate reports `author_role`
+and `verdict` (its state, whether a receipt spent it, and
+`base_changed_after_verdict`) without judging them; `SKILL.md`'s categories
+and the contract's after-verdict rule decide. A malformed-comment denial clears
+once the operator's well-formed verdict is the newest. A `changes requested`
+denial clears only through a newer three-line `Verdict: merge`: when the
+operator approves in chat or on a verdict card, first post it under
+`SKILL.md`'s Verdicts section, since a `Fleet:` receipt never clears it.
 
 Record the pull request and judged head in `state.md`, then run
 `gh pr merge <pr> --match-head-commit <judged-head>` so GitHub refuses a moved
@@ -73,10 +98,14 @@ post-merge `review:*` label, removing `review:held`, only once GitHub confirms
 ## Judging a merged pull request's merge authority
 
 Judge merge authority for any merged pull request whose `Owner:` role is
-`repo-captain` (merged after the charter was recorded) by the contract's
-canonical merge-authority test, which supports both four-line and legacy
-single-line `Fleet:` receipts. A merge failing that test still counts as
-authorized only when `state.md` holds a pre-merge record whose recorded head
-SHA matches the merged `headRefOid`: post its missing `Fleet: auto-merge` or
-`Fleet: verdict-delta` receipt instead of alerting. Labels never count as
-authority.
+`repo-captain` (merged after the charter was recorded) with
+`scripts/merge-gate.py authority <owner/repo> <pr> --operator <login>`. It
+applies the contract's canonical merge-authority test, reading both four-line
+and legacy single-line `Fleet:` receipts, and names the deciding comment. Exit
+0 passes and exit 3 fails; exit 1 means it could not read GitHub, so judge
+again at a later wake. A merge failing that test still counts as authorized
+only when `state.md` holds a pre-merge record whose recorded head SHA matches
+the merged `headRefOid`: post its missing `Fleet: auto-merge` or
+`Fleet: verdict-delta` receipt instead of alerting. Name each comment it lists
+under `malformed` in the catch-up, so the operator sees a typo before trusting
+a pass. Labels never count as authority.

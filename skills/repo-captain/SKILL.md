@@ -262,8 +262,10 @@ merging or enqueuing, and before judging a merged pull request's merge
 authority.
 
 A pull request is ready when every check on its head has passed, optional
-review bots aside, GitHub reports it mergeable, and no review thread on it is
-unresolved. Check `orca orchestration worker-list` before merging or holding a
+review bots aside, GitHub reports it mergeable, no review thread on it is
+unresolved, and `scripts/merge-gate.py check` allows it at the judged head;
+that gate denies only on checks the base branch requires. Check
+`orca orchestration worker-list` before merging or holding a
 pull request that has an active Executor: wait for `worker_done` unless the
 worker reads `exited`. If it reads `unverifiable`, keep the pull request
 unmerged and unheld and include it in the catch-up until `worker_done` arrives

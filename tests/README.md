@@ -100,12 +100,27 @@ enforces:
   each check reports the break.
 - [`tests/repo-captain/fixtures/run-default-branch-tests.py`](repo-captain/fixtures/run-default-branch-tests.py):
   runs the shipped `skills/repo-captain/scripts/default-branch.py` with a
-  read-only `gh` stub first on `PATH`. It covers the tip check and the red-main
-  lock (a green or still-running tip, the repair, heads off the red tip, still
-  failing, or not the judged head, and a check run and status sharing a name),
-  closing evidence (merged into the default branch or a stack parent, open,
-  unknown, an uppercase SHA), fail-closed reads, refused arguments, and the
-  script's read-only source.
+  read-only `gh` stub first on `PATH`. It covers the tip check (green, still
+  running, red, and a failure beside a same-named pass), closing evidence
+  (merged into the default branch or a stack parent, open, unknown, an
+  uppercase SHA), fail-closed reads, refused arguments including the retired
+  red-main subcommand, and the script's read-only source.
+- [`tests/repo-captain/fixtures/run-merge-gate-tests.py`](repo-captain/fixtures/run-merge-gate-tests.py):
+  runs the shipped `skills/repo-captain/scripts/merge-gate.py` with a
+  read-only `gh` stub first on `PATH`. For `check` it covers checks the base
+  branch requires by ruleset or classic protection (passed, failed, still
+  running, never reported, and a check run and status sharing a name),
+  optional checks listed rather than denied, a base that requires nothing,
+  conflicts and unknown mergeability, unresolved threads on a later page, a
+  head that is not the judged head, the red-main lock and its repair, the
+  column-0 ownership rule (quoted, indented, and bulleted lines, CRLF, forks,
+  other authors, ambiguous lines, and shell text kept as data), verdict state,
+  malformed verdict comments, and spent and base-change reporting. For
+  `authority` it covers each branch of the review contract's merge-authority
+  test with four-line and legacy receipts, other logins, and malformed
+  comments. It also covers paged and fail-closed reads, a head that moves
+  between pages, refused arguments, parity with `default-branch.py tip` on a
+  red tip, and the script's read-only source.
 - [`tests/repo-captain/fixtures/run-migration-rename-tests.py`](repo-captain/fixtures/run-migration-rename-tests.py):
   runs the shipped `skills/repo-captain/scripts/migration-rename.py` against
   throwaway Git repositories with no global configuration. It covers a pure

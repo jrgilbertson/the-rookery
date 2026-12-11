@@ -131,6 +131,9 @@ report the failed check in the catch-up.
     PID in `$state/wake.pid`), `kill` any extras, and atomically sync
     `$state/wake.pid` without launching another loop. Launch the detached
     loop below only when zero valid loops match this session's exact target.
+    Before that launch, read `$state/wake-exit` if it exists and name the
+    exit, its time, and the error it recorded in this wake's reply or the
+    catch-up; the launch removes the file.
     On Antigravity, once a loop for this target is confirmed running, stop
     every Captain wake cron in `manage_task` list with `manage_task` kill,
     whether the fallback below armed it or an earlier rule kept it beside the
@@ -138,7 +141,7 @@ report the failed check in the catch-up.
   - **Stop at zero (sole Captain confirmed, all counts zero):** `kill` every
     matching wake loop for `$state` (this session's target and any orphaned
     stale targets) and
-    `rm -f "$state/wake.pid" "$state/wake-heartbeat" "$state/ignore-branches"`.
+    `rm -f "$state/wake.pid" "$state/wake-exit" "$state/wake-heartbeat" "$state/ignore-branches"`.
     On Antigravity, also stop every Captain wake cron in `manage_task` list
     with `manage_task` kill and clear the timer ID from `state.md`.
   - **Stand-down (Step 1 duplicate Captain):** `kill` only matching wake loops
@@ -266,10 +269,30 @@ setsid -f env PR_CHECK="$check" PR_REPO="$repo" PR_OPERATOR="$operator" sh -c 'd
 
 The child writes `wake.pid` atomically before entering the loop, and the
 bounded wait confirms that the new process is running for this exact state
-folder and wake target before returning success. The loop exits on its own
-once Orca reports the Captain's terminal closed, its chat unknown, or its
-target a chat session's terminal handle. Any other failed send, such as Orca
-restarting, is retried at the next poll.
+folder and wake target before returning success.
+
+A failed send is retried at the next poll unless Orca answers with one of the
+two errors it documents as permanent for that exact target:
+
+- `terminal_handle_stale`: handles are runtime-scoped, and after an Orca
+  restart Orca issues a replacement and never revives the old handle.
+- `terminal_unsupported_for_agent_session`: the target is a chat session's
+  terminal handle, which terminal commands can never address.
+
+Everything else is retried, including `agent_unknown` and
+`terminal_not_writable`. Orca keeps a closed chat's record and can reopen it
+under the same session ID, so a Captain chat that was signed out or evicted
+can come back after a send failed, and a disconnected terminal can reattach. A loop left running after its Captain
+is gone is stopped by the dedup and stop-at-zero rules above.
+
+Before the loop exits on its own, it writes `$state/wake-exit` through a
+temporary file and a rename, as it writes `wake.pid`. The file holds
+`at=` (UTC time), `reason=`, and `error:` followed by the stdout of the last
+failed send, which is Orca's JSON error object, or nothing when no send
+failed. The reason is `send-refused` after one of the two errors above,
+`sleep-failed` when its timer stops working, or `pid-write-failed` when it
+cannot record its PID. A loop stopped with `kill` writes nothing, because
+the rule that stopped it already knows why.
 
 A send queues the wake behind a running turn, so the loop sends a delta wake
 only when `pr-delta.json` did not exist before the poll or the Captain claimed

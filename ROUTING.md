@@ -121,7 +121,7 @@ Two sources score this row, weighted equally. Arena counts once, through creativ
 | Gemini 4 Hydrogen | 1492 | not listed | 51.1 |
 | GPT-6.2 Sol | 1436 | not listed | 36.7 |
 
-The method orders the three picks as Fable 5.2 at medium (59.7), Gemini 4 Neon at high (54.2), then GPT-6.2 Sol at high (36.7). Neon's and Sol's scores rest on Arena alone, and Sol ranks last among the current models there. No benchmark scores current models on non-fiction such as documentation or reports, so this row rests on creative writing.
+The method orders the three picks as Fable 5.2 at medium (59.7), Gemini 4 Neon at high (54.2), then GPT-6.2 Sol at high (36.7). Neon's and Sol's scores rest on Arena alone, and Sol scores lowest of the three picks there. No benchmark scores current models on non-fiction such as documentation or reports, so this row rests on creative writing.
 
 - **Gemini 4 Neon high moves from second to first \*.** In practical use across docs, plans, and prose, Neon at high is my preferred writer ahead of Fable 5.2 at medium. I'd reverse the move if a fresh Arena Creative Writing read or a new Lechmazur or non-fiction writing benchmark drops Neon clearly behind Fable 5.2, or if my own sessions stop bearing out the pick.
 

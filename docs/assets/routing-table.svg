@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 598" width="1200" height="598" role="img" aria-labelledby="routing-table-title routing-table-desc">
 <title id="routing-table-title">Which model to use for which work</title>
-<desc id="routing-table-desc">Model recommendations by role, last reviewed 2026-12-11. Captain: GPT-6.3 Astra at xhigh, Gemini 4 Neon at high, Claude Fable 5.2 at medium. Executor: Gemini 4 Neon at high (maintainer judgment), Claude Opus 5.5 at high (maintainer judgment), GPT-6.2 Sol at high. Design/taste: Claude Fable 5.2 at medium, GPT-6.3 Astra at high (maintainer judgment), Gemini 4 Neon at high (maintainer judgment). Writing: Gemini 4 Neon at high (maintainer judgment), Claude Fable 5.2 at medium, GPT-6.2 Sol at high.</desc>
+<desc id="routing-table-desc">Model recommendations by role, last reviewed 2026-12-11. Captain: GPT-6.3 Astra at xhigh, Gemini 4 Neon at high, Claude Fable 5.2 at medium. Executor: Gemini 4 Neon at high (maintainer judgment), Claude Opus 5.5 at high (maintainer judgment), GPT-6.2 Sol at high. Design/taste: Claude Fable 5.2 at medium, GPT-6.3 Astra at xhigh (maintainer judgment), Gemini 4 Neon at high (maintainer judgment). Writing: Gemini 4 Neon at high (maintainer judgment), Claude Fable 5.2 at medium, GPT-6.2 Sol at high.</desc>
 <rect width="1200" height="598" fill="#F6F7FA"/>
 <rect x=".5" y=".5" width="1199" height="597" fill="none" stroke="#47577A" stroke-opacity=".32"/>
 <path d="M14 26V14H26M1174 14H1186V26M14 572V584H26M1174 584H1186V572" fill="none" stroke="#47577A" stroke-opacity=".5"/>
@@ -38,7 +38,7 @@
 <text x="226.0" y="401.0" font-family="Baskerville,Georgia,serif" font-size="14" fill="#47577A">Medium effort · Anthropic</text>
 <rect x="526.7" y="352.0" width="4" height="56.0" rx="2" fill="#0E8F6E"/>
 <text x="542.7" y="374.0" font-family="Baskerville,Georgia,serif" font-size="18" fill="#042458" font-weight="600">GPT-6.3 Astra *</text>
-<text x="542.7" y="401.0" font-family="Baskerville,Georgia,serif" font-size="14" fill="#47577A">High effort · OpenAI</text>
+<text x="542.7" y="401.0" font-family="Baskerville,Georgia,serif" font-size="14" fill="#47577A">Xhigh effort · OpenAI</text>
 <rect x="843.3" y="352.0" width="4" height="56.0" rx="2" fill="#2F6FDB"/>
 <text x="859.3" y="374.0" font-family="Baskerville,Georgia,serif" font-size="18" fill="#042458" font-weight="600">Gemini 4 Neon *</text>
 <text x="859.3" y="401.0" font-family="Baskerville,Georgia,serif" font-size="14" fill="#47577A">High effort · Google</text>

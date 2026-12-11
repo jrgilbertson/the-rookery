@@ -205,9 +205,16 @@ inputs travel in its environment, so its command line still ends with
 
 ```sh
 [ -n "$state" ] && [ -n "$target" ] && [ -n "$check" ] && [ -n "$repo" ] && [ -n "$operator" ] &&
-rm -f "$state/wake.pid" &&
-setsid -f env PR_CHECK="$check" PR_REPO="$repo" PR_OPERATOR="$operator" sh -c 'tmp="$1/wake.pid.$$"
-  printf "%s\n" "$$" > "$tmp" && mv -f "$tmp" "$1/wake.pid" || { rm -f "$tmp"; exit 1; }
+rm -f "$state/wake.pid" "$state/wake-exit" &&
+setsid -f env PR_CHECK="$check" PR_REPO="$repo" PR_OPERATOR="$operator" sh -c 'dir=$1 err=
+  quit() {
+    rec="$dir/wake-exit.$$"
+    { printf "at=%s\nreason=%s\nerror:\n" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$1"; printf "%s\n" "$err"; } > "$rec" &&
+      mv -f "$rec" "$dir/wake-exit" || rm -f "$rec"
+    exit "$2"
+  }
+  tmp="$1/wake.pid.$$"
+  printf "%s\n" "$$" > "$tmp" && mv -f "$tmp" "$1/wake.pid" || { rm -f "$tmp"; quit pid-write-failed 1; }
   msg="Wake: run the repo-captain wake routine."
   last=$(date +%s) pending= sweep=
   last_sweep=$last
@@ -224,17 +231,19 @@ setsid -f env PR_CHECK="$check" PR_REPO="$repo" PR_OPERATOR="$operator" sh -c 't
     [ -n "$due" ] || continue
     if [ -n "$sweep" ]; then rm -f "$1/pr-delta.json"; fi
     case $2 in
-      orca_session_id:*) out=$(orca agent send --environment local "$2" "$msg" --json 2>&1) ;;
-      *) out=$(orca terminal send --environment local --terminal "$2" --enter --json --text "$msg" 2>&1) ;;
+      orca_session_id:*) out=$(orca agent send --environment local "$2" "$msg" --json 2>/dev/null) ;;
+      *) out=$(orca terminal send --environment local --terminal "$2" --enter --json --text "$msg" 2>/dev/null) ;;
     esac && {
       pending= last=$now
       if [ -n "$sweep" ]; then sweep= last_sweep=$now; fi
       continue
     }
+    err=$out
     case $out in
-      *terminal_not_writable*|*terminal_handle_stale*|*terminal_unsupported_for_agent_session*|*agent_unknown*) exit 0 ;;
+      *terminal_handle_stale*|*terminal_unsupported_for_agent_session*) quit send-refused 0 ;;
     esac
-  done' wake "$state" "$target" </dev/null >/dev/null 2>&1 &&
+  done
+  quit sleep-failed 1' wake "$state" "$target" </dev/null >/dev/null 2>&1 &&
 {
   i=0
   while [ "$i" -lt 20 ]; do

@@ -49,8 +49,10 @@ running the gate grades the tree without installing Git hooks):
   (contributors and CI).
 
 `lefthook.yml` also defines a `post-merge` command that runs
-`scripts/sync-global-agents.sh --install` after `git pull` on clones that ran
-`lefthook install`; it does nothing unless `rookery.globalAgentsSource` is set.
+`scripts/sync-global-agents.sh --install` on clones that ran `lefthook install`
+whenever a pull merges or fast-forwards the current branch; it does nothing
+unless `rookery.globalAgentsSource` is set. A pull that only fetches does not
+run it, so run `--install` by hand then.
 
 ## Repository text, JSON, and link checks (`scripts/checks/repository.py`)
 
@@ -97,12 +99,14 @@ enforces:
   runs the real `scripts/sync-global-agents.sh` in throwaway Git repositories
   with no global configuration and a temporary `HOME`. It covers publishing
   with and without Impeccable's block, malformed block markers, a pointer line
-  beside a block, `--check` ignoring edits inside the block but not outside it,
-  `--install` restoring the local block, keeping the file's mode, refusing
-  unpublished local text, refusing a save made while it runs, refusing a source
-  linked into any worktree of the repository, installing `origin/main`'s copy from a feature branch, installing
-  nothing on a branch when `origin/main` is missing, refusing when the
-  published copy is missing, the no-op when the key is unset, the real
+  (LF or CRLF) beside a block, `--check` ignoring edits inside the block but
+  not outside it, `--install` restoring the local block, keeping the file's
+  mode, refusing unpublished local text, refusing a save made while it runs,
+  refusing a source linked into any worktree of the repository, installing
+  `origin/main`'s copy from a feature branch, accepting a copy main published
+  before a merge, installing nothing on a branch when `origin/main` is missing
+  or is only a local branch name, refusing when the published copy is missing
+  or is not a regular file, the no-op when the key is unset, the real
   `post-merge` hook after `git pull`, and the publish step's safe atomic copy.
 - [`tests/managing-issues/fixtures/run-config-checks.py`](managing-issues/fixtures/run-config-checks.py)
   ([Managing Issues checks](managing-issues/README.md)): runs the shipped

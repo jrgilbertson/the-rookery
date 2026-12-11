@@ -51,6 +51,10 @@ POINTER = (b"Each machine's Impeccable installer writes its own instruction bloc
 COPY = "GLOBAL-AGENTS.md"
 
 
+def is_pointer(line):
+    return line.rstrip(b"\r\n") == POINTER.rstrip(b"\n")
+
+
 class Refusal(Exception):
     pass
 
@@ -66,7 +70,7 @@ def split(text, name):
         raise Refusal(f"{name}: expected at most one '{START.decode()}' line followed by one "
                       f"'{END.decode()}' line; fix the Impeccable block markers first")
     first, last = starts[0], ends[0]
-    if POINTER in lines[:first] + lines[last + 1:]:
+    if any(is_pointer(line) for line in lines[:first] + lines[last + 1:]):
         raise Refusal(f"{name} has the Impeccable pointer line and an Impeccable block; move the block, "
                       "from its start line through its end line, to where the pointer line is, replacing it")
     return b"".join(lines[:first]) + POINTER + b"".join(lines[last + 1:]), b"".join(lines[first:last + 1])
@@ -77,6 +81,11 @@ def git(*arguments, environment=None):
 
 
 def published(ref):
+    # A link or folder at the path would show its target or a listing, not guidance.
+    entry = git("ls-tree", "--format=%(objectmode)", ref, "--", COPY)
+    mode = entry.stdout.strip()
+    if entry.returncode == 0 and mode and mode not in (b"100644", b"100755"):
+        raise Refusal(f"{ref}:{COPY} is not a regular file, so nothing was compared or written")
     shown = git("show", f"{ref}:{COPY}")
     if shown.returncode != 0:
         raise Refusal(f"cannot read {ref}:{COPY}, so nothing was compared or written: "
@@ -90,7 +99,8 @@ def published_text(ref):
 
 def published_before(ref, text):
     """Whether an older copy on ref, with any block replaced, equals text."""
-    listed = git("log", "--format=%H", ref, "--", COPY)
+    # First-parent history is what main published, merges that changed the copy included.
+    listed = git("log", "--first-parent", "--format=%H", ref, "--", COPY)
     if listed.returncode != 0:
         raise Refusal(f"cannot list the published history of {COPY} on {ref}")
     commits = listed.stdout.decode().split()
@@ -131,6 +141,8 @@ def write_atomically(path, data, mode, expected=None):
         with os.fdopen(descriptor, "wb") as destination:
             destination.write(data)
             os.fchmod(destination.fileno(), mode)
+        # A save that lands between this read and the rename is still replaced:
+        # editors take no lock that this script could honor.
         if expected is not None and read(path) != expected:
             raise Refusal(f"{path} changed while it was being checked, so it was left unchanged; "
                           "run scripts/sync-global-agents.sh --install again")
@@ -181,7 +193,7 @@ def install(source, ref):
     result = copy
     if own_block is not None:
         lines = copy.splitlines(keepends=True)
-        places = [i for i, line in enumerate(lines) if line == POINTER]
+        places = [i for i, line in enumerate(lines) if is_pointer(line)]
         if len(places) != 1:
             raise Refusal(f"{ref}:{COPY} has no single Impeccable pointer line, so {source} keeps its "
                           "block and was left unchanged")
@@ -255,8 +267,9 @@ case "${1:-}" in
     fi
     # Install what main publishes, so a pull on a branch never installs
     # unmerged guidance.
-    if git rev-parse --verify --quiet origin/main >/dev/null; then
-      published=origin/main
+    # The full ref name, so a local branch called origin/main cannot stand in.
+    if git rev-parse --verify --quiet refs/remotes/origin/main >/dev/null; then
+      published=refs/remotes/origin/main
     elif [[ "$(git symbolic-ref --quiet --short HEAD || true)" == main ]]; then
       published=HEAD
     else

@@ -55,7 +55,9 @@ class Sandbox:
         self.root = root
         home = root / "home"
         home.mkdir()
-        self.env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+        # The caller's Git and Lefthook settings (such as LEFTHOOK=0) must not reach the fixtures.
+        self.env = {key: value for key, value in os.environ.items()
+                    if not key.startswith(("GIT_", "LEFTHOOK"))}
         self.env.update(
             HOME=str(home),
             GIT_CONFIG_NOSYSTEM="1",
@@ -154,6 +156,7 @@ def check_publish(sandbox: Sandbox, pointer: str) -> None:
     }
     # Impeccable installed after the pointer arrived appends its block elsewhere.
     malformed["pointer and a block"] = INTRO + pointer + "\n" + OUTRO + "\n" + BLOCK_A
+    malformed["CRLF pointer and a block"] = INTRO + pointer + "\r\n" + OUTRO + "\n" + BLOCK_A
     for name, text in malformed.items():
         before = repository.copy.read_bytes()
         source.write_text(text, encoding="utf-8")
@@ -345,6 +348,46 @@ def check_install(sandbox: Sandbox, pointer: str) -> None:
     check(result.returncode == 0
           and local.read_text(encoding="utf-8") == INTRO + BLOCK_A + OUTRO + "Version two rule.\n",
           f"--install on a feature branch did not install origin/main's copy: {result.stderr}")
+
+    # A copy that main replaced with a link is not guidance to install.
+    repository, local = install_repository(sandbox, "install-linked-copy", pointer)
+    repository.copy.unlink()
+    repository.copy.symlink_to("MACHINE-SETUP.md")
+    repository.git("add", "GLOBAL-AGENTS.md")
+    repository.git("commit", "-qm", "Replace the copy with a link")
+    repository.publish_main()
+    local.write_text(INTRO + pointer + "\n" + OUTRO, encoding="utf-8")
+    result = repository.sync("--install")
+    check(result.returncode != 0 and local.read_text(encoding="utf-8") == INTRO + pointer + "\n" + OUTRO,
+          f"--install wrote a linked copy into the local file: {result.returncode} {result.stderr}")
+
+    # A merge that took a branch's older copy still leaves main's earlier copy published.
+    repository = sandbox.repo("install-merge-history")
+    version_one = INTRO + pointer + "\n" + OUTRO
+    repository.commit_copy(version_one, "Publish version one")
+    repository.git("checkout", "-qb", "side")
+    repository.commit_copy(version_one + "Side rule.\n", "Side edit")
+    repository.git("checkout", "-q", "main")
+    repository.commit_copy(version_one + "Main rule.\n", "Publish version three")
+    repository.git("merge", "-q", "--no-ff", "-X", "theirs", "-m", "Merge side", "side")
+    repository.publish_main()
+    local = sandbox.root / "install-merge-history-AGENTS.md"
+    local.write_text(version_one + "Main rule.\n", encoding="utf-8")
+    repository.configure(local)
+    result = repository.sync("--install")
+    check(result.returncode == 0 and local.read_text(encoding="utf-8") == version_one + "Side rule.\n",
+          f"--install refused a copy that main published before a merge: {result.returncode} {result.stderr}")
+
+    # A local branch named origin/main is not the remote's main.
+    repository, local = install_repository(sandbox, "install-branch-named-origin", pointer)
+    repository.git("update-ref", "-d", "refs/remotes/origin/main")
+    local.write_text(INTRO + BLOCK_A + OUTRO, encoding="utf-8")
+    repository.git("checkout", "-qb", "feature")
+    repository.commit_copy(version_two + "Unmerged branch rule.\n", "Branch edit")
+    repository.git("branch", "origin/main")
+    result = repository.sync("--install")
+    check(result.returncode == 0 and local.read_text(encoding="utf-8") == INTRO + BLOCK_A + OUTRO,
+          f"--install used a local branch named origin/main: {result.returncode} {result.stderr}")
 
     # Without origin/main, only main itself may install; a branch installs nothing.
     repository, local = install_repository(sandbox, "install-no-origin", pointer)

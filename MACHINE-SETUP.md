@@ -66,11 +66,21 @@ clone has no `origin/main`) into `~/.codex/AGENTS.md` and puts that machine's
 own Impeccable block back where the pointer line is. A local file that matches
 an older published copy counts as out of date and is updated. When the local
 file holds text outside the block that no published copy contains, it prints a
-diff and leaves the file alone. `git pull --rebase` does not run `post-merge`,
-so run the `--install` command by hand after one.
+diff and leaves the file alone. Git runs `post-merge` only when a pull merges
+or fast-forwards the current branch. After a pull that only fetches (a feature
+branch already up to date with its upstream) or a `git pull --rebase`, run
+`scripts/sync-global-agents.sh --install` by hand.
 
-To set up a new machine, copy the published guidance into place with
-`cp GLOBAL-AGENTS.md ~/.codex/AGENTS.md`, then opt in as above. If Impeccable
+To set up a new machine with no `~/.codex/AGENTS.md` yet, copy the published
+guidance into place, then opt in as above. `cp -n` never replaces an existing
+file; a machine that already has one keeps it, and `--install` then updates it
+or prints a diff of the text that was never published:
+
+```bash
+mkdir -p "$(dirname ~/.codex/AGENTS.md)" && cp -n GLOBAL-AGENTS.md ~/.codex/AGENTS.md
+```
+
+If Impeccable
 is installed after that, it adds its block apart from the pointer line, and
 the script refuses to sync until you move the block, from its start line
 through its end line, onto the pointer line. Impeccable updates the block in
@@ -79,14 +89,15 @@ place from then on.
 Keep `~/.codex/AGENTS.md` out of the checkout. Through a symlink into the
 clone, Impeccable's rewrites would land in the tracked copy, so the script
 refuses one. To convert a machine set up that way, replace the link with a
-regular copy of its current content and discard Impeccable's edits to the
-clone's copy, so the pull can update it, then pull and install:
+regular copy of its current content. Only after that succeeds, discard
+Impeccable's edits to the clone's copy, staged or not, so the pull can update
+it. Then pull and install. Each step runs only if the one before it worked:
 
 ```bash
-tmp=$(mktemp) && cp ~/.codex/AGENTS.md "$tmp" && chmod 644 "$tmp" && mv "$tmp" ~/.codex/AGENTS.md
-git checkout -- GLOBAL-AGENTS.md
-git pull
-scripts/sync-global-agents.sh --install
+tmp=$(mktemp) && cp ~/.codex/AGENTS.md "$tmp" && chmod 644 "$tmp" && mv "$tmp" ~/.codex/AGENTS.md &&
+  git restore --source=HEAD --staged --worktree -- GLOBAL-AGENTS.md &&
+  git pull &&
+  scripts/sync-global-agents.sh --install
 ```
 
 ## Install with the skills CLI

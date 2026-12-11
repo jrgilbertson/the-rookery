@@ -5,4 +5,5 @@
   `post-merge` command on clones that set `rookery.globalAgentsSource`, pulls
   the published copy into a machine's own guidance file, keeps its Impeccable
   block, and refuses to overwrite local text that was never published. The
-  configured file must now be a regular file outside the checkout.
+  configured file must now resolve to a file outside the checkout; a symlink
+  into any worktree of this repository is refused.

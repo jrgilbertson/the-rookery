@@ -64,7 +64,9 @@ fails while the published copy is stale. On every opted-in machine, the
 `git pull`. It writes main's copy (`origin/main`, or `HEAD` on `main` when a
 clone has no `origin/main`) into `~/.codex/AGENTS.md` and puts that machine's
 own Impeccable block back where the pointer line is. A local file that matches
-an older published copy counts as out of date and is updated. When the local
+an older published copy counts as out of date and is updated, so a published
+rule you delete only locally can come back if what remains matches an older
+copy; publish the deletion to make it stick. When the local
 file holds text outside the block that no published copy contains, it prints a
 diff and leaves the file alone. Git runs `post-merge` only when a pull merges
 or fast-forwards the current branch. After a pull that only fetches (a feature

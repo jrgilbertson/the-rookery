@@ -1,6 +1,7 @@
 name,model,maker,status,note
 Fable 5.2,Fable 5.2,Anthropic,current,Routed on ROUTING.md.
 Opus 5.5,Opus 5.5,Anthropic,current,Routed on ROUTING.md.
+GPT-6.3 Astra,GPT-6.3 Astra,OpenAI,current,Routed on ROUTING.md.
 GPT-6.2 Astra,GPT-6.2 Astra,OpenAI,current,Routed on ROUTING.md.
 GPT-6.2 Sol,GPT-6.2 Sol,OpenAI,current,Routed on ROUTING.md.
 Gemini 4 Neon,Gemini 4 Neon,Google,current,Routed on ROUTING.md.

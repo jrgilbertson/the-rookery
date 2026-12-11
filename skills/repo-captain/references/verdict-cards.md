@@ -78,9 +78,10 @@ card carries the preview target and no image.
 Write a `Verdict cards` record in `state.md` with the returned card ID only
 after every attachment has finished uploading and a `loop.answer` read of
 that card ID shows the card open, with its picture when it has one. When the
-post, an upload, or that read fails, record it as failed, ask in the
-Captain's chat under the one-channel rule instead, and then mark the record
-asked. A failed record not yet marked asked gets its chat request at the next
+post, an upload, or that read fails, record it as failed, withdraw any card
+the post returned with `loop.withdraw` so the question lives in one channel,
+ask in the Captain's chat under the one-channel rule instead, and then mark
+the record asked. A failed record not yet marked asked gets its chat request at the next
 wake, so a crash between the two never leaves the pull request unasked.
 
 ## Reading and transcribing an answer

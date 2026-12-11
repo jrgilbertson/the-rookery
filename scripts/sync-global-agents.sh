@@ -34,8 +34,7 @@ repo_root=$(git rev-parse --show-toplevel)
 cd "$repo_root"
 source_file=$(git config --path --get rookery.globalAgentsSource || true)
 
-# One helper owns the block rule for every mode. -I keeps checkout files from
-# shadowing standard modules.
+# -I keeps checkout files from shadowing standard modules.
 sync_helper() {
   python3 -I - "$@" <<'PYTHON'
 import difflib
@@ -67,6 +66,9 @@ def split(text, name):
         raise Refusal(f"{name}: expected at most one '{START.decode()}' line followed by one "
                       f"'{END.decode()}' line; fix the Impeccable block markers first")
     first, last = starts[0], ends[0]
+    if POINTER in lines[:first] + lines[last + 1:]:
+        raise Refusal(f"{name} has the Impeccable pointer line and an Impeccable block; move the block, "
+                      "from its start line through its end line, to where the pointer line is, replacing it")
     return b"".join(lines[:first]) + POINTER + b"".join(lines[last + 1:]), b"".join(lines[first:last + 1])
 
 
@@ -76,11 +78,32 @@ def git(*arguments, environment=None):
 
 def published(ref):
     shown = git("show", f"{ref}:{COPY}")
-    return shown.stdout if shown.returncode == 0 else b""
+    if shown.returncode != 0:
+        raise Refusal(f"cannot read {ref}:{COPY}, so nothing was compared or written: "
+                      f"{shown.stderr.decode(errors='replace').strip()}")
+    return shown.stdout
+
+
+def published_text(ref):
+    return split(published(ref), f"{ref}:{COPY}")[0]
+
+
+def published_before(ref, text):
+    """Whether an older copy on ref, with any block replaced, equals text."""
+    listed = git("log", "--format=%H", ref, "--", COPY)
+    if listed.returncode != 0:
+        raise Refusal(f"cannot list the published history of {COPY} on {ref}")
+    commits = listed.stdout.decode().split()
+    for commit in commits[1:]:
+        try:
+            if published_text(commit) == text:
+                return True
+        except Refusal:
+            continue
+    return False
 
 
 def resolve_source(path):
-    """Follow links, and refuse a file that lives in any worktree of this repository."""
     real = os.path.realpath(path)
     ours = git("rev-parse", "--path-format=absolute", "--git-common-dir").stdout.strip()
     # Hooks export repository variables that would make Git answer for this
@@ -110,8 +133,10 @@ def write_atomically(path, data, mode):
             os.fchmod(destination.fileno(), mode)
         os.replace(temporary, path)
     finally:
-        if os.path.exists(temporary):
+        try:
             os.unlink(temporary)
+        except FileNotFoundError:
+            pass
 
 
 def unified(old, new, old_label, new_label):
@@ -133,7 +158,7 @@ def publish(source):
 
 def check(source, ref):
     local, _ = split(read(resolve_source(source)), source)
-    copy, _ = split(published(ref), f"{ref}:{COPY}")
+    copy = published_text(ref)
     if local == copy:
         return 0
     sys.stdout.write(unified(copy, local, f"{ref}:{COPY}", source))
@@ -144,8 +169,8 @@ def install(source, ref):
     target = resolve_source(source)
     current = read(target)
     local, own_block = split(current, source)
-    copy, _ = split(published(ref), f"{ref}:{COPY}")
-    if local != copy and local not in history(ref):
+    copy = published_text(ref)
+    if local != copy and not published_before(ref, local):
         sys.stderr.write(unified(copy, local, f"{ref}:{COPY}", source))
         raise Refusal(f"{source} has text outside the Impeccable block that no published {COPY} "
                       f"contains, so it was left unchanged. Publish those edits (scripts/sync-global-agents.sh, "
@@ -164,18 +189,6 @@ def install(source, ref):
         return
     write_atomically(target, result, stat.S_IMODE(os.stat(target).st_mode))
     print(f"global-agents: installed {ref}:{COPY} into {source}")
-
-
-def history(ref):
-    """Every published copy on ref, with any Impeccable block it carried replaced."""
-    commits = git("log", "--format=%H", ref, "--", COPY).stdout.decode().split()
-    versions = set()
-    for commit in commits:
-        try:
-            versions.add(split(published(commit), commit)[0])
-        except Refusal:
-            continue
-    return versions
 
 
 mode, *arguments = sys.argv[1:]
@@ -230,7 +243,6 @@ case "${1:-}" in
     esac
     ;;
   --install)
-    # Contributors and CI have not opted in, so the post-merge hook does nothing.
     if [[ -z "$source_file" ]]; then
       exit 0
     fi
@@ -240,9 +252,13 @@ case "${1:-}" in
     fi
     # Install what main publishes, so a pull on a branch never installs
     # unmerged guidance.
-    published=HEAD
     if git rev-parse --verify --quiet origin/main >/dev/null; then
       published=origin/main
+    elif [[ "$(git symbolic-ref --quiet --short HEAD || true)" == main ]]; then
+      published=HEAD
+    else
+      echo "global-agents: origin/main not found, so nothing was installed; run scripts/sync-global-agents.sh --install on main" >&2
+      exit 0
     fi
     sync_helper install "$source_file" "$published" || exit 1
     ;;

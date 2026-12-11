@@ -152,6 +152,8 @@ def check_publish(sandbox: Sandbox, pointer: str) -> None:
         "two blocks": INTRO + BLOCK_A + "\n" + BLOCK_B + OUTRO,
         "end before start": INTRO + END + "\n" + START + "\n" + OUTRO,
     }
+    # Impeccable installed after the pointer arrived appends its block elsewhere.
+    malformed["pointer and a block"] = INTRO + pointer + "\n" + OUTRO + "\n" + BLOCK_A
     for name, text in malformed.items():
         before = repository.copy.read_bytes()
         source.write_text(text, encoding="utf-8")
@@ -198,6 +200,14 @@ def check_freshness(sandbox: Sandbox) -> None:
     result = legacy.sync("--check")
     check(result.returncode != 0 and "impeccable" in result.stderr.lower(),
           "--check accepted a source with a malformed block")
+
+    # A copy deleted on the compared ref is named as missing, not reported as stale.
+    legacy.git("rm", "-q", "GLOBAL-AGENTS.md")
+    legacy.git("commit", "-qm", "Delete the copy")
+    legacy_source.write_text(INTRO + BLOCK_B + OUTRO, encoding="utf-8")
+    result = legacy.sync("--check")
+    check(result.returncode != 0 and "stale" not in result.stderr and "GLOBAL-AGENTS.md" in result.stderr,
+          f"--check against a ref without the copy did not name the missing copy: {result.stderr}")
 
 
 def install_repository(sandbox: Sandbox, name: str, pointer: str) -> tuple[Repo, Path]:
@@ -279,6 +289,25 @@ def check_install(sandbox: Sandbox, pointer: str) -> None:
           and local.read_text(encoding="utf-8") == INTRO + BLOCK_A + OUTRO,
           f"--install did not refuse to place a local block when the copy has no pointer: {result.stderr}")
 
+    # Impeccable installed after the pointer arrived appends its block elsewhere.
+    repository, local = install_repository(sandbox, "install-pointer-and-block", pointer)
+    stray = INTRO + pointer + "\n" + OUTRO + "\n" + BLOCK_A
+    local.write_text(stray, encoding="utf-8")
+    result = repository.sync("--install")
+    check(result.returncode != 0 and "pointer line and an Impeccable block" in result.stderr
+          and local.read_text(encoding="utf-8") == stray,
+          f"--install did not refuse a local file holding the pointer and a block: {result.stderr}")
+
+    # A copy deleted on main must not empty a local file that matches an older copy.
+    repository, local = install_repository(sandbox, "install-deleted-copy", pointer)
+    repository.git("rm", "-q", "GLOBAL-AGENTS.md")
+    repository.git("commit", "-qm", "Delete the copy")
+    repository.publish_main()
+    local.write_text(INTRO + pointer + "\n" + OUTRO, encoding="utf-8")
+    result = repository.sync("--install")
+    check(result.returncode != 0 and local.read_text(encoding="utf-8") == INTRO + pointer + "\n" + OUTRO,
+          f"--install changed the local file when main has no copy: {result.returncode} {result.stderr}")
+
     repository, local = install_repository(sandbox, "install-unset", pointer)
     repository.git("config", "--unset", "rookery.globalAgentsSource")
     result = repository.sync("--install")
@@ -298,6 +327,22 @@ def check_install(sandbox: Sandbox, pointer: str) -> None:
     check(result.returncode == 0
           and local.read_text(encoding="utf-8") == INTRO + BLOCK_A + OUTRO + "Version two rule.\n",
           f"--install on a feature branch did not install origin/main's copy: {result.stderr}")
+
+    # Without origin/main, only main itself may install; a branch installs nothing.
+    repository, local = install_repository(sandbox, "install-no-origin", pointer)
+    repository.git("update-ref", "-d", "refs/remotes/origin/main")
+    local.write_text(INTRO + BLOCK_A + OUTRO, encoding="utf-8")
+    repository.git("checkout", "-qb", "feature")
+    repository.commit_copy(version_two + "Unmerged branch rule.\n", "Branch edit")
+    result = repository.sync("--install")
+    check(result.returncode == 0 and "origin/main" in result.stderr
+          and local.read_text(encoding="utf-8") == INTRO + BLOCK_A + OUTRO,
+          f"--install without origin/main installed a branch copy: {result.returncode} {result.stderr}")
+    repository.git("checkout", "-q", "main")
+    result = repository.sync("--install")
+    check(result.returncode == 0
+          and local.read_text(encoding="utf-8") == INTRO + BLOCK_A + OUTRO + "Version two rule.\n",
+          f"--install on main without origin/main did not install main's copy: {result.stderr}")
 
     # A dotfile link outside the repository keeps pointing at its target.
     repository, local = install_repository(sandbox, "install-outside-link", pointer)

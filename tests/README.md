@@ -96,13 +96,14 @@ enforces:
 - [`tests/global-agents/fixtures/run-sync-tests.py`](global-agents/fixtures/run-sync-tests.py):
   runs the real `scripts/sync-global-agents.sh` in throwaway Git repositories
   with no global configuration and a temporary `HOME`. It covers publishing
-  with and without Impeccable's block, malformed block markers, `--check`
-  ignoring edits inside the block but not outside it, `--install` restoring
-  the local block, keeping the file's mode, refusing unpublished local text,
-  refusing a source linked into any worktree of the repository, installing
-  `origin/main`'s copy from a feature branch, the no-op when the key is unset,
-  the real `post-merge` hook after `git pull`, and the publish step's safe
-  atomic copy.
+  with and without Impeccable's block, malformed block markers, a pointer line
+  beside a block, `--check` ignoring edits inside the block but not outside it,
+  `--install` restoring the local block, keeping the file's mode, refusing
+  unpublished local text, refusing a source linked into any worktree of the
+  repository, installing `origin/main`'s copy from a feature branch, installing
+  nothing on a branch when `origin/main` is missing, refusing when the
+  published copy is missing, the no-op when the key is unset, the real
+  `post-merge` hook after `git pull`, and the publish step's safe atomic copy.
 - [`tests/managing-issues/fixtures/run-config-checks.py`](managing-issues/fixtures/run-config-checks.py)
   ([Managing Issues checks](managing-issues/README.md)): runs the shipped
   configuration validator (`skills/managing-issues/scripts/config_check.py`)

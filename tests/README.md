@@ -44,8 +44,15 @@ running the gate grades the tree without installing Git hooks):
   ([`scripts/sync-global-agents.sh`](../scripts/sync-global-agents.sh)
   `--check`): when a maintainer opts in via `git config
   rookery.globalAgentsSource`, fails if `GLOBAL-AGENTS.md` (on `origin/main`,
-  or `HEAD` on a branch that edits it) drifts from the local source file; exits
-  `0` when unconfigured (contributors and CI).
+  or `HEAD` on a branch that edits it) drifts from the local source file
+  outside Impeccable's instruction block; exits `0` when unconfigured
+  (contributors and CI).
+
+`lefthook.yml` also defines a `post-merge` command that runs
+`scripts/sync-global-agents.sh --install` on clones that ran `lefthook install`
+whenever a pull merges or fast-forwards the current branch; it does nothing
+unless `rookery.globalAgentsSource` is set. A pull that only fetches does not
+run it, so run `--install` by hand then.
 
 ## Repository text, JSON, and link checks (`scripts/checks/repository.py`)
 
@@ -88,6 +95,19 @@ enforces:
   ([Skill Eval conformance checks](evals/README.md)): stages each suite through the
   shared harness, replays saved outputs, verifies scrubbed record export and
   tests mutations to the launcher, assertions and fixtures.
+- [`tests/global-agents/fixtures/run-sync-tests.py`](global-agents/fixtures/run-sync-tests.py):
+  runs the real `scripts/sync-global-agents.sh` in throwaway Git repositories
+  with no global configuration and a temporary `HOME`. It covers publishing
+  with and without Impeccable's block, malformed block markers, a pointer line
+  (LF or CRLF) beside a block, `--check` ignoring edits inside the block but
+  not outside it, `--install` restoring the local block, keeping the file's
+  mode, refusing unpublished local text, refusing a save made while it runs,
+  refusing a source linked into any worktree of the repository, installing
+  `origin/main`'s copy from a feature branch, accepting a copy main published
+  before a merge, installing nothing on a branch when `origin/main` is missing
+  or is only a local branch name, refusing when the published copy is missing
+  or is not a regular file, the no-op when the key is unset, the real
+  `post-merge` hook after `git pull`, and the publish step's safe atomic copy.
 - [`tests/managing-issues/fixtures/run-config-checks.py`](managing-issues/fixtures/run-config-checks.py)
   ([Managing Issues checks](managing-issues/README.md)): runs the shipped
   configuration validator (`skills/managing-issues/scripts/config_check.py`)
@@ -149,8 +169,8 @@ enforces:
   runs `scripts/check-machine-setup.py` against offline configurations, including
   Orca Claude profile homes, and checks that any printed drift exits with status 1.
 - [`tests/repository-integrity/check_repository.py`](repository-integrity/check_repository.py):
-  exercises failure paths in `repository.py`, `lint.sh`, `fixtures.sh`, and
-  `sync-global-agents.sh` (malformed content, tracked transient artifacts,
+  exercises failure paths in `repository.py`, `lint.sh`, and `fixtures.sh`
+  (malformed content, tracked transient artifacts,
   unsafe paths, disallowed symlinks, skill-package link escapes, stale
   `HOME_PATH_EXAMPLES`, and directory-scoped home-path examples that reach
   outside their directory or go unused).

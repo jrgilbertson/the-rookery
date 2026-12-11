@@ -99,8 +99,8 @@ enforces:
   with and without Impeccable's block, malformed block markers, a pointer line
   beside a block, `--check` ignoring edits inside the block but not outside it,
   `--install` restoring the local block, keeping the file's mode, refusing
-  unpublished local text, refusing a source linked into any worktree of the
-  repository, installing `origin/main`'s copy from a feature branch, installing
+  unpublished local text, refusing a save made while it runs, refusing a source
+  linked into any worktree of the repository, installing `origin/main`'s copy from a feature branch, installing
   nothing on a branch when `origin/main` is missing, refusing when the
   published copy is missing, the no-op when the key is unset, the real
   `post-merge` hook after `git pull`, and the publish step's safe atomic copy.

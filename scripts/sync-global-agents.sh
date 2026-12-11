@@ -124,13 +124,16 @@ def read(path):
         return handle.read()
 
 
-def write_atomically(path, data, mode):
+def write_atomically(path, data, mode, expected=None):
     directory, name = os.path.split(path)
     descriptor, temporary = tempfile.mkstemp(prefix=f".{name}.", dir=directory or ".")
     try:
         with os.fdopen(descriptor, "wb") as destination:
             destination.write(data)
             os.fchmod(destination.fileno(), mode)
+        if expected is not None and read(path) != expected:
+            raise Refusal(f"{path} changed while it was being checked, so it was left unchanged; "
+                          "run scripts/sync-global-agents.sh --install again")
         os.replace(temporary, path)
     finally:
         try:
@@ -187,7 +190,7 @@ def install(source, ref):
         result = b"".join(lines[:places[0]]) + own_block + b"".join(lines[places[0] + 1:])
     if result == current:
         return
-    write_atomically(target, result, stat.S_IMODE(os.stat(target).st_mode))
+    write_atomically(target, result, stat.S_IMODE(os.stat(target).st_mode), expected=current)
     print(f"global-agents: installed {ref}:{COPY} into {source}")
 
 

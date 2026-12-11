@@ -308,6 +308,24 @@ def check_install(sandbox: Sandbox, pointer: str) -> None:
     check(result.returncode != 0 and local.read_text(encoding="utf-8") == INTRO + pointer + "\n" + OUTRO,
           f"--install changed the local file when main has no copy: {result.returncode} {result.stderr}")
 
+    # An editor saves the file while install searches the published history.
+    repository, local = install_repository(sandbox, "install-concurrent-edit", pointer)
+    older = INTRO + BLOCK_A + OUTRO
+    local.write_text(older, encoding="utf-8")
+    shim = sandbox.root / "install-concurrent-edit-bin"
+    shim.mkdir()
+    real_git = shutil.which("git", path=sandbox.env.get("PATH"))
+    (shim / "git").write_text(
+        "#!/bin/sh\n"
+        f'if [ "$1" = log ]; then printf "A concurrent edit.\\n" >> {shlex.quote(str(local))}; fi\n'
+        f'exec {shlex.quote(real_git)} "$@"\n', encoding="utf-8")
+    (shim / "git").chmod(0o755)
+    edit_env = dict(sandbox.env, PATH=f"{shim}{os.pathsep}{sandbox.env.get('PATH', '')}")
+    result = repository.sync("--install", env=edit_env)
+    check(result.returncode != 0 and "changed" in result.stderr
+          and local.read_text(encoding="utf-8") == older + "A concurrent edit.\n",
+          f"--install overwrote a save made while it ran: {result.returncode} {result.stderr}")
+
     repository, local = install_repository(sandbox, "install-unset", pointer)
     repository.git("config", "--unset", "rookery.globalAgentsSource")
     result = repository.sync("--install")

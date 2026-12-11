@@ -122,7 +122,7 @@ separately from installing skills.
 - [Product pulse](automations/product-pulse.md). See what external users did and where they got stuck in a daily report.
 - [Daily review](automations/daily-review.md). Run the `personal-chief-of-staff` daily review each night in the vault to file the day's meetings and promises, help write the journal, prepare tomorrow, and include weekly, quarterly, and annual reviews when due.
 - [Analytics gap audit](automations/analytics-gap-audit.md). Find shipped user actions without analytics and tracked events that never arrive, and recommend fixes.
-- [Design system audit](automations/design-system-audit.md). Review every page against the design contract and recommend fixes for drift and recurring design problems.
+- [Design system audit](automations/design-system-audit.md). Review every page against the design contract and recommend cross-page visual consistency, component cleanup, and contract or usability fixes.
 - [State-machine correctness audit](automations/state-machine-audit.md). Assess application lifecycles under retries and concurrency, and recommend fixes.
 - [Test audit](automations/test-audit.md). Review the tests, find gaps in what they protect, and recommend improvements.
 - [Optimize CI](automations/optimize-ci.md). Measure hosted pull-request runner minutes and local verification times to spot serial checks, weak caching, and duplicate work, and recommend fixes.

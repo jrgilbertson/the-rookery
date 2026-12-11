@@ -34,6 +34,17 @@ loses the block. The import line leaves Impeccable nothing to delete, and Loop
 still reports Claude Code as connected. Orca leaves a symlinked profile
 `CLAUDE.md` alone.
 
+If `~/.claude/CLAUDE.md` is already a symlink from an earlier setup, remove the
+symlink (not its target) before writing the import line; writing through the
+link overwrites the canonical file with a self-import. If `~/.claude/CLAUDE.md`
+is a regular file with standalone Claude-only instructions, keep them and add
+`@~/.codex/AGENTS.md` to the file instead of replacing it:
+
+```bash
+if [ -L ~/.claude/CLAUDE.md ]; then rm ~/.claude/CLAUDE.md; fi
+printf '%s\n' '@~/.codex/AGENTS.md' >> ~/.claude/CLAUDE.md
+```
+
 ## Install with the skills CLI
 
 Each line installs the listed skills from one source for the whole machine.

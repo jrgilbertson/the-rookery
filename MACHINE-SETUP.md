@@ -20,14 +20,19 @@ directly. A second machine can link these paths to its clone's
 | Harness | Global instructions path | How to connect |
 |---|---|---|
 | Codex | `~/.codex/AGENTS.md` | Canonical file (or symlink to it) |
-| Claude Code | `~/.claude/CLAUDE.md` | Symlink to the canonical file; in Orca, also symlink each profile's `CLAUDE.md` to it |
+| Claude Code | `~/.claude/CLAUDE.md` | Single `@~/.codex/AGENTS.md` import line; in Orca, also symlink each profile's `CLAUDE.md` to it |
 | Antigravity | `~/.gemini/config/AGENTS.md` | Symlink to the canonical file |
 | Grok | `~/.grok/AGENTS.md` | Symlink to the canonical file |
 | Cursor | `~/.cursor/rules/global-agents.mdc` | `.mdc` rule with `alwaysApply: true` YAML frontmatter (sync or wrap the canonical file) |
 
-Use symlinks, not an `@` import line. Impeccable checks and rewrites its
-instruction block in each of these files itself, and it reads an `@` import
-line as a file with no block. Orca leaves a symlinked profile `CLAUDE.md` alone.
+Connect Claude Code with the import line, not a symlink. Impeccable writes its
+own instruction block into Codex's `~/.codex/AGENTS.md`, but Claude Code gets
+those lines from Impeccable's `SessionStart` hook instead, so Impeccable deletes
+the block from `CLAUDE.md` whenever it refreshes its settings. Through a symlink,
+that deletes the block from the canonical file, and every harness that reads it
+loses the block. The import line leaves Impeccable nothing to delete, and Loop
+still reports Claude Code as connected. Orca leaves a symlinked profile
+`CLAUDE.md` alone.
 
 ## Install with the skills CLI
 

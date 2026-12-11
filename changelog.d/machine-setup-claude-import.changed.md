@@ -1,0 +1,1 @@
+- `MACHINE-SETUP.md` now connects Claude Code's global instructions with an `@` import line of the canonical file instead of a symlink. Impeccable deletes its instruction block from `CLAUDE.md`, and through a symlink that also removed it from the canonical file Codex reads.

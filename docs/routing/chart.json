@@ -34,7 +34,6 @@
     {"model": "Fable 5.2", "provider": "Anthropic", "status": "current"},
     {"model": "Opus 5.5", "provider": "Anthropic", "status": "current"},
     {"model": "GPT-6.3 Astra", "provider": "OpenAI", "status": "current"},
-    {"model": "GPT-6.2 Astra", "provider": "OpenAI", "status": "current"},
     {"model": "GPT-6.2 Sol", "provider": "OpenAI", "status": "current"},
     {"model": "Gemini 4 Neon", "provider": "Google", "status": "current"},
     {"model": "Gemini 4 Carbon", "provider": "Google", "status": "current"},

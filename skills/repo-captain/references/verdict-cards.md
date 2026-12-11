@@ -64,18 +64,24 @@ Post a stock `choose` card as Loop's own instructions say:
   changed, list the findings from `lfg`'s review and your raw-diff read, and
   give the call with its one decisive reason.
 
-For a change users will see, attach the screenshots the Executor reported in
-`worker_done` for that head: the 1280 px image as the card's `shot` and the
-390 px image as a second attachment, with the notes naming the 390 px file.
-Attach them only when the `worker_done` confirms they show no secrets, tokens,
-or other people's data; otherwise the card carries the preview target and no
-images.
+For a change users will see, combine the 1280 px and 390 px screenshots the
+Executor reported in `worker_done` for that head into one image, side by
+side, and attach it as the card's only attachment and its `shot`. Loop
+rejects a card with an attachment it does not show, so never attach the two
+separately. `impeccable shot` on a local page that shows both images in a row
+is one way to combine them. Loop takes a still PNG or WebP of at most
+2560 x 1600 px and 1.5 MB, so scale a larger image down; each upload URL
+works once. Attach the image only when the `worker_done` confirms the
+screenshots show no secrets, tokens, or other people's data; otherwise the
+card carries the preview target and no image.
 
-Write a `Verdict cards` record in `state.md` with the returned card ID. When
-the post fails, record it as failed, ask in the Captain's chat under the
-one-channel rule instead, and then mark the record asked. A failed record not
-yet marked asked gets its chat request at the next wake, so a crash between
-the two never leaves the pull request unasked.
+Write a `Verdict cards` record in `state.md` with the returned card ID only
+after every attachment has finished uploading and a `loop.answer` read of
+that card ID shows the card open, with its picture when it has one. When the
+post, an upload, or that read fails, record it as failed, ask in the
+Captain's chat under the one-channel rule instead, and then mark the record
+asked. A failed record not yet marked asked gets its chat request at the next
+wake, so a crash between the two never leaves the pull request unasked.
 
 ## Reading and transcribing an answer
 

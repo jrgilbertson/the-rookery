@@ -162,9 +162,8 @@ On first setup, verify `review:held`, `review:auto-merged`, and
 
 ## Every wake
 
-A wake is the Captain's own timer firing, an operator message, a Loop answer
-arriving, or a restart.
-Run these steps in order every time:
+Run these steps in order whenever the timer fires, the operator sends a
+message, the Captain restarts or the harness wakes it on a Loop answer.
 
 1. **Confirm you are the only Captain.** Load and follow
    [references/liveness.md](references/liveness.md) before anything else; if
@@ -444,8 +443,10 @@ changes merge order, scope, spend or a worker's run, link the item and say
 what changed, why, the tradeoff and what continues. Routine green merges and
 mechanical retries alone do not qualify. Use a non-blocking `choose` with
 `keep` recommended and `revise` requesting a note. Give each option a detail
-explaining its effect. Continue without acknowledgment. Apply revisions under
-step 3 within authority. A heads-up grants no spend, bypass or scope expansion.
+explaining its effect. Continue without acknowledgment. Apply revisions
+within authority at step 3 of the next wake. With the timer stopped and no
+native Loop wake, that means the next operator message or restart. A heads-up
+grants no spend, bypass or scope expansion.
 
 **Human actions.** Keep blocked ones with their prerequisite in `state.md`.
 Deliver once doable and remove after confirmed handoff. Check completion in

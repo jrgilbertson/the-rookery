@@ -50,20 +50,26 @@ branch name, or comment body into `$state`. The loop sends the wake line when:
   50 merged pull requests. A failed sweep wake retries as a sweep at the next
   poll.
 
-At step 9, after posts, answers and withdrawals, refresh the open verdict
-count from Loop under wake step 3. Count only open verdict cards for live
-holds. If discovery or readback is incomplete, keep the heartbeat for any
-such hold that might still have one. A dismissal ends that card's heartbeat
-but the held pull request still counts toward running the timer.
+At step 9, after posts, answers and withdrawals, refresh open and answered
+verdict cards from Loop under wake step 3. If the refresh finds new answers,
+reconcile them under step 3, act on any unspent verdicts under step 5 and
+refresh again before updating the heartbeat.
 
-At this step `touch "$state/wake-heartbeat"` while any active
-worker exists, any verdict card is open, or any unadopted pull request awaits
+Count only open verdict cards for live holds. Include any that might still
+be open if discovery or readback is incomplete. A dismissal ends that card's
+heartbeat but the held pull request still counts toward running the timer.
+
+At this step `touch "$state/wake-heartbeat"` while a worker is active,
+the open card count is nonzero or an unadopted pull request awaits
 the Captain's review, and `rm -f` it otherwise. An open card keeps the
 heartbeat because a Loop answer changes nothing on GitHub for `pr-check.py` to
 see. An unadopted pull request keeps it because finished checks change nothing
 `pr-check.py` records, and because its review waits for checks that started
-before the file's modification time, which marks the previous wake. Where the harness offers Loop's own wake, a Loop answer
-starts a wake at once.
+before the file's modification time, which marks the previous wake.
+
+Where the harness offers Loop's own wake, a Loop answer starts a wake at
+once. Heads-ups never keep the timer running. Without a timer or a native Loop
+wake, a revision waits for the next operator message or restart.
 
 At the same step, write the current branch of each live worker (one that has
 not sent `worker_done` or exited), read with

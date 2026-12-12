@@ -55,8 +55,8 @@ worker exists, any verdict card is open, or any unadopted pull request awaits
 the Captain's review, and `rm -f` it otherwise. An open card keeps the
 heartbeat because a Loop answer changes nothing on GitHub for `pr-check.py` to
 see. An unadopted pull request keeps it because finished checks change nothing
-`pr-check.py` records, and because its review waits for a head older than the
-file's modification time, which marks the previous wake. Where the harness offers Loop's own wake, a Loop answer
+`pr-check.py` records, and because its review waits for checks that started
+before the file's modification time, which marks the previous wake. Where the harness offers Loop's own wake, a Loop answer
 starts a wake at once.
 
 At the same step, write the current branch of each live worker (one that has

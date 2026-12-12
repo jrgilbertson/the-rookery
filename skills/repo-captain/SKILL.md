@@ -385,7 +385,7 @@ head, so a restart or a later wake never acts on it twice.
   head (and clear the rework record from `state.md`). An unadopted pull
   request has no Executor: post the note and your findings on it for the
   session that wrote it instead, and dispatch no rework unless the operator
-  asks. That comment spends the verdict, under
+  asks. A `Fleet: hold` receipt after it spends the verdict, under
   [references/merging.md](references/merging.md#unadopted-pull-requests).
 
 ## Pull-forward

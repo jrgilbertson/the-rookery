@@ -75,8 +75,11 @@ an active brief of your own takes the [repair](#repair) instead.
   names its current head. Review it once every check on that head has finished
   and the head has not moved since the previous wake: the earliest check on the
   head started before the modification time of `$state/wake-heartbeat`, or,
-  with no checks, the head commit's committed date is before it. With no
-  heartbeat file, wait for the next wake.
+  with no checks, this wake is not a sweep and its `pr-delta.json`, if any,
+  lists the pull request neither as `added` nor with `headRefOid` moved, so
+  the previous wake already saw this head. Never use the commit date: an old
+  commit can be pushed at any time. With no heartbeat file, or on a sweep
+  wake of a pull request with no checks, wait for the next wake.
 - **Review and hold.** Judge it as a held pull request of your own, under
   [verdict-cards.md](verdict-cards.md)'s judging rules, then apply
   `review:held`, post a four-line `Fleet: hold` receipt at its head, and post
@@ -88,9 +91,12 @@ an active brief of your own takes the [repair](#repair) instead.
 - **Request changes.** Dispatch no rework unless the operator asks. Post one
   top-level comment for the session that wrote it, holding the operator's note
   (scrubbed for public repositories) and your findings, with no line starting
-  `Verdict:` or `Fleet:`. That comment spends the verdict, and the
-  `Verdict cards` record clears once it posts. The pull request stays held; a
-  new head that goes quiet gets a fresh review, receipt, and card.
+  `Verdict:` or `Fleet:`. Then post a new four-line `Fleet: hold` receipt at
+  its current head: under `SKILL.md`'s Verdicts section that receipt spends
+  the verdict, so a restart or later wake never posts the findings twice, and
+  the `Verdict cards` record clears once it posts. Post the findings comment
+  only while no such receipt follows the verdict. The pull request stays held;
+  a new head that goes quiet gets a fresh review, receipt, and card.
 
 ## Merge or enqueue
 

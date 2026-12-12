@@ -8,6 +8,35 @@ requests with no column-0 `Owner:` line. Same-repository open pull requests whos
 head branch is listed in $state/ignore-branches advance the snapshot without waking.
 Exit 0: nothing moved. Exit 10: wake the Captain and read pr-delta.json.
 Exit 1: the fetch failed below the wake threshold.
+
+What counts as moved: on an open pull request, its head, mergeability,
+merge-state or merge-queue status, an unresolved inline thread, a
+CHANGES_REQUESTED review, or the operator's own top-level comment; on a pull
+request merged in the last 24 hours, its merge-commit CI changing or staying
+absent 10 minutes after the merge. Bot comments, comment-only reviews and the
+Captain's own `Fleet:` receipts, which it posts under the operator's login,
+do not count; a `Verdict:` comment does.
+
+Polling degrades on an authentication error, the third consecutive failed
+poll, or more open pull requests than the query's newest 50. It wakes once
+per episode: a clean poll ends an error episode, and a poll that sees every
+open pull request ends a truncation episode. Until then the wake loop's
+heartbeat and sweep drive full rereads.
+
+Until the Captain claims pr-delta.json by renaming it to pr-delta.read.json,
+each new change unions into the unclaimed file and a `degraded` file stays as
+written, so no unread change is lost.
+
+Why ignore-branches: while a worker runs lfg or babysits its own pull
+request, it answers that pull request's movement itself and the Captain waits
+for its worker_done. So a same-repository open pull request on a listed
+branch is dropped from the delta, while its snapshot still advances without
+storing the branch name, and unlisting the branch after worker_done causes no
+catch-up wake. Everything else still wakes within one poll: other open pull
+requests (held, past worker_done, or opened by hand), operator verdicts and
+merge-queue ejections once the branch is unlisted, any merge or close of a
+listed pull request, default-branch CI after a merge, and fork pull requests
+(isCrossRepository), even on a listed branch name.
 """
 
 from __future__ import annotations

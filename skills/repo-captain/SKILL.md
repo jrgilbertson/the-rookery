@@ -167,7 +167,7 @@ On first setup, verify `review:held`, `review:auto-merged`, and
 Run these steps in order whenever the timer fires, the operator or a worker
 sends a message, the Captain restarts or the harness wakes it on a Loop answer.
 
-1. **Check `wake.pid` first** per [references/wake-timer.md](references/wake-timer.md).
+1. **Check the wake loop first** per [references/wake-timer.md](references/wake-timer.md).
    Confirm sole ownership per [references/liveness.md](references/liveness.md)
    before acting. On stand-down stop only your own timer and end the wake.
    Otherwise report a dead loop in this reply and recover it as directed.
@@ -502,5 +502,5 @@ Keep the wake timer running while any of these counts is nonzero:
 Its detached loop wakes the Captain when
 [scripts/pr-check.py](scripts/pr-check.py) sees pull-request state move, plus
 a heartbeat and a periodic sweep. The timer belongs to this session alone.
-Follow [references/wake-timer.md](references/wake-timer.md) for every timer
-check, launch, deduplication, and stop.
+Run [scripts/wake-loop.py](scripts/wake-loop.py) as
+[references/wake-timer.md](references/wake-timer.md) directs.

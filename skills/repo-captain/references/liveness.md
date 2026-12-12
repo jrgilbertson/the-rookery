@@ -25,8 +25,8 @@ if a marked session for this repository appears anywhere, or if a server
 could not be checked.
 
 A session that stands down says so once in its own reply, names the live
-Captain it found, and writes nothing. Before stopping any wake timer, load
-[wake-timer.md](wake-timer.md) and follow its stand-down rule so you stop only
-this session's own timer and never the live Captain's. Orca's `exited` and
+Captain it found, and writes nothing. Stop only this session's own timer,
+never the live Captain's, with `wake-loop.py stop --stand-down` as
+[wake-timer.md](wake-timer.md) shows. Orca's `exited` and
 `unverifiable` values describe dispatched workers, not the Captain's own chat,
 so this check does not use them.

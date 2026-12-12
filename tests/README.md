@@ -166,9 +166,14 @@ enforces:
   runs the shipped `skills/repo-captain/scripts/pr-check.py` with a read-only
   `gh` stub first on `PATH`. It covers snapshot changes, ignored noise,
   untrusted text kept out of written files, and the fail-closed error wake. It
-  also checks the script's source for a single read-only query and runs the
-  wake-loop launch snippet from `references/wake-timer.md` with `orca`,
-  `sleep`, and `date` stubs.
+  also checks the script's source for a single read-only query, and it runs
+  the shipped `scripts/wake-loop.py` with `orca`, `sleep`, and `date` stubs:
+  its wake target, status, start deduplication, stop and stand-down, the
+  launched loop's wakes, signals and exit records, the loop's own user scope
+  when `systemd-run --user` works, moving a loop out of its caller's scope, and
+  falling back to the caller's scope when the user scope cannot start. After
+  each test it stops any wake loop still running for the test's state folders
+  and fails that test.
 - [`tests/repository-integrity/check_catalog.py`](repository-integrity/check_catalog.py):
   verifies `catalog.sh` and `skill_packages.rb` reject malformed skill packages
   and catalog mismatches, report each passing package's body line count, and

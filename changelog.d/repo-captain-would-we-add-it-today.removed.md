@@ -12,5 +12,8 @@
   escalations.
 - The Captain no longer combines screenshots for a verdict card. The UI
   Executor delivers one side-by-side image within Loop's limits.
+- The one-time upgrade steps that moved older Captain state and cards from an
+  older Loop sender are gone, now that every live Captain has upgraded. A
+  card is the Captain's only when its key has the charter's prefix.
 - The two superseded repo-captain eval records from 2026-11-25 are deleted.
   The eval README still links to them at a pinned commit.

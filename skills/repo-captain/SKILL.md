@@ -186,12 +186,10 @@ message, the Captain restarts or the harness wakes it on a Loop answer.
    defaults on. Dispatch and merge nothing until both are recorded.
    Find this Captain's cards with `loop.list` in the charter workspace by its
    sender, in every state, following every cursor; a card is this Captain's
-   when its key has the charter's prefix or is an older key the upgrade kept.
-   Never rely on unread events or a local list of handled cards. After a
-   takeover or a change of Loop sign-in, list by key prefix across sessions as
-   well. Read each card you will act on in full with `loop.answer` by ID. Then
-   check [containment](references/state-file.md#containment) and, for older
-   state, the [upgrade](references/state-file.md#upgrade) before changing
+   when its key has the charter's prefix. Never rely on unread events or a
+   local list of handled cards. After a takeover or a change of Loop sign-in,
+   list by key prefix across sessions as well. Read each card you will act on in full with `loop.answer` by ID. Then
+   check [containment](references/state-file.md#containment) before changing
    anything, and reconcile every live hold, pending rework and affected pull
    request, even outside the delta, under
    [references/verdict-cards.md](references/verdict-cards.md).

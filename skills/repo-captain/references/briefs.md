@@ -114,10 +114,11 @@ treat the plan as unapproved: keep only that leaf waiting and post a
 `Decision`. When the approved card carried a `managing-issues` create preview,
 file those issues through `managing-issues` first, with only the effects that
 preview showed; for a linked preview, first recompute its sha256, and when it
-no longer matches the card, file nothing and ask the operator again. Run the overlap check on each approved plan's expected files,
-then start one fresh Executor per plan with the usual brief and `lfg <plan path>`:
-the first in the planner's kept worktree (`--worktree <selector>`, as for
-rework), and every other in a new worktree. Keep the planner's worktree until
+no longer matches the card, file nothing and ask the operator again. Run the
+overlap check on each approved plan's expected files, then start one fresh
+Executor per plan with the usual brief and `lfg <plan path>`: the first in the
+planner's kept worktree (`--worktree <selector>`, as for rework), and every
+other in a new worktree. Keep the planner's worktree until
 every plan in its batch has merged or been dropped.
 
 ## UI/UX briefs

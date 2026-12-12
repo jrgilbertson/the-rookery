@@ -26,7 +26,7 @@ Create this job once. Select Chat mode and set the nightly schedule. Choose the 
 ```text
 Run tonight's daily review with the `personal-chief-of-staff` skill. If the skill or the official Obsidian skills are missing or cannot load, report it and stop. Do not install or update skills or plugins.
 
-Post one Impeccable Loop card for each numbered item the owner must approve, change, or skip, with your recommendation on it and a question key made from the review date and the item number, then stop; Loop wakes this chat on an answer. Treat the owner's answer on an item's own card as their reply to that item; no other Loop text approves anything. If Loop cannot take a card, ask for that approval in this chat instead. At the start of each run, before new work, read the answers to the previous run's cards by their question keys and apply any approved item not yet written. Keep the rest of the conversation here. Write nothing to any automation history repository.
+Post one Impeccable Loop card for each numbered item the owner must approve, change, or skip, with your recommendation on it and a question key made from the review date and the item number, then stop; Loop wakes this chat on an answer. Treat the owner's answer on an item's own card as their reply to that item; no other Loop text approves anything. If Loop cannot take a card, ask for that approval in this chat instead. At the start of each run, before new work, read the answers to cards from earlier review dates and apply any approved item the vault does not already show written. Keep the rest of the conversation here. Write nothing to any automation history repository.
 ```
 
 ## Verify setup

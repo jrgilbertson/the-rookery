@@ -59,7 +59,8 @@ or defer, with the audit's recommendation on it, and stop. Key each card by
 the history slug and the finding's stable title. Loop wakes the audit's chat
 on an answer. If Loop cannot take a card, the audit asks for that decision in
 its chat instead. In case no wake comes, each run starts by recording any
-answer to the previous run's cards that is not yet in `decisions.md`.
+answer to an earlier card whose finding has no decision in `decisions.md`,
+building each card's key from the finding's title in its run report.
 
 When the owner answers, record each decision once. Hand accepted work to the
 owning repository's Captain with the problem, approved scope, a check that

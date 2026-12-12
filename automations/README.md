@@ -55,9 +55,11 @@ evidence, the four scores, tradeoffs, and uncertainty. Include evidence
 against a change, one line for each rejected recommendation, and anything
 the audit could not assess. Save the report in private history, post one
 Impeccable Loop card for each recommendation the owner must accept, decline,
-or defer, with the audit's recommendation on it, and stop. Loop wakes the
-audit's chat on an answer. If Loop cannot take a card, the audit asks for
-that decision in its chat instead.
+or defer, with the audit's recommendation on it, and stop. Key each card by
+the history slug and the finding's stable title. Loop wakes the audit's chat
+on an answer. If Loop cannot take a card, the audit asks for that decision in
+its chat instead. In case no wake comes, each run starts by recording any
+answer to the previous run's cards that is not yet in `decisions.md`.
 
 When the owner answers, record each decision once. Hand accepted work to the
 owning repository's Captain with the problem, approved scope, a check that

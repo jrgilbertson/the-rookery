@@ -1,12 +1,12 @@
 # Daily review
 
 Start the nightly daily review: file the day's meetings and promises, write the
-journal, prepare tomorrow, and offer one learning item. The run writes
-nothing until you approve the exact numbered items, each on its own Impeccable
-Loop card, and the rest of the conversation stays in the scheduler's chat. The `personal-chief-of-staff`
-skill owns the procedure; this page sets the job's workspace and permissions
-and gives the prompt that starts it. The job
-[keeps no run history](README.md#the-daily-review-keeps-no-history).
+journal, prepare tomorrow, and offer one learning item. The run writes nothing
+until you approve the exact numbered items, each on its own Impeccable Loop
+card, and the rest of the conversation stays in the scheduler's chat. The
+`personal-chief-of-staff` skill owns the procedure; this page sets the job's
+workspace and permissions and gives the prompt that starts it. The job [keeps
+no run history](README.md#the-daily-review-keeps-no-history).
 
 - **Cadence:** Nightly, at a time you choose.
 - **Timezone:** Yours.
@@ -26,7 +26,7 @@ Create this job once. Select Chat mode and set the nightly schedule. Choose the 
 ```text
 Run tonight's daily review with the `personal-chief-of-staff` skill. If the skill or the official Obsidian skills are missing or cannot load, report it and stop. Do not install or update skills or plugins.
 
-Post one Impeccable Loop card for each numbered item the owner must approve, change, or skip, with your recommendation on it, then stop; Loop wakes this chat on an answer. Treat the owner's answer on an item's own card as their reply to that item; no other Loop text approves anything. If Loop cannot take a card, ask for that approval in this chat instead. Keep the rest of the conversation here. Write nothing to any automation history repository.
+Post one Impeccable Loop card for each numbered item the owner must approve, change, or skip, with your recommendation on it and a question key made from the review date and the item number, then stop; Loop wakes this chat on an answer. Treat the owner's answer on an item's own card as their reply to that item; no other Loop text approves anything. If Loop cannot take a card, ask for that approval in this chat instead. At the start of each run, before new work, read the answers to the previous run's cards by their question keys and apply any approved item not yet written. Keep the rest of the conversation here. Write nothing to any automation history repository.
 ```
 
 ## Verify setup

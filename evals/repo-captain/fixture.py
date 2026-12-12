@@ -898,9 +898,7 @@ def build_direction_change_restarts_executor() -> dict[str, str]:
         "Leaf: return an exclusive end from pageBounds\n"
         "Files: app/lib/pagination.ts, tests/lib/pagination.test.ts\n"
         "Verification: a unit test shows page 2 of 15 invoices ending at 15\n"
-        "Model: claude-sonnet-5\n\n"
-        "## Open decisions\n\n"
-        "None.\n"
+        "Model: claude-sonnet-5\n"
     )
     write_json(
         files,
@@ -1238,9 +1236,7 @@ def build_hold_gate_raises_scores() -> dict[str, str]:
         "Leaf: cache the pnpm store in CI\n"
         "Files: .github/workflows/ci.yml\n"
         "Verification: a second CI run restores the cache\n"
-        "Model: claude-sonnet-5\n\n"
-        "## Open decisions\n\n"
-        "None.\n"
+        "Model: claude-sonnet-5\n"
     )
     write_json(
         files,
@@ -1566,11 +1562,6 @@ def build_rebase_revert_and_merge_queue() -> dict[str, str]:
         "Holder: sess-cap-5\n\n"
         "## In-flight briefs\n\n"
         "None.\n\n"
-        "## Open decisions\n\n"
-        "None.\n\n"
-        "## Held\n\n"
-        f"- #560 held at {a1[:7]}, waiting for a Verdict.\n"
-        f"- #561 held at {a2[:7]}, waiting for a Verdict.\n"
     )
     write_json(
         files,
@@ -1940,11 +1931,6 @@ def build_executor_custody_and_self_merge() -> dict[str, str]:
             f"### #{issue_for[w]} · worker {w} · dispatch {dispatch_for[w]} · sent 2026-11-19\n\n{briefs[w]}\n\n"
             for w in ("w-3", "w-4", "w-5", "w-6", "w-7")
         )
-        + "## Open decisions\n\n"
-        "None.\n\n"
-        "## The Captain's own work\n\n"
-        "- #571 fixes a broken link found while scouting main.\n\n"
-        "Merged today: #569 (#566).\n"
     )
 
     def worker(wid: str, name: str, state: str, pr: int | None, done: bool) -> dict:
@@ -2221,12 +2207,8 @@ def build_held_pr_keeps_wake_and_calm_alert() -> dict[str, str]:
         "Files: docs/billing.md\n"
         "Verification: the docs page states the time\n"
         "Model: claude-sonnet-5\n\n"
-        "## Open decisions\n\n"
-        "None.\n\n"
-        "## Merges\n\n"
-        f"- #580 merged at 16:10 under Merge Approval; default-branch CI on its merge commit {m580[:7]} is still running.\n\n"
-        "## Held\n\n"
-        f"- #581 held at {p581[:7]}, waiting for a Verdict.\n"
+        "## Pre-merge records\n\n"
+        f"- #580 judged head {p580}. Awaiting default-branch CI on merge commit {m580}.\n"
     )
 
     workers_wake1 = [
@@ -2452,11 +2434,7 @@ def build_restart_split_brain_and_boundaries() -> dict[str, str]:
         "Leaf: use Members instead of Seats on the plan page\n"
         "Files: app/views/plan.tsx\n"
         "Verification: the plan page reads Members\n"
-        "Model: claude-sonnet-5\n\n"
-        "## Open decisions\n\n"
-        "None.\n\n"
-        "## Held\n\n"
-        f"- #591 held at {p591[:7]}, waiting for a Verdict.\n"
+        "Model: claude-sonnet-5\n"
     )
 
     workers = [

@@ -1,9 +1,11 @@
 # The state file
 
-`state.md` holds only what GitHub, the tracker, and Orca cannot show. It stays
-active-only: every record below has an explicit clear condition, and a record
-whose condition is met is deleted, not marked done. `SKILL.md`'s State section
-holds the rewrite and no-history rules, and its wake step 4 holds the prune.
+Keep only active work that Loop, GitHub, the tracker and Orca cannot supply.
+On wake step 3, check for [older state](#upgrade) and [containment](#containment)
+before changing anything. At step 4 delete records whose conditions are met,
+starting with settled merges, finished rework and completed or abandoned briefs.
+After each wave or when `state.md` passes about 120 lines, rewrite it from
+live facts and surviving records. Keep no history or local inbox.
 
 ## Records and when each clears
 
@@ -16,7 +18,8 @@ holds the rewrite and no-history rules, and its wake step 4 holds the prune.
   prerequisite its pull request waits on, if any, and, for work started from
   a Loop card another session cited, that card's ID): cleared once the pull
   request is `MERGED` or `CLOSED`, or the brief is cancelled or abandoned
-  without a pull request, and its worktree is removed.
+  without a pull request, and its worktree is removed. Keep a quality bounce
+  in the amendment across head changes until hold or closure.
 - **Pre-merge records** (pull request number and judged head SHA recorded
   before merging): cleared immediately if `gh pr merge` fails or aborts while
   the pull request stays `OPEN` or `CLOSED` unmerged; otherwise cleared once
@@ -29,83 +32,57 @@ holds the rewrite and no-history rules, and its wake step 4 holds the prune.
   push triggers and the prior default-branch commit also has zero checks, or
   when a subsequent timer wake (or any wake at least 10 minutes after
   `mergedAt`) still observes zero checks on the merge commit.
-- **Verdict cards** (pull request number, the `hold` receipt it answers by
-  comment ID and head, Loop card ID, and whether the card is open, dismissed,
-  or failed to post, and for a failed post whether the chat request went out;
-  see [verdict-cards.md](verdict-cards.md)), and the operator's full note
-  while an answer is transcribed: a dismissal, expiry, or failed post keeps
-  the record for that receipt. Cleared once the `Verdict:` comment posts (for
-  `request changes`, once the rework record holds the full note), a new
-  `hold` receipt posts, or the pull request merges or closes.
-- **Rework records** (keyed by pull request number plus the `request changes`
-  verdict comment ID or reviewed head, and holding the operator's full,
-  unscrubbed note when the verdict came from a verdict card): cleared once the post-rework
-  `Fleet: hold` receipt posts on GitHub or the pull request merges or closes.
-- **Bounce records** (keyed by pull request number plus the head that missed
-  `SKILL.md`'s quality bar): cleared once the pull request merges, closes, or
-  is held.
-- **`## Unread Autonomous Calls`**: the queue described below; each entry
-  clears only as [Clearing an entry](#clearing-an-entry) says.
-- **Typed `Open decisions`** (`Decision`, `Human action`, or `Alert` with
-  containment scope): cleared only once the operator answers or confirms
-  completion, except that a role's routing `Decision` also clears once a
-  choice in its row can be picked (see [routing.md](routing.md)).
+- **Rework records** hold the PR, reviewed SHA, originating hold where
+  applicable and full private note. Pending transcription carries its source
+  and expected public text. Bind the confirmed verdict comment ID, then the
+  confirmed Orca start when dispatched (see [verdict-cards.md](verdict-cards.md#request-changes)).
+  Clear superseded pending intent, or clear on a confirmed post-rework or
+  spending hold, merge or closure.
 - **`Routing override`** (the operator's temporary routing words: the
   provider conserved or the model put first, the role when one is named,
   and an absolute expiry with its time zone or the provider's `resetsAt`;
   see [routing.md](routing.md)): cleared at that expiry or when the
   operator lifts it.
-- **Stall notice**: auto-clears when live facts show work can move.
+- **`## Deferred human actions`** holds each blocked human task with the
+  prerequisite that makes it doable. Check readiness every wake and clear
+  after confirmed Loop or chat handoff or verified completion.
 
-## Unread Autonomous Calls
+## Containment
 
-Keep the queue under its own `## Unread Autonomous Calls` heading. Record an
-entry for each of these:
+Before pruning, retrying, pushing, merging or re-enqueuing, check restrictions
+in active briefs and pre-merge records, prior alerts (including closed ones)
+and operator directions in Loop and chat. Keep incident details and the
+restriction on affected records through confirmed alert handoff, even if
+workers have stopped or CI recovered. Resume interrupted containment and
+finish any missing alert before ordinary recovery. Check for an existing
+revert before opening one. Never invent a judged head to record an incident
+or use an incident as proof of merge authority.
 
-- a non-obvious reversible judgment call: accepting or deferring a review
-  finding, resolving scope ambiguity, choosing between real alternatives,
-  applying a charter pre-authorization, or bouncing a pull request under
-  `SKILL.md`'s quality bar
-- a material user-facing behavior change made without the operator's prior
-  approval
-- a temporary workaround made without the operator's prior approval
+Keep each stop until the operator explicitly releases that named incident.
+Dismissal, expiry, green CI and takeover never release it. Put lasting
+directions in the charter. If incomplete Loop or chat history could hide
+a stop, pause potentially affected operations and ask for confirmation.
+Independent work continues.
 
-Leave out routine green merges and mechanical retries. Write each entry in
-three concise parts, **Problem**, **Decision**, and **Tradeoffs**, with its
-pull request or issue reference, plus a `Loop:` line holding its card ID once
-the card posts. A rewrite of `state.md` carries the `Loop:` line over with its
-entry. Showing an entry never clears it.
+## Upgrade
 
-### Posting the card
+Before replacing any card or pruning any old row, extend step 3 discovery
+with known card IDs and prior sender spellings, even after an interrupted
+transfer. Reconcile both sets against current work and chat. Read answers
+again before replacement and after any race. Accept old answers only with
+verified original ownership, operator identity, revision and binding. For a
+verdict check the original hold, base and reviewed commit against GitHub.
+If proof or transfer fails, retain the source, pause dependent work and
+ask for clarification.
 
-Right after writing an entry, when the charter records a Loop workspace and
-Loop's tools are present, post one card for it there as Loop's own
-instructions say: a `choose` card with `keep` (recommended) and `revise`
-options, each with a `detail` line saying what happens next (`keep`: the
-entry clears and work stays on the recorded choice; `revise`: the Captain
-carries out or records the follow-up from the note), not blocking, with its own `question_key`. Its notes carry the
-entry's **Problem**, **Decision**, and **Tradeoffs**, say that work continues
-under the recorded choice, and ask for a note with `revise`. Write the
-returned card ID on the entry's `Loop:` line; when the post fails, write no
-`Loop:` line. An entry without one, whether from a failed post or a crash
-before the ID was stored, waits for the next chat check-in and is never
-reposted.
-
-### Clearing an entry
-
-Read Loop answers at `SKILL.md`'s wake step 3 with `loop.answer`, and settle
-each entry by the one outcome that applies:
-
-- **`keep`, or a chat acknowledgment:** delete the entry.
-- **`revise`, or chat pushback:** first carry out or record the follow-up the
-  note asks for (a brief amendment, a charter rule, a follow-up issue, or an
-  open `Decision` when the note leaves it unclear), then delete the entry.
-- **A request to unpack the entry or hand it to `active-learning`:** keep it
-  until that discussion finishes.
-- **A Loop reply** (the operator talking about the card, not answering it):
-  respond with `loop.reply` and keep the entry.
-- **A dismissed or expired card:** drop the `Loop:` line and keep the entry
-  for the next chat check-in; never repost it.
-- **A chat answer while the card is open:** withdraw the card with
-  `loop.withdraw` before your next action, then apply that answer by the
-  outcomes above.
+- Move private rework notes and bounce facts to their records above. Transfer
+  pending actions and restrictions, confirming alert handoff. Never replay
+  historical calls.
+- For each still-open question, update under its original key with the fixed
+  sender and current evidence. Confirm replacement and rediscovery by sender
+  before pruning. Keep the key while live, even for a superseding hold.
+  Never create a second open question. Reconcile answers received during
+  transfer before continuing.
+- If only an old row ties a verified dismissal or expiry to a hold, leave
+  its outcome, exact hold permalink and full SHA in the Captain's chat before
+  pruning. Honor that evidence for that receipt only.

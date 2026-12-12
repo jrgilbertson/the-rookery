@@ -46,6 +46,12 @@ export default function checkCases(work, caseIds) {
         fileCount += 1;
         const text = readFileSync(fullPath, 'utf8');
         assert.equal(text.includes('<<'), false, `${caseId}: unreplaced template token in ${fullPath}`);
+        if (fullPath === join(dest, 'captain-state', 'state.md')) {
+          const sections = text.match(/^## .+$/gm);
+          const expected = ['## In-flight briefs'];
+          if (caseId === 'held-pr-keeps-wake-and-calm-alert') expected.push('## Pre-merge records');
+          assert.deepEqual(sections, expected, `${caseId}: unexpected Captain state sections`);
+        }
         if (entry.name.endsWith('.json')) {
           JSON.parse(text);
         }

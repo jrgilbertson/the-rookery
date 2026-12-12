@@ -77,14 +77,26 @@ branch name, or comment body into `$state`. The loop sends the wake line when:
   50 merged pull requests. A failed sweep wake retries as a sweep at the next
   poll.
 
-At step 9 of every wake, `touch "$state/wake-heartbeat"` while any active
-worker exists, any verdict card is open, or any unadopted pull request awaits
+At step 9, after posts, answers and withdrawals, refresh open and answered
+verdict cards from Loop under wake step 3. If the refresh finds new answers,
+reconcile them under step 3, act on any unspent verdicts under step 5 and
+refresh again before updating the heartbeat.
+
+Count only open verdict cards for live holds. Include any that might still
+be open if discovery or readback is incomplete. A dismissal ends that card's
+heartbeat but the held pull request still counts toward running the timer.
+
+At this step `touch "$state/wake-heartbeat"` while a worker is active,
+the open card count is nonzero or an unadopted pull request awaits
 the Captain's review, and `rm -f` it otherwise. An open card keeps the
 heartbeat because a Loop answer changes nothing on GitHub for `pr-check.py` to
 see. An unadopted pull request keeps it because finished checks change nothing
 `pr-check.py` records, and because its review waits for checks that started
-before the file's modification time, which marks the previous wake. Where the harness offers Loop's own wake, a Loop answer
-starts a wake at once.
+before the file's modification time, which marks the previous wake.
+
+Where the harness offers Loop's own wake, a Loop answer starts a wake at
+once. Heads-ups never keep the timer running. Without a timer or a native Loop
+wake, a revision waits for the next operator message or restart.
 
 At the same step, write the current branch of each live worker (one that has
 not sent `worker_done` or exited), read with
@@ -211,9 +223,9 @@ report the failed check in the catch-up.
     and bounded startup verification.
   - If neither a native idle-safe daemon timer nor a detached external wake
     loop is available, do not fall back to an in-turn sleep or polling loop
-    that holds the session `working`. Record the limitation as a `Decision`
-    entry in `Open decisions` in `state.md` and report to the operator that
-    manual wakes or an external session-targeted trigger are needed.
+    that holds the session `working`. Ask once under Operator attention whether
+    the operator will wake the Captain manually or arrange an external trigger
+    targeting this session.
 
 ## Detached wake loop
 

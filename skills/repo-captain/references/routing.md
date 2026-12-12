@@ -70,11 +70,11 @@ When no choice in a role's row can be picked, only that role's leaves wait;
 every other role keeps dispatching. Post one `Decision` for the role under the
 one-channel rule, naming the role and the earliest `resetsAt` among its
 exhausted choices in the operator's local time, or saying that no choice's
-agent is installed. It is the Stall notice for those leaves.
-Every later wake rereads quota. A waiting role keeps no wake timer running, so
-with nothing else in flight the next wake comes from the operator's answer to
-that card or any other message. Once a choice can be picked, start the waiting
-leaves, withdraw the card with `loop.withdraw`, and delete the entry.
+agent is installed. Ask whether to wait or change routing for those leaves.
+Reread quota each wake. The wait keeps no timer running. With nothing else
+in flight, an answer or other message wakes the Captain. Once a choice is
+available, start eligible leaves and retire the question under the one-channel
+rule without another notice.
 
 ## Operator words
 

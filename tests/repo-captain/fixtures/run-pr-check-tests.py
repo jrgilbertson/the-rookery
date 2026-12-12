@@ -685,7 +685,6 @@ fi
 exec REAL_LS "$@"
 ''',
     "date": r'''#!/bin/sh
-# The exit record's UTC stamp must not advance the loop's fake clock.
 if [ "$1" = -u ]; then echo 2026-01-02T03:04:05Z; exit 0; fi
 n=$(($(cat "$STUB_DIR/dates" 2>/dev/null || echo 0) + 1))
 printf '%s\n' "$n" > "$STUB_DIR/dates"
@@ -888,7 +887,7 @@ def test_wake_loop() -> None:
     check(seen == ["clear", "clear"], f"launching a new loop should remove an earlier exit record, saw {seen}")
     shutil.rmtree(root)
 
-    # A signed-out chat that Orca evicts answers agent_unknown until it is reopened under the same session ID.
+    # Orca can reopen a closed or evicted chat under the same session ID, so agent_unknown is retried.
     sends, root = run_loop("orca_session_id:abc-123", codes=[10, 0], clock=[0, 180, 360], max_sleeps=2,
                            orca_fail='{"ok":false,"error":{"code":"agent_unknown"}}')
     check(sends == [chat_send, chat_send],

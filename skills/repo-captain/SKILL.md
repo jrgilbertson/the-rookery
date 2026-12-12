@@ -494,7 +494,7 @@ Keep the wake timer running while any of these counts is nonzero:
 - pull requests queued to merge, or merged and still awaiting default-branch
   CI on their merge commit
 - held pull requests the Captain owns
-- unadopted pull requests awaiting the Captain's review
+- unadopted pull requests awaiting the Captain's review or the operator's verdict
 
 Its detached loop wakes the Captain when
 [scripts/pr-check.py](scripts/pr-check.py) sees pull-request state move, plus

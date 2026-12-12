@@ -278,9 +278,10 @@ only on a hard overlap. Any other prerequisite, tracker
 **Let the repository set concurrency.** A limit the repository enforces in its
 own code, such as a verification queue, governs its runs; cap nothing below it
 but the host-load gate, and take no pacing rules from repository docs. Before
-starting or retrying any worker but a planning Executor, run
+starting or retrying any worker but a planning Executor on this machine, run
 `scripts/host-load.py`: exit 3 (1-minute load at or above the CPU count) holds
 such starts until the next wake; exit 0, unreadable load included, allows them.
+The gate reads only this machine, so a start with `--on` is not gated.
 A charter rule from the operator setting an explicit limit, gate or start pace
 replaces the gate. Before throttling further or proposing to change the
 repository's CPU or memory rule, gather host and run measurements and get the

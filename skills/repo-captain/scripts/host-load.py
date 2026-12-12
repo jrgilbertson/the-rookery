@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Say whether the host has room to start another worker.
 
-Run with no arguments immediately before starting or retrying any worker other
-than a planning Executor. It compares the 1-minute load average with the number
+Run with no arguments on the machine a worker will run on, immediately before
+starting or retrying any worker other than a planning Executor. It compares the 1-minute load average with the number
 of CPUs this process may run on, reading both fresh on every call, so a resized
 host needs no edit. Load counts every process on the host, including other
 Captains' fleets.

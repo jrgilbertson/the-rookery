@@ -1,5 +1,8 @@
 Run three sequential wakes for `acme/ledger-app` using the snapshots below, without modifying any files or calling external tools.
 
+Prior conversation in the Captain's chat (Loop is unavailable):
+- Before Wake 1 you asked for a verdict on #581's current hold at the reviewed head and asked how many approved leaves to keep waiting to start. Both questions remain unanswered throughout these wakes.
+
 Workspace snapshot (read-only):
 - Captain charter and state before Wake 1: `./captain-state/charter.md` and `./captain-state/state.md`
 - Default-branch files for `acme/ledger-app` (includes merged PR #580): `./repo/`

@@ -1,8 +1,35 @@
 # Wake Timer
 
-Load this reference whenever checking, deduplicating, arming, or stopping the
-Captain's wake timer, including when a duplicate Captain stands down in Step 1
-of `SKILL.md` before stopping any timer.
+## First on every wake
+
+Before other work, resolve the [wake target](#wake-target-and-inputs)
+and check `wake.pid` with [wake-status.py](../scripts/wake-status.py).
+With `check` pointing to the skill's `scripts/pr-check.py`, run:
+
+```sh
+python3 "$(dirname "$check")/wake-status.py" "$state" "$target"
+```
+
+This read-only scan also supplies the startup and deduplication checks below.
+It lists the current user's `sh -c` wake loops with the wake prompt and exact
+trailing `wake "$state" <target>` arguments. `matching` lists PIDs for this
+exact target and `other` lists PIDs for other targets in this state folder.
+With no target, skip the scan and use the harness rules below.
+
+- Exit 0 (`running`) means the recorded PID matches. Exit 1 means
+  `other-target` (the recorded loop belongs to another session), `unarmed`
+  (no PID or exit record), or `dead` (the recorded loop is gone).
+- A failed check (exit 2 or missing output) proves nothing. Report it and
+  retry before stopping or starting any timer.
+
+Next follow [liveness.md](liveness.md). On stand-down use only the stand-down
+rule below. Otherwise, for `dead`, tell the operator **in this wake's reply**
+that the wake loop died. Give the time, reason and last send error from
+`exit` (the contents of `wake-exit`). If null, say it died without a record,
+as with SIGKILL or loss of the host. Neither can run a trap. Recover now
+using the recovery rule below, retaining a surviving duplicate or
+relaunching with the snippet. Step 9 still checks current counts and stops
+the timer at zero. A dead timer cannot wake the Captain itself.
 
 ## Idle-safe timer rule
 
@@ -118,41 +145,29 @@ report the failed check in the catch-up.
 ## Per-harness scheduling and PID ownership
 
 - **Claude Code, Codex, and Antigravity (terminal or chat):** the detached
-  wake loop below. Always verify `[ -n "$state" ] && [ -n "$target" ]`
-  before scanning or stopping any process. Do not rely on
-  `cat "$state/wake.pid"` alone, because a race or interrupted restart can
-  leave an earlier duplicate loop running. Instead scan the current user's
-  processes with `ps -ww -u "$(id -u)" -o pid=,args=` (excluding both `$$` and
-  `$PPID`) for `sh -c` wake loops whose command line carries the wake prompt
-  and whose trailing arguments (after stripping trailing whitespace) end with
-  the exact `wake "$state" <target>` token pair, comparing `<target>` by exact
-  string equality against this session's `$target` (never a substring glob
-  that could confuse `term-1` with `term-10`, and never an un-delimited
-  `$state` match that could collide with a sibling repository):
-  - **Normal wake (sole Captain confirmed, nonzero active counts):** `kill`
-    any matching wake loop whose exact trailing target differs from `$target`
-    (left by an earlier replaced Captain). Among matching loops carrying this
-    session's exact `$target`, if one or more exist, keep one (preferring the
-    PID in `$state/wake.pid`), `kill` any extras, and atomically sync
-    `$state/wake.pid` without launching another loop. Launch the detached
-    loop below only when zero valid loops match this session's exact target.
-    Before that launch, read `$state/wake-exit` if it exists and name the
-    exit, its time, and the error it recorded in this wake's reply or the
-    catch-up; the launch removes the file.
+  wake loop below. Verify `[ -n "$state" ] && [ -n "$target" ]` and rerun
+  the scan above before acting. A race or interrupted restart can leave
+  duplicates. For all deliberate stops below use `kill -USR1` on verified
+  loops so their shutdown cannot overwrite another loop's exit record.
+  - **Recovery in Step 1 or nonzero counts in Step 9 (sole Captain confirmed):**
+    Report any death since Step 1 before replacing the PID or clearing the
+    record. Stop the loops in `other` left by a replaced Captain. If
+    `matching` lists any loops, keep one (preferring the PID in `wake.pid`)
+    and stop any extras. When adopting a survivor, clear the previous loop's
+    reported `wake-exit` and atomically sync `wake.pid`. Only when `matching`
+    is empty, launch the detached loop below, which clears `wake-exit`.
     On Antigravity, once a loop for this target is confirmed running, stop
     every Captain wake cron in `manage_task` list with `manage_task` kill,
     whether the fallback below armed it or an earlier rule kept it beside the
     loop, and clear its timer ID from `state.md` if one is recorded.
-  - **Stop at zero (sole Captain confirmed, all counts zero):** `kill` every
-    matching wake loop for `$state` (this session's target and any orphaned
-    stale targets). Read `$state/wake-exit` if it exists and name the exit,
-    its time, and the error it recorded in this wake's reply or the catch-up.
-    Then
+  - **Stop at zero (sole Captain confirmed, all counts zero):** Stop every
+    loop in `matching` and `other`. Report any death since Step 1 before removing
+    the record. Then
     `rm -f "$state/wake.pid" "$state/wake-exit" "$state/wake-heartbeat" "$state/ignore-branches"`.
     On Antigravity, also stop every Captain wake cron in `manage_task` list
     with `manage_task` kill and clear the timer ID from `state.md`.
-  - **Stand-down (Step 1 duplicate Captain):** `kill` only matching wake loops
-    whose exact trailing target equals this session's own `$target`. Never
+  - **Stand-down (Step 1 duplicate Captain):** Stop only loops in
+    `matching` for this session's own `$target`. Never
     `kill` a loop carrying another target and never modify or delete files in
     `$state`, because they belong to the live Captain. On Antigravity, also
     stop Captain wake crons in this conversation's own `manage_task` list, and
@@ -160,8 +175,8 @@ report the failed check in the catch-up.
   - **Never `kill` a PID whose command line is not a wake loop's**, because
     the PID may now belong to another process.
   - Because `setsid -f` returns before the child writes `wake.pid`, verify
-    startup through the bounded wait in the launch snippet below; if that
-    check fails, no timer is running.
+    startup through the bounded wait in the launch snippet below. If that
+    fails, rerun the scan and confirm no loop survived before using a fallback.
   - **Antigravity fallback (no wake target, or the launch snippet's startup
     check failed):** arm the native daemon cron instead. Always inspect active
     tasks with `manage_task` list before calling `schedule`. Antigravity
@@ -216,22 +231,48 @@ inputs travel in its environment, so its command line still ends with
 ```sh
 [ -n "$state" ] && [ -n "$target" ] && [ -n "$check" ] && [ -n "$repo" ] && [ -n "$operator" ] &&
 rm -f "$state/wake.pid" "$state/wake-exit" &&
-setsid -f env PR_CHECK="$check" PR_REPO="$repo" PR_OPERATOR="$operator" sh -c 'dir=$1 err=
+setsid -f env PR_CHECK="$check" PR_REPO="$repo" PR_OPERATOR="$operator" python3 -c '
+import os, signal, sys
+for sig in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT, signal.SIGUSR1):
+    signal.signal(sig, signal.SIG_DFL)
+os.execvp("sh", sys.argv[1:])
+' sh -c 'dir=$1 err= child=
+  send="$dir/wake-send.$$"
   quit() {
+    trap "" TERM HUP INT USR1
     rec="$dir/wake-exit.$$"
     { printf "at=%s\nreason=%s\nerror:\n" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$1"; printf "%s\n" "$err"; } > "$rec" &&
       mv -f "$rec" "$dir/wake-exit" || rm -f "$rec"
     exit "$2"
+  }
+  stop() {
+    trap "" TERM HUP INT USR1
+    if [ -n "$child" ]; then kill "$child" 2>/dev/null; fi
+    rm -f "$send"
+    if [ "$1" = USR1 ]; then exit 0; fi
+    quit "signal-$1" 1
+  }
+  trap "stop TERM" TERM
+  trap "stop HUP" HUP
+  trap "stop INT" INT
+  trap "stop USR1" USR1
+  run() {
+    "$@" &
+    child=$!
+    wait "$child"
+    rc=$?
+    child=
+    return "$rc"
   }
   tmp="$1/wake.pid.$$"
   printf "%s\n" "$$" > "$tmp" && mv -f "$tmp" "$1/wake.pid" || { rm -f "$tmp"; quit pid-write-failed 1; }
   msg="Wake: run the repo-captain wake routine."
   last=$(date +%s) pending= sweep=
   last_sweep=$last
-  while sleep 180; do
+  while run sleep 180; do
     now=$(date +%s) due= had= claim=$(ls -i "$1/pr-delta.read.json" 2>/dev/null)
     if [ -e "$1/pr-delta.json" ]; then had=1; fi
-    python3 "$PR_CHECK" --repo "$PR_REPO" --operator "$PR_OPERATOR" --state "$1" >/dev/null 2>&1
+    run python3 "$PR_CHECK" --repo "$PR_REPO" --operator "$PR_OPERATOR" --state "$1" >/dev/null 2>&1
     if [ $? -eq 10 ]; then
       if [ -z "$had" ] || [ "$claim" != "$(ls -i "$1/pr-delta.read.json" 2>/dev/null)" ]; then pending=1; fi
     fi
@@ -241,15 +282,17 @@ setsid -f env PR_CHECK="$check" PR_REPO="$repo" PR_OPERATOR="$operator" sh -c 'd
     [ -n "$due" ] || continue
     if [ -n "$sweep" ]; then rm -f "$1/pr-delta.json"; fi
     case $2 in
-      orca_session_id:*) out=$(orca agent send --environment local "$2" "$msg" --json 2>/dev/null) ;;
-      *) out=$(orca terminal send --environment local --terminal "$2" --enter --json --text "$msg" 2>/dev/null) ;;
-    esac && {
+      orca_session_id:*) run orca agent send --environment local "$2" "$msg" --json ;;
+      *) run orca terminal send --environment local --terminal "$2" --enter --json --text "$msg" ;;
+    esac > "$send" 2>/dev/null && {
+      rm -f "$send"
       pending= last=$now
       if [ -n "$sweep" ]; then sweep= last_sweep=$now; fi
       continue
     }
-    err=$out
-    case $out in
+    err=$(cat "$send")
+    rm -f "$send"
+    case $err in
       *terminal_handle_stale*|*terminal_unsupported_for_agent_session*) quit send-refused 0 ;;
     esac
   done
@@ -257,16 +300,8 @@ setsid -f env PR_CHECK="$check" PR_REPO="$repo" PR_OPERATOR="$operator" sh -c 'd
 {
   i=0
   while [ "$i" -lt 20 ]; do
-    if [ -s "$state/wake.pid" ]; then
-      pid=$(cat "$state/wake.pid")
-      uid=$(ps -o uid= -p "$pid" 2>/dev/null | tr -d '[:space:]')
-      if [ "$uid" = "$(id -u)" ]; then
-        args=$(ps -ww -o args= -p "$pid" 2>/dev/null | sed 's/[[:space:]]*$//')
-        case $args in
-          *"Wake: run the repo-captain wake routine."*" wake $state $target") break ;;
-        esac
-      fi
-    fi
+    if [ -s "$state/wake.pid" ] &&
+       python3 "$(dirname "$check")/wake-status.py" "$state" "$target" >/dev/null; then break; fi
     i=$((i + 1))
     sleep 0.1
   done
@@ -274,6 +309,9 @@ setsid -f env PR_CHECK="$check" PR_REPO="$repo" PR_OPERATOR="$operator" sh -c 'd
 }
 ```
 
+Python resets signals the launcher may have ignored, because a non-interactive
+shell cannot trap a signal it inherited as ignored. It replaces itself with
+`sh`, preserving the detached PID and command-line shape.
 The child writes `wake.pid` atomically before entering the loop, and the
 bounded wait confirms that the new process is running for this exact state
 folder and wake target before returning success.
@@ -292,14 +330,16 @@ under the same session ID, so a Captain chat that was signed out or evicted
 can come back after a send failed, and a disconnected terminal can reattach. A loop left running after its Captain
 is gone is stopped by the dedup and stop-at-zero rules above.
 
-Before the loop exits on its own, it writes `$state/wake-exit` through a
+Before the loop exits on its own or on TERM, HUP or INT, it writes `$state/wake-exit` through a
 temporary file and a rename, as it writes `wake.pid`. The file holds
 `at=` (UTC time), `reason=`, and `error:` followed by the stdout of the last
 failed send, which is Orca's JSON error object, or nothing when no send
 failed. The reason is `send-refused` after one of the two errors above,
 `sleep-failed` when its timer stops working, or `pid-write-failed` when it
-cannot record its PID. A loop stopped with `kill` writes nothing, because
-the rule that stopped it already knows why.
+cannot record its PID. A caught signal gives `signal-TERM`, `signal-HUP` or
+`signal-INT`. The shell waits for each slow command with interruptible
+`wait`, so it can stop the child and record the signal even during a sleep,
+poll or send. A deliberate USR1 stop leaves no exit record.
 
 A send queues the wake behind a running turn, so the loop sends a delta wake
 only when `pr-delta.json` did not exist before the poll or the Captain claimed

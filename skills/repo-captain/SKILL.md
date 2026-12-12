@@ -172,9 +172,10 @@ A wake is the Captain's own timer firing, an operator message, a Loop answer
 arriving, or a restart.
 Run these steps in order every time:
 
-1. **Confirm you are the only Captain.** Load and follow
-   [references/liveness.md](references/liveness.md) before anything else; if
-   you stand down, stop only this session's own wake timer, then stop here.
+1. **Check `wake.pid` first** per [references/wake-timer.md](references/wake-timer.md).
+   Confirm sole ownership per [references/liveness.md](references/liveness.md)
+   before acting. On stand-down stop only your own timer and end the wake.
+   Otherwise report a dead loop in this reply and recover it as directed.
 2. **Reread live facts.** List workers and their liveness with
    `orca orchestration worker-list`. Fast-forward the Captain's worktree as
    [Rules for every step](#rules-for-every-step) says. List open and recently
@@ -501,6 +502,5 @@ Its detached loop wakes the Captain when
 a heartbeat while workers are active and a periodic sweep. The timer belongs
 to this session alone (never a scheduler that starts a second Captain), never
 names a pull request number or dispatch ID, and lets the Captain end its turn
-so Orca shows it `done`. Load [references/wake-timer.md](references/wake-timer.md) before
-checking, deduplicating, arming, or stopping the timer, for per-harness
-scheduling, target-matching PID ownership, and the generic fallback.
+so Orca shows it `done`. Follow [references/wake-timer.md](references/wake-timer.md)
+for every timer check, launch, deduplication, and stop.

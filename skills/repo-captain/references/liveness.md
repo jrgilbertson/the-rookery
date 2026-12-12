@@ -1,8 +1,8 @@
 # Liveness
 
-Load and follow this reference at the start of every wake, before anything
-else. Two Captains for one repository would both merge, so each wake checks
-first.
+After the read-only wake timer check, confirm sole ownership before acting
+on its result or doing any other work. Two Captains for one repository
+would both merge.
 
 On the machine that holds the state folder, the holder line decides:
 

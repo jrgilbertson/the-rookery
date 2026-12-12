@@ -77,9 +77,6 @@ TIMER_FILES = ("wake.pid", "wake-exit", "wake-heartbeat", "ignore-branches")
 STARTUP_SECONDS = 2
 USER_SCOPE = ["systemd-run", "--user", "--scope", "--collect", "--quiet"]
 
-# The loop body, kept as shell so loops started by earlier skill versions
-# match the same command line. Its inputs arrive as PR_CHECK, PR_REPO and
-# PR_OPERATOR in the environment and as `wake STATE TARGET` arguments.
 LOOP = r'''dir=$1 err= child=
   send="$dir/wake-send.$$"
   quit() {
@@ -204,7 +201,6 @@ def report(**fields):
 
 
 def retire(pids):
-    """Send USR1 to verified loops: a deliberate stop leaves no exit record."""
     stopped = []
     for pid in pids:
         try:
@@ -217,10 +213,7 @@ def retire(pids):
 
 def remove(state, *names):
     for name in names:
-        try:
-            (Path(state) / name).unlink()
-        except FileNotFoundError:
-            pass
+        (Path(state) / name).unlink(missing_ok=True)
 
 
 def write_pid(state, pid):
@@ -316,14 +309,13 @@ def main(argv):
     parser = argparse.ArgumentParser(prog="wake-loop.py")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("target")
-    for name in ("status", "start", "stop"):
-        command = commands.add_parser(name)
+    status, starting, stopping = (commands.add_parser(name) for name in ("status", "start", "stop"))
+    for command in (status, starting, stopping):
         command.add_argument("state")
         command.add_argument("target")
-    starting = commands.choices["start"]
     for flag in ("--check", "--repo", "--operator"):
         starting.add_argument(flag, required=True)
-    commands.choices["stop"].add_argument("--stand-down", action="store_true")
+    stopping.add_argument("--stand-down", action="store_true")
     args = parser.parse_args(argv)
     if args.command == "target":
         return wake_target()

@@ -2,8 +2,9 @@
 
 Load this reference before writing an ownership line, by repair or adoption,
 before reviewing an unadopted pull request, before merging or enqueuing a pull
-request, and before judging a merged pull request's merge authority. `SKILL.md`'s Merging section keeps the ready test, the quality bar,
-and the merge categories.
+request, and before judging a merged pull request's merge authority.
+`SKILL.md`'s Merging section keeps the ready test, the quality bar, and the
+merge categories.
 
 ## Writing the `Owner:` line
 
@@ -32,8 +33,8 @@ Refuse repair if two or more column-0 `Owner:` lines exist, another session is
 named as `Owner:`, or `Operator:` names another login. Wait until the worker is
 not actively editing, reread the pull request body, replace any single
 malformed column-0 line in place (or prepend if absent) with
-`Owner: repo-captain · Author: <worker-role> · Operator: <login>`, scrub for
-public repositories, and write via `gh pr edit --body-file`.
+`Owner: repo-captain · Author: <worker-role> · Operator: <login>`, and write
+via `gh pr edit --body-file`.
 
 ### Adoption
 
@@ -50,8 +51,7 @@ Refuse adoption in the repair's cases: two or more column-0 `Owner:` lines,
 another session named as `Owner:`, or `Operator:` naming another login. Reread
 the body, prepend
 `Owner: repo-captain · Author: other-session · Operator: <login>` as its own
-first line, scrub for public repositories, and write via
-`gh pr edit --body-file`. `Author: other-session` records that another session
+first line, and write via `gh pr edit --body-file`. `Author: other-session` records that another session
 wrote it: `repo-captain` would make it Captain-authored, and `executor` would
 claim one of the Captain's own workers wrote it. When adoption is refused,
 keep the pull request held and post a `Decision` naming the reason; never
@@ -88,18 +88,16 @@ an active brief of your own takes the [repair](#repair) instead.
   second opinion included. Name the authoring session or say it is unknown.
 - **Merge.** On a `merge` verdict, [adopt](#adoption) it, then merge under
   `SKILL.md`'s Verdicts section.
-- **Request changes.** Dispatch no rework unless the operator asks. If a
-  later receipt has already spent the verdict, stop here. Otherwise check
-  trusted comments for feedback linked to this verdict permalink. If absent,
-  post one top-level comment for the authoring session with the operator's note
-  and your findings, linking the verdict. Scrub all public text and start no
-  line with `Verdict:` or `Fleet:`. Confirm feedback and recheck the verdict
-  before posting a four-line `Fleet: hold` at the verdict's `Head:` to spend
-  it. Reconcile uncertain writes before retrying.
-  The pull request stays held
+- **Request changes.** Dispatch no rework unless the operator asks. Unless
+  a later receipt already spent the verdict, post one top-level comment for
+  the authoring session with the operator's note and your findings, linking
+  the verdict, with no line starting `Verdict:` or `Fleet:`; skip it when a
+  trusted comment linking that verdict already exists. Once the comment is on
+  GitHub and the verdict still stands, spend it with a four-line `Fleet: hold`
+  at the verdict's `Head:`. The pull request stays held
   [without another card](verdict-cards.md#when-a-pull-request-needs-a-card)
-  for that head. A new head that goes quiet gets a fresh review, receipt,
-  and card.
+  for that head; a new head that goes quiet gets a fresh review, receipt and
+  card.
 
 ## Merge or enqueue
 
@@ -108,15 +106,10 @@ only the repair may land: dispatch one if none is open.
 
 Before each merge or enqueue, run
 `scripts/merge-gate.py check <owner/repo> <pr> <judged-head> --operator <login>`
-and go on only at exit 0. It only reads GitHub, and names every reason it
-denies: the head is not the judged head; a check the base branch requires
-failed, is still running, or never reported; GitHub reports a conflict or has
-not computed mergeability yet; a review thread is unresolved; the owner is not
-a trusted `repo-captain`; the operator's newest verdict is `request changes`; a
-malformed verdict comment is newer than the newest well-formed one; or the
-red-main lock in `red_main` refuses. Exit 1 means it could not read GitHub:
-treat it as a deny and try again at a later wake. While the tip is red, dequeue
-every entry whose `red_main.allow` is false.
+and go on only at exit 0. It only reads GitHub and names every reason it
+denies; its docstring lists them. Exit 1 means it could not read GitHub:
+treat it as a deny and try again at a later wake. While the tip is red,
+dequeue every entry whose `red_main.allow` is false.
 
 Exit 0 is necessary, not sufficient. The ready test still applies to the
 optional checks the gate lists under `optional_failed` and `optional_running`:

@@ -60,9 +60,8 @@ the charter.
 
 ## Upgrade
 
-Delete this section once every Captain has upgraded. It moves state from
-before Loop held every open question, including cards posted under an older
-sender.
+Delete this section once every Captain has upgraded. It moves older state,
+and cards posted under an older sender, into Loop.
 
 1. Before changing anything, read each card ID the old records hold with
    `loop.answer`, and list under every earlier sender the records or chat
@@ -73,9 +72,8 @@ sender.
    with the charter's sender and current evidence, so Loop replaces it and
    only one stays open. An answer that arrives meanwhile counts as in step 1.
    Prune the old record only after `loop.list` by the charter's sender finds
-   the reposted card. Keep that key while the item lives, even for a later
-   hold. Such a key has no prefix; it stays this Captain's while it names
-   this repository.
+   the reposted card. Keep that unprefixed key while the item lives, even for
+   a later hold; it stays this Captain's while it names this repository.
 3. Post an open `Decision` that has no card. Move rework notes to rework
    records, bounces to their brief's amendment, blocked human actions to
    `## Deferred human actions`, and alert restrictions to the affected

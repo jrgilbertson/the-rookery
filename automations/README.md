@@ -25,11 +25,14 @@ model, and effort, then paste the prompt. Replace angle-bracketed setup values
 (`<...>`) and leave square-bracketed run values (`[...]`) for the agent.
 Copy prompt changes into existing jobs yourself. When you change an Orca
 job's method, make the same change to its prompt file here at the same
-time, in generic words with angle-bracketed setup values. Target-specific values stay
-in Orca. Use the [routing guide](../ROUTING.md) to choose a model and effort.
+time, in generic words with angle-bracketed setup values. Target-specific
+values stay in Orca. Use the [routing guide](../ROUTING.md) to choose a model
+and effort.
 
-Install the named skills before enabling a job. Give the agent read access to
-the sources it reviews. Set up tools and worktree hooks so they keep builds,
+Install the named skills before enabling a job. Every job asks the owner for
+decisions on [Impeccable Loop](../MACHINE-SETUP.md#impeccable) cards, so set up
+Loop on each host that runs one. Give the agent read access to the sources it
+reviews. Set up tools and worktree hooks so they keep builds,
 caches, and disposable test data outside the target checkout. For repository
 and session audits, copy the [leverage scoring rules](../PRIORITIZATION.md#rank-by-leverage)
 and the [Captain handoff](#captain-handoff) into the agent's job instructions.
@@ -50,9 +53,13 @@ work, and mark coverage unknown where access or pagination failed.
 Rank supported recommendations by leverage. Give each a stable title,
 evidence, the four scores, tradeoffs, and uncertainty. Include evidence
 against a change, one line for each rejected recommendation, and anything
-the audit could not assess. Save the report in private history and stop.
+the audit could not assess. Save the report in private history, post one
+Impeccable Loop card for each recommendation the owner must accept, decline,
+or defer, with the audit's recommendation on it, and stop. Loop wakes the
+audit's chat on an answer. If Loop cannot take a card, the audit asks for
+that decision in its chat instead.
 
-When the owner replies, record each decision once. Hand accepted work to the
+When the owner answers, record each decision once. Hand accepted work to the
 owning repository's Captain with the problem, approved scope, a check that
 would prove it fixed, and the covering issue or an issue-ready draft. Use
 `managing-issues` for the draft and its approval preview before any tracker
@@ -103,6 +110,7 @@ provides a helper, document its commands there.
 
 The [daily review](daily-review.md) uses the personal vault as its only
 record. It neither reads nor writes audit history. The owner approves
-actions in the run's own chat under the vault's permissions. When Sessions
+actions on Loop cards, or in the run's own chat when Loop cannot take one,
+under the vault's permissions. When Sessions
 audit reviews that conversation, it records personal material by category
 only.

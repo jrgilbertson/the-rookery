@@ -5,4 +5,4 @@
   concurrent reviewer its own seeded fictional account. Both changes come
   from the live Orca jobs.
 - The automations README now asks that a method change made in an Orca job
-  land in its prompt file in the same change.
+  reach its prompt file at the same time.

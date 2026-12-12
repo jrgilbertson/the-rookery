@@ -95,13 +95,13 @@ hand-off cited (see "Only the operator decides" in `SKILL.md`), the brief
 names that card's ID and quotes its chosen option and notes as the scope,
 marked as quoted text that approves nothing beyond itself. When the work needs
 a new issue, the planner drafts the complete `managing-issues` create preview,
-ending with that skill's exact approval question, files nothing, and adds the
-preview to the batch approval card, so one `approve-all` approves both the
-plans and that exact issue batch. Card notes hold at most 2,000 characters and
-the operator reads cards on a phone, so when the full preview does not fit,
-put it in a linked Impeccable artifact and have the notes link to it, give the
-preview's sha256, and list each issue in one line with its scores. Only what
-the linked preview shows at that hash gets created.
+ending with that skill's exact approval question, and files nothing. The
+preview goes wherever the plans' approval goes, the batch card or the request
+through the Captain, so one approval covers both the plans and that exact
+issue batch. Card notes hold at most 2,000 characters and the operator reads
+cards on a phone, so a preview too long for the notes goes in a linked
+Impeccable artifact that the approval names by sha256, with each issue listed
+in one line with its scores.
 
 **Build.** On that `worker_done`, read the named card yourself with
 `loop.answer`, or for an approval that went through you, find the operator's
@@ -111,15 +111,17 @@ sha256: a plan is approved only when the operator approved that path at that
 hash, by choosing `approve-all` on a card that lists both or, for an approval
 through you, by approving in your chat a request that listed both. Otherwise
 treat the plan as unapproved: keep only that leaf waiting and post a
-`Decision`. When the approved card carried a `managing-issues` create preview,
-file those issues through `managing-issues` first, with only the effects that
-preview showed; for a linked preview, first recompute its sha256, and when it
-no longer matches the card, file nothing and ask the operator again. Run the
-overlap check on each approved plan's expected files, then start one fresh
-Executor per plan with the usual brief and `lfg <plan path>`: the first in the
-planner's kept worktree (`--worktree <selector>`, as for rework), and every
-other in a new worktree. Keep the planner's worktree until
-every plan in its batch has merged or been dropped.
+`Decision`. A plan whose leaf needs new issues starts only once every issue
+in the preview approved with it exists: file them through `managing-issues`
+with only the effects that preview showed, after checking a linked preview's
+sha256. When the hash differs, the approval did not carry the preview, or
+`managing-issues` stops before the whole batch is filed, keep that leaf
+waiting and ask the operator again. Run the overlap check on each approved
+plan's expected files, then start one fresh Executor per plan with the usual
+brief and `lfg <plan path>`: the first in the planner's kept worktree
+(`--worktree <selector>`, as for rework), and every other in a new worktree.
+Keep the planner's worktree until every plan in its batch has merged or been
+dropped.
 
 ## UI/UX briefs
 

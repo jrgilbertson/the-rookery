@@ -183,7 +183,7 @@ Run these steps in order every time:
    `.agents/managing-issues.json`. First claim the state folder's
    `pr-delta.json` by renaming it to `pr-delta.read.json`. On a timer wake
    whose claim succeeds with `kind` `delta`, deep-read only the pull requests
-   it lists plus any you will merge, hold, or dispatch against; on every other
+   it lists, `ownerless` included, plus any you will merge, hold, or dispatch against; on every other
    wake (no delta, a degraded one, a restart, or an operator check-in) read all.
 3. **Read the charter and state.** With no charter, nothing is approved yet:
    read `AGENTS.md`, ask the operator for scope and Merge Approval, and say
@@ -209,8 +209,9 @@ Run these steps in order every time:
    - leave a worker that reads `unverifiable` or `lost` without a second
      worker, keep its files reserved, and include it in the catch-up.
 5. **Act on unspent verdicts**, under [Verdicts](#verdicts).
-6. **Merge routine pull requests** ([Merging](#merging)) and update the tracker
-   for every pull request you judged or merged ([Tracker](#tracker)).
+6. **Merge routine pull requests** ([Merging](#merging)), review quiet
+   unadopted ones, and update the tracker for every pull request you judged or
+   merged ([Tracker](#tracker)).
 7. **Dispatch** within approved scope ([Plan and dispatch](#plan-and-dispatch))
    and refill the runway ([Pull-forward](#pull-forward)): start now all
    approved work with no hard overlap with active work and no start-order
@@ -221,8 +222,9 @@ Run these steps in order every time:
 9. **Keep the wake timer running** while any count in [Wake timer](#wake-timer)
    is nonzero, deduplicating live timers before arming one; otherwise stop it.
 
-A wake that finds nothing new to act on replies in one line, saying so and
-that its wake timer is running. Save the full picture for the catch-up. A wake
+A wake that finds nothing new to act on replies in one line, saying so,
+naming each unadopted pull request still waiting for your review or the
+operator's verdict, and saying that its wake timer is running. Save the full picture for the catch-up. A wake
 is done when step 1 stood the session down, or when live facts are reread,
 every eligible verdict, merge, tracker update, dispatch, state prune, and
 alert is handled and saved to state, and the wake timer is running or stopped.
@@ -288,15 +290,17 @@ start, retry, and rework start, and name all three in the brief.
 
 ## Merging
 
-Act only on pull requests with a trusted owner, by the contract's column-0
-ownership rule, whose `Owner:` role is `repo-captain`. Other sessions' pull
-requests still reserve files and appear in the catch-up, but the Captain never
-merges them.
+Act on pull requests with a trusted owner, by the contract's column-0
+ownership rule, whose `Owner:` role is `repo-captain`, and on every unadopted
+one: open, from a branch in this repository, with no trusted owner. Forks stay
+excluded, and one whose trusted owner is another session stays that session's.
+Once an unadopted pull request's checks finish and its head has not moved since
+the previous wake, review it, hold it with a verdict card, and adopt it on a
+`merge` answer, under [references/merging.md](references/merging.md#unadopted-pull-requests).
 
-Load [references/merging.md](references/merging.md) before repairing a
-missing or malformed `Owner:` line on your own worker's pull request, before
-merging or enqueuing, and before judging a merged pull request's merge
-authority.
+Load [references/merging.md](references/merging.md) before writing an
+`Owner:` line, before reviewing an unadopted pull request, before merging or
+enqueuing, and before judging a merged pull request's merge authority.
 
 A pull request is ready when every check on its head has passed, optional
 review bots aside, GitHub reports it mergeable, no review thread on it is
@@ -365,7 +369,7 @@ head, so a restart or a later wake never acts on it twice.
 
 - **Merge.** Compare the reviewed head with the current head using
   `git merge-base` and `git range-diff`, then apply the contract's
-  after-verdict rule:
+  after-verdict rule, adopting an unadopted pull request before it merges:
   - When the change since review is routine, merge or enqueue at the current
     head under [Merging](#merging), labeled `review:human-merged`. If that head
     differs from the reviewed one, post a four-line `Fleet: verdict-delta`
@@ -378,7 +382,11 @@ head, so a restart or a later wake never acts on it twice.
   verdict's notes (a verdict card's full, unscrubbed note) as the brief
   amendment in the pull request's kept worktree.
   When the rework lands, post a new four-line `Fleet: hold` receipt at the new
-  head (and clear the rework record from `state.md`).
+  head (and clear the rework record from `state.md`). An unadopted pull
+  request has no Executor: post the note and your findings on it for the
+  session that wrote it instead, and dispatch no rework unless the operator
+  asks. A `Fleet: hold` receipt after it spends the verdict, under
+  [references/merging.md](references/merging.md#unadopted-pull-requests).
 
 ## Pull-forward
 
@@ -435,8 +443,9 @@ notice, or keeps the wake timer running. One tied to an Exposure or
 Merge-gone-wrong event stays linked to its `Alert`.
 
 **Catch-up.** When the operator asks what needs them or how things are going,
-give four short parts: what merged, what is held for a verdict, what is in
-flight, and what needs them. Then walk open decisions one at a time.
+give four short parts: what merged, what is held for a verdict (unadopted
+pull requests awaiting your review included), what is in flight, and what
+needs them (unadopted pull requests whose card awaits the operator included). Then walk open decisions one at a time.
 
 **Unread autonomous calls.** As soon as you record an entry in
 `## Unread Autonomous Calls` in `state.md`, post it as a non-blocking Loop card
@@ -485,6 +494,7 @@ Keep the wake timer running while any of these counts is nonzero:
 - pull requests queued to merge, or merged and still awaiting default-branch
   CI on their merge commit
 - held pull requests the Captain owns
+- unadopted pull requests awaiting the Captain's review or the operator's verdict
 
 Its detached loop wakes the Captain when
 [scripts/pr-check.py](scripts/pr-check.py) sees pull-request state move, plus

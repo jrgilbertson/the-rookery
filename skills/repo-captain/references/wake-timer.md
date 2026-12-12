@@ -51,9 +51,12 @@ branch name, or comment body into `$state`. The loop sends the wake line when:
   poll.
 
 At step 9 of every wake, `touch "$state/wake-heartbeat"` while any active
-worker exists or any verdict card is open, and `rm -f` it otherwise. An open
-card keeps the heartbeat because a Loop answer changes nothing on GitHub for
-`pr-check.py` to see. Where the harness offers Loop's own wake, a Loop answer
+worker exists, any verdict card is open, or any unadopted pull request awaits
+the Captain's review, and `rm -f` it otherwise. An open card keeps the
+heartbeat because a Loop answer changes nothing on GitHub for `pr-check.py` to
+see. An unadopted pull request keeps it because finished checks change nothing
+`pr-check.py` records, and because its review waits for checks that started
+before the file's modification time, which marks the previous wake. Where the harness offers Loop's own wake, a Loop answer
 starts a wake at once.
 
 At the same step, write the current branch of each live worker (one that has
@@ -74,7 +77,9 @@ requests (`isCrossRepository`), even on a listed branch name.
 
 `$state/pr-delta.json` tells a woken Captain what moved. `kind` is `delta`
 (with `open` and `merged` maps from pull request number to the field names
-that moved, `added`, or `removed`) or `degraded` (with an `errors` count, or
+that moved, `added`, or `removed`, and an `ownerless` list of every open
+same-repository pull request, not on a listed branch, whose body has no
+column-0 `Owner:` line) or `degraded` (with an `errors` count, or
 `reason` `truncated`), and `checkedAt` is its UTC write time. Step 2 of `SKILL.md` claims the file by
 renaming it to `pr-delta.read.json`. Until then each new change unions into
 the unclaimed file and a `degraded` file stays as written, so no unread change

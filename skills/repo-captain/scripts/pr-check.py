@@ -2,9 +2,10 @@
 """Tell the repo-captain wake loop whether GitHub pull-request state moved.
 
 One read-only GraphQL query becomes a structural snapshot that stores no titles,
-branch names, or comment bodies; bodies are read only to skip the Captain's own
-`Fleet:` receipts. Same-repository open pull requests whose head branch is
-listed in $state/ignore-branches advance the snapshot without waking.
+branch names, or bodies; bodies are read only to skip the Captain's own `Fleet:`
+receipts and to list in each delta's `ownerless` the same-repository pull
+requests with no column-0 `Owner:` line. Same-repository open pull requests whose
+head branch is listed in $state/ignore-branches advance the snapshot without waking.
 Exit 0: nothing moved. Exit 10: wake the Captain and read pr-delta.json.
 Exit 1: the fetch failed below the wake threshold.
 """
@@ -23,7 +24,7 @@ query($owner: String!, $name: String!) {
   repository(owner: $owner, name: $name) {
     openPRs: pullRequests(states: OPEN, first: 50, orderBy: {field: CREATED_AT, direction: DESC}) {
       pageInfo { hasNextPage } nodes {
-        number headRefName isCrossRepository headRefOid mergeable mergeStateStatus mergeQueueEntry { state }
+        number body headRefName isCrossRepository headRefOid mergeable mergeStateStatus mergeQueueEntry { state }
         reviewThreads(last: 50) { nodes { isResolved comments(last: 20) { nodes { updatedAt } } } }
         latestOpinionatedReviews(first: 10) { nodes { state updatedAt } }
         comments(last: 10) { nodes { id body updatedAt author { login } } }
@@ -173,6 +174,9 @@ def main() -> int:
     ignored = read_branches(os.path.join(args.state, "ignore-branches"))
     ignored_open = {str(pr["number"]) for pr in repository["openPRs"]["nodes"]
                     if not pr.get("isCrossRepository") and pr.get("headRefName") in ignored}
+    ownerless = sorted((str(pr["number"]) for pr in repository["openPRs"]["nodes"] if not pr.get("isCrossRepository")
+                        and str(pr["number"]) not in ignored_open and not any(line[:6].lower() == "owner:" for line
+                        in (pr.get("body") or "").replace("\r\n", "\n").split("\n"))), key=int)
     raw_open = moved(old.get("open", {}), snapshot["open"], report_removed=True)
     delta = {
         "open": {number: fields for number, fields in raw_open.items() if number not in ignored_open},
@@ -187,7 +191,7 @@ def main() -> int:
         for section, changes in delta.items():
             for number, fields in previous.get(section, {}).items():
                 changes[number] = sorted(set(fields) | set(changes.get(number, [])))
-        write_json(delta_path, {"kind": "delta", "checkedAt": checked_at, **delta})
+        write_json(delta_path, {"kind": "delta", "checkedAt": checked_at, **delta, "ownerless": ownerless})
     write_json(snapshot_path, snapshot)
     return EXIT_WAKE
 

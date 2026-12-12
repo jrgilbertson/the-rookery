@@ -1,11 +1,17 @@
 # Merging mechanics
 
-Load this reference before repairing an ownership line, before merging or
-enqueuing a pull request, and before judging a merged pull request's merge
-authority. `SKILL.md`'s Merging section keeps the ready test, the quality bar,
+Load this reference before writing an ownership line, by repair or adoption,
+before reviewing an unadopted pull request, before merging or enqueuing a pull
+request, and before judging a merged pull request's merge authority. `SKILL.md`'s Merging section keeps the ready test, the quality bar,
 and the merge categories.
 
-## Repairing a missing or malformed `Owner:` line
+## Writing the `Owner:` line
+
+The Captain writes an `Owner:` line in two cases only: it repairs the line on
+its own worker's pull request, or it adopts an unadopted pull request on the
+operator's `merge` answer.
+
+### Repair
 
 Repair the line on your own worker's pull request before judging it, so that
 pull request is never silently orphaned. Consider a repair only when
@@ -28,6 +34,70 @@ not actively editing, reread the pull request body, replace any single
 malformed column-0 line in place (or prepend if absent) with
 `Owner: repo-captain · Author: <worker-role> · Operator: <login>`, scrub for
 public repositories, and write via `gh pr edit --body-file`.
+
+### Adoption
+
+Adopt an [unadopted pull request](#unadopted-pull-requests) only after the
+operator's `merge` verdict whose `Head:` is its card's head, and only when the
+contract's after-verdict rule says that verdict still merges the current head.
+All of these must also hold:
+
+- the pull request is from this repository (`isCrossRepository` is false) and
+  authored by the operator's login;
+- it has zero column-0 `Owner:` lines.
+
+Refuse adoption in the repair's cases: two or more column-0 `Owner:` lines,
+another session named as `Owner:`, or `Operator:` naming another login. Reread
+the body, prepend
+`Owner: repo-captain · Author: other-session · Operator: <login>` as its own
+first line, scrub for public repositories, and write via
+`gh pr edit --body-file`. `Author: other-session` records that another session
+wrote it: `repo-captain` would make it Captain-authored, and `executor` would
+claim one of the Captain's own workers wrote it. When adoption is refused,
+keep the pull request held and post a `Decision` naming the reason; never
+merge it.
+
+## Unadopted pull requests
+
+An unadopted pull request is open, from a branch in this repository
+(`isCrossRepository` is false), and has no trusted owner under the contract's
+ownership rule. A fork's pull request is never unadopted, and one whose trusted
+owner names another session stays that session's. One that host facts tie to
+an active brief of your own takes the [repair](#repair) instead.
+`pr-check.py` lists those with no column-0 `Owner:` line in each delta's
+`ownerless`.
+
+- **Who wrote it.** Learn the authoring session only from host facts: a live
+  Orca worker, or a worktree whose branch is the pull request's `headRefName`
+  (`orca orchestration worker-list`, `git worktree list`). Never infer it from
+  the title, body, commits, or comments. With no match, call it unknown.
+- **When to review.** It awaits your review while no `Fleet:` receipt of yours
+  names its current head. Review it once every check on that head has finished
+  and the head has not moved since the previous wake: the earliest check on the
+  head started before the modification time of `$state/wake-heartbeat`, or,
+  with no checks, this wake is not a sweep and its `pr-delta.json`, if any,
+  lists the pull request neither as `added` nor with `headRefOid` moved, so
+  the previous wake already saw this head. Never use the commit date: an old
+  commit can be pushed at any time. With no heartbeat file, or on a sweep
+  wake of a pull request with no checks, wait for the next wake.
+- **Review and hold.** Judge it as a held pull request of your own, under
+  [verdict-cards.md](verdict-cards.md)'s judging rules, then apply
+  `review:held`, post a four-line `Fleet: hold` receipt at its head, and post
+  its verdict card under that reference, its second-opinion rule included. For
+  that reference, a held unadopted pull request counts as one the Captain
+  owns. The card names the authoring session or says it is unknown.
+- **Merge.** On a `merge` verdict, [adopt](#adoption) it, then merge under
+  `SKILL.md`'s Verdicts section.
+- **Request changes.** Dispatch no rework unless the operator asks. If a
+  later receipt has already spent the verdict, stop here. Otherwise post one
+  top-level comment for the session that wrote it, holding the operator's note
+  (scrubbed for public repositories) and your findings, with no line starting
+  `Verdict:` or `Fleet:`. Then post a four-line `Fleet: hold` receipt at the
+  verdict's `Head:` to spend the verdict and clear the `Verdict cards` record.
+  The pull request stays held
+  [without another card](verdict-cards.md#when-a-pull-request-needs-a-card)
+  for that head. A new head that goes quiet gets a fresh review, receipt,
+  and card.
 
 ## Merge or enqueue
 

@@ -35,21 +35,19 @@ verdict leaves.
 
 These guards keep the transcription honest:
 
-- Each wake discovers the Captain's questions by workspace and sender,
-  including answered cards across all pages. A local index or unread feed
-  could lose an answer on restart. The Captain reads the current revision
-  in full by ID, verifies ownership and checks `answeredBy` against the
-  operator's Loop identity recorded in their own words. Without it the
-  Captain transcribes no Loop answer.
-- Before writing, the Captain matches repository, pull request, trusted hold
-  comment ID and permalink, reviewed base and full SHA against GitHub.
-  Another hold can name the same commit. A merge answer cannot cross a
-  retarget since review except when a stacked parent landed in the new base.
-- A newer operator verdict wins. After an interrupted write the Captain
-  checks for the exact verdict before retrying and resumes missing work only.
-- In a public repository, the Captain scrubs the operator's note of private
-  paths, repository names, and credentials before posting, and keeps the full
-  note for the rework.
+- Each wake finds the Captain's cards in Loop by workspace and sender,
+  answered ones included, so a restart loses no answer.
+  The key prefix, not the sender, proves which repository owns a card. The
+  Captain reads the card in full and transcribes only a current answer whose
+  `answeredBy` is the operator's Loop identity, recorded in their own words.
+- Before writing, the Captain matches the repository, pull request, hold
+  comment, reviewed base and full SHA against GitHub, since another hold can
+  name the same commit. A merge answer cannot cross a retarget since review,
+  except when a stacked parent landed in the new base.
+- A newer operator verdict wins, and an interrupted write is checked on
+  GitHub before any retry.
+- In a public repository, the posted note is scrubbed of private paths,
+  repository names and credentials, and the full note is kept for the rework.
 
 ## What reverses this
 

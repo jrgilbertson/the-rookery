@@ -77,26 +77,19 @@ branch name, or comment body into `$state`. The loop sends the wake line when:
   50 merged pull requests. A failed sweep wake retries as a sweep at the next
   poll.
 
-At step 9, after posts, answers and withdrawals, refresh open and answered
-verdict cards from Loop under wake step 3. If the refresh finds new answers,
-reconcile them under step 3, act on any unspent verdicts under step 5 and
-refresh again before updating the heartbeat.
-
-Count only open verdict cards for live holds. Include any that might still
-be open if discovery or readback is incomplete. A dismissal ends that card's
-heartbeat but the held pull request still counts toward running the timer.
-
-At this step `touch "$state/wake-heartbeat"` while a worker is active,
-the open card count is nonzero or an unadopted pull request awaits
-the Captain's review, and `rm -f` it otherwise. An open card keeps the
-heartbeat because a Loop answer changes nothing on GitHub for `pr-check.py` to
-see. An unadopted pull request keeps it because finished checks change nothing
-`pr-check.py` records, and because its review waits for checks that started
-before the file's modification time, which marks the previous wake.
-
-Where the harness offers Loop's own wake, a Loop answer starts a wake at
-once. Heads-ups never keep the timer running. Without a timer or a native Loop
-wake, a revision waits for the next operator message or restart.
+At step 9, after this wake's posts, reread this Captain's verdict cards as
+wake step 3 does. If new answers arrived, handle them under steps 3 and 5 and
+reread again. Then `touch "$state/wake-heartbeat"` while a worker is active,
+a verdict card for a live hold is open (or might be, when the read was
+incomplete), or an unadopted pull request awaits the Captain's review, and
+`rm -f` it otherwise. A Loop answer changes nothing on GitHub for
+`pr-check.py` to see, so an open card needs the heartbeat. An unadopted pull
+request needs it because finished checks change nothing `pr-check.py`
+records, and because its review waits for checks that started before the
+file's modification time, which marks the previous wake. A dismissed card
+stops counting here, though its held pull request still keeps the timer
+running. Heads-ups never keep the timer running; where the harness offers
+Loop's own wake, an answer starts a wake at once.
 
 At the same step, write the current branch of each live worker (one that has
 not sent `worker_done` or exited), read with
@@ -190,25 +183,20 @@ report the failed check in the catch-up.
     startup through the bounded wait in the launch snippet below. If that
     fails, rerun the scan and confirm no loop survived before using a fallback.
   - **Antigravity fallback (no wake target, or the launch snippet's startup
-    check failed):** arm the native daemon cron instead. Always inspect active
-    tasks with `manage_task` list before calling `schedule`. Antigravity
-    allows only one active `TimerCondition: "any"` timer, so never arm one
-    beside the daemon wake cron, and after any user interrupt or session
-    restart, re-check `manage_task` list before assuming the wake timer
-    survived. If `manage_task` list omits a candidate scheduled task's prompt
-    or `IsDaemon` metadata, inspect that candidate with `manage_task` status.
-    Filter strictly to tasks carrying the Captain's wake prompt and leave
-    unrelated background tasks untouched. Stop any non-daemon or one-shot task
-    carrying the wake prompt with `manage_task` kill. If one or more valid
-    daemon (`IsDaemon: true`) wake timers are running, keep one (preferring
-    the TaskId recorded in `state.md`, and retaining that active recorded
-    TaskId rather than killing and re-arming it if list/status does not
-    surface `IsDaemon`), kill any duplicate wake timers, and update `state.md`
-    only if the retained TaskId changed. Only when zero valid wake timers
-    exist, arm one with `schedule` (`CronExpression: "*/30 * * * *"`,
-    `IsDaemon: true`) and record its task ID in `state.md`. Each cron wake
-    runs `pr-check.py` once in the foreground at Step 2 and reads
-    `pr-delta.json` itself, and its normal wake tries the loop again first.
+    check failed):** arm the native daemon cron instead. Inspect active tasks
+    with `manage_task` list before every `schedule` and after any user
+    interrupt or session restart, and use `manage_task` status on a candidate
+    whose prompt or `IsDaemon` the list omits. Antigravity allows only one
+    active `TimerCondition: "any"` timer, so never arm one beside the daemon
+    wake cron. Touch only tasks carrying the Captain's wake prompt: kill each
+    non-daemon or one-shot one; of the daemon (`IsDaemon: true`) ones keep
+    one, preferring the TaskId in `state.md` (kept even when list and status
+    do not show `IsDaemon`), kill the rest, and update `state.md` only if the
+    kept TaskId changed. Only when none exists, arm one with `schedule`
+    (`CronExpression: "*/30 * * * *"`, `IsDaemon: true`) and record its task
+    ID in `state.md`. Each cron wake runs `pr-check.py` once in the
+    foreground at Step 2 and reads `pr-delta.json` itself, and its normal
+    wake tries the loop again first.
 - **Other harnesses (non-Antigravity, non-Claude Code, non-Codex):**
   - First prefer a native recurring daemon timer owned by this session that
     returns the session to idle (`done` in Orca) between wakes without
@@ -216,11 +204,8 @@ report the failed check in the catch-up.
     arming, record the retained timer ID in `state.md`, and clear it when
     stopped (never editing `state.md` on stand-down).
   - If the harness has no native idle-safe recurring timer and runs in a POSIX
-    shell with a wake target, use the detached wake loop and current-user
-    `ps` deduplication rules above (`setsid` on Linux, or another new-session
-    detacher on systems without `setsid`), enforcing the same non-empty
-    variable guards, exact trailing token matching, atomic `wake.pid` write,
-    and bounded startup verification.
+    shell with a wake target, use the detached wake loop and every rule above
+    for it, with another new-session detacher where `setsid` is missing.
   - If neither a native idle-safe daemon timer nor a detached external wake
     loop is available, do not fall back to an in-turn sleep or polling loop
     that holds the session `working`. Ask once under Operator attention whether
@@ -230,15 +215,15 @@ report the failed check in the catch-up.
 ## Detached wake loop
 
 The wake loop runs outside the harness and sends the wake prompt into the
-Captain's own session: `orca terminal send` for a terminal target, which the
-Orca guide allows into your own pane, and `orca agent send` without `--now`
-for a chat target, so the wake queues behind a running turn instead of
-steering it. Start it in a new session, because Codex ends a plain background
-job when the command that started it returns. `setsid` comes with Linux; on a
-system without it, start the loop in a new session another way. The loop's
-inputs travel in its environment, so its command line still ends with
-`wake "$state" "$target"`. With the variables above set and after the live
-`ps` scan confirms zero loops are running for `"$state"` and `"$target"`:
+Captain's own session: `orca terminal send` for a terminal target, and
+`orca agent send` without `--now` for a chat target, so the wake queues behind
+a running turn instead of steering it. Start it in a new session, because Codex
+ends a plain background job when the command that started it returns. `setsid`
+comes with Linux; on a system without it, start the loop in a new session
+another way. The loop's inputs travel in its environment, so its command line
+still ends with `wake "$state" "$target"`. With the variables above set and
+after the live `ps` scan confirms zero loops are running for `"$state"` and
+`"$target"`:
 
 ```sh
 [ -n "$state" ] && [ -n "$target" ] && [ -n "$check" ] && [ -n "$repo" ] && [ -n "$operator" ] &&

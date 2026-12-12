@@ -5,20 +5,14 @@ overlap, worktree, and alert rules stay in `SKILL.md`.
 
 ## Worktree placement
 
-- **New work.** Start each Executor in a new top-level worktree. On the
-  Captain's own machine, use
-  `orca orchestration worker-start --environment local --worktree new-top-level --repo id:<repoId>`,
-  taking `<repoId>` from `orca repo list --json`. On a paired server
-  (`--on <server>`, Captain only), use
-  `orca orchestration worker-start --on <server> --worktree new-top-level --repo id:<repoId>`,
-  taking `<repoId>` from that server's
-  `orca project setups --environment <id> --json` row per Orca's
-  `orchestration` guide.
+- **New work.** Start each Executor in a new top-level worktree
+  (`--worktree new-top-level --repo id:<repoId>`), on this machine with
+  `--environment local` or on a paired server with `--on <server>` (Captain
+  only), taking `<repoId>` as Orca's `orchestration` guide says for that
+  host.
 - **Rework on an existing pull request.** Reuse the pull request's kept
-  worktree selector (`--worktree <selector>`, omitting `--repo`) instead of
-  creating a new worktree. Before any start into a kept worktree, check
-  `orca orchestration worker-list` for a live worker already in that worktree
-  and adopt it rather than start a second one.
+  worktree (`--worktree <selector>`, omitting `--repo`), and adopt a live
+  worker already in it rather than start a second.
 - **UI/UX leaves.** Run a UI/UX leaf and its rework on the Captain's own
   machine, so the Captain can read its screenshots to attach them to the
   verdict card.
@@ -46,19 +40,17 @@ Every brief carries:
   pass, using `gh-stack`, never on a chain of unreviewed pull requests
 - the bot rule and the scrub rule from `SKILL.md`'s Rules for every step
 - the question rule, naming the charter's Loop workspace: ask the operator
-  through Impeccable Loop as Loop's own instructions say, in that workspace.
-  This holds when the operator works with the worker directly: "directly"
-  means the operator, not the Captain, answers its questions, and it asks in
-  chat only when the operator says so. Ask the Captain with
+  through Impeccable Loop in that workspace, as Loop's own instructions say.
+  Working with the operator directly still means Loop: it asks in chat only
+  when the operator says so. Ask the Captain with
   `orca orchestration ask` first when the charter may already settle the
-  question (scope, overlap, or an earlier operator decision), and whenever Loop can't
-  take it (no tools, no workspace named, or a failed post). Before asking the
-  operator to choose between technical approaches, adopt a tool or pattern, or
-  weigh a consequential tradeoff, run `ce-pov` first so the Loop card leads
-  with a grounded recommendation and real alternatives; skip `ce-pov` for
-  simple approvals, missing facts, or open product scoping. A product or UX
-  recommendation names the established pattern or official documentation
-  behind it, and each UX choice goes on a `pick` card with a mock per option.
+  question (scope, overlap, or an earlier operator decision), and whenever
+  Loop can't take it. Run `ce-pov` before asking the operator to choose
+  between technical approaches, adopt a tool or pattern, or weigh a
+  consequential tradeoff, but not for simple approvals, missing facts, or
+  open product scoping. A product or UX recommendation names the established
+  pattern or official documentation behind it, and each UX choice goes on a
+  `pick` card with a mock per option.
 - the instruction to show evidence beside each Verification item in the pull
   request body
 - the instruction to keep local service and database stacks running through

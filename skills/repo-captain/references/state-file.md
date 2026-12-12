@@ -34,9 +34,10 @@ rewrite it from live facts and the surviving records.
   the confirmed Orca start (see [verdict-cards.md](verdict-cards.md#request-changes)).
   Cleared when superseded, or on a confirmed post-rework or spending hold,
   merge or closure.
-- **`Routing override`**: the operator's temporary routing words with their
-  absolute expiry, under [routing.md](routing.md#operator-words). Cleared at
-  that expiry or when the operator lifts it.
+- **`Routing override`**: the operator's routing words, under
+  [routing.md](routing.md#operator-words): temporary ones with their absolute
+  expiry, lasting ones with none. Cleared at that expiry or when the operator
+  lifts it.
 - **`## Deferred human actions`** holds each blocked human task with the
   prerequisite that makes it doable. Check readiness every wake; clear after
   a confirmed Loop or chat handoff or verified completion.

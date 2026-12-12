@@ -137,9 +137,8 @@ what happened to the work.
   naming its issue, each class pre-authorization with its stated bar, the
   `Runway:` number, the Loop workspace, the operator's Loop identity, and
   standing instructions such as "stop pulling forward". A pre-authorization
-  never extends to an issue added later. Model and quota rules go to the host
-  routing file or `state.md` under [references/routing.md](references/routing.md),
-  never here.
+  never extends to an issue added later. Model and quota rules go to
+  `state.md` under [references/routing.md](references/routing.md), never here.
 - The charter also records two settings, apart from those quotes, written on
   setup, when missing, or when a recorded one breaks these rules. The Loop
   sender is `Captain <owner>/<repo>` cut to its first 40 characters, Loop's

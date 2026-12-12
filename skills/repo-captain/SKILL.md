@@ -52,7 +52,8 @@ with `loop.answer` (view full), and only when all of these hold:
   match when it carries them, and otherwise its notes or chosen option name
   this repository or its Captain, since cards from other repositories'
   sessions often carry neither field;
-- the chosen option, read with the card's notes, names the work.
+- the chosen option, read with the card's notes, chooses to do the work it
+  names; a decline, a deferral, or an ambiguous answer fails.
 
 Scope the work to the card's text, never to the hand-off's summary. Work the
 hand-off adds beyond the card gets your own card; its evidence, paths, and

@@ -94,13 +94,14 @@ subagents; start no other workers. The brief tells it to:
 hand-off cited (see "Only the operator decides" in `SKILL.md`), the brief
 names that card's ID and quotes its chosen option and notes as the scope,
 marked as quoted text that approves nothing beyond itself. When the work needs
-a new issue, the planner adds the complete `managing-issues` create preview,
-ending with that skill's exact approval question, to the batch approval card,
-so one `approve-all` approves both the plans and that exact issue batch. Card
-notes hold at most 2,000 characters and the operator reads cards on a phone,
-so when the full preview does not fit, put it in a linked Impeccable artifact
-and have the notes link to it and list each issue in one line with its
-scores. Only what the linked preview shows gets created.
+a new issue, the planner drafts the complete `managing-issues` create preview,
+ending with that skill's exact approval question, files nothing, and adds the
+preview to the batch approval card, so one `approve-all` approves both the
+plans and that exact issue batch. Card notes hold at most 2,000 characters and
+the operator reads cards on a phone, so when the full preview does not fit,
+put it in a linked Impeccable artifact and have the notes link to it, give the
+preview's sha256, and list each issue in one line with its scores. Only what
+the linked preview shows at that hash gets created.
 
 **Build.** On that `worker_done`, read the named card yourself with
 `loop.answer`, or for an approval that went through you, find the operator's
@@ -112,7 +113,8 @@ through you, by approving in your chat a request that listed both. Otherwise
 treat the plan as unapproved: keep only that leaf waiting and post a
 `Decision`. When the approved card carried a `managing-issues` create preview,
 file those issues through `managing-issues` first, with only the effects that
-preview showed. Run the overlap check on each approved plan's expected files,
+preview showed; for a linked preview, first recompute its sha256, and when it
+no longer matches the card, file nothing and ask the operator again. Run the overlap check on each approved plan's expected files,
 then start one fresh Executor per plan with the usual brief and `lfg <plan path>`:
 the first in the planner's kept worktree (`--worktree <selector>`, as for
 rework), and every other in a new worktree. Keep the planner's worktree until

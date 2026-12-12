@@ -7,4 +7,4 @@
   Orca reports the target handle stale or a chat session's terminal handle.
   Before any exit of its own it writes `wake-exit` in the state folder with
   the time, the reason, and Orca's last send error, and a Captain reads that
-  record before it launches a new loop.
+  record before it launches a new loop or clears the state at zero.

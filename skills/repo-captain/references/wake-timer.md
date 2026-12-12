@@ -140,7 +140,9 @@ report the failed check in the catch-up.
     loop, and clear its timer ID from `state.md` if one is recorded.
   - **Stop at zero (sole Captain confirmed, all counts zero):** `kill` every
     matching wake loop for `$state` (this session's target and any orphaned
-    stale targets) and
+    stale targets). Read `$state/wake-exit` if it exists and name the exit,
+    its time, and the error it recorded in this wake's reply or the catch-up.
+    Then
     `rm -f "$state/wake.pid" "$state/wake-exit" "$state/wake-heartbeat" "$state/ignore-branches"`.
     On Antigravity, also stop every Captain wake cron in `manage_task` list
     with `manage_task` kill and clear the timer ID from `state.md`.

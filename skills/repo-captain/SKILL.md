@@ -282,14 +282,13 @@ own code, such as a verification queue, governs its runs; cap nothing below it
 but the host-load gate, and take no pacing rules from repository docs. Before
 starting or retrying any worker but a planning Executor on this machine, run
 `scripts/host-load.py`: exit 3 (1-minute load at or above the CPU count) holds
-such starts until the next wake; exit 0, unreadable load included, allows them.
-It reads only this machine, so a start with `--on` is not gated. A charter's
-rule against self-throttling does not lift the gate; one from the operator
-setting an explicit limit, gate or start pace replaces it. Before throttling
-further or proposing a change to the repository's CPU or memory rule, get the
-operator's approval over Loop with host and run measurements. Hard-overlap
-waits, start order, the one-migration rule and one-at-a-time merging still
-apply.
+them until the next wake; exit 0, unreadable load included, allows them. It
+reads only this machine, so a start with `--on` is not gated. A charter's rule
+against self-throttling does not lift the gate; one from the operator setting an
+explicit limit, gate or start pace replaces it. Before throttling further or
+proposing a change to the repository's CPU or memory rule, get the operator's
+approval over Loop with host and run measurements. Hard-overlap waits, start
+order, the one-migration rule and one-at-a-time merging still apply.
 
 **When direction changes**, amend the brief. If the amendment invalidates what a
 working Executor is building, stop it with `worker-stop` and start it again on
@@ -297,7 +296,8 @@ the new direction, so it does not finish the wrong thing. Never park a worker:
 release one whose work waits on something outside its own pull request (another
 merge, the operator, the host-load gate) with `worker-stop`, keeping its
 worktree and brief, and record the condition beside the brief in `state.md` for
-step 4. A worker running `ce-babysit-pr` on its own pull request is not parked.
+step 4. A worker running `ce-babysit-pr` on its own pull request, or awaiting an
+answer on its own Loop card, is not parked.
 
 **Place work.** Start each new Executor in a new worktree, locally or on a
 paired server with `--on <server> --repo id:<repoId>` (only the Captain may

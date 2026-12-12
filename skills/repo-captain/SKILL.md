@@ -137,9 +137,8 @@ what happened to the work.
   naming its issue, each class pre-authorization with its stated bar, the
   `Runway:` number, the Loop workspace, the operator's Loop identity, and
   standing instructions such as "stop pulling forward". A pre-authorization
-  never extends to an issue added later. Model and quota rules go to the host
-  routing file or `state.md` under [references/routing.md](references/routing.md),
-  never here.
+  never extends to an issue added later. Model and quota rules go to
+  `state.md` under [references/routing.md](references/routing.md), never here.
 - The charter also records two settings, apart from those quotes, written on
   setup, when missing, or when a recorded one breaks these rules. The Loop
   sender is `Captain <owner>/<repo>` cut to its first 40 characters, Loop's
@@ -187,12 +186,10 @@ message, the Captain restarts or the harness wakes it on a Loop answer.
    defaults on. Dispatch and merge nothing until both are recorded.
    Find this Captain's cards with `loop.list` in the charter workspace by its
    sender, in every state, following every cursor; a card is this Captain's
-   when its key has the charter's prefix or is an older key the upgrade kept.
-   Never rely on unread events or a local list of handled cards. After a
-   takeover or a change of Loop sign-in, list by key prefix across sessions as
-   well. Read each card you will act on in full with `loop.answer` by ID. Then
-   check [containment](references/state-file.md#containment) and, for older
-   state, the [upgrade](references/state-file.md#upgrade) before changing
+   when its key has the charter's prefix. Never rely on unread events or a
+   local list of handled cards. After a takeover or a change of Loop sign-in,
+   list by key prefix across sessions as well. Read each card you will act on in full with `loop.answer` by ID. Then
+   check [containment](references/state-file.md#containment) before changing
    anything, and reconcile every live hold, pending rework and affected pull
    request, even outside the delta, under
    [references/verdict-cards.md](references/verdict-cards.md).

@@ -6,19 +6,10 @@ agent, model, and effort each worker runs on.
 
 ## Rows
 
-Each role has a row: one choice per provider, ranked by the `choice` column,
-each naming a `provider`, a `model_id`, and an `effort`.
-
-- **Shipped rows.** [../assets/recommendations.csv](../assets/recommendations.csv)
-  holds ROUTING.md's rows and needs no network or other repository.
-- **Host file.** `${XDG_CONFIG_HOME:-$HOME/.config}/repo-captain/routing.csv`
-  is optional, uses the shipped file's columns, and serves every Captain on
-  the machine. When it holds any rows for a role, those rows replace that
-  role's shipped rows; every other role keeps its shipped rows.
-- **Fallback.** With no host file, every role uses the shipped rows. When the
-  host file cannot be read, lacks a shipped column, or names a provider outside
-  the map below, every role uses the shipped rows and the next catch-up names
-  the problem once.
+Each role has a row in [../assets/recommendations.csv](../assets/recommendations.csv),
+which holds ROUTING.md's rows and needs no network or other repository: one
+choice per provider, ranked by the `choice` column, each naming a `provider`,
+a `model_id`, and an `effort`.
 
 ## Which row a leaf takes
 
@@ -78,18 +69,18 @@ rule without another notice.
 
 ## Operator words
 
-`charter.md` holds no model or quota rule; routing words go to one of two
-places.
+`charter.md` holds no model or quota rule; routing words become a
+`Routing override` in `state.md`. A conserve override marks the provider
+conserved; a use override puts that model first in the role's row, at the
+effort the operator gave or else the row's.
 
-- **Lasting** words, such as "run Executors on Opus first", edit the host
-  file's rows for that role, created with the shipped header when missing.
-  Name the edit in the next catch-up.
+- **Lasting** words, such as "run Executors on Opus first", have no expiry.
+  The override clears when the operator lifts it. Name it in the next
+  catch-up.
 - **Temporary** words, such as "conserve Claude until Monday" or "use Astra
-  for design until 18:00", become a `Routing override` in `state.md` with an
-  absolute expiry: the date, time, and zone the words resolve to, or the
-  provider's `resetsAt` when the operator ties it to a reset. A conserve
-  override marks the provider conserved; a use override puts that model first
-  in the role's row. It clears at its expiry or when the operator lifts it.
+  for design until 18:00", carry an absolute expiry: the date, time, and zone
+  the words resolve to, or the provider's `resetsAt` when the operator ties it
+  to a reset. The override clears at its expiry or when the operator lifts it.
 
 Briefs name no model for the review skills `lfg` runs, such as `ce-doc-review`
 and `ce-code-review`; Compound Engineering picks its own review models.

@@ -9,8 +9,6 @@ rewrite it from live facts and the surviving records.
 
 - **Holder line** (the Captain session's Orca session ID): persistent;
   overwritten only on Captain takeover.
-- **Active wake-timer ID** (for native daemon timers): updated on change,
-  cleared when the timer stops, never modified on stand-down.
 - **In-flight briefs and amendments**, each recording the worker's branch or
   worktree or Orca dispatch ID, the merge-order prerequisite its pull request
   waits on, if any, the Loop card ID when the work came from a card another
@@ -36,9 +34,10 @@ rewrite it from live facts and the surviving records.
   the confirmed Orca start (see [verdict-cards.md](verdict-cards.md#request-changes)).
   Cleared when superseded, or on a confirmed post-rework or spending hold,
   merge or closure.
-- **`Routing override`**: the operator's temporary routing words with their
-  absolute expiry, under [routing.md](routing.md#operator-words). Cleared at
-  that expiry or when the operator lifts it.
+- **`Routing override`**: the operator's routing words, under
+  [routing.md](routing.md#operator-words): temporary ones with their absolute
+  expiry, lasting ones with none. Cleared at that expiry or when the operator
+  lifts it.
 - **`## Deferred human actions`** holds each blocked human task with the
   prerequisite that makes it doable. Check readiness every wake; clear after
   a confirmed Loop or chat handoff or verified completion.
@@ -57,29 +56,3 @@ incident, or use an incident as proof of merge authority.
 Only the operator's explicit release naming the incident lifts its stop;
 dismissal, expiry, green CI and takeover never do. Put lasting directions in
 the charter.
-
-## Upgrade
-
-Delete this section once every Captain has upgraded. It moves older state,
-and cards posted under an older sender, into Loop.
-
-1. Before changing anything, read each card ID the old records hold with
-   `loop.answer`, and list under every earlier sender the records or chat
-   show. An old answer counts only with the original card's ownership, the
-   operator's identity, the current revision and, for a verdict, a hold,
-   base and reviewed commit that still match GitHub.
-2. Read each still-open card again, then repost it under its original key
-   with the charter's sender and current evidence, so Loop replaces it and
-   only one stays open. An answer that arrives meanwhile counts as in step 1.
-   Prune the old record only after `loop.list` by the charter's sender finds
-   the reposted card. Keep that unprefixed key while the item lives, even for
-   a later hold; it stays this Captain's while it names this repository.
-3. Post an open `Decision` that has no card. Move rework notes to rework
-   records, bounces to their brief's amendment, blocked human actions to
-   `## Deferred human actions`, and alert restrictions to the affected
-   records. Drop a `Stall notice`.
-4. Do not post an `## Unread Autonomous Calls` entry without an open card;
-   it is history.
-5. When only an old row ties a dismissal or expiry to a hold, write its
-   outcome, the exact hold permalink and the full SHA in the Captain's chat
-   before pruning the row, and honor it for that receipt only.

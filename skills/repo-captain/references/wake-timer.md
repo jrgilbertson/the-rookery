@@ -14,7 +14,8 @@ This read-only scan also supplies the startup and deduplication checks below.
 It lists the current user's `sh -c` wake loops with the wake prompt and exact
 trailing `wake "$state" <target>` arguments. `matching` lists PIDs for this
 exact target and `other` lists PIDs for other targets in this state folder.
-With no target, skip the scan and use the harness rules below.
+With no target, skip the scan: the loop cannot start, so follow the
+[no-loop rule](#timer-ownership-and-recovery) below.
 
 - Exit 0 (`running`) means the recorded PID matches. Exit 1 means
   `other-target` (the recorded loop belongs to another session), `unarmed`
@@ -43,9 +44,10 @@ that forces one through can cancel the timer. Keep exactly one recurring
 timer that the harness does not report to Orca as unfinished work, and always
 inspect and deduplicate live timers before arming a new one.
 
-Never use Antigravity's `DurationSeconds` or a cron without `IsDaemon`,
-Codex's `clock.sleep`, or Claude Code's `CronCreate`, `/loop`, `Monitor`, or
-background shells. Each keeps the session `working` while it runs.
+Never use Antigravity's `DurationSeconds` or any Antigravity cron, Codex's
+`clock.sleep`, or Claude Code's `CronCreate`, `/loop`, `Monitor`, or
+background shells. The detached wake loop is the only timer, and these keep
+the session `working` or run beside it.
 
 ## What wakes the Captain
 
@@ -79,17 +81,18 @@ branch name, or comment body into `$state`. The loop sends the wake line when:
 
 At step 9, after this wake's posts, reread this Captain's verdict cards as
 wake step 3 does. If new answers arrived, handle them under steps 3 and 5 and
-reread again. Then `touch "$state/wake-heartbeat"` while a worker is active,
-a verdict card for a live hold is open (or might be, when the read was
-incomplete), or an unadopted pull request awaits the Captain's review, and
-`rm -f` it otherwise. A Loop answer changes nothing on GitHub for
-`pr-check.py` to see, so an open card needs the heartbeat. An unadopted pull
-request needs it because finished checks change nothing `pr-check.py`
-records, and because its review waits for checks that started before the
-file's modification time, which marks the previous wake. A dismissed card
-stops counting here, though its held pull request still keeps the timer
-running. Heads-ups never keep the timer running; where the harness offers
-Loop's own wake, an answer starts a wake at once.
+reread again. Then `touch "$state/wake-heartbeat"` while a verdict card for a
+live hold is open (or might be, when the read was incomplete) or an unadopted
+pull request awaits the Captain's review, and `rm -f` it otherwise. A running
+worker needs no heartbeat, because Orca wakes the Captain on its
+`worker_done`, its questions and its stop escalations. A Loop answer changes
+nothing on GitHub for `pr-check.py` to see, so an open card needs the
+heartbeat. An unadopted pull request needs it because finished checks change
+nothing `pr-check.py` records, and because its review waits for checks that
+started before the file's modification time, which marks the previous wake. A
+dismissed card stops counting here, though its held pull request still keeps
+the timer running. Heads-ups never keep the timer running; where the harness
+offers Loop's own wake, an answer starts a wake at once.
 
 At the same step, write the current branch of each live worker (one that has
 not sent `worker_done` or exited), read with
@@ -147,70 +150,38 @@ once: exit 0 or 10 confirms the inputs, and on exit 10 claim and read
 launch anyway, since the heartbeat and sweep still wake the Captain, and
 report the failed check in the catch-up.
 
-## Per-harness scheduling and PID ownership
+## Timer ownership and recovery
 
-- **Claude Code, Codex, and Antigravity (terminal or chat):** the detached
-  wake loop below. Verify `[ -n "$state" ] && [ -n "$target" ]` and rerun
-  the scan above before acting. A race or interrupted restart can leave
-  duplicates. For all deliberate stops below use `kill -USR1` on verified
-  loops so their shutdown cannot overwrite another loop's exit record.
-  - **Recovery in Step 1 or nonzero counts in Step 9 (sole Captain confirmed):**
-    Report any death since Step 1 before replacing the PID or clearing the
-    record. Stop the loops in `other` left by a replaced Captain. If
-    `matching` lists any loops, keep one (preferring the PID in `wake.pid`)
-    and stop any extras. When adopting a survivor, clear the previous loop's
-    reported `wake-exit` and atomically sync `wake.pid`. Only when `matching`
-    is empty, launch the detached loop below, which clears `wake-exit`.
-    On Antigravity, once a loop for this target is confirmed running, stop
-    every Captain wake cron in `manage_task` list with `manage_task` kill,
-    whether the fallback below armed it or an earlier rule kept it beside the
-    loop, and clear its timer ID from `state.md` if one is recorded.
-  - **Stop at zero (sole Captain confirmed, all counts zero):** Stop every
-    loop in `matching` and `other`. Report any death since Step 1 before removing
-    the record. Then
-    `rm -f "$state/wake.pid" "$state/wake-exit" "$state/wake-heartbeat" "$state/ignore-branches"`.
-    On Antigravity, also stop every Captain wake cron in `manage_task` list
-    with `manage_task` kill and clear the timer ID from `state.md`.
-  - **Stand-down (Step 1 duplicate Captain):** Stop only loops in
-    `matching` for this session's own `$target`. Never
-    `kill` a loop carrying another target and never modify or delete files in
-    `$state`, because they belong to the live Captain. On Antigravity, also
-    stop Captain wake crons in this conversation's own `manage_task` list, and
-    write nothing to `state.md`.
-  - **Never `kill` a PID whose command line is not a wake loop's**, because
-    the PID may now belong to another process.
-  - Because `setsid -f` returns before the child writes `wake.pid`, verify
-    startup through the bounded wait in the launch snippet below. If that
-    fails, rerun the scan and confirm no loop survived before using a fallback.
-  - **Antigravity fallback (no wake target, or the launch snippet's startup
-    check failed):** arm the native daemon cron instead. Inspect active tasks
-    with `manage_task` list before every `schedule` and after any user
-    interrupt or session restart, and use `manage_task` status on a candidate
-    whose prompt or `IsDaemon` the list omits. Antigravity allows only one
-    active `TimerCondition: "any"` timer, so never arm one beside the daemon
-    wake cron. Touch only tasks carrying the Captain's wake prompt: kill each
-    non-daemon or one-shot one; of the daemon (`IsDaemon: true`) ones keep
-    one, preferring the TaskId in `state.md` (kept even when list and status
-    do not show `IsDaemon`), kill the rest, and update `state.md` only if the
-    kept TaskId changed. Only when none exists, arm one with `schedule`
-    (`CronExpression: "*/30 * * * *"`, `IsDaemon: true`) and record its task
-    ID in `state.md`. Each cron wake runs `pr-check.py` once in the
-    foreground at Step 2 and reads `pr-delta.json` itself, and its normal
-    wake tries the loop again first.
-- **Other harnesses (non-Antigravity, non-Claude Code, non-Codex):**
-  - First prefer a native recurring daemon timer owned by this session that
-    returns the session to idle (`done` in Orca) between wakes without
-    spawning a new session. Always inspect and deduplicate live timers before
-    arming, record the retained timer ID in `state.md`, and clear it when
-    stopped (never editing `state.md` on stand-down).
-  - If the harness has no native idle-safe recurring timer and runs in a POSIX
-    shell with a wake target, use the detached wake loop and every rule above
-    for it, with another new-session detacher where `setsid` is missing.
-  - If neither a native idle-safe daemon timer nor a detached external wake
-    loop is available, do not fall back to an in-turn sleep or polling loop
-    that holds the session `working`. Ask once under Operator attention whether
-    the operator will wake the Captain manually or arrange an external trigger
-    targeting this session.
+Every Captain, in a terminal or a chat, runs the detached wake loop below.
+Verify `[ -n "$state" ] && [ -n "$target" ]` and rerun the scan above before
+acting. A race or interrupted restart can leave duplicates. For all deliberate
+stops below use `kill -USR1` on verified loops so their shutdown cannot
+overwrite another loop's exit record.
+
+- **Recovery in Step 1 or nonzero counts in Step 9 (sole Captain confirmed):**
+  Report any death since Step 1 before replacing the PID or clearing the
+  record. Stop the loops in `other` left by a replaced Captain. If
+  `matching` lists any loops, keep one (preferring the PID in `wake.pid`)
+  and stop any extras. When adopting a survivor, clear the previous loop's
+  reported `wake-exit` and atomically sync `wake.pid`. Only when `matching`
+  is empty, launch the detached loop below, which clears `wake-exit`.
+- **Stop at zero (sole Captain confirmed, all counts zero):** Stop every
+  loop in `matching` and `other`. Report any death since Step 1 before removing
+  the record. Then
+  `rm -f "$state/wake.pid" "$state/wake-exit" "$state/wake-heartbeat" "$state/ignore-branches"`.
+- **Stand-down (Step 1 duplicate Captain):** Stop only loops in
+  `matching` for this session's own `$target`. Never
+  `kill` a loop carrying another target and never modify or delete files in
+  `$state`, because they belong to the live Captain.
+- **Never `kill` a PID whose command line is not a wake loop's**, because
+  the PID may now belong to another process.
+- Because `setsid -f` returns before the child writes `wake.pid`, verify
+  startup through the bounded wait in the launch snippet below. If that
+  fails, rerun the scan and confirm no loop survived.
+- **No loop (no wake target, or the startup check failed):** report it in
+  this wake's reply and ask the operator through Loop to wake the Captain by
+  hand. Never fall back to an in-turn sleep or polling loop that holds the
+  session `working`.
 
 ## Detached wake loop
 

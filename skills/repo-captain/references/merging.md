@@ -1,40 +1,38 @@
 # Merging mechanics
 
-Load this reference before writing an ownership line, by repair or adoption,
-before reviewing an unadopted pull request, before merging or enqueuing a pull
-request, and before judging a merged pull request's merge authority.
-`SKILL.md`'s Merging section keeps the ready test, the quality bar, and the
-merge categories.
+Load this reference before adopting a pull request, before sending your own
+worker's ownerless pull request back, before reviewing an unadopted pull
+request, before merging or enqueuing a pull request, and before judging a
+merged pull request's merge authority. `SKILL.md`'s Merging section keeps the
+ready test, the quality bar, and the merge categories.
 
 ## Writing the `Owner:` line
 
-The Captain writes an `Owner:` line in two cases only: it repairs the line on
-its own worker's pull request, or it adopts an unadopted pull request on the
-operator's `merge` answer.
+The Captain writes an `Owner:` line in one case only: it adopts an unadopted
+pull request on the operator's `merge` answer. It never edits the body of its
+own worker's pull request.
 
-### Repair
+### Ownerless worker pull requests
 
-Repair the line on your own worker's pull request before judging it, so that
-pull request is never silently orphaned. Consider a repair only when
-`scripts/merge-gate.py check` reports `owner` as `none` or `ambiguous`. The
-conditions below, read from the body, still decide: `ambiguous` also covers two
-or more column-0 `Owner:` lines and another `Operator:` login, which they
-refuse. Repair only when all of these hold:
+When `scripts/merge-gate.py check` reports `owner` as `none` or `ambiguous`,
+send the pull request back to its worker only when all of these hold:
 
-- the pull request is from this repository (`isCrossRepository` is false) and
-  authored by the operator's login;
-- it matches an active in-flight brief by host-verified worker provenance:
-  `headRefName` matches an active Orca worker worktree's branch, or that
-  worker's `worker_done` event reported the pull request URL or number. Never
-  infer the match from the pull request's title, body, or issue references;
-- it has zero column-0 `Owner:` lines or a single malformed column-0 line.
+- it is from this repository (`isCrossRepository` is false) and authored by
+  the operator's login;
+- host facts tie it to an active brief of your own: `headRefName` matches an
+  active Orca worker worktree's branch, or that worker's `worker_done` event
+  reported the pull request URL or number. Never infer the match from the
+  pull request's title, body, or issue references;
+- its body has zero column-0 `Owner:` lines or a single malformed one.
 
-Refuse repair if two or more column-0 `Owner:` lines exist, another session is
-named as `Owner:`, or `Operator:` names another login. Wait until the worker is
-not actively editing, reread the pull request body, replace any single
-malformed column-0 line in place (or prepend if absent) with
-`Owner: repo-captain · Author: <worker-role> · Operator: <login>`, and write
-via `gh pr edit --body-file`.
+Do not judge it or edit its body. Amend the brief to have the worker leave
+exactly one column-0
+`Owner: repo-captain · Author: <worker-role> · Operator: <login>` line, and
+send the pull request back to the worker in its kept worktree, or retry an
+exited worker from the amended brief with `--retry-of` in that worktree. When
+the body has two or more column-0 `Owner:` lines, names another session as
+`Owner:`, or has an `Operator:` line naming another login, send nothing back:
+keep the pull request held and post a `Decision` naming the reason.
 
 ### Adoption
 
@@ -47,24 +45,24 @@ All of these must also hold:
   authored by the operator's login;
 - it has zero column-0 `Owner:` lines.
 
-Refuse adoption in the repair's cases: two or more column-0 `Owner:` lines,
-another session named as `Owner:`, or `Operator:` naming another login. Reread
-the body, prepend
+Refuse adoption when the body has two or more column-0 `Owner:` lines, names
+another session as `Owner:`, or has an `Operator:` line naming another login.
+Reread the body, prepend
 `Owner: repo-captain · Author: other-session · Operator: <login>` as its own
 first line, and write via `gh pr edit --body-file`. `Author: other-session`
 records that another session wrote it: `repo-captain` would make it
 Captain-authored, and `executor` would claim one of the Captain's own workers
-wrote it. When adoption is refused,
-keep the pull request held and post a `Decision` naming the reason; never
-merge it.
+wrote it. When adoption is refused, keep the pull request held and post a
+`Decision` naming the reason; never merge it.
 
 ## Unadopted pull requests
 
 An unadopted pull request is open, from a branch in this repository
 (`isCrossRepository` is false), and has no trusted owner under the contract's
 ownership rule. A fork's pull request is never unadopted, and one whose trusted
-owner names another session stays that session's. One that host facts tie to
-an active brief of your own takes the [repair](#repair) instead.
+owner names another session stays that session's. One that meets the
+[ownerless worker pull request](#ownerless-worker-pull-requests) conditions
+goes back to its worker instead.
 `pr-check.py` lists those with no column-0 `Owner:` line in each delta's
 `ownerless`.
 

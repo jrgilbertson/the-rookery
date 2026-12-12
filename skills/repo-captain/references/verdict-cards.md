@@ -77,15 +77,11 @@ pull request is the preview target. The notes give the full review binding,
 what changed, the findings from `lfg`'s review and your raw-diff read, and the
 call with its one decisive reason.
 
-For a change users will see, combine the 1280 px and 390 px screenshots the
-Executor reported in `worker_done` for that head into one side-by-side image,
-and attach it as the card's only attachment and its `shot`; Loop rejects a
-card with an attachment it does not show. `impeccable shot` on a local page
-that shows both images in a row is one way to combine them. Loop takes a still
-PNG or WebP of at most 2560 x 1600 px and 1.5 MB, so scale a larger image
-down; each upload URL works once. Attach the image only when the
-`worker_done` confirms the screenshots show no secrets, tokens, or other
-people's data; otherwise the card carries the preview target and no image.
+For a change users will see, attach the one image the Executor's
+`worker_done` names for that head as the card's only attachment and its
+`shot`, when that `worker_done` confirms the image shows no secrets, tokens,
+or other people's data. Otherwise the card carries the preview target and no
+image.
 
 ## Transcription
 

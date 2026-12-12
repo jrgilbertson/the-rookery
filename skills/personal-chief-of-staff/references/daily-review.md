@@ -116,7 +116,7 @@ handled, or named.
 
 Apply the reply per [applying.md](applying.md) and report one line per item.
 
-Take the user's journal words from the same reply; [The journal,
+Take the user's journal words from their replies to Today; [The journal,
 last](#the-journal-last) says how they are used.
 
 For an interaction the user reports in the reply, use the date they give and

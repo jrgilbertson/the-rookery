@@ -5,10 +5,12 @@ in [SKILL.md](../SKILL.md#approve-only-from-the-users-own-reply).
 
 ## Bind the reply to the list as shown
 
-1. Confirm the reply is a message the user wrote in this conversation, per
+1. Confirm the reply is the user's own: a message they wrote in this
+   conversation, or a card answer that meets the rule in
    [SKILL.md](../SKILL.md#approve-only-from-the-users-own-reply).
-2. Bind each phrase to the list exactly as it was shown to the user. "Yes to
-   all" covers every item shown, except the ones that need their own yes. "All
+2. Bind a card answer to its own card's item alone. Bind each phrase of a chat
+   reply to the list exactly as it was shown to the user. "Yes to all" covers
+   every item shown, except the ones that need their own yes. "All
    except 3" excludes item 3. A bare number counts only when it plainly names a
    shown item. A yes to an exact batch preview of vault-rule edits covers only
    those the user agreed to individually in this session. Leave any new rule

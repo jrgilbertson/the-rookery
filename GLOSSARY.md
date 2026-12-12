@@ -180,8 +180,8 @@ The one persistent session per repository that builds from plans the
 operator approved, dispatches [Executors](#executor) directly, and is the
 only session that merges in that
 repository. It acts only on the operator's recorded words and on live facts it
-rereads at every wake (each timer tick, operator message, or restart), and it
-never blocks on the operator. Do not call it the Coordinator or Team lead.
+rereads at every wake (each timer tick, operator or worker message, Loop
+answer, or restart), and it never blocks on the operator. Do not call it the Coordinator or Team lead.
 
 ### Executor
 

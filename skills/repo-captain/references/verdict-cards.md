@@ -64,7 +64,9 @@ Post a stock `choose` card as Loop's own instructions say:
 - options `merge` and `request-changes`, each with a `detail` line saying
   what happens next (`merge`: the Captain merges once the merge gate passes;
   `request-changes`: the pull request goes back to its Executor with the
-  note), and a note asked for on `request-changes`;
+  note, or, for an unadopted pull request, the Captain posts the note and its
+  findings on it for the session that wrote it and dispatches no rework unless
+  the operator asks), and a note asked for on `request-changes`;
 - `recommended` is `merge` for `Ready to merge`, `request-changes` for
   `Not ready`, and absent for `Your call`;
 - `recipient` is the operator, and `question_key` is

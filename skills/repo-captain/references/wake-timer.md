@@ -21,6 +21,10 @@ exact target and in `other` those for other targets in this state folder.
 - Exit 0 (`running`) means the recorded PID matches. Exit 1 means
   `other-target` (the recorded loop belongs to another session), `unarmed`
   (no PID or exit record), or `dead` (the recorded loop is gone).
+- `scope` is `user` when the running loop has its own systemd user scope and
+  `inherited` when it shares another, such as the chat's, where an Orca
+  eviction ends it. It is null where the host has no Linux cgroups, as on a
+  Mac. `start` moves an `inherited` loop into its own scope when it can.
 - A failed check (exit 2 or missing output) proves nothing. Report it and
   retry before stopping or starting any timer.
 
@@ -118,11 +122,18 @@ these commands signal only processes whose command line is a wake loop's.
   ```
 
   It stops loops a replaced Captain left in `other`. When `matching` lists
-  loops it keeps one (preferring the PID in `wake.pid`), stops the extras and
-  records the survivor's PID; only when `matching` is empty does it launch a
-  loop. Either way it clears `wake-exit`. Its `action` is `kept` or
-  `launched` (exit 0), or `failed` (exit 1) when the new loop did not report
-  running within 2 seconds; `start` then stops it, so no loop runs.
+  loops it keeps one (preferring the PID in `wake.pid`) and stops the extras;
+  only when `matching` is empty does it launch a loop. It clears `wake-exit`
+  and records the running loop's PID. Its last line gives `action`, `pid` and
+  `scope`:
+  - `kept` (exit 0): the loop already running stays.
+  - `replaced` (exit 0): the kept loop shared another scope, so `start`
+    launched one in its own user scope and then stopped the old one.
+  - `launched` (exit 0): a new loop runs. On Linux it gets its own user scope
+    when `systemd-run --user` works; otherwise, as on a Mac, `scope` is
+    `inherited`.
+  - `failed` (exit 1): no new loop reported running within 2 seconds.
+    `start` stops the pending launch, so no loop runs.
 - **Stop at zero (sole Captain confirmed, all counts zero):**
   `python3 "$loop" stop "$state" "$target"` stops every loop in this state
   folder and removes `wake.pid`, `wake-exit`, `wake-heartbeat` and

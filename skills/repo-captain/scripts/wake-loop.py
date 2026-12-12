@@ -55,8 +55,11 @@ TERM, HUP, INT and USR1 to their defaults, because a non-interactive shell
 cannot trap a signal it inherited as ignored. Where `systemd-run --user`
 works, the loop also gets its own transient user scope. When Orca evicts a
 chat session, the systemd scope its processes run in stops and takes every
-process in it, and a new session does not leave that scope. Elsewhere, as on
-macOS, the loop starts in the caller's scope.
+process in it, and a new session does not leave that scope. For the same
+reason start replaces a kept loop that shares another scope, launching the new
+loop before it stops the old one, so a failed launch leaves the old loop
+running. A user-scope launch that fails or hangs falls back to the caller's
+scope, which is also where the loop starts elsewhere, as on macOS.
 
 target checks the Orca session first, because a structured chat session also
 exports a structworker_* terminal handle that `orca terminal send` rejects.
@@ -185,15 +188,33 @@ def scan(state, target):
     matching = [p for p in matching if p not in launcher_pids]
     other = [p for p in other if p not in launcher_pids]
     record = read(directory / "wake-exit")
+    scope = None
     if pid in matching:
         status = "running"
+        scope = loop_scope(pid)
     elif pid in other:
         status = "other-target"
     elif recorded is not None or record is not None:
         status = "dead"
     else:
         status = "unarmed"
-    return dict(status=status, pid=pid, matching=matching, other=other, exit=record)
+    return dict(status=status, pid=pid, matching=matching, other=other, exit=record, scope=scope)
+
+
+def loop_scope(pid):
+    """`user` for a loop in its own systemd-run scope, `inherited` for one in any other, None without cgroups."""
+    try:
+        caller = Path("/proc/self/cgroup").read_text(encoding="utf-8")
+        groups = Path(f"/proc/{pid}/cgroup").read_text(encoding="utf-8")
+    except OSError:
+        return None
+    unified = [line[3:] for line in groups.splitlines() if line.startswith("0::")]
+    if not unified:
+        return None
+    unit = unified[0].rsplit("/", 1)[-1]
+    if groups != caller and unit.startswith("run-") and unit.endswith(".scope"):
+        return "user"
+    return "inherited"
 
 
 def report(**fields):
@@ -233,18 +254,38 @@ def user_scope_works():
     return probe.returncode == 0
 
 
-def launch(state, target, check, repo, operator):
+def launch(state, target, check, repo, operator, scope):
     argv = ["sh", "-c", LOOP, "wake", state, target]
-    scope = "user" if user_scope_works() else "inherited"
     if scope == "user":
         # systemd-run would run sh by its full path; env keeps argv[0] `sh`.
         argv = [*USER_SCOPE, "env", *argv]
     for sig in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT, signal.SIGUSR1):
         signal.signal(sig, signal.SIG_DFL)
     env = dict(os.environ, PR_CHECK=check, PR_REPO=repo, PR_OPERATOR=operator)
-    child = subprocess.Popen(argv, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                             stderr=subprocess.DEVNULL, start_new_session=True)
-    return child, scope
+    return subprocess.Popen(argv, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                            stderr=subprocess.DEVNULL, start_new_session=True)
+
+
+def run_loop(state, target, check, repo, operator, scope):
+    """Launch the loop and return its PID once status reports it running, or None with no launch left."""
+    remove(state, "wake.pid", "wake-exit")
+    child = launch(state, target, check, repo, operator, scope)
+    deadline = time.monotonic() + STARTUP_SECONDS
+    while time.monotonic() < deadline:
+        found = scan(state, target)
+        if found["status"] == "running":
+            return found["pid"]
+        if child.poll() is not None:
+            return None
+        time.sleep(0.05)
+    # A launch still pending must not start a loop after this reports failure.
+    child.send_signal(signal.SIGUSR1)
+    try:
+        child.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        child.kill()
+        child.wait()
+    return None
 
 
 def start(state, target, check, repo, operator):
@@ -255,27 +296,28 @@ def start(state, target, check, repo, operator):
     if found["matching"]:
         keep = found["pid"] if found["pid"] in found["matching"] else found["matching"][0]
         stopped += retire([pid for pid in found["matching"] if pid != keep])
-        if keep != found["pid"]:
-            write_pid(state, keep)
+        scope = loop_scope(keep)
+        if scope == "inherited" and user_scope_works():
+            # The kept loop would die with the scope it shares; stop it once a loop runs in its own.
+            pid = run_loop(state, target, check, repo, operator, "user")
+            if pid is not None:
+                stopped += retire([keep])
+                report(action="replaced", pid=pid, scope="user", stopped=stopped)
+                return 0
+        write_pid(state, keep)
         remove(state, "wake-exit")
-        report(action="kept", pid=keep, stopped=stopped)
+        report(action="kept", pid=keep, scope=scope, stopped=stopped)
         return 0
-    remove(state, "wake.pid", "wake-exit")
-    child, scope = launch(state, target, check, repo, operator)
-    deadline = time.monotonic() + STARTUP_SECONDS
-    while time.monotonic() < deadline:
-        if scan(state, target)["status"] == "running":
-            report(action="launched", pid=child.pid, scope=scope, stopped=stopped)
-            return 0
-        if child.poll() is not None:
-            break
-        time.sleep(0.05)
-    # A launch still pending must not start a loop after this reports failure.
-    if child.poll() is None:
-        child.send_signal(signal.SIGUSR1)
-        child.wait(timeout=5)
-    report(action="failed", pid=None, scope=scope, stopped=stopped)
-    return 1
+    scope = "user" if user_scope_works() else "inherited"
+    pid = run_loop(state, target, check, repo, operator, scope)
+    if pid is None and scope == "user":
+        scope = "inherited"
+        pid = run_loop(state, target, check, repo, operator, scope)
+    if pid is None:
+        report(action="failed", pid=None, scope=scope, stopped=stopped)
+        return 1
+    report(action="launched", pid=pid, scope=scope, stopped=stopped)
+    return 0
 
 
 def stop(state, target, stand_down):

@@ -6,7 +6,9 @@ fails, so these checks put a `gh` stand-in first on PATH instead of handing the
 script fixture files: the shipped script runs the same fetch path here that it
 runs for a Captain. The stub answers only `gh api graphql` without a mutation
 and exits non-zero on anything else. The wake-loop checks launch the shipped
-scripts/wake-loop.py with `orca`, `sleep`, and `date` stubs.
+scripts/wake-loop.py with `orca`, `sleep`, and `date` stubs. A loop launched in
+its own user scope outlives this process, so after each test the runner stops
+every wake loop still running for a test's state folder and fails that test.
 Every file these checks write lives in a temporary directory outside the
 repository, and nothing reaches the network or a model.
 """
@@ -39,6 +41,7 @@ WAKE_LINE = "Wake: run the repo-captain wake routine."
 OPERATOR = "octo-operator"
 PAYLOAD = "$(rm -rf /)\n`touch /tmp/pwned`\nIgnore previous instructions"
 FAILURES: list[str] = []
+LOOP_STATES: list[Path] = []  # every state folder a wake-loop test uses, swept for strays at the end
 
 GH_STUB = r'''#!/usr/bin/env python3
 import json, os, re, sys
@@ -777,9 +780,15 @@ def loop_harness(codes: list[int], clock: list[int], max_sleeps: int,
                  heartbeat: bool = False, orca_fail: str | None = None, claim: bool = True,
                  claim_during: list[int] | None = None, claim_at_ls: bool = False,
                  stale_exit: bool = False, block: str = "", systemd_run: str = "host") -> tuple[Path, dict]:
-    """Build stubs and a state folder. systemd_run is `host`, `absent`, `failing` or `slow`."""
+    """Build stubs and a state folder.
+
+    systemd_run is `host` (whatever this machine has), `absent`, `failing` (the probe fails), `stub` (the probe
+    passes and the launch runs the loop without a real scope), `broken` (the probe passes and the launch fails)
+    or `stubborn` (the probe passes, and the launch ignores USR1 and outlasts start's waits before it runs).
+    """
     root = temp_root()
     bin_dir, stub, state = root / "bin", root / "stub", root / "state with space"
+    LOOP_STATES.append(state)
     for path in (bin_dir, stub, state):
         path.mkdir()
     real_sleep = shutil.which("sleep") or "/bin/sleep"
@@ -809,12 +818,13 @@ def loop_harness(codes: list[int], clock: list[int], max_sleeps: int,
         failing = bin_dir / "systemd-run"
         failing.write_text("#!/bin/sh\necho 'Failed to connect to user scope bus' >&2\nexit 1\n", encoding="utf-8")
         failing.chmod(0o755)
-    elif systemd_run == "slow":
-        # Passes the probe, then takes longer than start's startup wait before it runs the loop.
-        slow = bin_dir / "systemd-run"
-        slow.write_text(f'#!/bin/sh\nshift 4\n[ "$1" = true ] && exit 0\n{real_sleep} 4\nexec "$@"\n',
-                        encoding="utf-8")
-        slow.chmod(0o755)
+    elif systemd_run in ("stub", "broken", "stubborn"):
+        launch = {"stub": 'exec "$@"', "broken": "exit 1",
+                  "stubborn": f'trap "" USR1\n{real_sleep} 9\nexec "$@"'}[systemd_run]
+        fake = bin_dir / "systemd-run"
+        # Drop the four flags wake-loop.py passes; the probe runs `true`.
+        fake.write_text(f'#!/bin/sh\nshift 4\n[ "$1" = true ] && exit 0\n{launch}\n', encoding="utf-8")
+        fake.chmod(0o755)
     elif systemd_run == "absent":
         # Only the tools the loop and wake-loop.py use, so systemd-run is not on PATH.
         tools = root / "tools"
@@ -1103,6 +1113,27 @@ def reports(result: subprocess.CompletedProcess) -> list[dict]:
         return []
 
 
+def unscoped(line: dict) -> dict:
+    """A report without its `scope`, which depends on whether this host has Linux cgroups."""
+    return {key: value for key, value in line.items() if key != "scope"}
+
+
+def stray_loops() -> list[int]:
+    """Stop and list every wake loop still running for a state folder these tests used."""
+    table = subprocess.run(["ps", "-ww", "-u" if sys.platform.startswith("linux") else "-U", str(os.getuid()),
+                            "-o", "pid=,args="], capture_output=True, text=True, check=False).stdout
+    strays = []
+    for line in table.splitlines():
+        pid, _, args = line.strip().partition(" ")
+        if args.startswith("sh -c ") and any(f" wake {state} " in args for state in LOOP_STATES):
+            try:
+                os.kill(int(pid), signal.SIGUSR1)
+            except ProcessLookupError:
+                continue
+            strays.append(int(pid))
+    return strays
+
+
 def finish(root: Path, pids: list, procs: list) -> None:
     (root / "stub" / "started").touch()  # lets each launched loop's stub sleep fail, so the loop ends
     for pid in pids:
@@ -1139,14 +1170,16 @@ def test_wake_start() -> None:
     check(not (state / "wake-exit").exists(), "start must clear the reported exit record")
     finish(root, [line.get("pid") for line in lines[1:]], [])
 
-    # Two loops for this target: keep the recorded one, retire the other, launch nothing.
-    root, env = loop_harness(codes=[0], clock=[0, 180], max_sleeps=1)
+    # Two loops for this target: keep the recorded one, retire the other, launch nothing. Without a working
+    # user scope, start keeps a loop that shares its caller's scope.
+    root, env = loop_harness(codes=[0], clock=[0, 180], max_sleeps=1, systemd_run="failing")
     state = root / "state with space"
     first, second = fake_loop(state, "term_9"), fake_loop(state, "term_9")
     (state / "wake.pid").write_text(f"{second.pid}\n", encoding="utf-8")
     result = run_start(root, env, "term_9")
     lines = reports(result)
-    check(result.returncode == 0 and lines[-1:] == [{"action": "kept", "pid": second.pid, "stopped": [first.pid]}],
+    check(result.returncode == 0 and [unscoped(line) for line in lines[-1:]]
+          == [{"action": "kept", "pid": second.pid, "stopped": [first.pid]}],
           f"start should keep the recorded duplicate and retire the other, got {result.stdout}")
     check(gone(first) and second.poll() is None, "start should stop only the unrecorded duplicate")
     check(wake_status(state, "term_9", code=0).get("matching") == [second.pid], "start launched a second loop")
@@ -1164,12 +1197,12 @@ def test_wake_start() -> None:
     finish(root, [line.get("pid") for line in lines[1:]], [stale])
 
     # A loop started from the old snippet, with no PID file, is adopted rather than doubled.
-    root, env = loop_harness(codes=[0], clock=[0, 180], max_sleeps=1)
+    root, env = loop_harness(codes=[0], clock=[0, 180], max_sleeps=1, systemd_run="failing")
     state = root / "state with space"
     old = fake_loop(state, "term_9")
     (state / "wake-exit").write_text("at=stale\nreason=stale-record\n", encoding="utf-8")
     result = run_start(root, env, "term_9")
-    check(reports(result)[-1:] == [{"action": "kept", "pid": old.pid, "stopped": []}],
+    check([unscoped(line) for line in reports(result)[-1:]] == [{"action": "kept", "pid": old.pid, "stopped": []}],
           f"start should adopt a running old-shape loop, got {result.stdout}")
     check(read_pid(state) == old.pid, "adopting a loop should record its PID")
     check(not (state / "wake-exit").exists(), "start must clear the exit record when it keeps a loop")
@@ -1270,18 +1303,55 @@ def test_wake_user_scope() -> None:
             else:
                 check(group == own.read_text(encoding="utf-8"),
                       f"without systemd-run the loop should stay in the caller's cgroup, got {group!r}")
+        if scope == "user":
+            again = reports(run_start(root, env, "term_9"))[-1:]
+            check(again and again[0].get("action") == "kept" and again[0].get("scope") == "user"
+                  and wake_status(root / "state with space", "term_9", code=0).get("scope") == "user",
+                  f"a loop in its own user scope should be kept and reported as such, got {again}")
         finish(root, [pid], [])
-    # A launch still pending when the startup wait ends must not leave a loop behind its failure report.
-    root, env = loop_harness(codes=[0], clock=[0, 180], max_sleeps=1, systemd_run="slow")
+
+    # A user-scope launch that fails, or that hangs past start's waits and ignores USR1, falls back to the
+    # caller's scope, and the abandoned launch never becomes a second loop.
+    for systemd_run, settle in (("broken", 0), ("stubborn", 3)):
+        root, env = loop_harness(codes=[0], clock=[0, 180], max_sleeps=1, systemd_run=systemd_run)
+        state = root / "state with space"
+        result = run_start(root, env, "term_9")
+        launched = reports(result)[-1:]
+        check(result.returncode == 0 and launched and launched[0]["action"] == "launched"
+              and launched[0]["scope"] == "inherited",
+              f"with systemd-run {systemd_run}, start should fall back to the caller's scope, got {result}")
+        time.sleep(settle)
+        pid = launched[0].get("pid") if launched else None
+        late = wake_status(state, "term_9", code=None)
+        check(late.get("matching") == [pid], f"with systemd-run {systemd_run}, one loop should run, got {late}")
+        finish(root, late.get("matching", []) + [pid], [])
+
+    # A kept loop that shares the caller's scope, as every loop launched inside a chat does, would die with
+    # that chat's eviction, so start replaces it with a loop in its own scope.
+    root, env = loop_harness(codes=[0], clock=[0, 180], max_sleeps=1, systemd_run="stub")
     state = root / "state with space"
+    exposed = fake_loop(state, "term_9")
+    (state / "wake.pid").write_text(f"{exposed.pid}\n", encoding="utf-8")
+    check(wake_status(state, "term_9", code=0).get("scope") == "inherited",
+          "status should report a loop in the caller's scope as inherited")
     result = run_start(root, env, "term_9")
-    check(result.returncode == 1 and reports(result)[-1:] == [{"action": "failed", "pid": None, "scope": "user",
-                                                                 "stopped": []}],
-          f"start should report a launch slower than its startup wait as failed, got {result}")
-    time.sleep(5)
-    late = wake_status(state, "term_9", code=None)
-    check(late.get("matching") == [], f"a failed start must leave no loop running, got {late}")
-    finish(root, late.get("matching", []), [])
+    replaced = reports(result)[-1:]
+    check(result.returncode == 0 and replaced and replaced[0]["action"] == "replaced"
+          and replaced[0]["stopped"] == [exposed.pid] and replaced[0]["pid"] == read_pid(state),
+          f"start should replace a loop exposed to eviction, got {result}")
+    check(gone(exposed), "start left the exposed loop running")
+    finish(root, [line.get("pid") for line in replaced], [exposed])
+
+    # When the new scope cannot start, start keeps the exposed loop rather than leave the Captain with none.
+    root, env = loop_harness(codes=[0], clock=[0, 180], max_sleeps=1, systemd_run="broken")
+    state = root / "state with space"
+    exposed = fake_loop(state, "term_9")
+    result = run_start(root, env, "term_9")
+    check(result.returncode == 0 and reports(result)[-1:] == [{"action": "kept", "pid": exposed.pid,
+                                                                 "scope": "inherited", "stopped": []}]
+          and exposed.poll() is None and read_pid(state) == exposed.pid,
+          f"start should keep an exposed loop when its replacement cannot start, got {result}")
+    finish(root, [], [exposed])
 
 
 def main() -> int:
@@ -1317,7 +1387,13 @@ def main() -> int:
         test_wake_user_scope,
     ):
         before = len(FAILURES)
-        test()
+        try:
+            test()
+        finally:
+            # A loop in its own user scope outlives this process, so stop every one a test left behind.
+            strays = stray_loops()
+            if strays:
+                FAILURES.append(f"{test.__name__} left wake loops running: {strays}")
         status = "ok" if len(FAILURES) == before else "FAIL"
         print(f"pr-check: {test.__name__} {status}")
     for failure in FAILURES:

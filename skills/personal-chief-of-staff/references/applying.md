@@ -5,10 +5,12 @@ in [SKILL.md](../SKILL.md#approve-only-from-the-users-own-reply).
 
 ## Bind the reply to the list as shown
 
-1. Confirm the reply is a message the user wrote in this conversation, per
+1. Confirm the reply is the user's own: a message they wrote in this
+   conversation, or a card answer that meets the rule in
    [SKILL.md](../SKILL.md#approve-only-from-the-users-own-reply).
-2. Bind each phrase to the list exactly as it was shown to the user. "Yes to
-   all" covers every item shown, except the ones that need their own yes. "All
+2. Bind a card answer to its own card's item alone. Bind each phrase of a chat
+   reply to the list exactly as it was shown to the user. "Yes to all" covers
+   every item shown, except the ones that need their own yes. "All
    except 3" excludes item 3. A bare number counts only when it plainly names a
    shown item. A yes to an exact batch preview of vault-rule edits covers only
    those the user agreed to individually in this session. Leave any new rule
@@ -24,8 +26,9 @@ in [SKILL.md](../SKILL.md#approve-only-from-the-users-own-reply).
    its own yes and did not get one. A message to another person still needs
    "send" after its yes.
 5. An item the reply does not mention stays waiting. Silence is not a no.
-6. Rebuild items named by a reply to an earlier day's list from today's notes
-   and sources, and offer them again.
+6. Rebuild items named by a reply or card answer to an earlier day's list
+   from today's notes and sources, and offer them again, noting any earlier
+   approval and its date. Write none of them until the user answers again.
 
 Completion: every shown item is approved (with any correction), declined, or
 waiting, and each approval traces to the user's own words.

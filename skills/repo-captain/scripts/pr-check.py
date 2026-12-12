@@ -176,7 +176,7 @@ def main() -> int:
                     if not pr.get("isCrossRepository") and pr.get("headRefName") in ignored}
     ownerless = sorted((str(pr["number"]) for pr in repository["openPRs"]["nodes"] if not pr.get("isCrossRepository")
                         and str(pr["number"]) not in ignored_open and not any(line[:6].lower() == "owner:" for line
-                        in (pr.get("body") or "").replace("\r\n", "\n").split("\n"))), key=int)  # unadopted candidates
+                        in (pr.get("body") or "").replace("\r\n", "\n").split("\n"))), key=int)
     raw_open = moved(old.get("open", {}), snapshot["open"], report_removed=True)
     delta = {
         "open": {number: fields for number, fields in raw_open.items() if number not in ignored_open},

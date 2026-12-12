@@ -270,6 +270,10 @@ def start(state, target, check, repo, operator):
         if child.poll() is not None:
             break
         time.sleep(0.05)
+    # A launch still pending must not start a loop after this reports failure.
+    if child.poll() is None:
+        child.send_signal(signal.SIGUSR1)
+        child.wait(timeout=5)
     report(action="failed", pid=None, scope=scope, stopped=stopped)
     return 1
 

@@ -122,7 +122,7 @@ these commands signal only processes whose command line is a wake loop's.
   records the survivor's PID; only when `matching` is empty does it launch a
   loop. Either way it clears `wake-exit`. Its `action` is `kept` or
   `launched` (exit 0), or `failed` (exit 1) when the new loop did not report
-  running within 2 seconds.
+  running within 2 seconds; `start` then stops it, so no loop runs.
 - **Stop at zero (sole Captain confirmed, all counts zero):**
   `python3 "$loop" stop "$state" "$target"` stops every loop in this state
   folder and removes `wake.pid`, `wake-exit`, `wake-heartbeat` and

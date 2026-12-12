@@ -666,6 +666,7 @@ def test_static_read_only() -> None:
 def loop_body() -> str:
     spec = importlib.util.spec_from_file_location("wake_loop", WAKE_LOOP)
     module = importlib.util.module_from_spec(spec)
+    sys.dont_write_bytecode = True  # keep the import from leaving a __pycache__ in the skill's scripts
     spec.loader.exec_module(module)
     return module.LOOP
 
@@ -756,10 +757,11 @@ sys.exit(code)
 }
 
 
-def wake_status(state: Path, target: str, code: int = 1, **kwargs) -> dict:
+def wake_status(state: Path, target: str, code: int | None = 1, **kwargs) -> dict:
     result = subprocess.run([sys.executable, str(WAKE_LOOP), "status", str(state), target],
                             capture_output=True, text=True, timeout=10, **kwargs)
-    check(result.returncode == code, f"wake-loop status: expected exit {code}, got {result.returncode}: {result.stderr}")
+    check(code is None or result.returncode == code,
+          f"wake-loop status: expected exit {code}, got {result.returncode}: {result.stderr}")
     return json.loads(result.stdout) if result.stdout else {}
 
 
@@ -775,7 +777,7 @@ def loop_harness(codes: list[int], clock: list[int], max_sleeps: int,
                  heartbeat: bool = False, orca_fail: str | None = None, claim: bool = True,
                  claim_during: list[int] | None = None, claim_at_ls: bool = False,
                  stale_exit: bool = False, block: str = "", systemd_run: str = "host") -> tuple[Path, dict]:
-    """Build stubs and a state folder. systemd_run is `host`, `absent` or `failing`."""
+    """Build stubs and a state folder. systemd_run is `host`, `absent`, `failing` or `slow`."""
     root = temp_root()
     bin_dir, stub, state = root / "bin", root / "stub", root / "state with space"
     for path in (bin_dir, stub, state):
@@ -807,6 +809,12 @@ def loop_harness(codes: list[int], clock: list[int], max_sleeps: int,
         failing = bin_dir / "systemd-run"
         failing.write_text("#!/bin/sh\necho 'Failed to connect to user scope bus' >&2\nexit 1\n", encoding="utf-8")
         failing.chmod(0o755)
+    elif systemd_run == "slow":
+        # Passes the probe, then takes longer than start's startup wait before it runs the loop.
+        slow = bin_dir / "systemd-run"
+        slow.write_text(f'#!/bin/sh\nshift 4\n[ "$1" = true ] && exit 0\n{real_sleep} 4\nexec "$@"\n',
+                        encoding="utf-8")
+        slow.chmod(0o755)
     elif systemd_run == "absent":
         # Only the tools the loop and wake-loop.py use, so systemd-run is not on PATH.
         tools = root / "tools"
@@ -1159,10 +1167,12 @@ def test_wake_start() -> None:
     root, env = loop_harness(codes=[0], clock=[0, 180], max_sleeps=1)
     state = root / "state with space"
     old = fake_loop(state, "term_9")
+    (state / "wake-exit").write_text("at=stale\nreason=stale-record\n", encoding="utf-8")
     result = run_start(root, env, "term_9")
     check(reports(result)[-1:] == [{"action": "kept", "pid": old.pid, "stopped": []}],
           f"start should adopt a running old-shape loop, got {result.stdout}")
     check(read_pid(state) == old.pid, "adopting a loop should record its PID")
+    check(not (state / "wake-exit").exists(), "start must clear the exit record when it keeps a loop")
     check(wake_status(state, "term_9", code=0).get("matching") == [old.pid], "start launched beside an adopted loop")
     finish(root, [], [old])
 
@@ -1261,6 +1271,17 @@ def test_wake_user_scope() -> None:
                 check(group == own.read_text(encoding="utf-8"),
                       f"without systemd-run the loop should stay in the caller's cgroup, got {group!r}")
         finish(root, [pid], [])
+    # A launch still pending when the startup wait ends must not leave a loop behind its failure report.
+    root, env = loop_harness(codes=[0], clock=[0, 180], max_sleeps=1, systemd_run="slow")
+    state = root / "state with space"
+    result = run_start(root, env, "term_9")
+    check(result.returncode == 1 and reports(result)[-1:] == [{"action": "failed", "pid": None, "scope": "user",
+                                                                 "stopped": []}],
+          f"start should report a launch slower than its startup wait as failed, got {result}")
+    time.sleep(5)
+    late = wake_status(state, "term_9", code=None)
+    check(late.get("matching") == [], f"a failed start must leave no loop running, got {late}")
+    finish(root, late.get("matching", []), [])
 
 
 def main() -> int:

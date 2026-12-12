@@ -14,7 +14,7 @@ overlap, worktree, and alert rules stay in `SKILL.md`.
   worktree (`--worktree <selector>`, omitting `--repo`), and adopt a live
   worker already in it rather than start a second.
 - **UI/UX leaves.** Run a UI/UX leaf and its rework on the Captain's own
-  machine, so the Captain can read its screenshots to attach them to the
+  machine, so the Captain can read its screenshot to attach it to the
   verdict card.
 
 ## Worker brief template
@@ -131,11 +131,12 @@ Any brief for a UI/UX leaf adds these instructions without changing how `lfg` ru
 - **Design judgment.** UI Executors ask the operator for design
   choices themselves, through Impeccable and Loop as their own instructions
   say, including interactive `impeccable critique` and `/impeccable live`.
-- **Screenshots for the verdict card.** Capture the final pushed head at
-  1280 px and 390 px wide against fixture or seeded data. Keep the PNG files
-  in a per-run directory outside the repository, name their absolute paths in
-  `worker_done`, and add a line confirming they show no secrets, tokens, or
-  other people's data.
+- **Screenshot for the verdict card.** Capture the final pushed head at
+  1280 px and 390 px wide against fixture or seeded data, and combine the two
+  into one side-by-side still: PNG or WebP, at most 2560 x 1600 px and 1.5 MB,
+  which is Loop's card limit. Keep it in a per-run directory outside the
+  repository, name its absolute path in `worker_done`, and add a line
+  confirming it shows no secrets, tokens, or other people's data.
 
 ## Teardown
 

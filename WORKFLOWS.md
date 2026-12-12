@@ -197,7 +197,7 @@ A successful bounded pipeline run and an interactive report that the PR looks re
 
 [Held changes](GLOSSARY.md#held-changes) follow those two tests, and [PR review labels](GLOSSARY.md#pr-review-labels) (`review:held`, `review:auto-merged`, `review:human-merged`) report where a PR stands without gating a merge.
 
-The Captain asks once per eligible hold, including on an unadopted PR. An open question, dismissal or expiry keeps that hold quiet. So does rework or a latest request for changes on the same reviewed commit, even after a new receipt. Otherwise a fresh hold needs a fresh answer, even on the same commit. A rebase alone keeps the review.
+The Captain asks once per eligible hold, including on an unadopted PR, and never asks twice about the same review: a dismissed or expired card, rework, or my request for changes on that commit keeps it quiet. A fresh hold gets a fresh question, even on the same commit; a rebase alone keeps the review.
 
 Each [verdict card](GLOSSARY.md#verdict-card) identifies the PR, hold comment, reviewed base and commit, explains what changed and gives the findings and the Captain's recommendation. The Captain checks my answer against that review and posts my [verdict](GLOSSARY.md#verdict) on GitHub. I can also give it in chat or directly on GitHub. If the head moved, the Captain checks the delta under the [after-verdict rule](skills/repo-captain/references/review-contract.md#after-a-verdict). A request for changes goes back to the Executor. For an unadopted PR the Captain leaves feedback and starts no worker unless I ask.
 

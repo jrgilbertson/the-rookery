@@ -1,36 +1,34 @@
 # Verdict cards
 
 Load this before handling verdicts. On every wake read the full history of
-trusted top-level comments for each affected pull request, including held
-unadopted ones. Neither the watcher nor the merge gate supplies it. Apply
-[the review contract](review-contract.md) to both receipt formats, verdicts,
-trust, spending and moved heads.
+trusted top-level comments on each affected pull request, held unadopted ones
+included; neither the watcher nor the merge gate supplies it. The
+[review contract](review-contract.md) governs receipts, verdicts, trust,
+spending and moved heads. `SKILL.md`'s Rules for every step and Operator
+attention govern proof, delivery and the chat fallback.
 
 ## When a pull request needs a card
 
-Start with the newest valid `Fleet:` receipt. For a `hold`, identify the review
-by repository, pull request number, hold comment permalink (including ID),
-reviewed base branch and reviewed 40-character SHA. Resolve a short `Head:`
-uniquely against the reviewed commit, never by substituting today's tip.
-If any part is uncertain, keep it held and ask for clarification.
+A card belongs to one review: the newest valid `Fleet:` receipt that is a
+`hold`, identified by repository, pull request number, hold comment permalink
+with its ID, reviewed base branch and reviewed 40-character SHA. Resolve a
+short `Head:` uniquely against the reviewed commit, never by substituting
+today's tip. Compare this binding with GitHub every time you use it.
 
-Compare that binding with GitHub on every use. Follow wake step 3 and
-`SKILL.md`'s Operator attention rules for discovery and delivery.
+- **No card** for a closed or merged pull request, a superseded hold, or a
+  hold the operator already answered with a later verdict; ignore late answers
+  to such cards.
+- **No card** during rework, or while the newest trusted verdict requests
+  changes for this reviewed head, even after a later receipt spent it.
+- **One card per hold.** Keep an open card or an outstanding chat request for
+  this hold. After a dismissal or expiry, list the pull request as awaiting a
+  verdict and do not ask again for this hold.
+- **Otherwise** judge and ask once. A new eligible hold, even at the same
+  SHA, replaces the old question under the same key. A rebase alone keeps the
+  existing review.
 
-- For a closed or merged pull request, a superseded hold or a direct verdict
-  after the hold, ignore obsolete answers.
-  Recover any pending transcription before acting on a posted verdict.
-- Suppress a new question during rework or if the newest trusted verdict
-  requests changes for this reviewed head, even when a later receipt spent it.
-- Keep a confirmed open card or outstanding chat request for this hold.
-  After dismissal, show it as awaiting a verdict without asking again for
-  this hold.
-- For an answer follow [transcription](#transcription). Reject answers to
-  replaced, stale or mismatched revisions. Follow the current
-  question only. Resolve any ambiguity before proceeding.
-- With a live hold and no such request, outcome or restriction, judge and ask
-  once. A new eligible hold, even at the same SHA, replaces the old question
-  under the same PR key. A rebase alone leaves the existing review in place.
+Accept only an answer to the current question for the current revision;
+answers to replaced, stale or mismatched cards count for nothing.
 
 ## Judging the change
 
@@ -68,74 +66,63 @@ what the second opinion checked and found.
 
 ## Posting the card
 
-- `merge` means the Captain merges once the merge gate passes.
-- `request-changes` asks for a note and sends the pull request back to its
-  Executor with that note. For an unadopted pull request, the Captain posts
-  the note and its findings for the session that wrote it and dispatches no
-  rework unless the operator asks.
-- `recommended` is `merge` for `Ready to merge`, `request-changes` for
-  `Not ready`, and absent for `Your call`.
-- `recipient` is the operator. Use the charter prefix and `verdict-<number>`
-  unless carrying over the original key on upgrade.
-- The pull request is the card's preview target.
-- Its notes give the full review binding above, what changed, the findings
-  from `lfg`'s review and your raw-diff read, and the call with its one
-  decisive reason.
+Post a `choose` card to the operator with options `merge` (the Captain merges
+once the merge gate passes) and `request-changes` (asks for a note and sends
+the pull request back to its Executor; for an unadopted pull request the
+Captain posts the note and its findings for the session that wrote it and
+dispatches no rework unless the operator asks). Recommend `merge` for
+`Ready to merge`, `request-changes` for `Not ready`, and nothing for
+`Your call`. The key is the charter prefix plus `verdict-<number>`, and the
+pull request is the preview target. The notes give the full review binding,
+what changed, the findings from `lfg`'s review and your raw-diff read, and the
+call with its one decisive reason.
 
 For a change users will see, combine the 1280 px and 390 px screenshots the
-Executor reported in `worker_done` for that head into one image, side by
-side, and attach it as the card's only attachment and its `shot`. Loop
-rejects a card with an attachment it does not show, so never attach the two
-separately. `impeccable shot` on a local page that shows both images in a row
-is one way to combine them. Loop takes a still PNG or WebP of at most
-2560 x 1600 px and 1.5 MB, so scale a larger image down; each upload URL
-works once. Attach the image only when the `worker_done` confirms the
-screenshots show no secrets, tokens, or other people's data; otherwise the
-card carries the preview target and no image.
-
-Finish every upload and read the full card back by ID, including its picture
-when expected. Check this even after an interrupted post. A verified immediate
-answer takes the same path as one found on a later wake. For incomplete
-delivery follow Operator attention, giving the same review in chat.
+Executor reported in `worker_done` for that head into one side-by-side image,
+and attach it as the card's only attachment and its `shot`; Loop rejects a
+card with an attachment it does not show. `impeccable shot` on a local page
+that shows both images in a row is one way to combine them. Loop takes a still
+PNG or WebP of at most 2560 x 1600 px and 1.5 MB, so scale a larger image
+down; each upload URL works once. Attach the image only when the
+`worker_done` confirms the screenshots show no secrets, tokens, or other
+people's data; otherwise the card carries the preview target and no image.
 
 ## Transcription
 
 Without a recorded Loop identity, ask once in the Captain's chat for it and
-record it in the operator's words. Meanwhile take verdicts only from chat
-and GitHub. Require an explicit choice for the exact review in chat too.
+record it in the operator's words; meanwhile take verdicts only from chat and
+GitHub. A chat verdict needs an explicit choice for this exact review.
 
-Immediately before posting, recheck the answer, hold and trusted comments.
-A newer operator verdict wins, including one posted since the answer. If the matching verdict already posted, use
-it without another comment. Before transcribing `merge` check the full base
-timeline since review, including the interval before transcription. Any
-retarget requires a fresh hold unless the reviewed parent merged into the new
-base. Incomplete evidence or conflicting directions keep the work held.
+Immediately before posting, reread the answer, the hold and the trusted
+comments. A newer operator verdict wins, and a matching verdict already on
+GitHub is used as it stands. Before transcribing `merge`, check the base
+branch's full timeline since the review: any retarget needs a fresh hold
+unless the reviewed parent merged into the new base.
 
 Post the contract's three-line `Verdict:` comment with `merge` or `request
-changes`, the full reviewed `Head:` and the operator's one-line `Notes:`.
-For requested changes [save the note first](#request-changes). Scrub public
-text of private paths, private repository names and credentials. Confirm
-the write against GitHub before acting under `SKILL.md`'s Verdicts section.
-After an uncertain write reread before retrying. If the outcome is unclear,
-hold and ask.
+changes`, the full reviewed `Head:` and the operator's one-line `Notes:`,
+scrubbed under `SKILL.md`'s public-repository rule. For requested changes,
+[save the note first](#request-changes). Confirm the comment on GitHub before
+acting under `SKILL.md`'s Verdicts section.
 
 ## Request changes
 
-Before transcribing, save the full note privately as pending rework for this
-PR, hold ID and reviewed SHA. Include the source and expected scrubbed text
-so a restart can verify the resulting verdict and bind its comment ID. For a
-direct GitHub verdict use that comment and its own note from the outset.
+Before transcribing, save the operator's full note as a pending rework record
+under [state-file.md](state-file.md), so a restart can find the verdict it
+produced and bind that comment's ID. A direct GitHub verdict uses its own
+comment and note from the start.
 
-On restart revalidate pending intent against the original answer, GitHub and
-newer directions. If superseded, cancel it. Never attach the note to another
-verdict. Confirm the exact comment by content, head and order before binding
-its ID. If absent and still authorized, finish transcription. If the match
-is uncertain, hold and ask.
+On every wake, before acting on any posted verdict, revalidate pending
+rework against the original answer, GitHub and newer directions, and cancel
+it if superseded. Bind a comment only when its content, head and order match;
+never attach the note to another verdict.
+If no matching comment exists and the answer still stands, finish the
+transcription.
 
 For an unadopted pull request follow [merging.md](merging.md#unadopted-pull-requests).
-Otherwise amend the private Executor brief with the full note for rework in
-the kept worktree.
-Check Orca task, dispatch and worktree provenance, including completed starts,
-before dispatch at step 5. Recover a matching start, ask on ambiguity and start only
-if none exists. Record the confirmed start against that verdict ID. Pending
-intent or an attempted start alone never spends the verdict.
+Otherwise amend the Executor's private brief with the full note for rework in
+the kept worktree. Before starting it at step 5, check Orca's tasks,
+dispatches and worktrees, completed starts included, for a start already made
+for this verdict, and start one only if none exists. Record the confirmed
+start against the verdict's comment ID. Pending rework or an unconfirmed
+start never spends the verdict.

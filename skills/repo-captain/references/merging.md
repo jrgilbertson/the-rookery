@@ -14,17 +14,25 @@ own worker's pull request.
 
 ### Ownerless worker pull requests
 
-When `scripts/merge-gate.py check` reports `owner` as `none` or `ambiguous` on
-a pull request that host facts tie to an active brief of your own, do not
-judge it or edit its body. Host facts are host-verified worker provenance:
-`headRefName` matches an active Orca worker worktree's branch, or that
-worker's `worker_done` event reported the pull request URL or number. Never
-infer the match from the pull request's title, body, or issue references.
-Amend the brief to have the worker leave exactly one column-0
+When `scripts/merge-gate.py check` reports `owner` as `none` or `ambiguous`,
+send the pull request back to its worker only when all of these hold:
+
+- it is from this repository (`isCrossRepository` is false) and authored by
+  the operator's login;
+- host facts tie it to an active brief of your own: `headRefName` matches an
+  active Orca worker worktree's branch, or that worker's `worker_done` event
+  reported the pull request URL or number. Never infer the match from the
+  pull request's title, body, or issue references;
+- its body has zero column-0 `Owner:` lines or a single malformed one.
+
+Do not judge it or edit its body. Amend the brief to have the worker leave
+exactly one column-0
 `Owner: repo-captain · Author: <worker-role> · Operator: <login>` line, and
-send the pull request back to the worker in its kept worktree. When the worker
-has exited, retry it from the amended brief with `--retry-of` under wake
-step 4.
+send the pull request back to the worker in its kept worktree, or retry an
+exited worker from the amended brief with `--retry-of` in that worktree. When
+the body has two or more column-0 `Owner:` lines, names another session as
+`Owner:`, or has an `Operator:` line naming another login, send nothing back:
+keep the pull request held and post a `Decision` naming the reason.
 
 ### Adoption
 
@@ -52,9 +60,9 @@ wrote it. When adoption is refused, keep the pull request held and post a
 An unadopted pull request is open, from a branch in this repository
 (`isCrossRepository` is false), and has no trusted owner under the contract's
 ownership rule. A fork's pull request is never unadopted, and one whose trusted
-owner names another session stays that session's. One that host facts tie to
-an active brief of your own goes back to its worker under
-[ownerless worker pull requests](#ownerless-worker-pull-requests) instead.
+owner names another session stays that session's. One that meets the
+[ownerless worker pull request](#ownerless-worker-pull-requests) conditions
+goes back to its worker instead.
 `pr-check.py` lists those with no column-0 `Owner:` line in each delta's
 `ownerless`.
 

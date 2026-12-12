@@ -35,8 +35,8 @@ verdict leaves.
 
 These guards keep the transcription honest:
 
-- Each wake finds the Captain's cards in Loop by workspace, sender and
-  question-key prefix, answered ones included, so a restart loses no answer.
+- Each wake finds the Captain's cards in Loop by workspace and sender,
+  answered ones included, so a restart loses no answer.
   The key prefix, not the sender, proves which repository owns a card. The
   Captain reads the card in full and transcribes only a current answer whose
   `answeredBy` is the operator's Loop identity, recorded in their own words.

@@ -51,9 +51,10 @@ Refuse adoption in the repair's cases: two or more column-0 `Owner:` lines,
 another session named as `Owner:`, or `Operator:` naming another login. Reread
 the body, prepend
 `Owner: repo-captain · Author: other-session · Operator: <login>` as its own
-first line, and write via `gh pr edit --body-file`. `Author: other-session` records that another session
-wrote it: `repo-captain` would make it Captain-authored, and `executor` would
-claim one of the Captain's own workers wrote it. When adoption is refused,
+first line, and write via `gh pr edit --body-file`. `Author: other-session`
+records that another session wrote it: `repo-captain` would make it
+Captain-authored, and `executor` would claim one of the Captain's own workers
+wrote it. When adoption is refused,
 keep the pull request held and post a `Decision` naming the reason; never
 merge it.
 

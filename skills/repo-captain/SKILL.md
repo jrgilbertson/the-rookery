@@ -141,11 +141,12 @@ what happened to the work.
   routing file or `state.md` under [references/routing.md](references/routing.md),
   never here.
 - The charter also records two settings, apart from those quotes, written on
-  setup or when missing. The Loop sender is `Captain <owner>/<repo>` cut to
-  its first 40 characters, Loop's limit for `from`: `Captain acme/ledger`
-  stays whole, and `Captain example-org/payments-reconciliation-service`
-  becomes `Captain example-org/payments-reconciliat`. Use it as `from` on
-  every Loop call. The `question_key` prefix is `r<GitHub repository database
+  setup, when missing, or when a recorded one breaks these rules. The Loop
+  sender is `Captain <owner>/<repo>` cut to its first 40 characters, Loop's
+  limit for `from`: `Captain acme/ledger` stays whole, and
+  `Captain example-org/payments-reconciliation-service` becomes
+  `Captain example-org/payments-reconciliat`. Use it as `from` on every Loop
+  call. The `question_key` prefix is `r<GitHub repository database
   ID>-`, and it, not the sender, proves which repository owns a card. Each
   key adds a stable kind and subject, plus the triggering event for distinct
   decisions or recurring incidents: `r123-verdict-42`, `r123-spend-OPS-9`,
@@ -184,15 +185,17 @@ message, the Captain restarts or the harness wakes it on a Loop answer.
 3. **Read the charter, state and Loop.** With no charter, read `AGENTS.md`.
    Ask for missing scope and Merge Approval, explaining that pull-forward
    defaults on. Dispatch and merge nothing until both are recorded.
-   Find this Captain's cards with `loop.list` in the charter workspace, by its
-   sender and key prefix, in every state, following every cursor; never rely
-   on unread events or a local list of handled cards. After a takeover or a
-   change of Loop sign-in, list by key prefix across sessions as well. Read
-   each card you will act on in full with `loop.answer` by ID. Then check
-   [containment](references/state-file.md#containment) and, for older state,
-   the [upgrade](references/state-file.md#upgrade) before changing anything,
-   and reconcile every live hold, pending rework and affected pull request,
-   even outside the delta, under [references/verdict-cards.md](references/verdict-cards.md).
+   Find this Captain's cards with `loop.list` in the charter workspace by its
+   sender, in every state, following every cursor; a card is this Captain's
+   when its key has the charter's prefix or is an older key the upgrade kept.
+   Never rely on unread events or a local list of handled cards. After a
+   takeover or a change of Loop sign-in, list by key prefix across sessions as
+   well. Read each card you will act on in full with `loop.answer` by ID. Then
+   check [containment](references/state-file.md#containment) and, for older
+   state, the [upgrade](references/state-file.md#upgrade) before changing
+   anything, and reconcile every live hold, pending rework and affected pull
+   request, even outside the delta, under
+   [references/verdict-cards.md](references/verdict-cards.md).
 4. **Reconcile state with live facts.** Prune and rewrite under
    [state-file.md](references/state-file.md). An interrupted `worker-start`
    is a write whose result you cannot see: look for a matching worker by

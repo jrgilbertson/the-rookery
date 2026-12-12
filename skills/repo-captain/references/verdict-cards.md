@@ -83,9 +83,9 @@ and attach it as the card's only attachment and its `shot`; Loop rejects a
 card with an attachment it does not show. `impeccable shot` on a local page
 that shows both images in a row is one way to combine them. Loop takes a still
 PNG or WebP of at most 2560 x 1600 px and 1.5 MB, so scale a larger image
-down; each upload URL works once. Attach the image only when the `worker_done` confirms the screenshots
-show no secrets, tokens, or other people's data; otherwise the card carries
-the preview target and no image.
+down; each upload URL works once. Attach the image only when the
+`worker_done` confirms the screenshots show no secrets, tokens, or other
+people's data; otherwise the card carries the preview target and no image.
 
 ## Transcription
 

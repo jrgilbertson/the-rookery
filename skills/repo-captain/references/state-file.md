@@ -74,7 +74,8 @@ sender.
    only one stays open. An answer that arrives meanwhile counts as in step 1.
    Prune the old record only after `loop.list` by the charter's sender finds
    the reposted card. Keep that key while the item lives, even for a later
-   hold.
+   hold. Such a key has no prefix; it stays this Captain's while it names
+   this repository.
 3. Post an open `Decision` that has no card. Move rework notes to rework
    records, bounces to their brief's amendment, blocked human actions to
    `## Deferred human actions`, and alert restrictions to the affected

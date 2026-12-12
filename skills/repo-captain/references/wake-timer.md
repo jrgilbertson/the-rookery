@@ -215,14 +215,15 @@ report the failed check in the catch-up.
 ## Detached wake loop
 
 The wake loop runs outside the harness and sends the wake prompt into the
-Captain's own session: `orca terminal send` for a terminal target, and `orca agent send` without `--now`
-for a chat target, so the wake queues behind a running turn instead of
-steering it. Start it in a new session, because Codex ends a plain background
-job when the command that started it returns. `setsid` comes with Linux; on a
-system without it, start the loop in a new session another way. The loop's
-inputs travel in its environment, so its command line still ends with
-`wake "$state" "$target"`. With the variables above set and after the live
-`ps` scan confirms zero loops are running for `"$state"` and `"$target"`:
+Captain's own session: `orca terminal send` for a terminal target, and
+`orca agent send` without `--now` for a chat target, so the wake queues behind
+a running turn instead of steering it. Start it in a new session, because Codex
+ends a plain background job when the command that started it returns. `setsid`
+comes with Linux; on a system without it, start the loop in a new session
+another way. The loop's inputs travel in its environment, so its command line
+still ends with `wake "$state" "$target"`. With the variables above set and
+after the live `ps` scan confirms zero loops are running for `"$state"` and
+`"$target"`:
 
 ```sh
 [ -n "$state" ] && [ -n "$target" ] && [ -n "$check" ] && [ -n "$repo" ] && [ -n "$operator" ] &&

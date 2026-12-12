@@ -6,9 +6,10 @@ overlap, worktree, and alert rules stay in `SKILL.md`.
 ## Worktree placement
 
 - **New work.** Start each Executor in a new top-level worktree
-  (`--worktree new-top-level --repo id:<repoId>`), on this machine with `--environment local` or on a
-  paired server with `--on <server>` (Captain only), taking `<repoId>` as
-  Orca's `orchestration` guide says for that host.
+  (`--worktree new-top-level --repo id:<repoId>`), on this machine with
+  `--environment local` or on a paired server with `--on <server>` (Captain
+  only), taking `<repoId>` as Orca's `orchestration` guide says for that
+  host.
 - **Rework on an existing pull request.** Reuse the pull request's kept
   worktree (`--worktree <selector>`, omitting `--repo`), and adopt a live
   worker already in it rather than start a second.

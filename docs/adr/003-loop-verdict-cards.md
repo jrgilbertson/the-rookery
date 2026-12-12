@@ -24,7 +24,7 @@ authority reads verdict comments on GitHub.
 
 ## Decision
 
-The Captain posts one Loop verdict card for each pull request it holds and
+The Captain posts a Loop verdict card when a hold needs a decision and
 transcribes the operator's Merge or Request changes answer as the standard
 `Verdict:` comment, with the card's head on the `Head:` line.
 
@@ -35,14 +35,18 @@ verdict leaves.
 
 These guards keep the transcription honest:
 
-- The Captain transcribes only an answer from the card ID it recorded for the
-  pull request's current hold, and only when Loop reports the answer came from
-  the operator's Loop identity, which the charter records in the operator's
-  own words. With no identity recorded, it transcribes nothing.
-- A `Verdict:` comment the operator posts on GitHub after the card's answer
-  wins, and the card is withdrawn.
-- A crash between posting the comment and recording it is harmless: at the
-  next wake the posted comment is simply the newer verdict.
+- Each wake discovers the Captain's questions by workspace and sender,
+  including answered cards across all pages. A local index or unread feed
+  could lose an answer on restart. The Captain reads the current revision
+  in full by ID, verifies ownership and checks `answeredBy` against the
+  operator's Loop identity recorded in their own words. Without it the
+  Captain transcribes no Loop answer.
+- Before writing, the Captain matches repository, pull request, trusted hold
+  comment ID and permalink, reviewed base and full SHA against GitHub.
+  Another hold can name the same commit. A merge answer cannot cross a
+  retarget since review except when a stacked parent landed in the new base.
+- A newer operator verdict wins. After an interrupted write the Captain
+  checks for the exact verdict before retrying and resumes missing work only.
 - In a public repository, the Captain scrubs the operator's note of private
   paths, repository names, and credentials before posting, and keeps the full
   note for the rework.

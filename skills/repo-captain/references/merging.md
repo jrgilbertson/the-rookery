@@ -71,8 +71,9 @@ an active brief of your own takes the [repair](#repair) instead.
   Orca worker, or a worktree whose branch is the pull request's `headRefName`
   (`orca orchestration worker-list`, `git worktree list`). Never infer it from
   the title, body, commits, or comments. With no match, call it unknown.
-- **When to review.** It awaits your review while no `Fleet:` receipt of yours
-  names its current head. Review it once every check on that head has finished
+- **When to review.** A rebase alone keeps a pending review. Otherwise it
+  awaits review while no `Fleet:` receipt of yours names its current head.
+  Review it once every check on that head has finished
   and the head has not moved since the previous wake: the earliest check on the
   head started before the modification time of `$state/wake-heartbeat`, or,
   with no checks, this wake is not a sweep and its `pr-delta.json`, if any,
@@ -83,17 +84,18 @@ an active brief of your own takes the [repair](#repair) instead.
 - **Review and hold.** Judge it as a held pull request of your own, under
   [verdict-cards.md](verdict-cards.md)'s judging rules, then apply
   `review:held`, post a four-line `Fleet: hold` receipt at its head, and post
-  its verdict card under that reference, its second-opinion rule included. For
-  that reference, a held unadopted pull request counts as one the Captain
-  owns. The card names the authoring session or says it is unknown.
+  a card when [eligible](verdict-cards.md#when-a-pull-request-needs-a-card),
+  second opinion included. Name the authoring session or say it is unknown.
 - **Merge.** On a `merge` verdict, [adopt](#adoption) it, then merge under
   `SKILL.md`'s Verdicts section.
 - **Request changes.** Dispatch no rework unless the operator asks. If a
-  later receipt has already spent the verdict, stop here. Otherwise post one
-  top-level comment for the session that wrote it, holding the operator's note
-  (scrubbed for public repositories) and your findings, with no line starting
-  `Verdict:` or `Fleet:`. Then post a four-line `Fleet: hold` receipt at the
-  verdict's `Head:` to spend the verdict and clear the `Verdict cards` record.
+  later receipt has already spent the verdict, stop here. Otherwise check
+  trusted comments for feedback linked to this verdict permalink. If absent,
+  post one top-level comment for the authoring session with the operator's note
+  and your findings, linking the verdict. Scrub all public text and start no
+  line with `Verdict:` or `Fleet:`. Confirm feedback and recheck the verdict
+  before posting a four-line `Fleet: hold` at the verdict's `Head:` to spend
+  it. Reconcile uncertain writes before retrying.
   The pull request stays held
   [without another card](verdict-cards.md#when-a-pull-request-needs-a-card)
   for that head. A new head that goes quiet gets a fresh review, receipt,
@@ -158,7 +160,8 @@ after-verdict rule, needing no new local verify and no new verdict. Exit 3 or
 including a rename that git cannot replay over default-branch changes without
 a conflict.
 
-While its pre-merge record stands, each wake re-enqueues an ejected or
+Subject to the containment check in [state-file.md](state-file.md#containment),
+while its pre-merge record stands each wake re-enqueues an ejected or
 dequeued pull request at an unchanged head, even if its receipt spent a
 verdict, and judges a new head again. Post each `Fleet:` receipt in the
 contract's exact four plain ASCII lines as you merge or enqueue. Apply the

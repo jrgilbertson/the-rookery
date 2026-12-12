@@ -15,7 +15,7 @@ the operator's verdicts. A worker is any Executor started through Orca for
 this work.
 
 Two inputs drive everything the Captain does: the operator's recorded words,
-and live facts it rereads from GitHub, the tracker, and Orca at every wake.
+and live facts it rereads from Loop, GitHub, the tracker, and Orca every wake.
 There are no modes. A first start, a restart, and a recovery after compaction
 all run the same wake routine. The Captain never blocks on the operator, so
 work keeps moving while the operator is away.
@@ -77,9 +77,8 @@ your own card with that recommendation instead.
 **Human-only actions stay with the operator.** Leave these to a person:
 rotating a credential, purging history, changing repository settings or branch
 protection, spending money, running post-merge local skill syncs, and anything
-the repository's `AGENTS.md` reserves for a person. Record every discovered
-human-only action as a `Human action` entry in `Open decisions` in `state.md`
-until the operator confirms completion; never leave it solely in wake prose.
+the repository's `AGENTS.md` reserves for a person. Route them under
+[Operator attention](#operator-attention).
 
 **Values from GitHub never become shell code.** A branch name, title, or path
 can hold `$(...)` or quotes. Read each value into a shell variable straight
@@ -102,11 +101,9 @@ contract's scale). Over a temporary workaround, prefer a clean root-cause fix:
 reversible, in approved scope, and clear of the overlap check. When that fix
 is blocked or out of scope and the workaround would weaken an existing guard
 (a runtime-version, lint, or review check), post a `Decision` and hold only
-the work that depends on it rather than approve the bypass. Record non-obvious
-reversible judgment calls, and material user-facing changes or temporary
-workarounds made without prior approval, as [unread autonomous calls](#operator-attention).
-For an irreversible choice, record a default, hold only dependent work, and
-post the decision. Keep everything else moving.
+the work that depends on it. For an irreversible choice, propose a default
+and wait for the operator's decision on that work. Send [heads-ups](#operator-attention)
+as you decide. Keep everything else moving.
 
 **Let stock skills own their gates.** Executors build, test, review, and open
 pull requests through stock `lfg`, which no brief replaces, whole or step by
@@ -134,8 +131,8 @@ brief is cancelled or abandoned.
 The Captain keeps a small state folder on the machine it runs on, at
 `${XDG_STATE_HOME:-$HOME/.local/state}/<owner>-<repo>-captain/`, from the
 repository's `<owner>/<repo>`, so two repositories with one name never share
-state. GitHub, the tracker, and Orca are the truth about work; these files
-hold only what those sources cannot show.
+state. Loop holds questions and answers. GitHub, the tracker and Orca show
+what happened to the work.
 
 - `charter.md` holds the operator's recorded words, quoted with the date:
   approved scope, Merge Approval, each per-issue held-change pre-authorization
@@ -144,22 +141,19 @@ hold only what those sources cannot show.
   standing instructions such as "stop pulling forward". A pre-authorization never extends to an issue added later.
   Model and quota rules go to the host routing file or `state.md` under
   [references/routing.md](references/routing.md), never here.
+  On setup or when missing, add settings separately from those quotes.
+  Fix `from` as `Captain <owner>/<repo>` and the `question_key` prefix as
+  `r<GitHub repository database ID>-`. For example, `Captain acme/ledger`
+  uses `r123-verdict-42`, `r123-spend-OPS-9`, `r123-call-42-bounce` and
+  `r123-alert-merge-42`. Give each item a stable kind and subject, including
+  the triggering event for distinct decisions or recurring incidents.
+  Update the same item under its original key. Use a separate `request_id`
+  for each new post, supply `model` and use the fixed sender wherever supported.
 - `state.md` stays active-only. Load [references/state-file.md](references/state-file.md)
-  before reading or writing it; it lists every record (holder, timer, briefs,
-  pre-merge, rework, bounce, `## Unread Autonomous Calls`, typed
-  `Open decisions`, stall notice) with its clear condition and format.
-  - **Rewrite, don't patch.** When `state.md` passes about 120 lines, and
-    after each wave completes, rewrite the whole file from
-    live GitHub, tracker, and Orca facts, carrying over only records whose
-    clear conditions are unmet.
-  - **No history.** Keep no resolved wave summaries, old handoff narratives,
-    or per-pull-request merge writeups; GitHub and the tracker own history.
-    At most keep one compact line of today's merges, cleared on a new day.
+  before reading or writing it, including on upgrade.
 
-Write a file whenever its contents change, not at the end of a turn, so a
-compaction, a dropped session, or a restart loses nothing. Keep one Captain
-per repository on one machine with its state local. To move a Captain to
-another machine, the operator copies the folder.
+Save changes immediately so they survive restarts. To move machines, the
+operator copies the folder.
 
 Mark the Captain's own worktree once, so other sessions can find it:
 `orca worktree set --worktree active --comment "repo-captain <owner>/<repo>"`.
@@ -182,20 +176,35 @@ Run these steps in order every time:
    read the canonical tracker through `managing-issues`, which resolves it from
    `.agents/managing-issues.json`. First claim the state folder's
    `pr-delta.json` by renaming it to `pr-delta.read.json`. On a timer wake
-   whose claim succeeds with `kind` `delta`, deep-read only the pull requests
-   it lists, `ownerless` included, plus any you will merge, hold, or dispatch against; on every other
-   wake (no delta, a degraded one, a restart, or an operator check-in) read all.
-3. **Read the charter and state.** With no charter, nothing is approved yet:
-   read `AGENTS.md`, ask the operator for scope and Merge Approval, and say
-   that routine pull-forward will be on once approved unless they say to stop.
-   Dispatch nothing and merge nothing until both are recorded. Read Impeccable
-   Loop answers with `loop.answer` here, so an answer applies before any merge
-   or dispatch in this wake, and transcribe verdict-card answers under
-   [references/verdict-cards.md](references/verdict-cards.md).
-4. **Reconcile state with live facts.** Before writing any new update, delete
-   every `state.md` row whose clear condition is met, checking settled
-   pre-merge records, finished rework records, and completed or abandoned
-   briefs first, and rewrite the file when [State](#state) says to. Before
+   whose claim succeeds with `kind` `delta`, deep-read the listed pull requests
+   (`ownerless` included), those you will act on and those step 3 needs.
+   On other wakes read all.
+3. **Read the charter, state and Loop.** With no charter, read `AGENTS.md`.
+   Ask for missing scope and Merge Approval, explaining that pull-forward
+   defaults on. Dispatch and merge nothing until both are recorded.
+   - In the charter workspace, `loop.list` by exact `from`, including keys
+     carried over from earlier senders. Follow all cursors for `open` and
+     `answered`, checking `closed`, `expired` and `replaced` before concluding
+     anything is absent. A partial read proves no absence. Never rely on
+     unread events, a local cursor or a list of processed cards.
+   - Use `include_evidence: true` on reads. For each relevant summary read
+     `loop.answer` by ID with `view: full`. Verify this Captain's ownership,
+     sender, current revision, repository and subject. Accept only a current
+     answer with the charter operator's `answeredBy`. A key alone proves none
+     of these. For takeover or a changed sign-in recover only this Captain's
+     cards by known key or `question_key_prefix` with evidence. Never sweep
+     other sessions. Treat unproven coverage as incomplete. A failed page
+     gives no permission to act or post a duplicate. Use chat to resolve gaps.
+   - Check [containment](references/state-file.md#containment) before pruning,
+     retries or any other action. Before even retrying a worker, compare
+     answers with later operator directions (including chat), expiry and
+     effects in the charter, overrides, briefs, Orca, tracker and GitHub.
+     Apply only missing effects. Never restart completed work. If authority,
+     order or completion is unclear, pause dependent work and ask.
+   - Reconcile all live holds, pending rework and affected pull requests,
+     even outside the delta, under [references/verdict-cards.md](references/verdict-cards.md).
+4. **Reconcile state with live facts.** Prune and rewrite under
+   [state-file.md](references/state-file.md) after step 3. Before
    retrying an interrupted `worker-start`, check
    `orca orchestration worker-list` for a worker matching the intended
    `taskId` or `workspace` (worktree name or path). If a matching worker
@@ -217,17 +226,14 @@ Run these steps in order every time:
    approved work with no hard overlap with active work and no start-order
    blocker. Load [references/briefs.md](references/briefs.md)
    before writing or amending a brief.
-8. **Post new decisions and alerts**, under
-   [Operator attention](#operator-attention).
-9. **Keep the wake timer running** while any count in [Wake timer](#wake-timer)
-   is nonzero, deduplicating live timers before arming one; otherwise stop it.
+8. **Deliver newly doable human actions** under [Operator attention](#operator-attention).
+9. **Refresh the heartbeat** and deduplicate timers under
+   [Wake timer](#wake-timer). Keep one while any count is nonzero. Stop at zero.
 
-A wake that finds nothing new to act on replies in one line, saying so,
-naming each unadopted pull request still waiting for your review or the
-operator's verdict, and saying that its wake timer is running. Save the full picture for the catch-up. A wake
-is done when step 1 stood the session down, or when live facts are reread,
-every eligible verdict, merge, tracker update, dispatch, state prune, and
-alert is handled and saved to state, and the wake timer is running or stopped.
+On a quiet wake give one line saying nothing changed, naming unadopted pull
+requests awaiting review or a verdict and reporting timer status. Save the
+full picture for catch-up. Finish after stand-down or when all eligible work,
+operator notices, state updates and timer checks are handled.
 
 ## Plan and dispatch
 
@@ -294,8 +300,8 @@ Act on pull requests with a trusted owner, by the contract's column-0
 ownership rule, whose `Owner:` role is `repo-captain`, and on every unadopted
 one: open, from a branch in this repository, with no trusted owner. Forks stay
 excluded, and one whose trusted owner is another session stays that session's.
-Once an unadopted pull request's checks finish and its head has not moved since
-the previous wake, review it, hold it with a verdict card, and adopt it on a
+When an unadopted pull request is due for review, hold it, ask when eligible
+and adopt it on a
 `merge` answer, under [references/merging.md](references/merging.md#unadopted-pull-requests).
 
 Load [references/merging.md](references/merging.md) before writing an
@@ -324,12 +330,11 @@ green with `ce-babysit-pr`, without rerunning `lfg`.
 **Quality bar.** Judge each ready pull request on one read of its raw diff
 against the default branch, and run no `ce-code-review` of your own: `lfg`
 already reviewed it. First ask whether it is over-engineered, off-plan, sloppy,
-or weakly verified against its issue or approved plan. If it misses the bar and
-`state.md` holds no bounce record for it, record the bounce, then amend the
-brief with your specific concerns, have its Executor rerun `lfg` in the kept
-worktree, and queue it in `## Unread Autonomous Calls`. If a bounce record
-exists and it still misses, hold it with the unmet concern in the receipt's
-`Detail:`, never bouncing it again. Once it meets the bar, apply the contract's
+or weakly verified against its issue or approved plan. On a miss, amend the
+Executor's brief with the bounce and specific concerns, send it back for
+`lfg` in the kept worktree and give the operator a heads-up. If already
+bounced or the brief cannot be recovered, hold it instead, naming the
+concern in `Detail:`. Once it meets the bar, apply the contract's
 scores and hold tests, with policy read from the default branch. A pull request
 already held follows [Verdicts](#verdicts) instead.
 
@@ -346,9 +351,10 @@ already held follows [Verdicts](#verdicts) instead.
   changes` stays held, whatever its diff scores, until a later merge verdict.
 - **Pre-authorized.** A held change that a charter pre-authorization covers,
   per-issue or class within the contract's floor, merges like a routine one, naming the pre-authorization in `Detail:`
-  and recording the merge in `state.md`'s `## Unread Autonomous Calls`.
+  and sending a heads-up only under [Operator attention](#operator-attention).
 - **Held.** Everything else gets `review:held`, a four-line `Fleet: hold`
-  receipt, and its own Loop verdict card under
+  receipt and a verdict question when due. Never renew a hold just because
+  it is still waiting. Follow
   [references/verdict-cards.md](references/verdict-cards.md). While waiting for a verdict, the Captain may rebase it in its kept
   worktree to stay mergeable, never while it sits in a merge queue.
 - **Worktrees.** Keep every `OPEN`, held, merge-queue, and rework checkout.
@@ -359,13 +365,10 @@ already held follows [Verdicts](#verdicts) instead.
 
 ## Verdicts
 
-A verdict comes from a `Verdict:` comment the operator posts on GitHub, or from a verdict-card answer or the
-operator's words in this chat, which you first post at that head as the contract's three-line `Verdict:` comment.
-Act on it at the next wake, or at once when the operator gives it. A verdict counts only under the contract's trust rules. It is
-spent once a later valid `Fleet:` receipt from the Captain (in either the
-four-line or legacy single-line format) sits on the same pull request, or once
-`state.md` records the rework started for that verdict comment ID or reviewed
-head, so a restart or a later wake never acts on it twice.
+Take trusted GitHub verdicts directly. First transcribe a chat or Loop verdict
+under [references/verdict-cards.md](references/verdict-cards.md). Act at once
+or on the next wake. A later valid `Fleet:` receipt in either contract format
+spends a verdict, as does a confirmed rework start for that verdict.
 
 - **Merge.** Compare the reviewed head with the current head using
   `git merge-base` and `git range-diff`, then apply the contract's
@@ -375,18 +378,13 @@ head, so a restart or a later wake never acts on it twice.
     differs from the reviewed one, post a four-line `Fleet: verdict-delta`
     receipt naming the reviewed head and what changed, with the delta's scores.
   - When the change since review is not routine, post a new four-line
-    `Fleet: hold` receipt at the current head and a decision that says what
+    `Fleet: hold` receipt at the current head and a verdict question saying what
     changed.
-- **Request changes.** Record the rework in `state.md` keyed by pull request
-  plus the verdict comment ID or reviewed head, then dispatch it with the
-  verdict's notes (a verdict card's full, unscrubbed note) as the brief
-  amendment in the pull request's kept worktree.
-  When the rework lands, post a new four-line `Fleet: hold` receipt at the new
-  head (and clear the rework record from `state.md`). An unadopted pull
-  request has no Executor: post the note and your findings on it for the
-  session that wrote it instead, and dispatch no rework unless the operator
-  asks. A `Fleet: hold` receipt after it spends the verdict, under
-  [references/merging.md](references/merging.md#unadopted-pull-requests).
+- **Request changes.** Recover or start rework under
+  [verdict-cards.md](references/verdict-cards.md#request-changes).
+  When rework lands, post a fresh four-line `Fleet: hold` at the new head
+  before clearing the rework record. For unadopted pull requests follow
+  [merging.md](references/merging.md#unadopted-pull-requests) instead.
 
 ## Pull-forward
 
@@ -427,63 +425,53 @@ and tighten vague Scope or Verification.
 
 ## Operator attention
 
-**One channel.** Post each `Decision`, doable-now `Human action`, `Alert`,
-and Stall notice once, through Impeccable Loop as its own instructions say, in
-the Loop workspace the charter records, or in the Captain's chat when Loop
-can't take it (no tools, no recorded workspace, or a failed post). A
-`Human action` the operator cannot do yet stays only in `state.md` and posts
-once it becomes doable. Time of day never matters; only what the operator has
-said does. Before posting a `Decision` that weighs technical approaches, a tool
-or pattern, or a consequential tradeoff, run `ce-pov` first under the question
-rule in [references/briefs.md](references/briefs.md).
+**One channel.** Deliver decisions, alerts, doable human actions and heads-ups
+once through `loop.post` in the charter workspace under Loop's rules. Check
+Loop and visible chat for prior requests and resolutions first. Run `ce-pov`
+before asking about approaches, tools, patterns or consequential tradeoffs.
+Respond to discussion with `loop.reply`. Only an answer decides.
 
-A routine `Human action`, such as a post-merge local skill sync, blocks only
-work that depends on it: it never freezes pushes or merges, triggers a Stall
-notice, or keeps the wake timer running. One tied to an Exposure or
-Merge-gone-wrong event stays linked to its `Alert`.
+Check delivery, including uploads and picture readback. On uncertain results,
+reconcile by returned ID or key before retrying. With missing tools or
+workspace, `ask-in-chat`, `loop.connected: false` or failed delivery, use the
+Captain's chat. Withdraw only your own matching open card by ID when Loop
+allows. Ignore obsolete answers for resolved work. Reconcile chat answers
+before acting on later cards. Without prior history a request may need
+repeating. Silence grants nothing.
 
-**Catch-up.** When the operator asks what needs them or how things are going,
-give four short parts: what merged, what is held for a verdict (unadopted
-pull requests awaiting your review included), what is in flight, and what
-needs them (unadopted pull requests whose card awaits the operator included). Then walk open decisions one at a time.
+**Heads-ups.** In the same step as any choice you make on your own that
+changes merge order, scope, spend or a worker's run, link the item and say
+what changed, why, the tradeoff and what continues. Routine green merges and
+mechanical retries alone do not qualify. Use a non-blocking `choose` with
+`keep` recommended and `revise` requesting a note. Give each option a detail
+explaining its effect. Continue without acknowledgment. Apply revisions under
+step 3 within authority. A heads-up grants no spend, bypass or scope expansion.
 
-**Unread autonomous calls.** As soon as you record an entry in
-`## Unread Autonomous Calls` in `state.md`, post it as a non-blocking Loop card
-saying work continues under the recorded choice, and store the card ID on the
-entry, as [references/state-file.md](references/state-file.md#unread-autonomous-calls)
-says; it also says how a Loop answer or a chat reply clears the entry. At
-every check-in (a catch-up, after its four parts and before open decisions; a
-quick check-in; an open-item walkthrough; or `grill-me`), present remaining
-entries as **Autonomous calls since last check-in**: **Problem**, **Decision**,
-and **Tradeoffs** for each, with its PR or issue link.
+**Human actions.** Keep blocked ones with their prerequisite in `state.md`.
+Deliver once doable and remove after confirmed handoff. Check completion in
+the owning conversation before dependent work. Routine actions never keep
+the timer running or stop unrelated work. Link incident actions to the alert.
 
-**Alerts** interrupt the operator, and only for two conditions. Contain each
-one within your own authority first:
+**Alerts.** Interrupt only for these events. Contain first, within authority.
 
-- **Exposure.** A secret, credential, or private data reached a public
-  repository, seen in a GitHub secret-scanning alert or in text the Captain
-  read. Stop all pushes to that repository by stopping or amending every
-  worker that pushes there.
-- **A Captain merge went wrong.** A rebase reverted work on the default
-  branch, default-branch CI went red after a Captain merge, or a merge lacked
-  valid authority. Load [references/merging.md](references/merging.md)
-  before judging a merged pull request's merge authority. Stop merging in
-  that repository and open a revert pull request from a separate worktree (or
-  via an Executor), held like anything the Captain wrote.
+- **Exposure.** A GitHub secret-scanning alert or text you read shows a secret,
+  credential or private data reached a public repository. Stop all pushes
+  there. Amend affected briefs with the incident and restriction before
+  stopping workers or directing them to stop pushing.
+- **A Captain merge went wrong.** A rebase reverted default-branch work,
+  default-branch CI went red after a Captain merge, or the merge lacked
+  authority under [merging.md](references/merging.md). Stop merges in that
+  repository. Mark the incident and stop on its pre-merge record before
+  recovery. Open a held revert PR from a separate worktree or via an Executor.
 
-Then post it under the one-channel rule and record it as an `Alert` naming
-its containment scope. Never send it again while that entry is open. Its
-containment stays in force until the operator answers it by name. A lasting
-rule in the answer, such as "resume merging, that job is flaky", goes into the
-charter.
+Deliver one alert naming incident and containment scope. Follow
+[state-file.md](references/state-file.md#containment) across restarts.
+Only an explicit operator release naming the incident lifts the stop.
 
-**Stall notice.** When no work can move, because everything left waits on
-the operator, a usage limit, or expired GitHub or Orca authentication, post
-one under the one-channel rule. It clears automatically when live facts show
-work can move.
-
-Everything else waits for the catch-up, including a merge made outside the
-fleet and a second Captain that stood down.
+**Catch-up.** On request give four short parts from live facts, questions and
+chat. Report what merged, what is held, what is in flight and what needs the
+operator. Include unadopted PRs awaiting review or a verdict. Outside merges
+and a second Captain standing down can wait for this report.
 
 ## Wake timer
 
@@ -498,7 +486,7 @@ Keep the wake timer running while any of these counts is nonzero:
 
 Its detached loop wakes the Captain when
 [scripts/pr-check.py](scripts/pr-check.py) sees pull-request state move, plus
-a heartbeat while workers are active and a periodic sweep. The timer belongs
+a heartbeat and a periodic sweep. The timer belongs
 to this session alone (never a scheduler that starts a second Captain), never
 names a pull request number or dispatch ID, and lets the Captain end its turn
 so Orca shows it `done`. Load [references/wake-timer.md](references/wake-timer.md) before

@@ -50,7 +50,13 @@ branch name, or comment body into `$state`. The loop sends the wake line when:
   50 merged pull requests. A failed sweep wake retries as a sweep at the next
   poll.
 
-At step 9 of every wake, `touch "$state/wake-heartbeat"` while any active
+At step 9, after posts, answers and withdrawals, refresh the open verdict
+count from Loop under wake step 3. Count only open verdict cards for live
+holds. If discovery or readback is incomplete, keep the heartbeat for any
+such hold that might still have one. A dismissal ends that card's heartbeat
+but the held pull request still counts toward running the timer.
+
+At this step `touch "$state/wake-heartbeat"` while any active
 worker exists, any verdict card is open, or any unadopted pull request awaits
 the Captain's review, and `rm -f` it otherwise. An open card keeps the
 heartbeat because a Loop answer changes nothing on GitHub for `pr-check.py` to
@@ -196,9 +202,9 @@ report the failed check in the catch-up.
     and bounded startup verification.
   - If neither a native idle-safe daemon timer nor a detached external wake
     loop is available, do not fall back to an in-turn sleep or polling loop
-    that holds the session `working`. Record the limitation as a `Decision`
-    entry in `Open decisions` in `state.md` and report to the operator that
-    manual wakes or an external session-targeted trigger are needed.
+    that holds the session `working`. Ask once under Operator attention whether
+    the operator will wake the Captain manually or arrange an external trigger
+    targeting this session.
 
 ## Detached wake loop
 

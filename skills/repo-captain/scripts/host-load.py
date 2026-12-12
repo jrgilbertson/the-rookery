@@ -24,8 +24,7 @@ import sys
 START, WAIT = 0, 3
 
 
-def cpus() -> int | None:
-    """CPUs this process may run on: its affinity where the platform reports one, else every CPU."""
+def usable_cpus() -> int | None:
     process_cpu_count = getattr(os, "process_cpu_count", None)
     count = process_cpu_count() if process_cpu_count else None
     if not count and hasattr(os, "sched_getaffinity"):
@@ -34,7 +33,7 @@ def cpus() -> int | None:
 
 
 def readings() -> tuple[float, int]:
-    load1, count = os.getloadavg()[0], cpus()
+    load1, count = os.getloadavg()[0], usable_cpus()
     if not count:
         raise OSError("no CPU count")
     return load1, count

@@ -495,6 +495,7 @@ Keep the wake timer running while any of these counts is nonzero:
   CI on their merge commit
 - held pull requests the Captain owns
 - unadopted pull requests awaiting the Captain's review or the operator's verdict
+- starts the host-load gate held, and released workers awaiting their condition
 
 Its detached loop wakes the Captain when
 [scripts/pr-check.py](scripts/pr-check.py) sees pull-request state move, plus

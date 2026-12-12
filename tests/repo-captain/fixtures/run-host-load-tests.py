@@ -47,7 +47,7 @@ def stand_in(load: float | Exception = 10.0, process=ABSENT, affinity=ABSENT, to
     def getloadavg():
         if isinstance(load, Exception):
             raise load
-        return (load, load, load)
+        return (load, load * 10 + 1, load * 10 + 1)
 
     fake = types.SimpleNamespace(getloadavg=getloadavg, cpu_count=lambda: total)
     if process is not ABSENT:

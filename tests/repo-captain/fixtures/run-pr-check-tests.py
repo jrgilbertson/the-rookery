@@ -79,6 +79,8 @@ else:
         for field in ("headRefName", "isCrossRepository"):
             if not re.search(rf"\b{field}\b", query):
                 pr.pop(field, None)
+        if not re.search(r"\bnumber\b[^{]*\bbody\b", query):  # GitHub omits an unrequested pull-request body
+            pr.pop("body", None)
         threads = pr["reviewThreads"]["nodes"]
         if thread_window is None:
             threads = []
@@ -554,6 +556,33 @@ def test_fork_never_ignored() -> None:
     shutil.rmtree(h.root)
 
 
+def test_ownerless_mark() -> None:
+    h = Harness(temp_root())
+    owned = "Summary\r\nOwner: repo-captain · Author: executor · Operator: " + OPERATOR + "\r\n" + PAYLOAD
+    h.open[0]["body"] = owned
+    h.open[1]["body"] = PAYLOAD + "\n  Owner: repo-captain · Author: executor · Operator: " + OPERATOR + "\n> Owner: x"
+    h.open += [open_pr(3), open_pr(4)]
+    h.open[2]["isCrossRepository"] = True
+    h.open[3]["headRefName"] = "worker/live"
+    h.ignore("worker/live\n")
+    result = h.run()
+    check(result.returncode == 10, f"ownerless: first run should wake, got {result.returncode}: {result.stderr}")
+    delta = h.delta() if result.returncode == 10 else {}
+    check(delta.get("ownerless") == ["2"], f"ownerless: want only the unowned same-repository PR 2, got {delta}")
+    (h.state / "pr-delta.json").unlink()
+    h.open[0]["headRefOid"] = "c" * 40
+    result = h.run()
+    check(result.returncode == 10, f"ownerless: a push to PR 1 should wake, got {result.returncode}")
+    delta = h.delta() if result.returncode == 10 else {}
+    check(delta.get("open") == {"1": ["headRefOid"]} and delta.get("ownerless") == ["2"],
+          f"ownerless: a delta caused by another PR lost the unmoved ownerless PR: {delta}")
+    for name in ("pr-delta.json", "pr-snapshot.json"):
+        text = (h.state / name).read_text(encoding="utf-8")
+        for marker in ("Owner:", "Summary", "rm -rf", "pwned"):
+            check(marker not in text, f"{name} contains body text {marker!r}")
+    shutil.rmtree(h.root)
+
+
 def test_errors_fail_closed() -> None:
     h = Harness(temp_root())
     baseline(h, "errors")
@@ -968,6 +997,7 @@ def main() -> int:
         test_ignored_branch_is_silent,
         test_ignored_beside_unignored,
         test_fork_never_ignored,
+        test_ownerless_mark,
         test_errors_fail_closed,
         test_static_read_only,
         test_wake_snippets_lint,

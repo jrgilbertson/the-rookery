@@ -49,12 +49,22 @@ Every other finding is minor, such as wording, naming, style, a missing test
 on a low-risk path, or a cleanup a follow-up issue can carry. Minor findings
 never move the call away from `Ready to merge`; list them on the card.
 
+**Get a second opinion before every card.** Run `ce-pov` on whether to merge
+this head, giving it the diff, the plan or Verification, and your findings,
+but not your call, so its skepticism is its own. When its position matches
+your call, post that call. When it differs, re-check the point it raises: post
+the call the evidence then supports, or `Your call` with both positions in the
+notes when it still cannot settle it. A card that recommends `merge` names
+what the second opinion checked and found.
+
 ## Posting the card
 
 Post a stock `choose` card as Loop's own instructions say:
 
-- options `merge` and `request-changes`, with a note asked for on
-  `request-changes`;
+- options `merge` and `request-changes`, each with a `detail` line saying
+  what happens next (`merge`: the Captain merges once the merge gate passes;
+  `request-changes`: the pull request goes back to its Executor with the
+  note), and a note asked for on `request-changes`;
 - `recommended` is `merge` for `Ready to merge`, `request-changes` for
   `Not ready`, and absent for `Your call`;
 - `recipient` is the operator, and `question_key` is

@@ -37,6 +37,7 @@ def load_script():
     spec = importlib.util.spec_from_file_location("host_load", SCRIPT)
     assert spec and spec.loader
     module = importlib.util.module_from_spec(spec)
+    sys.dont_write_bytecode = True  # keep the import from leaving a __pycache__ in the skill's scripts
     spec.loader.exec_module(module)
     return module
 

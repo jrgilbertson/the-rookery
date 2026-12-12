@@ -12,13 +12,18 @@ overlap, worktree, and alert rules stay in `SKILL.md`.
   host.
 - **Rework on an existing pull request.** Reuse the pull request's kept
   worktree (`--worktree <selector>`, omitting `--repo`), and adopt a live
-  worker already in it rather than start a second.
+  worker already in it rather than start a second. The brief asks the worker
+  to merge the default branch only for a conflict or for a fix that exists
+  only there, and points to the repository's own merge policy rather than
+  restating it.
 - **UI/UX leaves.** Run a UI/UX leaf and its rework on the Captain's own
   machine, so the Captain can read its screenshot to attach it to the
   verdict card.
 
 ## Worker brief template
 
+A brief carries no host, load, CPU or pacing numbers: the Captain gates starts
+with `scripts/host-load.py`, and a repository's own queue paces its runs.
 Every brief carries:
 
 - the leaf and the file list the overlap check uses (for a planned leaf, the

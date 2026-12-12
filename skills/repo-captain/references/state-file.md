@@ -9,8 +9,6 @@ rewrite it from live facts and the surviving records.
 
 - **Holder line** (the Captain session's Orca session ID): persistent;
   overwritten only on Captain takeover.
-- **Active wake-timer ID** (for native daemon timers): updated on change,
-  cleared when the timer stops, never modified on stand-down.
 - **In-flight briefs and amendments**, each recording the worker's branch or
   worktree or Orca dispatch ID, the merge-order prerequisite its pull request
   waits on, if any, the Loop card ID when the work came from a card another

@@ -150,13 +150,12 @@ report the failed check in the catch-up.
   duplicates. For all deliberate stops below use `kill -USR1` on verified
   loops so their shutdown cannot overwrite another loop's exit record.
   - **Recovery in Step 1 or nonzero counts in Step 9 (sole Captain confirmed):**
-    Stop the loops in `other` left by a replaced Captain. If `matching`
-    lists any loops, keep one (preferring the PID in `$state/wake.pid`),
-    stop any extras, and atomically sync
-    `$state/wake.pid` without launching another loop. Launch the detached
-    loop below only when zero valid loops match this session's exact target.
-    Report any death since Step 1 the same way before launching, because
-    the launch removes `wake-exit`.
+    Report any death since Step 1 before replacing the PID or clearing the
+    record. Stop the loops in `other` left by a replaced Captain. If
+    `matching` lists any loops, keep one (preferring the PID in `wake.pid`)
+    and stop any extras. When adopting a survivor, clear the previous loop's
+    reported `wake-exit` and atomically sync `wake.pid`. Only when `matching`
+    is empty, launch the detached loop below, which clears `wake-exit`.
     On Antigravity, once a loop for this target is confirmed running, stop
     every Captain wake cron in `manage_task` list with `manage_task` kill,
     whether the fallback below armed it or an earlier rule kept it beside the

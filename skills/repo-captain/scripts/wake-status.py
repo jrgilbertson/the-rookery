@@ -21,30 +21,32 @@ def main(state, target):
     directory = Path(state)
     recorded = read(directory / "wake.pid")
     pid = int(recorded) if recorded and recorded.strip().isdecimal() else None
-    # BSD ps uses -U to select a user. Include the calling shell and its parent
-    # in the exclusion even if the launch command itself contains the prompt.
+    # BSD ps uses -U to select a user.
     selector = "-u" if sys.platform.startswith("linux") else "-U"
     table = subprocess.check_output(
         ["ps", "-ww", selector, str(os.getuid()), "-o", "pid=,ppid=,args="],
         text=True, errors="replace", timeout=5,
     )
-    parent = os.getppid()
-    excluded = {os.getpid(), parent}
+    caller_pid = os.getppid()
+    launcher_pids = {os.getpid(), caller_pid}
+    delimiter = f" wake {state} "
     matching, other = [], []
     for line in table.splitlines():
         fields = line.split(None, 2)
         if len(fields) != 3:
             continue
         candidate, ppid, args = fields
-        if int(candidate) == parent:
-            excluded.add(int(ppid))
-        command, sep, destination = args.rstrip().rpartition(f" wake {state} ")
-        if not sep or not destination or len(destination.split()) != 1:
+        if int(candidate) == caller_pid:
+            launcher_pids.add(int(ppid))
+        if not args.startswith("sh -c "):
             continue
-        if command.startswith("sh -c ") and "Wake: run the repo-captain wake routine." in command:
+        command, sep, destination = args.rstrip().rpartition(delimiter)
+        if not sep or len(destination.split()) != 1:
+            continue
+        if "Wake: run the repo-captain wake routine." in command:
             (matching if destination == target else other).append(int(candidate))
-    matching = [p for p in matching if p not in excluded]
-    other = [p for p in other if p not in excluded]
+    matching = [p for p in matching if p not in launcher_pids]
+    other = [p for p in other if p not in launcher_pids]
     record = read(directory / "wake-exit")
     if pid in matching:
         status = "running"

@@ -763,9 +763,6 @@ def wake_status(state: Path, target: str, code: int = 1, **kwargs) -> dict:
 def test_wake_status() -> None:
     state = temp_root()
     check(wake_status(state, "term_9").get("status") == "unarmed", "first start should not report a death")
-    (state / "wake.pid").write_text(str(os.getpid()), encoding="utf-8")
-    status = wake_status(state, "term_9")
-    check(status.get("status") == "dead" and not status.get("matching"), f"accepted a reused PID: {status}")
     check(not wake_status(state, "", code=2), "empty target should refuse a scan")
     check(not wake_status(state, "term_9", code=2, env={"PATH": str(state)}), "missing ps should refuse a scan")
     shutil.rmtree(state)
@@ -857,8 +854,15 @@ def interrupt_loop(sig: signal.Signals, block: str) -> None:
         check(live.get("status") == "running" and live.get("matching") == [pid],
               f"expected the fixture loop before SIGKILL, got {live}")
         other = wake_status(state, target + "0")
-        check(other.get("other") == [pid] and not other.get("matching"),
+        check(other.get("status") == "other-target" and other.get("other") == [pid] and not other.get("matching"),
               f"a different target must not claim the loop, got {other}")
+        (state / "wake.pid").write_text(str(child), encoding="utf-8")
+        reused = wake_status(state, target)
+        check(reused.get("status") == "dead" and reused.get("matching") == [pid],
+              f"reused PID should leave a surviving loop available for adoption, got {reused}")
+        (state / "wake.pid").write_text(str(pid), encoding="utf-8")
+    elif sig == signal.SIGUSR1:
+        (state / "wake-exit").write_text("reason=previous\n", encoding="utf-8")
     os.kill(pid, sig)
     wait_for_exit(pid, 3)
     try:
@@ -874,7 +878,7 @@ def interrupt_loop(sig: signal.Signals, block: str) -> None:
         check(status.get("status") == "dead" and status.get("exit", "") is None,
               f"SIGKILL should report a dead loop with no record, got {status}")
     elif sig == signal.SIGUSR1:
-        check(not (state / "wake-exit").exists(), "deliberate retirement wrote an exit record")
+        check(exit_record(root) == "reason=previous\n", "deliberate retirement changed another loop's record")
     else:
         record = exit_record(root)
         expected = f"at=2026-01-02T03:04:05Z\nreason=signal-{sig.name[3:]}\nerror:\n\n"

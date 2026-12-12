@@ -47,14 +47,18 @@ Every brief carries:
 - the bot rule and the scrub rule from `SKILL.md`'s Rules for every step
 - the question rule, naming the charter's Loop workspace: ask the operator
   through Impeccable Loop as Loop's own instructions say, in that workspace.
-  Ask the Captain with `orca orchestration ask` first when the charter may
-  already settle the question (scope, overlap, or an earlier operator
-  decision), and whenever Loop can't take it (no tools, no workspace named, or
-  a failed post). Before asking the operator to choose between technical
-  approaches, adopt a tool or pattern, or weigh a consequential tradeoff, run
-  `ce-pov` first so the Loop card leads with a grounded recommendation and
-  real alternatives; skip `ce-pov` for simple approvals, missing facts, or
-  open product scoping.
+  This holds when the operator works with the worker directly: "directly"
+  means the operator, not the Captain, answers its questions, and it asks in
+  chat only when the operator says so. Ask the Captain with
+  `orca orchestration ask` first when the charter may already settle the
+  question (scope, overlap, or an earlier operator decision), and whenever Loop can't
+  take it (no tools, no workspace named, or a failed post). Before asking the
+  operator to choose between technical approaches, adopt a tool or pattern, or
+  weigh a consequential tradeoff, run `ce-pov` first so the Loop card leads
+  with a grounded recommendation and real alternatives; skip `ce-pov` for
+  simple approvals, missing facts, or open product scoping. A product or UX
+  recommendation names the established pattern or official documentation
+  behind it, and each UX choice goes on a `pick` card with a mock per option.
 - the instruction to show evidence beside each Verification item in the pull
   request body
 - the instruction to keep local service and database stacks running through

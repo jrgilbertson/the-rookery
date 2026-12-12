@@ -81,7 +81,9 @@ entry. Showing an entry never clears it.
 Right after writing an entry, when the charter records a Loop workspace and
 Loop's tools are present, post one card for it there as Loop's own
 instructions say: a `choose` card with `keep` (recommended) and `revise`
-options, not blocking, with its own `question_key`. Its notes carry the
+options, each with a `detail` line saying what happens next (`keep`: the
+entry clears and work stays on the recorded choice; `revise`: the Captain
+carries out or records the follow-up from the note), not blocking, with its own `question_key`. Its notes carry the
 entry's **Problem**, **Decision**, and **Tradeoffs**, say that work continues
 under the recorded choice, and ask for a note with `revise`. Write the
 returned card ID on the entry's `Loop:` line; when the post fails, write no

@@ -10,6 +10,56 @@ status prints one JSON object and exits 0 for `running`, 1 for
 `other-target`, `unarmed` or `dead`, and 2 when the check itself failed.
 start and stop print that object first, before they clear any file, then one
 JSON object saying what they did. Any failed check exits 2.
+
+The loop runs pr-check.py every 180 seconds and sends the wake line when it
+exits 10, after 30 minutes since the last wake while $state/wake-heartbeat
+exists, and every 2 hours as a sweep on its own clock, so steady delta wakes
+never postpone it. Before a sweep wake it deletes any unclaimed
+pr-delta.json, even one written on the same tick, so the Captain rereads
+everything. The sweep catches what pr-check.py's query windows miss: review
+threads older than a pull request's newest 50, and merges pushed out of the
+newest 50 merged pull requests. A failed sweep wake retries as a sweep at the
+next poll.
+
+A send queues the wake behind a running turn, so the loop sends a delta wake
+only when pr-delta.json did not exist before the poll or the Captain claimed
+it while the poll ran. An unclaimed file means a wake for it is already
+queued or running, and pr-check.py has unioned the new change into it, so a
+second wake would only reread the same file. Heartbeat and sweep wakes are
+not coalesced.
+
+A failed send is retried at the next poll unless Orca answers with one of
+the two errors it documents as permanent for that exact target:
+terminal_handle_stale (handles are runtime-scoped, and after an Orca restart
+Orca issues a replacement and never revives the old handle) and
+terminal_unsupported_for_agent_session (the target is a chat session's
+terminal handle, which terminal commands can never address). Everything else
+is retried, including agent_unknown and terminal_not_writable: Orca keeps a
+closed chat's record and can reopen it under the same session ID, and a
+disconnected terminal can reattach. A loop left running after its Captain is
+gone is stopped by the next start's deduplication or by stop.
+
+Before the loop exits on its own or on TERM, HUP or INT, it writes
+$state/wake-exit through a temporary file and a rename, as it writes
+wake.pid. Its reason is send-refused after one of the two permanent errors,
+sleep-failed when its timer stops working, pid-write-failed when it cannot
+record its PID, or signal-TERM, signal-HUP or signal-INT. The shell waits for
+each slow command with an interruptible `wait`, so it can stop the child and
+record the signal even during a sleep, poll or send. USR1 is the deliberate
+stop and leaves no record, so retiring a duplicate cannot overwrite the
+record of the loop that stays.
+
+start launches the loop in a new session, because Codex ends a plain
+background job when the command that started it returns, and first resets
+TERM, HUP, INT and USR1 to their defaults, because a non-interactive shell
+cannot trap a signal it inherited as ignored. Where `systemd-run --user`
+works, the loop also gets its own transient user scope. When Orca evicts a
+chat session, the systemd scope its processes run in stops and takes every
+process in it, and a new session does not leave that scope. Elsewhere, as on
+macOS, the loop starts in the caller's scope.
+
+target checks the Orca session first, because a structured chat session also
+exports a structworker_* terminal handle that `orca terminal send` rejects.
 """
 
 import argparse

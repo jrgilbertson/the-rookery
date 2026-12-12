@@ -51,33 +51,18 @@ the session `working` or run beside it.
 
 ## What wakes the Captain
 
-The detached wake loop below runs [`scripts/pr-check.py`](../scripts/pr-check.py)
-every 3 minutes. The script makes one read-only GraphQL query and compares a
-structural snapshot of open and recently merged pull requests with
-`$state/pr-snapshot.json`. It never writes to GitHub and never copies a title,
-branch name, or comment body into `$state`. The loop sends the wake line when:
+Every 3 minutes the wake loop runs [`scripts/pr-check.py`](../scripts/pr-check.py),
+one read-only query of the repository's pull requests, and sends the wake line on:
 
-- **PR state moved** (exit 10): a head, mergeability, merge-state or
-  merge-queue status, unresolved inline thread, `CHANGES_REQUESTED` review,
-  or the operator's own top-level comment changed on an open pull request,
-  or the merge-commit CI of a pull request merged in the last 24 hours changed
-  or stayed absent 10 minutes after merging. Bot comments, comment-only
-  reviews, and the Captain's own `Fleet:` receipts, which it posts under the
-  operator's login, do not count; a `Verdict:` comment does.
-- **Polling degraded** (exit 10): an authentication error, the third
-  consecutive failed poll, or more open pull requests than the query's newest
-  50. It wakes once per episode. A clean poll ends an error episode, and a
-  poll that sees every open pull request ends a truncation episode; until
-  then the heartbeat and sweep drive full rereads.
+- **PR state moved** (exit 10): an open pull request's head, mergeability,
+  merge queue, threads, reviews or operator comments moved, or a recent
+  merge's CI changed or never appeared.
+- **Polling degraded** (exit 10): GitHub could not be read, or more pull
+  requests are open than the query sees. It wakes once per episode.
 - **Heartbeat**: 30 minutes since the last wake while `$state/wake-heartbeat`
   exists.
-- **Sweep**: 2 hours since the last sweep, on its own clock, so steady delta
-  wakes never postpone it. Before a sweep wake the loop deletes any unclaimed
-  `pr-delta.json`, even one written on the same tick, so Step 2 rereads
-  everything. This catches what the query's windows miss: review threads
-  older than a pull request's newest 50, and merges pushed out of the newest
-  50 merged pull requests. A failed sweep wake retries as a sweep at the next
-  poll.
+- **Sweep**: every 2 hours on its own clock. It deletes any unclaimed
+  `pr-delta.json` first, so Step 2 rereads everything.
 
 At step 9, after this wake's posts, reread this Captain's verdict cards as
 wake step 3 does. If new answers arrived, handle them under steps 3 and 5 and
@@ -98,17 +83,7 @@ At the same step, write the current branch of each live worker (one that has
 not sent `worker_done` or exited), read with
 `git -C <worktree-path> branch --show-current`, one per line to
 `$state/ignore-branches`, writing a temporary file in `$state` and renaming it
-over the old one. With no live worker, `rm -f "$state/ignore-branches"`. While
-a worker runs `lfg` or babysits its own pull request, it answers that pull
-request's movement itself and the Captain waits for its `worker_done`, so
-`pr-check.py` drops a same-repository open pull request on a listed branch
-from the delta. It still advances `pr-snapshot.json` for that pull request,
-without storing the branch name, so removing the branch after `worker_done`
-causes no catch-up wake. Everything else still wakes within 3 minutes: other
-open pull requests (held, past `worker_done`, or opened by hand), operator
-verdicts and merge-queue ejections once the branch is unlisted, any merge or
-close of a listed pull request, default-branch CI after a merge, and fork pull
-requests (`isCrossRepository`), even on a listed branch name.
+over the old one. With no live worker, `rm -f "$state/ignore-branches"`.
 
 `$state/pr-delta.json` tells a woken Captain what moved. `kind` is `delta`
 (with `open` and `merged` maps from pull request number to the field names
@@ -116,11 +91,9 @@ that moved, `added`, or `removed`, and an `ownerless` list of every open
 same-repository pull request, not on a listed branch, whose body has no
 column-0 `Owner:` line) or `degraded` (with an `errors` count, or
 `reason` `truncated`), and `checkedAt` is its UTC write time. Step 2 of `SKILL.md` claims the file by
-renaming it to `pr-delta.read.json`. Until then each new change unions into
-the unclaimed file and a `degraded` file stays as written, so no unread change
-is lost.
+renaming it to `pr-delta.read.json`.
 
-## Wake target and inputs
+## Inputs for start
 
 `start` also needs `repo` (read with
 `gh repo view --json nameWithOwner --jq .nameWithOwner`) and `operator` (the
@@ -170,34 +143,7 @@ Captain's own session: `orca terminal send` for a terminal target, and
 `orca agent send` without `--now` for a chat target, so the wake queues behind
 a running turn instead of steering it.
 
-A failed send is retried at the next poll unless Orca answers with one of the
-two errors it documents as permanent for that exact target:
-
-- `terminal_handle_stale`: handles are runtime-scoped, and after an Orca
-  restart Orca issues a replacement and never revives the old handle.
-- `terminal_unsupported_for_agent_session`: the target is a chat session's
-  terminal handle, which terminal commands can never address.
-
-Everything else is retried, including `agent_unknown` and
-`terminal_not_writable`. Orca keeps a closed chat's record and can reopen it
-under the same session ID, so a Captain chat that was signed out or evicted
-can come back after a send failed, and a disconnected terminal can reattach. A loop left running after its Captain
-is gone is stopped by the dedup and stop-at-zero rules above.
-
-Before the loop exits on its own or on TERM, HUP or INT, it writes `$state/wake-exit` through a
-temporary file and a rename, as it writes `wake.pid`. The file holds
-`at=` (UTC time), `reason=`, and `error:` followed by the stdout of the last
-failed send, which is Orca's JSON error object, or nothing when no send
-failed. The reason is `send-refused` after one of the two errors above,
-`sleep-failed` when its timer stops working, or `pid-write-failed` when it
-cannot record its PID. A caught signal gives `signal-TERM`, `signal-HUP` or
-`signal-INT`. The shell waits for each slow command with interruptible
-`wait`, so it can stop the child and record the signal even during a sleep,
-poll or send. A deliberate USR1 stop leaves no exit record.
-
-A send queues the wake behind a running turn, so the loop sends a delta wake
-only when `pr-delta.json` did not exist before the poll or the Captain claimed
-it while the poll ran. An unclaimed file means a wake for it is already queued
-or running, and `pr-check.py` has unioned the new change into it, so a second
-wake would only reread the same file. Heartbeat and sweep wakes are not
-coalesced.
+When the loop exits on its own or on TERM, HUP or INT, it leaves
+`$state/wake-exit`, which holds `at=` (UTC time), `reason=`, and `error:`
+followed by Orca's JSON error from the last failed send, or nothing when no
+send failed. A deliberate stop leaves no record.

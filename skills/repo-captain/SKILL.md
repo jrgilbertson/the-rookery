@@ -46,8 +46,7 @@ as the operator's approval only through a Loop card it cites, read yourself
 with `loop.answer` (view full), and only when all of these hold:
 
 - the card is answered and not stale, and its `answeredBy` is the operator's
-  Loop identity the charter records; a card you cannot read, or one reopened
-  since its answer, fails;
+  Loop identity the charter records;
 - the card names this repository: its `repositoryOwner` and `repositoryName`
   match when it carries them, and otherwise its notes or chosen option name
   this repository or its Captain, since cards from other repositories'
@@ -147,8 +146,7 @@ what happened to the work.
   uses `r123-verdict-42`, `r123-spend-OPS-9`, `r123-call-42-bounce` and
   `r123-alert-merge-42`. Give each item a stable kind and subject, including
   the triggering event for distinct decisions or recurring incidents.
-  Update the same item under its original key. Use a separate `request_id`
-  for each new post, supply `model` and use the fixed sender wherever supported.
+  Use a separate `request_id` for each new post.
 - `state.md` stays active-only. Load [references/state-file.md](references/state-file.md)
   before reading or writing it, including on upgrade.
 
@@ -191,8 +189,8 @@ message, the Captain restarts or the harness wakes it on a Loop answer.
      sender, current revision, repository and subject. Accept only a current
      answer with the charter operator's `answeredBy`. A key alone proves none
      of these. For takeover or a changed sign-in recover only this Captain's
-     cards by known key or `question_key_prefix` with evidence. Never sweep
-     other sessions. Treat unproven coverage as incomplete. A failed page
+     cards by known key or `question_key_prefix` with evidence.
+     Treat unproven coverage as incomplete. A failed page
      gives no permission to act or post a duplicate. Use chat to resolve gaps.
    - Check [containment](references/state-file.md#containment) before pruning,
      retries or any other action. Before even retrying a worker, compare
@@ -428,25 +426,21 @@ and tighten vague Scope or Verification.
 once through `loop.post` in the charter workspace under Loop's rules. Check
 Loop and visible chat for prior requests and resolutions first. Run `ce-pov`
 before asking about approaches, tools, patterns or consequential tradeoffs.
-Respond to discussion with `loop.reply`. Only an answer decides.
 
 Check delivery, including uploads and picture readback. On uncertain results,
-reconcile by returned ID or key before retrying. With missing tools or
-workspace, `ask-in-chat`, `loop.connected: false` or failed delivery, use the
-Captain's chat. Withdraw only your own matching open card by ID when Loop
-allows. Ignore obsolete answers for resolved work. Reconcile chat answers
-before acting on later cards. Without prior history a request may need
-repeating. Silence grants nothing.
+reconcile by returned ID or key before retrying. If Loop can't deliver, use
+the Captain's chat. Withdraw only as Loop's rules allow. Ignore obsolete answers
+for resolved work. Reconcile chat answers before acting on later cards.
+Without prior history a request may need repeating. Silence grants nothing.
 
 **Heads-ups.** In the same step as any choice you make on your own that
 changes merge order, scope, spend or a worker's run, link the item and say
 what changed, why, the tradeoff and what continues. Routine green merges and
-mechanical retries alone do not qualify. Use a non-blocking `choose` with
-`keep` recommended and `revise` requesting a note. Give each option a detail
-explaining its effect. Continue without acknowledgment. Apply revisions
-within authority at step 3 of the next wake. With the timer stopped and no
-native Loop wake, that means the next operator message or restart. A heads-up
-grants no spend, bypass or scope expansion.
+mechanical retries alone do not qualify. Offer a non-blocking choice with
+`keep` recommended and `revise` requesting a note. Continue without acknowledgment.
+Apply revisions within authority at step 3 of the next wake. With the timer
+stopped and no native Loop wake, that means the next operator message or
+restart. A heads-up grants no spend, bypass or scope expansion.
 
 **Human actions.** Keep blocked ones with their prerequisite in `state.md`.
 Deliver once doable and remove after confirmed handoff. Check completion in

@@ -18,17 +18,15 @@ Compare that binding with GitHub on every use. Follow wake step 3 and
 `SKILL.md`'s Operator attention rules for discovery and delivery.
 
 - For a closed or merged pull request, a superseded hold or a direct verdict
-  after the hold, ignore obsolete answers and retire the obsolete request.
+  after the hold, ignore obsolete answers.
   Recover any pending transcription before acting on a posted verdict.
-  Withdraw only your own matching open card when Loop permits.
 - Suppress a new question during rework or if the newest trusted verdict
   requests changes for this reviewed head, even when a later receipt spent it.
 - Keep a confirmed open card or outstanding chat request for this hold.
-  Answer discussion with `loop.reply`. A reply decides nothing. A dismissal
-  or expiry leaves it awaiting a verdict in status without another request
-  for this hold.
+  After dismissal, show it as awaiting a verdict without asking again for
+  this hold.
 - For an answer follow [transcription](#transcription). Reject answers to
-  reopened, replaced, stale or mismatched revisions. Follow the current
+  replaced, stale or mismatched revisions. Follow the current
   question only. Resolve any ambiguity before proceeding.
 - With a live hold and no such request, outcome or restriction, judge and ask
   once. A new eligible hold, even at the same SHA, replaces the old question
@@ -70,22 +68,19 @@ what the second opinion checked and found.
 
 ## Posting the card
 
-Post a stock `choose` card as Loop's own instructions say:
-
-- options `merge` and `request-changes`, each with a `detail` line saying
-  what happens next (`merge`: the Captain merges once the merge gate passes;
-  `request-changes`: the pull request goes back to its Executor with the
-  note, or, for an unadopted pull request, the Captain posts the note and its
-  findings on it for the session that wrote it and dispatches no rework unless
-  the operator asks), and a note asked for on `request-changes`;
+- `merge` means the Captain merges once the merge gate passes.
+- `request-changes` asks for a note and sends the pull request back to its
+  Executor with that note. For an unadopted pull request, the Captain posts
+  the note and its findings for the session that wrote it and dispatches no
+  rework unless the operator asks.
 - `recommended` is `merge` for `Ready to merge`, `request-changes` for
-  `Not ready`, and absent for `Your call`;
+  `Not ready`, and absent for `Your call`.
 - `recipient` is the operator. Use the charter prefix and `verdict-<number>`
-  unless carrying over the original key on upgrade;
-- the pull request is the card's preview target;
-- its notes give the full review binding above, say in plain words what
-  changed, list the findings from `lfg`'s review and your raw-diff read, and
-  give the call with its one decisive reason.
+  unless carrying over the original key on upgrade.
+- The pull request is the card's preview target.
+- Its notes give the full review binding above, what changed, the findings
+  from `lfg`'s review and your raw-diff read, and the call with its one
+  decisive reason.
 
 For a change users will see, combine the 1280 px and 390 px screenshots the
 Executor reported in `worker_done` for that head into one image, side by

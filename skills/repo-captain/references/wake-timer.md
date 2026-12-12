@@ -131,14 +131,19 @@ report the failed check in the catch-up.
     PID in `$state/wake.pid`), `kill` any extras, and atomically sync
     `$state/wake.pid` without launching another loop. Launch the detached
     loop below only when zero valid loops match this session's exact target.
+    Before that launch, read `$state/wake-exit` if it exists and name the
+    exit, its time, and the error it recorded in this wake's reply or the
+    catch-up; the launch removes the file.
     On Antigravity, once a loop for this target is confirmed running, stop
     every Captain wake cron in `manage_task` list with `manage_task` kill,
     whether the fallback below armed it or an earlier rule kept it beside the
     loop, and clear its timer ID from `state.md` if one is recorded.
   - **Stop at zero (sole Captain confirmed, all counts zero):** `kill` every
     matching wake loop for `$state` (this session's target and any orphaned
-    stale targets) and
-    `rm -f "$state/wake.pid" "$state/wake-heartbeat" "$state/ignore-branches"`.
+    stale targets). Read `$state/wake-exit` if it exists and name the exit,
+    its time, and the error it recorded in this wake's reply or the catch-up.
+    Then
+    `rm -f "$state/wake.pid" "$state/wake-exit" "$state/wake-heartbeat" "$state/ignore-branches"`.
     On Antigravity, also stop every Captain wake cron in `manage_task` list
     with `manage_task` kill and clear the timer ID from `state.md`.
   - **Stand-down (Step 1 duplicate Captain):** `kill` only matching wake loops
@@ -205,9 +210,16 @@ inputs travel in its environment, so its command line still ends with
 
 ```sh
 [ -n "$state" ] && [ -n "$target" ] && [ -n "$check" ] && [ -n "$repo" ] && [ -n "$operator" ] &&
-rm -f "$state/wake.pid" &&
-setsid -f env PR_CHECK="$check" PR_REPO="$repo" PR_OPERATOR="$operator" sh -c 'tmp="$1/wake.pid.$$"
-  printf "%s\n" "$$" > "$tmp" && mv -f "$tmp" "$1/wake.pid" || { rm -f "$tmp"; exit 1; }
+rm -f "$state/wake.pid" "$state/wake-exit" &&
+setsid -f env PR_CHECK="$check" PR_REPO="$repo" PR_OPERATOR="$operator" sh -c 'dir=$1 err=
+  quit() {
+    rec="$dir/wake-exit.$$"
+    { printf "at=%s\nreason=%s\nerror:\n" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$1"; printf "%s\n" "$err"; } > "$rec" &&
+      mv -f "$rec" "$dir/wake-exit" || rm -f "$rec"
+    exit "$2"
+  }
+  tmp="$1/wake.pid.$$"
+  printf "%s\n" "$$" > "$tmp" && mv -f "$tmp" "$1/wake.pid" || { rm -f "$tmp"; quit pid-write-failed 1; }
   msg="Wake: run the repo-captain wake routine."
   last=$(date +%s) pending= sweep=
   last_sweep=$last
@@ -224,17 +236,19 @@ setsid -f env PR_CHECK="$check" PR_REPO="$repo" PR_OPERATOR="$operator" sh -c 't
     [ -n "$due" ] || continue
     if [ -n "$sweep" ]; then rm -f "$1/pr-delta.json"; fi
     case $2 in
-      orca_session_id:*) out=$(orca agent send --environment local "$2" "$msg" --json 2>&1) ;;
-      *) out=$(orca terminal send --environment local --terminal "$2" --enter --json --text "$msg" 2>&1) ;;
+      orca_session_id:*) out=$(orca agent send --environment local "$2" "$msg" --json 2>/dev/null) ;;
+      *) out=$(orca terminal send --environment local --terminal "$2" --enter --json --text "$msg" 2>/dev/null) ;;
     esac && {
       pending= last=$now
       if [ -n "$sweep" ]; then sweep= last_sweep=$now; fi
       continue
     }
+    err=$out
     case $out in
-      *terminal_not_writable*|*terminal_handle_stale*|*terminal_unsupported_for_agent_session*|*agent_unknown*) exit 0 ;;
+      *terminal_handle_stale*|*terminal_unsupported_for_agent_session*) quit send-refused 0 ;;
     esac
-  done' wake "$state" "$target" </dev/null >/dev/null 2>&1 &&
+  done
+  quit sleep-failed 1' wake "$state" "$target" </dev/null >/dev/null 2>&1 &&
 {
   i=0
   while [ "$i" -lt 20 ]; do
@@ -257,10 +271,30 @@ setsid -f env PR_CHECK="$check" PR_REPO="$repo" PR_OPERATOR="$operator" sh -c 't
 
 The child writes `wake.pid` atomically before entering the loop, and the
 bounded wait confirms that the new process is running for this exact state
-folder and wake target before returning success. The loop exits on its own
-once Orca reports the Captain's terminal closed, its chat unknown, or its
-target a chat session's terminal handle. Any other failed send, such as Orca
-restarting, is retried at the next poll.
+folder and wake target before returning success.
+
+A failed send is retried at the next poll unless Orca answers with one of the
+two errors it documents as permanent for that exact target:
+
+- `terminal_handle_stale`: handles are runtime-scoped, and after an Orca
+  restart Orca issues a replacement and never revives the old handle.
+- `terminal_unsupported_for_agent_session`: the target is a chat session's
+  terminal handle, which terminal commands can never address.
+
+Everything else is retried, including `agent_unknown` and
+`terminal_not_writable`. Orca keeps a closed chat's record and can reopen it
+under the same session ID, so a Captain chat that was signed out or evicted
+can come back after a send failed, and a disconnected terminal can reattach. A loop left running after its Captain
+is gone is stopped by the dedup and stop-at-zero rules above.
+
+Before the loop exits on its own, it writes `$state/wake-exit` through a
+temporary file and a rename, as it writes `wake.pid`. The file holds
+`at=` (UTC time), `reason=`, and `error:` followed by the stdout of the last
+failed send, which is Orca's JSON error object, or nothing when no send
+failed. The reason is `send-refused` after one of the two errors above,
+`sleep-failed` when its timer stops working, or `pid-write-failed` when it
+cannot record its PID. A loop stopped with `kill` writes nothing, because
+the rule that stopped it already knows why.
 
 A send queues the wake behind a running turn, so the loop sends a delta wake
 only when `pr-delta.json` did not exist before the poll or the Captain claimed

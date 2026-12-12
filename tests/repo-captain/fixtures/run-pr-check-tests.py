@@ -659,6 +659,7 @@ LOOP_STUBS = {
     "orca": r'''#!/bin/sh
 printf '%s\n' "$*" >> "$STUB_DIR/orca.log"
 if [ -e "$state/pr-delta.json" ]; then echo delta; else echo none; fi >> "$STUB_DIR/delta.log"
+if [ -e "$state/wake-exit" ]; then echo record; else echo clear; fi >> "$STUB_DIR/exit.log"
 if [ -e "$STUB_DIR/orca-fail" ]; then cat "$STUB_DIR/orca-fail"; rm -f "$STUB_DIR/orca-fail"; exit 1; fi
 # A woken Captain claims the delta at Step 2 by renaming it.
 if [ ! -e "$STUB_DIR/no-claim" ] && [ -e "$state/pr-delta.json" ]; then
@@ -684,6 +685,7 @@ fi
 exec REAL_LS "$@"
 ''',
     "date": r'''#!/bin/sh
+if [ "$1" = -u ]; then echo 2026-01-02T03:04:05Z; exit 0; fi
 n=$(($(cat "$STUB_DIR/dates" 2>/dev/null || echo 0) + 1))
 printf '%s\n' "$n" > "$STUB_DIR/dates"
 sed -n "${n}p" "$STUB_DIR/clock"
@@ -718,7 +720,8 @@ sys.exit(code)
 
 def run_loop(target: str, codes: list[int], clock: list[int], max_sleeps: int,
              heartbeat: bool = False, orca_fail: str | None = None, claim: bool = True,
-             claim_during: list[int] | None = None, claim_at_ls: bool = False) -> tuple[list[str], Path]:
+             claim_during: list[int] | None = None, claim_at_ls: bool = False,
+             stale_exit: bool = False) -> tuple[list[str], Path]:
     root = temp_root()
     bin_dir, stub, state = root / "bin", root / "stub", root / "state with space"
     for path in (bin_dir, stub, state):
@@ -734,6 +737,8 @@ def run_loop(target: str, codes: list[int], clock: list[int], max_sleeps: int,
     (stub / "max-sleeps").write_text(str(max_sleeps), encoding="utf-8")
     if heartbeat:
         (state / "wake-heartbeat").write_text("", encoding="utf-8")
+    if stale_exit:
+        (state / "wake-exit").write_text("at=stale\nreason=stale-record\n", encoding="utf-8")
     if orca_fail:
         (stub / "orca-fail").write_text(orca_fail, encoding="utf-8")
     if not claim:
@@ -769,6 +774,11 @@ def run_loop(target: str, codes: list[int], clock: list[int], max_sleeps: int,
     sends = log.read_text(encoding="utf-8").splitlines() if log.exists() else []
     check(not (root / "pwned").exists(), "a repository value became shell code in the wake loop")
     return sends, root
+
+
+def exit_record(root: Path) -> str:
+    path = root / "state with space" / "wake-exit"
+    return path.read_text(encoding="utf-8") if path.exists() else ""
 
 
 TARGET_ORCA_STUB = r'''#!/bin/sh
@@ -848,17 +858,40 @@ def test_wake_loop() -> None:
     check(sends == [terminal_send], f"without heartbeat only the 2-hour sweep should wake, sent {sends}")
     shutil.rmtree(root)
 
-    for error in ("terminal_handle_stale", "terminal_not_writable", "terminal_unsupported_for_agent_session",
-                  "agent_unknown"):
-        target = "orca_session_id:gone" if error == "agent_unknown" else "term_9"
-        sends, root = run_loop(target, codes=[10, 10, 10], clock=[0, 180, 360, 540], max_sleeps=3,
-                               orca_fail=f'{{"ok":false,"error":{{"code":"{error}"}}}}')
+    # Orca documents these two as permanent for the exact target the loop holds.
+    for error in ("terminal_handle_stale", "terminal_unsupported_for_agent_session"):
+        failure = f'{{"ok":false,"error":{{"code":"{error}"}}}}'
+        sends, root = run_loop("term_9", codes=[10, 10, 10], clock=[0, 180, 360, 540], max_sleeps=3,
+                               orca_fail=failure)
         check(len(sends) == 1, f"loop should exit after {error}, sent {len(sends)} wakes")
+        record = exit_record(root)
+        check(record.startswith("at=2026-01-02T03:04:05Z\nreason=send-refused\nerror:\n") and failure in record,
+              f"a refused send should leave a send-refused record with Orca's error, got {record!r}")
         shutil.rmtree(root)
 
+    # A disconnected terminal can reattach, so a not-writable send is retried at the next poll.
     sends, root = run_loop("term_9", codes=[10, 0], clock=[0, 180, 360], max_sleeps=2,
-                           orca_fail='{"ok":false,"error":{"code":"runtime_unavailable"}}')
+                           orca_fail='{"ok":false,"error":{"code":"terminal_not_writable"}}')
+    check(len(sends) == 2, f"a not-writable terminal's failed wake should be retried, sent {len(sends)}")
+    shutil.rmtree(root)
+
+    sends, root = run_loop("term_9", codes=[10, 0], clock=[0, 180, 360], max_sleeps=2,
+                           orca_fail='{"ok":false,"error":{"code":"runtime_unavailable"}}', stale_exit=True)
     check(len(sends) == 2, f"a failed wake should be retried at the next poll, sent {len(sends)}")
+    record = exit_record(root)
+    check(record == 'at=2026-01-02T03:04:05Z\nreason=sleep-failed\nerror:\n{"ok":false,"error":{"code":"runtime_unavailable"}}\n',
+          f"a loop whose sleep fails should record why and its last send error, replacing any earlier record; got {record!r}")
+    leftovers = sorted(p.name for p in (root / "state with space").iterdir() if p.name.startswith("wake-exit."))
+    check(not leftovers, f"the exit record should be renamed into place, left {leftovers}")
+    seen = (root / "stub" / "exit.log").read_text(encoding="utf-8").split()
+    check(seen == ["clear", "clear"], f"launching a new loop should remove an earlier exit record, saw {seen}")
+    shutil.rmtree(root)
+
+    # Orca can reopen a closed or evicted chat under the same session ID, so agent_unknown is retried.
+    sends, root = run_loop("orca_session_id:abc-123", codes=[10, 0], clock=[0, 180, 360], max_sleeps=2,
+                           orca_fail='{"ok":false,"error":{"code":"agent_unknown"}}')
+    check(sends == [chat_send, chat_send],
+          f"an evicted chat's failed wake should be retried until the session is back, sent {sends}")
     shutil.rmtree(root)
 
     def at_send(root: Path) -> list[str]:

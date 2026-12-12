@@ -11,7 +11,8 @@ rewrite it from live facts and the surviving records.
   overwritten only on Captain takeover.
 - **In-flight briefs and amendments**, each recording the worker's branch or
   worktree or Orca dispatch ID, the merge-order prerequisite its pull request
-  waits on, if any, the Loop card ID when the work came from a card another
+  waits on, if any, the condition a released worker waits on, if any, the
+  Loop card ID when the work came from a card another
   session cited, and a quality bounce, kept across head changes until the pull
   request is held or closed. Cleared once the pull request is `MERGED` or
   `CLOSED`, or the brief is cancelled or abandoned without a pull request, and

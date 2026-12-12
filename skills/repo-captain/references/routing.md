@@ -62,10 +62,10 @@ every other role keeps dispatching. Post one `Decision` for the role under the
 one-channel rule, naming the role and the earliest `resetsAt` among its
 exhausted choices in the operator's local time, or saying that no choice's
 agent is installed. Ask whether to wait or change routing for those leaves.
-Reread quota each wake. The wait keeps no timer running. With nothing else
-in flight, an answer or other message wakes the Captain. Once a choice is
-available, start eligible leaves and retire the question under the one-channel
-rule without another notice.
+Reread quota each wake. Like every wait on the operator, it keeps no timer
+running. With nothing else in flight, an answer or other message wakes the
+Captain. Once a choice is available, start eligible leaves and retire the
+question under the one-channel rule without another notice.
 
 ## Operator words
 

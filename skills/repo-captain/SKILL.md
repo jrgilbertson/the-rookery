@@ -212,7 +212,8 @@ sends a message, the Captain restarts or the harness wakes it on a Loop answer.
      cleared, check its worktree for unpushed work and its branch for a pull
      request. Leave finished work (delivered plans, `lfg` DONE and pushed);
      report a `circuit_broken` chain, never routing around it. Else adopt it if
-     `worker-show` shows it running, or retry it with `--retry-of` once
+     `worker-show` shows it running; post a `Decision` if `lfg` stopped on one
+     only the operator can make; otherwise retry it with `--retry-of` once
      `scripts/host-load.py` allows, or report it on a card. If the operator or
      Orca restarts an original after its retry, keep the one further along, stop
      the other with `worker-stop` and name both in the catch-up.

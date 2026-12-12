@@ -16,6 +16,8 @@ owns needs a card when all of these hold:
   card's head, even after the Captain rebases the pull request to keep it
   mergeable;
 - no operator `Verdict:` comment on it is newer than that receipt;
+- the operator's newest `Verdict:`, if any, is not `request changes` for the
+  commit named by that receipt's `Head:`, even if the receipt spent the verdict;
 - `state.md` holds no rework record for it;
 - `state.md` holds no `Verdict cards` record for that receipt, whether open,
   dismissed, or failed.
@@ -140,8 +142,8 @@ does.
 
 ## Replacing and withdrawing
 
-When the pull request returns to the operator with a new `hold` receipt,
-even at the same head, post a new card under the same `question_key`, which
+When a new `hold` receipt [needs a card](#when-a-pull-request-needs-a-card),
+even at the same head, post it under the same `question_key`, which
 replaces the old one, and record the new card ID for the new receipt. When the
 pull request merges or closes, withdraw its open card with `loop.withdraw`
 and clear the record. A pull request never has more than one open verdict

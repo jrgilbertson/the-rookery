@@ -88,15 +88,16 @@ an active brief of your own takes the [repair](#repair) instead.
   owns. The card names the authoring session or says it is unknown.
 - **Merge.** On a `merge` verdict, [adopt](#adoption) it, then merge under
   `SKILL.md`'s Verdicts section.
-- **Request changes.** Dispatch no rework unless the operator asks. Post one
+- **Request changes.** Dispatch no rework unless the operator asks. If a
+  later receipt has already spent the verdict, stop here. Otherwise post one
   top-level comment for the session that wrote it, holding the operator's note
   (scrubbed for public repositories) and your findings, with no line starting
-  `Verdict:` or `Fleet:`. Then post a new four-line `Fleet: hold` receipt at
-  its current head: under `SKILL.md`'s Verdicts section that receipt spends
-  the verdict, so a restart or later wake never posts the findings twice, and
-  the `Verdict cards` record clears once it posts. Post the findings comment
-  only while no such receipt follows the verdict. The pull request stays held;
-  a new head that goes quiet gets a fresh review, receipt, and card.
+  `Verdict:` or `Fleet:`. Then post a four-line `Fleet: hold` receipt at the
+  verdict's `Head:` to spend the verdict and clear the `Verdict cards` record.
+  The pull request stays held
+  [without another card](verdict-cards.md#when-a-pull-request-needs-a-card)
+  for that head. A new head that goes quiet gets a fresh review, receipt,
+  and card.
 
 ## Merge or enqueue
 

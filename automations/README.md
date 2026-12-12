@@ -23,8 +23,10 @@ and timezone that suit your work.
 Create an Orca automation in Chat mode. Select the target, schedule, agent,
 model, and effort, then paste the prompt. Replace angle-bracketed setup values
 (`<...>`) and leave square-bracketed run values (`[...]`) for the agent.
-Copy prompt changes into existing jobs yourself. Use the [routing guide](../ROUTING.md)
-to choose a model and effort.
+Copy prompt changes into existing jobs yourself. When you change an Orca
+job's method, make the same change to its prompt file here at the same
+time, in generic words with angle-bracketed setup values. Target-specific values stay
+in Orca. Use the [routing guide](../ROUTING.md) to choose a model and effort.
 
 Install the named skills before enabling a job. Give the agent read access to
 the sources it reviews. Set up tools and worktree hooks so they keep builds,

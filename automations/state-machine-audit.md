@@ -18,7 +18,11 @@ Clone or update <your private automation-state repository> at `~/.local/state/au
 
 Keep the target checkout and tracker read-only throughout this chat and use `managing-issues` to cite covering open issues and flag incomplete searches. Save a new UTC `runs/YYYY-MM-DD-HHMMSS-[host].md` report ranking supported findings by leverage, explaining each rejection in one line, and naming unassessed areas, then stop. On the owner's reply, append each exact decision once to `decisions.md`, write follow-up reports to fresh files, and hand only accepted work to the owning repository's Captain.
 
-Start with transitions changed since the last run, retry paths, and unresolved counterexamples. On a first run, identify the lifecycles most exposed to retries, failures, or concurrent actions. For each lifecycle examined, record the relevant states, invariants, and transitions, including rules the code leaves implicit.
+Start with transitions changed since the last code assessment, retry paths, unresolved counterexamples and earlier coverage gaps. On a first run, identify the lifecycles most exposed to retries, failures, or concurrent actions. Every run, refresh a repository-wide inventory of explicit states and implicit rules, including missing rows or timestamps, receipts, leases, timers, queues and cleanup jobs. Reuse prior evidence. Record each lifecycle's states, invariants, transitions, last checked revision and what was only located, traced, modeled, reproduced or left open.
+
+Trace changed and high-risk transitions end to end. Include the least recently checked high-impact unchanged lifecycle. For each, identify what the user is owed, who completes it and how recovery starts if no attempt was recorded. Check applicable failures before a write, lost replies after commit, duplicates, reordering, concurrency, expiry and restart. Compare successful and failed outcomes.
+
+When rules disagree, follow the same rule across all writers, readers, retry jobs and cleanup paths. Check whether a simpler rule or deletion would preserve required behavior. Before stopping, account for every high-risk discrepancy with evidence, a reason to rule it out or a specific blocker. Carry unassessed transitions forward.
 
 Reuse prior models that match the lifecycle. For complex or concurrent paths, check safety and liveness with TLA+ and TLC in scratch space outside the checkout. State the bounds and assumptions, including fairness assumptions for liveness. If a tool or model is unavailable, name what you could not check.
 

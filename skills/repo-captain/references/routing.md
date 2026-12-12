@@ -71,7 +71,8 @@ rule without another notice.
 
 `charter.md` holds no model or quota rule; routing words become a
 `Routing override` in `state.md`. A conserve override marks the provider
-conserved; a use override puts that model first in the role's row.
+conserved; a use override puts that model first in the role's row, at the
+effort the operator gave or else the row's.
 
 - **Lasting** words, such as "run Executors on Opus first", have no expiry.
   The override clears when the operator lifts it. Name it in the next

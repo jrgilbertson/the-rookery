@@ -125,6 +125,14 @@ enforces:
   (merged into the default branch or a stack parent, open, unknown, an
   uppercase SHA), fail-closed reads, refused arguments including the retired
   red-main subcommand, and the script's read-only source.
+- [`tests/repo-captain/fixtures/run-host-load-tests.py`](repo-captain/fixtures/run-host-load-tests.py):
+  loads the shipped `skills/repo-captain/scripts/host-load.py` with importlib
+  and swaps its `os` for fixed load and CPU readings. It covers the gate's
+  boundary (load at, just below, and well above the CPU count), the CPU count
+  this process may use ahead of the whole host's, the fallback where the
+  platform reports no affinity, unreadable load and CPU count starting
+  anyway, refused arguments, and the script's read-only source. One case runs
+  the script on the real host and checks only the shape of its answer.
 - [`tests/repo-captain/fixtures/run-merge-gate-tests.py`](repo-captain/fixtures/run-merge-gate-tests.py):
   runs the shipped `skills/repo-captain/scripts/merge-gate.py` with a
   read-only `gh` stub first on `PATH`. For `check` it covers checks the base

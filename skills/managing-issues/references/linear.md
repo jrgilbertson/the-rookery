@@ -92,9 +92,11 @@ write, and immediately after the accepted write. Require the returned
 workspace, team, issue ID, identifier, and URL to match the normalized target
 and selector exactly. A workspace or team mismatch is not a canonical issue and
 permits no write. For creates, require the exact normalized workspace and team
-target plus every needed capability and metadata read before preview and again
-immediately before the write, then require the exact returned-identity readback
-described below.
+target plus every needed capability and metadata read before preview, then the
+exact returned-identity readback described below. Reread team metadata once per
+batch, immediately before its first write; that reread serves every write in the
+batch, so the shared pre-write reread covers only each issue's own fields and
+relationships. A metadata change that alters an approved effect stops the batch.
 
 Require successful structured results and inspect the selected transport's
 error, warning, partial-section, pagination, and cap indicators. A missing or

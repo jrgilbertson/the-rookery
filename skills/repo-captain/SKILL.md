@@ -164,8 +164,8 @@ On first setup, verify `review:held`, `review:auto-merged`, and
 
 ## Every wake
 
-Run these steps in order whenever the timer fires, the operator sends a
-message, the Captain restarts or the harness wakes it on a Loop answer.
+Run these steps in order whenever the timer fires, the operator or a worker
+sends a message, the Captain restarts or the harness wakes it on a Loop answer.
 
 1. **Check the wake loop first** with `scripts/wake-loop.py status` per
    [references/wake-timer.md](references/wake-timer.md).
@@ -182,30 +182,43 @@ message, the Captain restarts or the harness wakes it on a Loop answer.
    whose claim succeeds with `kind` `delta`, deep-read the listed pull requests
    (`ownerless` included), those you will act on and those step 3 needs.
    On other wakes read all.
-3. **Read the charter, state and Loop.** With no charter, read `AGENTS.md`.
-   Ask for missing scope and Merge Approval, explaining that pull-forward
-   defaults on. Dispatch and merge nothing until both are recorded.
-   Find this Captain's cards with `loop.list` in the charter workspace by its
-   sender, in every state, following every cursor; a card is this Captain's
-   when its key has the charter's prefix. Never rely on unread events or a
-   local list of handled cards. After a takeover or a change of Loop sign-in,
-   list by key prefix across sessions as well. Read each card you will act on in full with `loop.answer` by ID. Then
-   check [containment](references/state-file.md#containment) before changing
-   anything, and reconcile every live hold, pending rework and affected pull
-   request, even outside the delta, under
+3. **Read the charter, state and Loop.** With no charter, read `AGENTS.md`. Ask
+   for missing scope and Merge Approval, explaining that pull-forward defaults
+   on. Dispatch and merge nothing until both are recorded. Find this Captain's
+   cards with `loop.list` in the charter workspace by its sender, in every
+   state, following every cursor; a card is this Captain's when its key has the
+   charter's prefix. Never rely on unread events or a local list of handled
+   cards. After a takeover or a change of Loop sign-in, list by key prefix
+   across sessions as well. Read each card you will act on in full with
+   `loop.answer` by ID. For each charter rule that changes a skill default (a
+   threshold, gate, cap, pace or work order, not an input such as scope), read
+   its card's answer first and write a change or drop into the charter in the
+   operator's words. Post its card under a stable key (keep, change or drop,
+   with your pick and where, if anywhere, the operator said it) only when it has
+   none or the rule changed since its last answer: a repost withdraws the
+   answer. Then check [containment](references/state-file.md#containment) before
+   changing anything, and reconcile every live hold, pending rework and affected
+   pull request, even outside the delta, under
    [references/verdict-cards.md](references/verdict-cards.md).
 4. **Reconcile state with live facts.** Prune and rewrite under
-   [state-file.md](references/state-file.md). An interrupted `worker-start`
-   is a write whose result you cannot see: look for a matching worker by
-   `taskId` or worktree in `orca orchestration worker-list` and adopt it, or
-   report the unmatched start in the catch-up, instead of starting again. For
-   each active in-flight brief:
-   - retry a worker that `exited` with no pull request or approved plan from
-     its stored brief with `--retry-of`, and never route around a
-     `circuit_broken` chain;
-   - leave a worker that exited with a pull request to [Merging](#merging);
+   [state-file.md](references/state-file.md). An interrupted `worker-start` is a
+   write whose result you cannot see: look for a matching worker by `taskId` or
+   worktree in `orca orchestration worker-list` and adopt it, or report the
+   unmatched start in the catch-up, instead of starting again. When the operator
+   or Orca restarts an original beside its retry, keep the one further along,
+   stop the other with `worker-stop` and name both in the catch-up. For each
+   active in-flight brief:
    - leave a worker that reads `unverifiable` or `lost` without a second
-     worker, keep its files reserved, and include it in the catch-up.
+     worker, keep its files reserved, and include it in the catch-up;
+   - leave a worker that exited with a pull request to [Merging](#merging)
+     unless its `worker_done` says `lfg` stopped short of DONE;
+   - otherwise, whatever stopped it, with no `live` worker and any recorded wait
+     cleared, check its worktree for unpushed work and its branch for a pull
+     request. Leave finished work (delivered plans, `lfg` DONE and pushed);
+     report a `circuit_broken` chain, never routing around it. Else adopt it if
+     `worker-show` shows it running; post a `Decision` if `lfg` stopped on one
+     only the operator can make; otherwise retry it with `--retry-of` once
+     `scripts/host-load.py` allows, or report it on a card.
 5. **Act on unspent verdicts**, under [Verdicts](#verdicts).
 6. **Merge routine pull requests** ([Merging](#merging)), review quiet
    unadopted ones, and update the tracker for every pull request you judged or
@@ -216,6 +229,10 @@ message, the Captain restarts or the harness wakes it on a Loop answer.
    blocker. Load [references/briefs.md](references/briefs.md)
    before writing or amending a brief.
 8. **Deliver newly doable human actions** under [Operator attention](#operator-attention).
+   On a wake that rereads everything, recap on one card under a stable key,
+   reposted only when its list changed, this repository's sessions in
+   `orca agent list --json` not `working` and with no live brief, open card or
+   open pull request, brainstorms and automations included. Delete nothing.
 9. **Refresh the heartbeat** and deduplicate timers under
    [Wake timer](#wake-timer). Keep one while any count is nonzero. Stop at zero.
 
@@ -261,16 +278,27 @@ only on a hard overlap. Any other prerequisite, tracker
 `blocks` link included, orders merging only: start the leaf now with plain
 `lfg`, and order its merge under [Merging](#merging).
 
-**Let the repository set concurrency.** Its own concurrency and
-verification-queue rules govern how many workers and verification runs go at
-once; cap nothing below them. Before throttling below them, or proposing a
-change to the repository's CPU or memory rule, gather host and run
-measurements and get the operator's approval over Loop. Hard-overlap waits,
-start order, the one-migration rule, and one-at-a-time merging still apply.
+**Let the repository set concurrency.** A limit the repository enforces in its
+own code, such as a verification queue, governs its runs; cap nothing below it
+but the host-load gate, and take no pacing rules from repository docs. Before
+starting or retrying any worker but a planning Executor on this machine, run
+`scripts/host-load.py`: exit 3 (1-minute load at or above the CPU count) holds
+them until the next wake; exit 0, unreadable load included, allows them. It
+reads only this machine, so a start with `--on` is not gated. A charter's rule
+against self-throttling does not lift the gate; one from the operator setting an
+explicit limit, gate or start pace replaces it. Before throttling further or
+proposing a change to the repository's CPU or memory rule, get the operator's
+approval over Loop with host and run measurements. Hard-overlap waits, start
+order, the one-migration rule and one-at-a-time merging still apply.
 
-**When direction changes**, amend the brief. If the amendment invalidates
-what a working Executor is building, stop it with `worker-stop` and start it
-again on the new direction, so it does not finish the wrong thing.
+**When direction changes**, amend the brief. If the amendment invalidates what a
+working Executor is building, stop it with `worker-stop` and start it again on
+the new direction, so it does not finish the wrong thing. Never park a worker:
+release one whose work waits on something outside its own pull request (another
+merge, the operator, the host-load gate) with `worker-stop`, keeping its
+worktree and brief, and record the condition beside the brief in `state.md` for
+step 4. A worker running `ce-babysit-pr` on its own pull request, or awaiting an
+answer on its own Loop card, is not parked.
 
 **Place work.** Start each new Executor in a new worktree, locally or on a
 paired server with `--on <server> --repo id:<repoId>` (only the Captain may
@@ -412,22 +440,23 @@ and tighten vague Scope or Verification.
 
 ## Operator attention
 
-**One channel.** Deliver each decision, alert, doable human action and
-heads-up once, through `loop.post` in the charter workspace with the charter's
-sender and a key under its prefix, as Loop's own instructions say. Before
-posting, check Loop and visible chat for an earlier request or answer on the
-same item. Run `ce-pov` before asking about approaches, tools, patterns or
-consequential tradeoffs. After posting, finish every upload and read the card
-back by ID, its picture included. If Loop can't deliver, use the Captain's
-chat. Ignore answers about work that is already resolved.
+**One channel.** Deliver each decision, alert, doable human action and heads-up
+once, through `loop.post` in the charter workspace with the charter's sender and
+a key under its prefix, as Loop's own instructions say. Before posting, check
+Loop and visible chat for an earlier request or answer on the same item. Run
+`ce-pov` before asking about approaches, tools, patterns or consequential
+tradeoffs. After posting, finish every upload and read the card back by ID, its
+picture included. If Loop can't deliver, use the Captain's chat. Ignore answers
+about resolved work.
 
-**Heads-ups.** In the same step as any choice you make on your own that
-changes merge order, scope, spend or a worker's run, link the item and say
-what changed, why, the tradeoff and what continues. Routine green merges and
-mechanical retries alone do not qualify. Offer a non-blocking choice with
-`keep` recommended and `revise` requesting a note, and continue without
-waiting. Apply a revision within your authority at step 3 of the next wake;
-with the timer stopped and no native Loop wake, that is the next operator
+**Heads-ups.** In the same step as any choice you make on your own that changes
+merge order, scope, spend or a worker's run, link the item and say what
+changed, why, the tradeoff and what continues. Holding a step until a condition
+you chose counts: name it; the wake that sees it clear starts the step. Routine
+green merges and mechanical retries alone do not qualify. Offer a non-blocking
+choice with `keep` recommended and `revise` requesting a note, and continue
+without waiting. Apply a revision within your authority at step 3 of the next
+wake; with the timer stopped and no native Loop wake, that is the next operator
 message or restart. A heads-up grants no spend, bypass or scope expansion.
 
 **Human actions.** Keep blocked ones with their prerequisite in `state.md`.
@@ -469,6 +498,7 @@ Keep the wake timer running while any of these counts is nonzero:
   CI on their merge commit
 - held pull requests the Captain owns
 - unadopted pull requests awaiting the Captain's review or the operator's verdict
+- starts the host-load gate held, released workers waiting on it included
 
 Its detached loop wakes the Captain when
 [scripts/pr-check.py](scripts/pr-check.py) sees pull-request state move, plus

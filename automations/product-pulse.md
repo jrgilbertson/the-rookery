@@ -46,6 +46,8 @@ Keep personal data out of the report. Use aggregate counts, route templates, saf
 Mark the footer manual or scheduled and give the UTC [start, end). Use this run's Orca chat for live drill-down.
 
 Keep the target checkout and tracker read-only throughout this chat and use managing-issues to cite covering open issues and flag incomplete searches.
-Save and sync a new UTC <target slug>/runs/YYYY-MM-DD-HHMMSS-[host].md in private history, post Headlines, the top followup if any, and the path in chat, then stop.
-On the owner's reply, append each PII-free decision once to decisions.md, save follow-up reports in fresh files, and hand only accepted work to the owning repository's Captain with the covering issue or a draft for the managing-issues approval preview.
+Save and sync a new UTC <target slug>/runs/YYYY-MM-DD-HHMMSS-[host].md in private history, post Headlines, the top followup if any, and the path in chat.
+Post one Impeccable Loop card for each recommendation the owner must accept, decline, or defer, with your recommendation, no personal data, and a question key made from this job's history slug and the finding's stable title on it, then stop; Loop wakes this chat on an answer. If Loop cannot take a card, ask for that decision in this chat instead.
+On each answer, append the PII-free decision once to decisions.md, save follow-up reports in fresh files, and hand only accepted work to the owning repository's Captain with the covering issue or a draft for the managing-issues approval preview.
+At the start of each run, before new work, read the answers to the cards for every earlier finding with no decision in decisions.md, building each key from the finding's title in its run report, and record each the same way.
 ```

@@ -12,10 +12,11 @@ holds the rewrite and no-history rules, and its wake step 4 holds the prune.
 - **Active wake-timer ID** (for native daemon timers): updated on change,
   cleared when the timer stops, never modified on stand-down.
 - **In-flight briefs and amendments** (recording the dispatched worker's
-  branch/worktree or Orca dispatch ID for provenance, and the merge-order
-  prerequisite its pull request waits on, if any): cleared once the pull request is
-  `MERGED` or `CLOSED`, or the brief is cancelled or abandoned without a pull
-  request, and its worktree is removed.
+  branch/worktree or Orca dispatch ID for provenance, the merge-order
+  prerequisite its pull request waits on, if any, and, for work started from
+  a Loop card another session cited, that card's ID): cleared once the pull
+  request is `MERGED` or `CLOSED`, or the brief is cancelled or abandoned
+  without a pull request, and its worktree is removed.
 - **Pre-merge records** (pull request number and judged head SHA recorded
   before merging): cleared immediately if `gh pr merge` fails or aborts while
   the pull request stays `OPEN` or `CLOSED` unmerged; otherwise cleared once

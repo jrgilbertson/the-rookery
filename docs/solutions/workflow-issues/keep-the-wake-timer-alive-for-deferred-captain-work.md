@@ -32,7 +32,8 @@ when another Captain's fleet loads the shared host, would stop its timer. Then
 no heartbeat, sweep or pull-request wake would come, and the held work would
 wait until the operator happened to message the Captain. Code review caught
 this before merge, and the fix added the count "starts the host-load gate
-held, and released workers awaiting their condition".
+held, released workers waiting on it included". A wait on the operator needs
+no count, because their answer or message wakes the Captain.
 
 ## Guidance
 
@@ -80,7 +81,7 @@ After the fix, it also counts the deferred work:
 ```markdown
 - held pull requests the Captain owns
 - unadopted pull requests awaiting the Captain's review or the operator's verdict
-- starts the host-load gate held, and released workers awaiting their condition
+- starts the host-load gate held, released workers waiting on it included
 ```
 
 Related: [shipping-executable-helpers-in-a-markdown-skill-catalog.md](../conventions/shipping-executable-helpers-in-a-markdown-skill-catalog.md)

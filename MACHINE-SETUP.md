@@ -435,14 +435,16 @@ exits with status 1. It checks that:
 - When the text-to-cad installer is listed, its plugin is enabled in Claude Code, Codex, and Antigravity.
 - `typescript-language-server` and `pyright-langserver` are on `PATH`.
 - Every listed Claude Code, Codex, and Antigravity MCP server is registered and,
-  in Codex and Antigravity, enabled, and Codex's Playwright `--output-dir` and
-  PostHog `x-posthog-mcp-consumer` header match the documented settings. Claude
-  Code servers are also checked in each registered Orca Claude profile: a
-  directory under `.config/orca/claude-profiles` in your home directory that
-  holds `profile.json`. Orca runs Claude Code with that directory's `home` as its
-  configuration directory, so the check reads `home/.claude.json` there and names
-  the profile by the first 8 characters of its directory name. The check reads
-  the configuration without starting servers.
+  in Codex and Antigravity, enabled; Codex's Playwright `--output-dir` and
+  PostHog `x-posthog-mcp-consumer` header, and Antigravity's documented MCP
+  headers (including PostHog's `x-posthog-mcp-consumer` header), match the
+  documented settings. Claude Code servers are also checked in each registered
+  Orca Claude profile: a directory under `.config/orca/claude-profiles` in your
+  home directory that holds `profile.json`. Orca runs Claude Code with that
+  directory's `home` as its configuration directory, so the check reads
+  `home/.claude.json` there and names the profile by the first 8 characters of
+  its directory name. The check reads the configuration without starting
+  servers.
 - Every listed `gh` extension (such as `github/gh-stack`) is installed.
 
 What the script leaves out:

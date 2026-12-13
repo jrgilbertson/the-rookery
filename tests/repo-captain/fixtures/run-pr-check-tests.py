@@ -641,7 +641,7 @@ def test_static_read_only() -> None:
     tree = ast.parse(source)
     # The cap guards the differ's code; the module docstring holds the reasons behind it.
     doc = tree.body[0] if tree.body and isinstance(tree.body[0], ast.Expr) else None
-    doc_lines = doc.end_lineno - doc.lineno + 1 if doc and isinstance(doc.value, ast.Constant) else 0
+    doc_lines = doc.end_lineno - doc.lineno + 1 if doc and isinstance(doc.value, ast.Constant) and doc.end_lineno is not None else 0
     lines = len(source.splitlines()) - doc_lines
     check(lines <= 200, f"pr-check.py grew to {lines} code lines; keep the differ lean")
     check(re.search(r"\bmutation\b", source, re.IGNORECASE) is None, "pr-check.py mentions a GraphQL mutation")
@@ -668,6 +668,8 @@ def test_static_read_only() -> None:
 
 def loop_body() -> str:
     spec = importlib.util.spec_from_file_location("wake_loop", WAKE_LOOP)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"could not load {WAKE_LOOP}")
     module = importlib.util.module_from_spec(spec)
     sys.dont_write_bytecode = True  # keep the import from leaving a __pycache__ in the skill's scripts
     spec.loader.exec_module(module)
@@ -830,7 +832,10 @@ def loop_harness(codes: list[int], clock: list[int], max_sleeps: int,
         tools = root / "tools"
         tools.mkdir()
         for name in ("sh", "ps", "python3", "rm", "mv", "cat", "sed", "env"):
-            (tools / name).symlink_to(shutil.which(name))
+            resolved = shutil.which(name)
+            if resolved is None:
+                raise RuntimeError(f"required tool {name!r} not found on PATH")
+            (tools / name).symlink_to(resolved)
         path = f"{bin_dir}{os.pathsep}{tools}"
     env.update({"PATH": path, "STUB_DIR": str(stub), "BLOCK": block, "state": str(state)})
     return root, env
@@ -1191,7 +1196,7 @@ def test_wake_start() -> None:
     stale = fake_loop(state, "term_8")
     result = run_start(root, env, "term_9")
     lines = reports(result)
-    check(result.returncode == 0 and lines[-1:] and lines[-1]["action"] == "launched"
+    check(result.returncode == 0 and bool(lines[-1:]) and lines[-1]["action"] == "launched"
           and lines[-1]["stopped"] == [stale.pid], f"start should replace another target's loop, got {result.stdout}")
     check(gone(stale), "start left another target's loop running")
     finish(root, [line.get("pid") for line in lines[1:]], [stale])
@@ -1216,7 +1221,7 @@ def test_wake_start() -> None:
     (state / "wake.pid").write_text(f"{decoy.pid}\n", encoding="utf-8")
     result = run_start(root, env, "term_9")
     lines = reports(result)
-    check(result.returncode == 0 and lines[-1:] and lines[-1]["action"] == "launched",
+    check(result.returncode == 0 and bool(lines[-1:]) and lines[-1]["action"] == "launched",
           f"start should launch past a non-loop PID, got {result.stdout}")
     check(decoy.poll() is None, "start signalled a process that is not a wake loop")
     (state / "wake.pid").write_text(f"{decoy.pid}\n", encoding="utf-8")
@@ -1232,7 +1237,7 @@ def test_wake_start() -> None:
         state.chmod(0o555)
         result = run_start(root, env, "term_9")
         state.chmod(0o755)
-        check(result.returncode == 1 and reports(result)[-1:] and reports(result)[-1]["action"] == "failed",
+        check(result.returncode == 1 and bool(reports(result)[-1:]) and reports(result)[-1]["action"] == "failed",
               f"start should fail when its loop cannot record its PID, got {result.returncode} {result.stdout}")
         after = wake_status(state, "term_9")
         check(after.get("status") == "unarmed" and not after.get("matching"), f"a failed start left {after}")
@@ -1255,7 +1260,7 @@ def test_wake_stop() -> None:
         (state / name).write_text("reason=kept\n", encoding="utf-8")
     result = run_stop(state, "term_9", "--stand-down")
     lines = reports(result)
-    check(result.returncode == 0 and lines[:1] and lines[0]["exit"] == "reason=kept\n"
+    check(result.returncode == 0 and bool(lines[:1]) and lines[0]["exit"] == "reason=kept\n"
           and lines[-1:] == [{"stopped": [mine.pid]}], f"stand-down should stop only its own loop, got {result.stdout}")
     check(gone(mine) and live.poll() is None, "stand-down must leave the live Captain's loop running")
     check(all((state / name).exists() for name in files), "stand-down must not touch the live Captain's files")
@@ -1263,7 +1268,7 @@ def test_wake_stop() -> None:
     mine = fake_loop(state, "term_9")
     result = run_stop(state, "term_9")
     lines = reports(result)
-    check(result.returncode == 0 and lines[-1:] and sorted(lines[-1]["stopped"]) == sorted([mine.pid, live.pid]),
+    check(result.returncode == 0 and bool(lines[-1:]) and sorted(lines[-1]["stopped"]) == sorted([mine.pid, live.pid]),
           f"stop should end every loop for the state folder, got {result.stdout}")
     check(gone(mine) and gone(live), "stop left a loop running")
     check(not any((state / name).exists() for name in files), "stop should remove the timer files")
@@ -1305,7 +1310,7 @@ def test_wake_user_scope() -> None:
                       f"without systemd-run the loop should stay in the caller's cgroup, got {group!r}")
         if scope == "user":
             again = reports(run_start(root, env, "term_9"))[-1:]
-            check(again and again[0].get("action") == "kept" and again[0].get("scope") == "user"
+            check(bool(again) and again[0].get("action") == "kept" and again[0].get("scope") == "user"
                   and wake_status(root / "state with space", "term_9", code=0).get("scope") == "user",
                   f"a loop in its own user scope should be kept and reported as such, got {again}")
         finish(root, [pid], [])
@@ -1317,7 +1322,7 @@ def test_wake_user_scope() -> None:
         state = root / "state with space"
         result = run_start(root, env, "term_9")
         launched = reports(result)[-1:]
-        check(result.returncode == 0 and launched and launched[0]["action"] == "launched"
+        check(result.returncode == 0 and bool(launched) and launched[0]["action"] == "launched"
               and launched[0]["scope"] == "inherited",
               f"with systemd-run {systemd_run}, start should fall back to the caller's scope, got {result}")
         time.sleep(settle)
@@ -1336,7 +1341,7 @@ def test_wake_user_scope() -> None:
           "status should report a loop in the caller's scope as inherited")
     result = run_start(root, env, "term_9")
     replaced = reports(result)[-1:]
-    check(result.returncode == 0 and replaced and replaced[0]["action"] == "replaced"
+    check(result.returncode == 0 and bool(replaced) and replaced[0]["action"] == "replaced"
           and replaced[0]["stopped"] == [exposed.pid] and replaced[0]["pid"] == read_pid(state),
           f"start should replace a loop exposed to eviction, got {result}")
     check(gone(exposed), "start left the exposed loop running")

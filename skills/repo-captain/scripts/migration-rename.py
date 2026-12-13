@@ -120,9 +120,12 @@ def is_migration(path: str, directory: str) -> bool:
 
 
 def is_rename(old: str, new: str, directory: str) -> bool:
-    if not (is_migration(old, directory) and is_migration(new, directory)) or posixpath.dirname(old) != posixpath.dirname(new):
+    if not (old.startswith(directory + "/") and new.startswith(directory + "/")) or posixpath.dirname(old) != posixpath.dirname(new):
         return False
-    (was, rest), (now, again) = split_name(old), split_name(new)
+    old_parts, new_parts = split_name(old), split_name(new)
+    if old_parts is None or new_parts is None:
+        return False
+    (was, rest), (now, again) = old_parts, new_parts
     distinct = len(was) >= 8 or (len(was) >= 2 and was.startswith("0"))
     return rest == again and len(was) == len(now) and now > was and distinct
 
@@ -130,7 +133,10 @@ def is_rename(old: str, new: str, directory: str) -> bool:
 def swapper(renames: list):
     versions, rests = {}, {}
     for old, new in renames:
-        (was, rest), (now, _) = split_name(old), split_name(new)
+        old_parts, new_parts = split_name(old), split_name(new)
+        if old_parts is None or new_parts is None:
+            raise Refused(old, f"{old} -> {new} is not a versioned migration rename")
+        (was, rest), (now, _) = old_parts, new_parts
         if versions.setdefault(was, now) != now:
             raise Refused(old, f"version {was} is renamed to more than one new version")
         stem = posixpath.splitext(rest)[0]

@@ -92,13 +92,15 @@ limiting lookup to the three newest reports. Routine catch-up lists the current
 slug with `loop.list` using the job's deterministic `from` sender and
 `question_key_prefix`; predecessor-slug, recovery, or legacy pre-standard-sender
 catch-up calls `loop.list` with `all_sessions: true` and `from` omitted (never
-`mine: false`). Keys starting with `<slug>:` or `<predecessor-slug>:` match
-directly; any other legacy key starting with `<slug>` or `<predecessor-slug>`
-followed by a non-colon separator matches only when its finding title verifies
-against `<slug>/runs/` (for current-slug keys) or `<predecessor-slug>/runs/`
-for this target (for predecessor-slug keys), resolving embedded run timestamps
-from that matching directory and leaving ambiguous matches unrecorded as a
-coverage gap. Skip an `answered` card only when its Loop card ID is already in
+`mine: false`). Keys starting with `<slug>:` match directly; keys starting with
+`<predecessor-slug>:` match only when the card names this target's owning
+repository or its finding title verifies unambiguously against
+`<predecessor-slug>/runs/` for this target; and any other legacy key starting
+with `<slug>` or `<predecessor-slug>` followed by a non-colon separator matches
+only when its finding title verifies unambiguously against `<slug>/runs/` (for
+current-slug keys) or `<predecessor-slug>/runs/` for this target (for
+predecessor-slug keys), resolving embedded run timestamps from that matching
+directory and leaving ambiguous matches unrecorded as a coverage gap. Skip an `answered` card only when its Loop card ID is already in
 `decisions.md` or, for legacy card-ID-less rows, when a decision for that
 finding already exists for the card's embedded run timestamp (or, on pre-change
 cards lacking one, a recorded decision date on or after the card's creation

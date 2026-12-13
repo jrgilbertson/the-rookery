@@ -82,8 +82,13 @@ enforces:
   (context-dependent privacy review is still necessary).
 - **Strict JSON and relative Markdown links:** parses `.json` files rejecting
   non-standard JSON constants (`NaN`, `Infinity`), verifies relative Markdown
-  links exist inside the repository, and enforces intra-skill link containment
-  so links under `skills/<name>/` never leave that skill package.
+  links exist inside the repository, validates cross-file and same-file
+  relative Markdown `#fragment` anchors against GitHub-style ATX heading slugs
+  (including duplicate suffixes) and explicit HTML `id`/`name` anchors outside
+  YAML frontmatter and fenced code blocks (while skipping frozen
+  `ARCHIVED_EVAL_RECORDS` snapshots matched by path and SHA-256), and enforces
+  intra-skill link containment so links under `skills/<name>/` never leave
+  that skill package.
 
 ## Fixture runners (`scripts/checks/fixtures.sh`)
 
@@ -184,9 +189,10 @@ enforces:
 - [`tests/repository-integrity/check_repository.py`](repository-integrity/check_repository.py):
   exercises failure paths in `repository.py`, `lint.sh`, and `fixtures.sh`
   (malformed content, tracked transient artifacts,
-  unsafe paths, disallowed symlinks, skill-package link escapes, stale
-  `HOME_PATH_EXAMPLES`, and directory-scoped home-path examples that reach
-  outside their directory or go unused).
+  unsafe paths, disallowed symlinks, broken relative Markdown `#fragment`
+  anchors and frozen `ARCHIVED_EVAL_RECORDS` exemptions, skill-package link
+  escapes, stale `HOME_PATH_EXAMPLES`, and directory-scoped home-path examples
+  that reach outside their directory or go unused).
 - [`tests/routing/fixtures/run-routing-checks.py`](routing/fixtures/run-routing-checks.py):
   runs [`scripts/routing/evidence.py`](../scripts/routing/evidence.py) as a
   subprocess against synthetic benchmark data, and checks that

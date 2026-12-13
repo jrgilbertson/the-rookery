@@ -55,8 +55,8 @@ Such an answer approves only starting planning, under
 approves a plan, a build, a merge, spending or a paid model call, a production
 change, or a human-only action, even when the card's option says a pull
 request follows. Before starting, check overlap with active work (an in-flight
-brief that already holds this card ID counts, so a re-cited card starts
-nothing), start order, and workload or quota under
+brief or staged plan already holding this card ID counts, so a re-cited card
+starts nothing), start order, and workload or quota under
 [references/routing.md](references/routing.md). When all is clear, start
 planning with no confirmation card and record the card ID on the brief.
 Otherwise post your own card with your recommendation.
@@ -151,8 +151,8 @@ what happened to the work.
   decisions or recurring incidents: `r123-verdict-42`, `r123-spend-OPS-9`,
   `r123-call-42-bounce`, `r123-alert-merge-42`. Each new post gets a new
   `request_id`.
-- `state.md` stays active-only. Load [references/state-file.md](references/state-file.md)
-  before reading or writing it.
+- `state.md` and `plans/` stay active-only. Load
+  [references/state-file.md](references/state-file.md) before reading or writing either.
 
 Save changes immediately so they survive restarts. To move machines, the
 operator copies the folder.
@@ -247,12 +247,12 @@ planning. Work already done there needs no worker; close its issue
 only once `scripts/default-branch.py landed` confirms the fix.
 
 **The operator approves every plan; the Captain builds.** Send each plan the
-operator approved, by absolute path since plans stay untracked, to one Executor
-running `lfg <plan path>` on the machine holding it, as one leaf; `lfg` ships a
-multi-PR plan as one stack. A lone `ready` issue goes straight to `lfg`, one
-leaf per Executor. Start a planning Executor at once for every other issue, and
-one for each set of `ready` issues sharing files, an API, or a migration, under
-[references/briefs.md](references/briefs.md#planning-executors).
+operator approved to one local Executor running `lfg` as one leaf (using
+[briefs.md](references/briefs.md#worker-brief-template) for staged copies);
+`lfg` ships a multi-PR plan as one stack. A lone unplanned `ready` issue goes
+straight to `lfg`, one leaf per Executor. Start a planning Executor for every
+other issue, and one per coupled set of `ready` issues sharing files, an API, or
+a migration, under [references/briefs.md](references/briefs.md#planning-executors).
 
 **Check overlap before every dispatch.** Compare the leaf with every active
 brief and every open pull request from a branch in this repository, whoever
@@ -301,10 +301,10 @@ answer on its own Loop card, is not parked.
 
 **Place work.** Start each new Executor in a new worktree, locally or on a
 paired server with `--on <server> --repo id:<repoId>` (only the Captain may
-use `--on`), and reuse a pull request's kept worktree for its rework, under
-[references/briefs.md](references/briefs.md#worktree-placement). When the
-operator named a machine, use it; when a start on a server fails, report it
-and keep working here.
+use `--on`), and reuse a kept worktree for its first build or rework, under
+[references/briefs.md](references/briefs.md#worktree-placement). Follow its
+local-only rules when the operator named a server; when a server start fails,
+report it and keep working here.
 
 **Pick each worker's agent, model, and effort** under
 [references/routing.md](references/routing.md), loaded before every worker
@@ -406,9 +406,9 @@ Keep a runway of approved work, so workers never wait on planning. The
 charter records `Runway: <n>` in the operator's words. With none recorded,
 post one `Decision` asking for it, and meanwhile pull forward only when
 approved scope runs dry. Unless the charter says to stop pulling forward,
-each wake counts the approved leaves waiting to start (`ready` issues and
-approved plans whose build has not started) plus the leaves under a live
-planning Executor or awaiting a batch approval card. When that count is below
+each wake counts each approved leaf waiting to start once (across `ready`
+issues and staged plans) plus the leaves under a live planning Executor or
+awaiting a batch approval card. When that count is below
 the runway, start planning Executors for the shortfall, bundling related
 leaves, on the next leaves from approved scope first, then from anywhere in
 the canonical tracker:
@@ -497,7 +497,7 @@ Keep the wake timer running while any of these counts is nonzero:
   CI on their merge commit
 - held pull requests the Captain owns
 - unadopted pull requests awaiting the Captain's review or the operator's verdict
-- starts the host-load gate held, released workers waiting on it included
+- starts (or released workers) held by host load or an open pull request
 
 Its detached loop wakes the Captain when
 [scripts/pr-check.py](scripts/pr-check.py) sees pull-request state move, plus

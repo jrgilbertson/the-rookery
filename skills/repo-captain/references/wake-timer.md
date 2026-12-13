@@ -80,11 +80,13 @@ heartbeat. An unadopted pull request needs it because finished checks change
 nothing `pr-check.py` records, and because its review waits for checks that
 started before the file's modification time, which marks the previous wake. A
 dismissed card stops counting here, though its held pull request still keeps
-the timer running. Heads-ups and waits on the operator, a quota wait included,
-never keep the timer running; where the harness offers Loop's own wake, an
-answer starts a wake at once. Starts the host-load gate held, released
-workers waiting on it included, do keep it running, because nothing else
-wakes the Captain when the load falls.
+the timer running. Heads-ups and waits on the operator, a quota or routing-exhaustion wait
+included, never keep the timer running; where the harness offers Loop's own
+wake, an answer starts a wake at once. Starts (including approved staged plans
+and released workers) held by the host-load gate or hard overlap with an open
+same-repository pull request do keep it running, because nothing else wakes the
+Captain when host load falls and `pr-check.py` wakes it when that pull request
+closes or merges.
 
 At the same step, write the current branch of each live worker (one that has
 not sent `worker_done` or exited), read with

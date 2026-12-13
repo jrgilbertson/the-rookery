@@ -423,6 +423,12 @@ def check_fragment_anchors(repository: Path) -> None:
         "\n"
         "## Inline <span>HTML</span> text\n"
         "\n"
+        "## Cats &amp; Dogs\n"
+        "\n"
+        "## Using &lt;tag&gt;\n"
+        "\n"
+        "## `A &amp; B`\n"
+        "\n"
         "## Anchor\n"
         "\n"
         "## Repeated\n"
@@ -478,6 +484,9 @@ def check_fragment_anchors(repository: Path) -> None:
         "[escaped](anchors-target.md#escaped-_name_-and-star)\n"
         "[indented](/anchors-target.md#indented-heading)\n"
         "[query](anchors-target.md?view=full#inline-html-text)\n"
+        "[entity](anchors-target.md#cats--dogs)\n"
+        "[entity-tag](anchors-target.md#using-tag)\n"
+        "[entity-code](anchors-target.md#a-amp-b)\n"
         "[encoded](anchors-target.md#%61nchor)\n"
         "[dup0](anchors-target.md#repeated)\n"
         "[dup1](anchors-target.md#repeated-1)\n"
@@ -498,6 +507,7 @@ def check_fragment_anchors(repository: Path) -> None:
         "[template-cross](anchors-target.md#{section})\n"
         "[template-self](#{section})\n"
         "[non-md](script.py#L10)\n"
+        "Use `[label](#not-a-real-section)` or ```[label](#also-not-real)``` in prose.\n"
         "\n"
         "[cross-ref]: anchors-target.md#indented-heading\n"
         "[self-ref]: #source-overview\n",
@@ -547,6 +557,9 @@ def check_fragment_anchors(repository: Path) -> None:
         ("[fenced-bt-h](anchors-target.md#fenced-backtick)\n", 1, "anchors-target.md#fenced-backtick"),
         ("[fenced-tilde-h](anchors-target.md#fenced-tilde)\n", 1, "anchors-target.md#fenced-tilde"),
         ("[inline-code](anchors-target.md#inline-code-anchor)\n", 1, "anchors-target.md#inline-code-anchor"),
+        ("[undecoded-entity](anchors-target.md#cats-amp-dogs)\n", 1, "anchors-target.md#cats-amp-dogs"),
+        ("Use `[ok](#ignored)` and [bad](#missing-after-code)\n", 1, "#missing-after-code"),
+        ("intro\nUse `[ok](#ignored)`\n[bad](anchors-target.md#missing-on-line-3)\n", 3, "anchors-target.md#missing-on-line-3"),
     ):
         broken_source.write_text(contents, encoding="utf-8")
         result = run_checker(repository)

@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import hashlib
+import html
 import json
 import os
 import re
@@ -368,18 +369,15 @@ def iter_markdown_content_lines(text: str) -> Iterator[str]:
         yield line
 
 
-def extract_code_spans(text: str) -> tuple[str, list[str]]:
-    sanitized = text.replace("\x00", "")
-    if "`" not in sanitized:
-        return sanitized, []
+def iter_code_span_ranges(text: str) -> Iterator[tuple[int, int, int]]:
     runs: list[tuple[int, int]] = []
     by_length: dict[int, deque[int]] = {}
     index = 0
-    length = len(sanitized)
+    length = len(text)
     while index < length:
-        if sanitized[index] == "`":
+        if text[index] == "`":
             end = index + 1
-            while end < length and sanitized[end] == "`":
+            while end < length and text[end] == "`":
                 end += 1
             run_len = end - index
             run_idx = len(runs)
@@ -388,9 +386,6 @@ def extract_code_spans(text: str) -> tuple[str, list[str]]:
             index = end
         else:
             index += 1
-    pieces: list[str] = []
-    spans: list[str] = []
-    cursor = 0
     run_pos = 0
     while run_pos < len(runs):
         start, run_len = runs[run_pos]
@@ -402,6 +397,18 @@ def extract_code_spans(text: str) -> tuple[str, list[str]]:
             continue
         close_idx = queue.popleft()
         close_start, _ = runs[close_idx]
+        yield start, close_start, run_len
+        run_pos = close_idx + 1
+
+
+def extract_code_spans(text: str) -> tuple[str, list[str]]:
+    sanitized = text.replace("\x00", "")
+    if "`" not in sanitized:
+        return sanitized, []
+    pieces: list[str] = []
+    spans: list[str] = []
+    cursor = 0
+    for start, close_start, run_len in iter_code_span_ranges(sanitized):
         pieces.append(sanitized[cursor:start])
         inner = sanitized[start + run_len : close_start]
         if (
@@ -414,9 +421,34 @@ def extract_code_spans(text: str) -> tuple[str, list[str]]:
         pieces.append(f"\x00{len(spans)}\x00")
         spans.append(inner)
         cursor = close_start + run_len
-        run_pos = close_idx + 1
     pieces.append(sanitized[cursor:])
     return "".join(pieces), spans
+
+
+def mask_inline_code_spans(text: str) -> str:
+    if "`" not in text:
+        return text
+    masked_lines: list[str] = []
+    for line in text.splitlines(keepends=True):
+        if "`" not in line:
+            masked_lines.append(line)
+            continue
+        fence_match = FENCE_OPEN.match(line.rstrip("\r\n"))
+        if fence_match is not None and (
+            fence_match.group(1)[0] == "~" or "`" not in fence_match.group(2)
+        ):
+            masked_lines.append(line)
+            continue
+        pieces: list[str] = []
+        cursor = 0
+        for start, close_start, run_len in iter_code_span_ranges(line):
+            end = close_start + run_len
+            pieces.append(line[cursor:start])
+            pieces.append(" " * (end - start))
+            cursor = end
+        pieces.append(line[cursor:])
+        masked_lines.append("".join(pieces))
+    return "".join(masked_lines)
 
 
 def strip_underscore_emphasis(text: str) -> str:
@@ -493,6 +525,8 @@ def heading_slug(raw_heading: str) -> str:
     if "<" in text:
         text = INLINE_HTML_TAG.sub("", text)
     text = strip_underscore_emphasis(text)
+    if "&" in text:
+        text = html.unescape(text)
     if code_spans:
         text = re.sub(
             r"\x00(\d+)\x00",
@@ -599,9 +633,10 @@ def check_links(
         relative.as_posix().encode() + b"\0" + text.encode()
     ).hexdigest() in ARCHIVED_EVAL_RECORDS
     newlines = [offset for offset, character in enumerate(text) if character == "\n"]
+    scan_text = mask_inline_code_spans(text)
     for start, raw_target in chain(
-        inline_links(text),
-        ((match.start(), match.group(1)) for match in MARKDOWN_REFERENCE.finditer(text)),
+        inline_links(scan_text),
+        ((match.start(), match.group(1)) for match in MARKDOWN_REFERENCE.finditer(scan_text)),
     ):
         raw_link = link_target(raw_target)
         if not raw_link or raw_link.startswith(("http://", "https://", "mailto:")):

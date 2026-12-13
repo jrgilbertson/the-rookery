@@ -167,7 +167,7 @@ class MachineSetupTest(unittest.TestCase):
             self.assertIn(line, lines)
         (self.root / "MACHINE-SETUP.md").write_text(MANIFEST + "\n" + ANTIGRAVITY_SECTION)
         # Antigravity stores HTTP servers under serverUrl and stdio servers under command.
-        servers = {
+        servers: dict[str, dict[str, object]] = {
             name: {"serverUrl": f"https://{name}.example.invalid/mcp"}
             for name in ("linear", "posthog", "livekit-cloud", "livekit-docs")
         }

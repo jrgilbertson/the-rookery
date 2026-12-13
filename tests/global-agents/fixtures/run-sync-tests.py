@@ -318,6 +318,8 @@ def check_install(sandbox: Sandbox, pointer: str) -> None:
     shim = sandbox.root / "install-concurrent-edit-bin"
     shim.mkdir()
     real_git = shutil.which("git", path=sandbox.env.get("PATH"))
+    if real_git is None:
+        raise RuntimeError("git executable not found on PATH")
     (shim / "git").write_text(
         "#!/bin/sh\n"
         f'if [ "$1" = log ]; then printf "A concurrent edit.\\n" >> {shlex.quote(str(local))}; fi\n'

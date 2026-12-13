@@ -9,10 +9,20 @@ overlap, worktree, and alert rules stay in `SKILL.md`.
   (`--worktree new-top-level --repo id:<repoId>`), on this machine with
   `--environment local` or on a paired server with `--on <server>` (Captain
   only), taking `<repoId>` as Orca's `orchestration` guide says for that
-  host.
+  host. Planning Executors and build Executors that reuse a local planner
+  worktree or read a plan from `$state/plans/` run locally
+  (`--environment local`) on the Captain's host; `--on <server>` applies only
+  to standalone non-UI `ready` issues without a local plan file. When the
+  operator explicitly named a paired server for work that needs planning or a
+  local staged plan, post a `Decision` rather than silently overriding
+  placement or launching a remote worker that cannot read `$state/plans/`.
 - **Rework on an existing pull request.** Reuse the pull request's kept
   worktree (`--worktree <selector>`, omitting `--repo`), and adopt a live
-  worker already in it rather than start a second. The brief asks the worker
+  worker already in it rather than start a second. Before starting rework on
+  a brief backed by `$state/plans/`, re-verify the staged file's SHA-256 in
+  `$state/plans/` first; if the file is missing or its hash differs, hold the
+  leaf and post a `Decision` (never re-verify a first-leaf build's mutable
+  in-worktree plan file once its build has started). The brief asks the worker
   to merge the default branch only for a conflict or for a fix that exists
   only there, and points to the repository's own merge policy rather than
   restating it.
@@ -28,8 +38,18 @@ Every brief carries:
 
 - the leaf and the file list the overlap check uses (for a planned leaf, the
   files its plan names), marking `(heavy)` each file the plan or the issue's
-  Scope says it restructures, moves, or rewrites, plus its Verification, or for a planned leaf the
-  approved plan's absolute path, run as `lfg <plan path>`
+  Scope says it restructures, moves, or rewrites, plus its Verification; for
+  a planned leaf running directly against an in-worktree plan, pass the
+  approved plan's absolute path and run `lfg <plan path>`; for a planned leaf
+  staged read-only at `$state/plans/<first-12-hex>-<basename>`, pass that
+  staged path and instruct the Executor to create a private per-run directory
+  outside the repository with `mktemp -d` (mode `0700`), copy the staged plan
+  there via `install -m 0600` under its original `<basename>` (stripping
+  `<first-12-hex>-`), run stock `lfg <working-copy-path>`, and remove that
+  temp directory right before sending `worker_done` (never editing
+  `$state/plans/` or writing the plan anywhere inside the repository; if a
+  sandbox blocks `mktemp -d` outside the worktree, stop and report the blocker
+  via `orca orchestration ask` or a blocked `worker_done`)
 - the `lfg` rule: run stock `lfg` on that work source, never `ce-work`,
   `ce-code-review`, or other step prompts in place of `lfg` or any of its
   steps, and say in `worker_done` whether `lfg` reached DONE or the step it
@@ -68,8 +88,9 @@ Every brief carries:
 
 A planning Executor plans a bundle of related leaves with the operator over
 Loop, one plan file per leaf or per set of coupled `ready` issues, then stops.
-Start it like a direct Executor. It reserves no files, since it writes only
-the repository's ignored plan path.
+Start it locally (`--environment local`) on the Captain's host like a direct
+Executor. It reserves no files, since it writes only the repository's ignored
+plan path.
 Its brief carries the model, the question rule, the bot and scrub rules, and
 the subagent rule written out for planning: `ce-brainstorm`, `ce-plan`,
 `ce-pov`, and the skills they call, such as `ce-doc-review`, may run their own
@@ -77,10 +98,13 @@ subagents; start no other workers. The brief tells it to:
 
 - run `ce-brainstorm`, then `ce-plan`, and any skill they call along the way,
   asking the operator every question through Loop under the question rule,
-  and confirm, each time before posting the approval card, that each plan
-  passed `ce-doc-review`, which `ce-plan` runs: the review covered the
-  plan's current text, and its result leaves no open finding or decision or
-  the card lists each one for the operator
+  make every plan file (single-leaf and multi-leaf alike) self-contained
+  without depending on untracked brainstorm docs, sibling plan files, or local
+  prototypes inside the planner worktree, and confirm, each time before
+  posting the approval card, that each plan passed `ce-doc-review`, which
+  `ce-plan` runs: the review covered the plan's current text, and its result
+  leaves no open finding or decision or the card lists each one for the
+  operator
 - get the operator's approval of every plan in the bundle on one batch Loop
   card, or through the Captain when Loop can't take it under the question
   rule: a `choose` card with `approve-all` and `revise` (with a note) that
@@ -104,25 +128,112 @@ cards on a phone, so a preview too long for the notes goes in a linked
 Impeccable artifact that the approval names by sha256, with each issue listed
 in one line with its scores.
 
-**Build.** On that `worker_done`, read the named card yourself with
-`loop.answer`, or for an approval that went through you, find the operator's
-answer in your own chat. A card answer counts only when its `answeredBy` is
-the operator's Loop identity the charter records. Recompute each plan's
-sha256: a plan is approved only when the operator approved that path at that
-hash, by choosing `approve-all` on a card that lists both or, for an approval
-through you, by approving in your chat a request that listed both. Otherwise
-treat the plan as unapproved: keep only that leaf waiting and post a
-`Decision`. A plan whose leaf needs new issues starts only once every issue
-in the preview approved with it exists: file them through `managing-issues`
-with only the effects that preview showed, after checking a linked preview's
-sha256. When the hash differs, the approval did not carry the preview, or
-`managing-issues` stops before the whole batch is filed, keep that leaf
-waiting and ask the operator again. Run the overlap check on each approved
-plan's expected files, then start one fresh Executor per plan with the usual
-brief and `lfg <plan path>`: the first in the planner's kept worktree
-(`--worktree <selector>`, as for rework), and every other in a new worktree.
-Keep the planner's worktree until every plan in its batch has merged or been
-dropped.
+**Build.** Keep the planning Executor's brief in `state.md` until every leaf
+in its `worker_done` is accounted for. On every build reconciliation pass
+(including crash recovery), if the kept planner brief was already narrowed
+after partial approval, reconcile only its recorded pending unapproved plan
+path(s) against the recorded follow-up `Decision` card rather than
+re-iterating already-handled leaves from the original `worker_done`. Otherwise
+iterate `worker_done` and, before hashing files in the planner worktree `W`,
+skip any leaf already accounted for in `Staged plans` (re-verifying its
+existing `$state/plans/` copy against its recorded approved SHA-256),
+`In-flight briefs`, or any build Executor dispatch in `W` found in
+`orca orchestration worker-list` whose `dispatchId` differs from the
+planner's — whether `live`, `exited`, or `unverifiable` — adopting that
+dispatch into `In-flight briefs` without re-hashing its mutable in-`W` plan
+file (letting `SKILL.md` Step 4 hold `unverifiable` workers without
+double-starting).
+
+For each remaining unaccounted leaf, verify containment before hashing,
+staging, or removing any plan path in `W`: the path must be a regular file
+(not a symlink) whose canonical path resolves strictly inside `W`'s canonical
+root and whose `basename` is non-empty and not `.`, `..`, or containing `/`;
+treat any violation as an unapproved plan that holds with a `Decision` without
+staging or deleting the path. Read the named approval card yourself with
+`loop.answer` (counting only when `answeredBy` is the operator's recorded Loop
+identity), or for an approval that went through you, find the operator's
+answer in your own chat. Recompute each plan's SHA-256: a plan is approved
+only when the operator approved that path at that hash, by choosing
+`approve-all` on a card listing both or by approving in your chat a request
+listing both. Otherwise treat the plan as unapproved: do not stage it, keep
+only that leaf waiting, and post a `Decision`. A verified plan whose leaf
+needs new issues starts only once every issue in the preview approved with it
+exists: file them through `managing-issues` with only the effects that preview
+showed, after verifying any linked preview's SHA-256. When the preview hash
+differs, the approval did not carry the preview, or `managing-issues` stops
+before the whole batch is filed, stage that verified plan into `$state/plans/`
+with wait condition `pending issue filing` and its follow-up `Decision` card key
+and ask the operator again; once the operator approves the refreshed preview
+and every required issue is confirmed filed, record the issue ID(s) on the
+`Staged plans` entry and clear `pending issue filing`.
+
+Stage any approved plan that will not build immediately in `W` at
+`$state/plans/<first-12-hex-of-sha256>-<basename>` and record its
+state-relative path `plans/<first-12-hex>-<basename>` under `Staged plans` in
+`state.md` (see [state-file.md](state-file.md)). Follow this crash-safe order
+for every staged plan: run `mkdir -p "$state/plans" && chmod 0700 "$state/plans"`
+to ensure owner-only directory permissions, copy into
+`$state/plans/.<target>.tmp` via `install -m 0400`, verify the `.tmp` copy's
+SHA-256 equals the operator-approved hash, atomically `mv -f` it to
+`$state/plans/<target>`, and write the `Staged plans` entry (including any
+originating hand-off Loop card ID) to `state.md`. Only after every staged plan
+in the pass is verified and recorded in `state.md`, remove those staged plan
+files from `W`.
+
+- **When any remaining plan is unapproved:** stage all approved sibling leaves
+  into `$state/plans/` in the order above, remove those staged approved
+  sibling files from `W`, `worker-release` the idle planner, keep `W` intact
+  solely for the unapproved plan(s) with the kept planner brief recording only
+  the exact pending unapproved plan path(s) beside the waiting `Decision` card
+  key, and dispatch eligible approved leaves in fresh local worktrees.
+- **When all remaining plans are approved:** run the overlap check and
+  host-load gate (`scripts/host-load.py`) to see which approved leaves are
+  eligible to start now (excluding leaves waiting on `pending issue filing`,
+  overlap, host load, or routing exhaustion).
+  - **If no leaf can start now:** stage all approved leaves into
+    `$state/plans/` in the order above and remove those staged plan files from
+    `W`, `worker-release` the planner, verify `git status --porcelain` in `W`
+    is empty and `W` has zero commits ahead of the default branch before
+    removing `W` with `orca worktree rm --worktree <selector> --delete-branch`
+    (if unexpected non-plan dirt or commits remain, leave `W` untouched and
+    report it in the catch-up), and drop the planner brief.
+  - **If at least one leaf can start now:** pick the first eligible leaf,
+    stage all other approved leaves into `$state/plans/` in the order above
+    *before* starting that first leaf (so a mid-wake host-load spike leaves
+    remaining siblings safely staged with wait condition `host-load gate`),
+    and remove those staged sibling plan files from `W`. Then verify `W` is
+    reusable: `git status --porcelain` in `W` is completely empty (so neither
+    stray untracked files nor an unignored first-leaf plan can enter a pull
+    request), `W` has zero commits ahead of the default branch, and `W`
+    cleanly fast-forwards onto `origin/<default-branch>`. If `W` passes, reuse
+    `W` (`--worktree <planner-selector>`, omitting `--repo`) for that first
+    eligible leaf running `lfg <in-W plan path>` (carrying forward any
+    originating hand-off card ID), `worker-release` the finished planner, and
+    drop the planner brief once every leaf is accounted for; `W` now belongs
+    solely to that leaf and deletes on its own teardown without waiting on
+    siblings. If `W` fails that check, stage that first eligible leaf into
+    `$state/plans/` too, remove that staged plan file from `W`,
+    `worker-release` the planner, verify `git status --porcelain` is empty and
+    `W` has zero commits ahead of the default branch before removing `W`
+    (otherwise leave `W` untouched and report unexpected non-plan dirt or
+    commits in the catch-up), drop the planner brief, and dispatch that leaf
+    from `$state/plans/` in a fresh local worktree.
+
+**Dispatching staged plans.** Never dispatch a `ready` issue bare when it has
+an approved staged plan in `state.md`. Before starting a build Executor for a
+staged leaf (now or on a later wake), inspect
+`orca orchestration task-list --full` for any existing task whose spec or
+title names that staged plan filename (`plans/<first-12-hex>-<basename>`) or
+linked leaf, then join its `taskId` against `orca orchestration worker-list`
+(covering `live`, `exited`, and `unverifiable` dispatches) to adopt an
+existing worker instead of starting a second one after an interrupted
+`worker-start`. Re-verify the staged file's SHA-256 in `$state/plans/` before
+starting (holding with a `Decision` if missing or mismatched), then start a
+fresh local Executor (`--environment local`) with the staged-plan working-copy
+brief from [Worker brief template](#worker-brief-template). Once the start is
+confirmed, transfer the staged path, SHA-256, approval reference, and optional
+originating hand-off card ID onto the new in-flight brief and clear the
+`Staged plans` entry.
 
 ## UI/UX briefs
 
@@ -145,13 +256,17 @@ Any brief for a UI/UX leaf adds these instructions without changing how `lfg` ru
 
 ## Teardown
 
-Keep an Executor's worktree while it holds an approved plan awaiting its
-build, or an `OPEN` pull request (including held, merge-queue,
-or rework). Once GitHub confirms the pull request is `MERGED` or `CLOSED`
-(unmerged), or a pull-request-less brief is cancelled or abandoned, stop or
-release the worker if needed (`worker-stop` if live, `worker-release` if
-still held), remove its worktree with an explicit selector (never `current`
-or `active`), and drop its brief from `state.md`:
+Keep an Executor's worktree while it holds an active worker, an unstaged
+approved plan not yet reconciled, an unapproved plan awaiting the operator's
+`Decision`, or any `OPEN` pull request in its leaf or stack (including held,
+merge-queue, or rework). Once GitHub confirms every pull request in the leaf
+or stack is `MERGED` or `CLOSED` (unmerged), or a pull-request-less brief is
+cancelled or abandoned, stop or release the worker if needed (`worker-stop` if
+live, `worker-release` if still held), remove its worktree with an explicit
+selector (never `current` or `active`), confirm no other active `Staged plans`
+or `In-flight briefs` entry in `state.md` references its staged file and
+`rm -f` that file in `$state/plans/` (if any), and drop its brief from
+`state.md`:
 
 ```sh
 orca worktree rm --worktree <executor> --delete-branch

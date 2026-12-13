@@ -9,33 +9,14 @@ concept. This is a glossary, not a specification.
 
 ## Personal workflows
 
-### Next-Day Commitment
-
-An intention for the next day, reviewed with the user, that ties together
-three parts: current evidence or a premise the user stated (the basis), an
-outcome the user chose, and how anyone could see it was done (the finish line).
-
-It can be written as ordinary prose. If the user's own wording leaves out one
-of the three parts, keep their wording and leave it marked incomplete. It
-records an intention; tasks and the calendar still hold the actual plan.
-
-_Avoid_: Meaningful Commitment
-
 ### Promise
 
 Something one person said in a conversation that they would do for another,
 in either direction: the user to someone else, or someone else to the user. It
 names who owes whom, what, and by when if a date was stated. The user's own
-intentions for a day are a **Next-Day Commitment**, not a promise.
+intentions for a day are not promises.
 
 _Avoid_: Action item, commitment, follow-up
-
-### Someday/Maybe
-
-An open task with no due date: work the user could pick up, not work that is
-due.
-
-_Avoid_: Backlog, icebox
 
 ### Daily review
 
@@ -45,15 +26,6 @@ and raises a few things worth thinking about. It includes the weekly,
 quarterly, or annual review when one is due.
 
 _Avoid_: Evening session, nightly review
-
-### Frontier Round
-
-One numbered set of at most five questions put to the user at once, each with
-a recommended answer, asked in plain chat and answered in one reply. A
-question is included only when its answer could change the recommendation,
-plan, or reading of the situation, and when every question it depends on is
-already answered; the others wait for the next round. A round with no
-questions is valid.
 
 ### Knowledge Frontier
 

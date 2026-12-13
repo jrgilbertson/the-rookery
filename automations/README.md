@@ -55,23 +55,79 @@ search or access failed.
 Rank supported recommendations by leverage. Give each a stable title,
 evidence, the four scores, tradeoffs, and uncertainty. Include evidence
 against a change, one line for each rejected recommendation, and anything
-the audit could not assess. Save the report in private history, post one
-Impeccable Loop card for each recommendation the owner must accept, decline,
-or defer, with the audit's recommendation on it, and stop. Key each card by
-the history slug and the finding's stable title. Loop wakes the audit's chat
-on an answer. If Loop cannot take a card, the audit asks for that decision in
-its chat instead. A wake can still be missed, for example when a scheduled
-run's chat has ended, so each run starts by recording any answer to an
-earlier card whose finding has no decision in `decisions.md`, building each
-card's key from the finding's title in its run report.
+the audit could not assess. Save the report in private history and post one
+Impeccable Loop card for each recommendation the owner must accept, decline, or
+defer, with the audit's recommendation on it, then stop. Before posting any Loop
+card, scrub secrets, personal data, session excerpts, account details, local host paths, and
+unrelated private repository names (such as the private run-history repository
+and other private repositories, and all private repository names on
+public-repository or non-repository cards). For repository-owned work, set
+`repo` to the owning repository's `owner/name` and name that owning `owner/name`
+in the card text; for non-repository operator repairs such as host or sign-in
+fixes, omit `repo`, pin `workspace` explicitly to the operator's recorded
+non-shared personal Loop workspace (cross-checked via `setup_status`; fail
+closed as a coverage gap and suppress host-only posts if unmapped or shared),
+and route to the operator. On every card, use a deterministic `from` sender
+derived from the job's history slug (truncated to Loop's 40-character limit), a
+`question_key` of `<history slug>:<finding's stable title>`, and only the bare
+UTC run timestamp (`YYYY-MM-DD-HHMMSS`) so catch-up resolves the matching
+`runs/` report without scanning history or exposing local hostnames. Leave an
+unchanged finding's still-open card untouched; before reposting under the same
+key for materially new evidence, re-read the card via `loop.answer` and repost
+only when confirmed still open or, after recording a verified mid-run owner
+decline or deferral, when the new evidence still meets the reopen bar (never
+repost on read failure, an accepted answer, or an unverified, non-owner, or
+retracted answer; record read failures or unverified answers as per-card
+coverage gaps and handle verified accepted answers normally). Loop wakes the
+audit's chat on an answer. If Loop cannot take a card, the audit asks for that
+decision in its chat instead.
 
-When the owner answers, record each decision once. Hand accepted work to the
-owning repository's Captain with the problem, approved scope, a check that
-would prove it fixed, and the covering issue or an issue-ready draft. Use
-`managing-issues` for the draft and its approval preview before any tracker
-write. If a Captain is unavailable, give the operator the private handoff.
-Code edits, branches, and PRs belong to the Captain's delivery workflow.
-Keep session excerpts, account details, and host paths out of public handoffs.
+A wake can still be missed, for example when a scheduled run's chat has ended,
+so each run starts—before new audit work—by catching up on earlier `answered`
+and `open` Loop cards across every resolved workspace (each target repository's
+workspace and the operator's personal Loop workspace from the private history
+README, cross-checked via `setup_status`, plus any distinct session default
+workspace for pre-migration cards) and across every pagination cursor, without
+limiting lookup to the three newest reports. Routine catch-up lists the current
+slug with `loop.list` using the job's deterministic `from` sender and
+`question_key_prefix`; predecessor-slug, recovery, or legacy pre-standard-sender
+catch-up calls `loop.list` with `all_sessions: true` and `from` omitted (never
+`mine: false`). Keys starting with `<slug>:` or `<predecessor-slug>:` match
+directly; any other legacy key starting with `<slug>` or `<predecessor-slug>`
+followed by a non-colon separator matches only when its finding title verifies
+against `<slug>/runs/` (for current-slug keys) or `<predecessor-slug>/runs/`
+for this target (for predecessor-slug keys), resolving embedded run timestamps
+from that matching directory and leaving ambiguous matches unrecorded as a
+coverage gap. Skip an `answered` card only when its Loop card ID is already in
+`decisions.md` or, for legacy card-ID-less rows, when a decision for that
+finding already exists for the card's embedded run timestamp (or, on pre-change
+cards lacking one, a recorded decision date on or after the card's creation
+timestamp). On systemic catch-up failures (failed or incomplete workspace
+resolution, `loop.list`, or `loop.answer`, or a missing owner Loop identity when
+unrecorded answered cards cannot be verified) or for any dynamically discovered
+repository whose workspace is unmapped or was not covered by clean catch-up this
+run, record a coverage gap and suppress Loop posts in each affected workspace or
+unmapped repository until catch-up succeeds.
+
+Read every Loop answer—live wake or catch-up—via `loop.answer` and verify it is
+the card's current answer with `answeredBy` matching the owner's recorded Loop
+identity; if unverified, retracted, or from another account, fail closed per
+card by recording a coverage gap without writing `decisions.md`, handing off, or
+suppressing unrelated Loop posts in that workspace. For verified accepted
+repository work, hand it to the owning repository's Captain before appending the
+finalized decision once to `decisions.md`, citing the answered Loop card ID (or
+stating explicitly that no Loop card ID exists when Loop could not take a card
+and the decision was taken in chat), along with the problem, approved scope, a
+check that would prove it fixed, and the covering issue or an issue-ready draft.
+Route verified accepted host or sign-in repairs to the operator before
+recording. Use `managing-issues` for the draft and its approval preview before
+any tracker write. If a Captain is unavailable, give the operator the private
+handoff. Code edits, branches, and PRs belong to the Captain's delivery
+workflow. Keep secrets, personal data, session excerpts, account details, local
+host paths, and unrelated private repository names out of every Loop card and
+public handoff (retaining only the card's own owning `owner/name` on
+repository-owned cards and omitting all private repository names on
+non-repository or public-repository cards).
 
 ## Shared run state
 
@@ -79,19 +135,23 @@ Keep one private Git repository at `~/.local/state/automation-runs` on each
 host that writes history. A paired Sessions reader needs no clone. The [daily review](#the-daily-review-keeps-no-history) is
 the exception. Keep large measurement caches on the host that produced them.
 
-Copy these storage instructions into the private repository's README. If it
-provides a helper, document its commands there.
+Copy these storage instructions into the private repository's README, and record
+the owner's Loop identity, the operator's personal Loop workspace, and each
+target repository's Loop workspace identifier there before enabling updated
+prompts. If it provides a helper, document its commands there.
 
 ```markdown
 # Automation runs
 
 1. Clone the private repository if needed, then run
    `git -C ~/.local/state/automation-runs pull --rebase --autostash`.
-   Read the slug's decisions and three newest reports across hosts. Give each
-   repository target its own `<slug>-<repository name>`. When migrating a
-   live job from a bare slug, record that predecessor in the pasted prompt
-   and read its history for this target alongside the new slug's. Write new
-   records under the new slug.
+   Read the owner's Loop identity and Loop workspace mappings recorded in this
+   README, plus the slug's decisions and three newest reports across hosts for
+   audit context (Loop catch-up queries Loop across all earlier runs rather than
+   limiting lookup to those three reports). Give each repository target its own
+   `<slug>-<repository name>`. When migrating a live job from a bare slug,
+   record that predecessor in the pasted prompt and read its history for this
+   target alongside the new slug's. Write new records under the new slug.
 2. Mark repeat findings and check whether earlier fixes held. Revisit a
    declined item only with materially new evidence and a deferred item when
    its recorded condition is met.
@@ -106,10 +166,11 @@ provides a helper, document its commands there.
    and retry. If publication fails, keep a temporary copy outside the
    target checkout and report where to find it.
 5. Append each answered finding to `<slug>/decisions.md` once. Include the
-   date, run file, finding title, owner's words and scope, disposition
-   (`accepted`, `declined`, `deferred`, or `already-fixed`), and any covering
-   issue or PR. Check for an existing decision before appending or retrying.
-   Commit and publish new decisions the same way as reports.
+   date, run file, finding title, answered Loop card ID when decided on Loop,
+   owner's words and scope, disposition (`accepted`, `declined`, `deferred`, or
+   `already-fixed`), and any covering issue or PR. Check for an existing
+   decision before appending or retrying. Commit and publish new decisions the
+   same way as reports.
 ```
 
 ### The daily review keeps no history

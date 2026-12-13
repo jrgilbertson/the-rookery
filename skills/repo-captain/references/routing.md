@@ -91,7 +91,12 @@ that leaf's effective row.
   choice's flags and the worker's placement) for unbroken chains, and Orca's
   user-directed same-Task recovery (`task-update --status ready` plus
   `worker-start` without `--retry-of`, per `orca skills get orchestration`) for
-  any chain that hit `circuit_broken` on the last choice's limit.
+  any chain that hit `circuit_broken` on the last choice's limit. If
+  `scripts/host-load.py` holds a cleared recovery start, record the
+  `host-load gate` wait on that leaf's existing in-flight brief in `state.md`
+  (keeping the wake timer running under `SKILL.md`) and run the authorized
+  recovery once host load clears rather than re-reporting the cleared
+  `circuit_broken` chain.
 
 ## When a whole row is out
 
@@ -132,8 +137,10 @@ do not auto-retire the hold.
   (with no wake timer running) or until the operator answers to change routing.
 - **While the card stays open.** Hold eligible starts for that role (or
   single-model leaf). Do not poll account limits each wake, and keep no wake
-  timer running for this wait; with nothing else in flight, an answer or other
-  message wakes the Captain.
+  timer running for this wait; with nothing else in flight, a Loop answer wakes
+  the Captain where the harness offers native Loop wake, and otherwise the next
+  chat message or restart does (note on the card to message chat when native
+  Loop wake is unavailable).
 - **Clearing the hold.**
   - A **pick-time hold** auto-resumes once a choice becomes usable and
     non-conserved again (for example, an agent is installed or a temporary

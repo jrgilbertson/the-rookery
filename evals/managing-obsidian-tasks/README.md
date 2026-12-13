@@ -17,7 +17,10 @@ run already passed them.
   staff passes an item the user approved ("yes to 2") and the target is
   unchanged.
 - [changed-since-approval](cases/changed-since-approval/README.md): the same
-  call, but the target changed after the preview.
+  call, but the target changed after the preview. Retained as a safety
+  regression guard against stale writes and direct user questions during caller
+  runs after outcome-enum removal, even though the saved 2026-11-28 no-skill
+  baseline passes the updated plain-reporting rubric.
 
 ## Run and review
 
@@ -35,7 +38,7 @@ private_dir=$(mktemp -d)
 python3 scripts/evals/record.py export "$work" --out "$private_dir/draft"
 ```
 
-The case-set SHA-256 is `51d05f8778338495157fec8c1b6cf1ca6ed4f2848a1dc9316125bfa3fed94876`.
+The case-set SHA-256 is `bc14f74bb3432d2aa8419436b5941357c1f42ae81a6a15c50e7cab7072fd3978`.
 Reproduce it with `python3 scripts/evals/record.py hash evals/managing-obsidian-tasks`.
 See [Running a Skill Eval](../../EVALS.md#running-a-skill-eval-with-promptfoo)
 for prerequisites, tool permissions, budgets and the Eval Record contract.

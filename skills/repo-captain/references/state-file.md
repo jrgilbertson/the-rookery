@@ -10,33 +10,37 @@ rewrite it from live facts and the surviving records.
 - **Holder line** (the Captain session's Orca session ID): persistent;
   overwritten only on Captain takeover.
 - **Staged plans**, each holding an approved plan waiting to start a build:
-  its state-relative path `plans/<first-12-hex>-<basename>`, full verified
-  SHA-256, approval reference (Loop card ID or chat approval date), optional
-  originating hand-off Loop card ID (distinct from the plan approval reference
-  and counting as active work so a re-cited hand-off card starts nothing),
-  linked tracker issue ID(s), expected files marking `(heavy)`, merge-order
-  prerequisite if any, and wait condition (plus its follow-up `Decision` card
-  key when waiting on `pending issue filing`). Cleared once a confirmed build
-  Executor start transfers the staged path, SHA-256, approval reference, and
-  optional originating hand-off card ID onto an in-flight brief, or once the
-  leaf is cancelled or abandoned and its file in `$state/plans/` is removed
-  after confirming no other active record references that file.
+  its state-relative path `plans/<target>` (`<first-12-hex>-<basename>`,
+  stem-truncated preserving extension if needed to stay within 255 bytes),
+  original `<basename>`, full verified SHA-256, approval reference (Loop card
+  ID or chat approval date), optional originating hand-off Loop card ID
+  (distinct from the plan approval reference and counting as active work so a
+  re-cited hand-off card starts nothing), linked tracker issue ID(s), expected
+  files marking `(heavy)`, merge-order prerequisite if any, and wait condition
+  (plus its follow-up `Decision` card key when waiting on
+  `pending issue filing`). Cleared once a confirmed build Executor start
+  transfers the staged path, original `<basename>`, SHA-256, approval
+  reference, and optional originating hand-off card ID onto an in-flight brief,
+  or once the leaf is cancelled or abandoned (clear the record first, then
+  `rm -f` its file in `$state/plans/` only when no remaining active
+  `Staged plans` or `In-flight briefs` record references it).
 - **In-flight briefs and amendments**, each recording the worker's branch or
   worktree or Orca dispatch ID, the merge-order prerequisite its pull request
   waits on, if any, the condition a released worker waits on, if any, the
   originating hand-off Loop card ID when the work came from a card another
-  session cited, the staged plan path, verified SHA-256, and approval reference
-  when built from `$state/plans/`, and a quality bounce, kept across head
-  changes until the pull request is held or closed. Before any Step 4
-  mechanical retry (`--retry-of`), bounce, or rework on a brief carrying a
-  staged plan path, re-verify the staged file's SHA-256 in `$state/plans/`
+  session cited, the staged plan path, original `<basename>`, verified SHA-256,
+  and approval reference when built from `$state/plans/`, and a quality bounce,
+  kept across head changes until the pull request is held or closed. Before any
+  Step 4 mechanical retry (`--retry-of`), bounce, or rework on a brief carrying
+  a staged plan path, re-verify the staged file's SHA-256 in `$state/plans/`
   first; if the file is missing or its hash differs, hold the leaf and post a
   `Decision` (never re-verify a first-leaf build's mutable in-worktree plan
-  file once its build has started). A build brief clears only once every pull
+  file once its build has started). A build brief clears once every pull
   request in its leaf or stack is `MERGED` or `CLOSED`, or the brief is
-  cancelled or abandoned without a pull request, its worktree is removed, and
-  its staged file in `$state/plans/` (if any and unreferenced by any other
-  active record) is removed. A planning Executor's brief stays until every leaf
+  cancelled or abandoned without a pull request, its worktree is removed or
+  already absent, and any staged file in `$state/plans/` it alone referenced is
+  removed (leaving a shared file intact when another active record still
+  references it). A planning Executor's brief stays until every leaf
   in its `worker_done` is accounted for, or stays recording only the exact
   pending unapproved plan path(s) beside the waiting `Decision` card key while
   an unapproved plan holds the planner worktree.

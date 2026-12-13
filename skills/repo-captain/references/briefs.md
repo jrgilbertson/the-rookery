@@ -39,17 +39,21 @@ Every brief carries:
 - the leaf and the file list the overlap check uses (for a planned leaf, the
   files its plan names), marking `(heavy)` each file the plan or the issue's
   Scope says it restructures, moves, or rewrites, plus its Verification; for
-  a planned leaf running directly against an in-worktree plan, pass the
-  approved plan's absolute path and run `lfg <plan path>`; for a planned leaf
-  staged read-only at `$state/plans/<first-12-hex>-<basename>`, pass that
-  staged path and instruct the Executor to create a private per-run directory
-  outside the repository with `mktemp -d` (mode `0700`), copy the staged plan
-  there via `install -m 0600` under its original `<basename>` (stripping
-  `<first-12-hex>-`), run stock `lfg <working-copy-path>`, and remove that
-  temp directory right before sending `worker_done` (never editing
-  `$state/plans/` or writing the plan anywhere inside the repository; if a
-  sandbox blocks `mktemp -d` outside the worktree, stop and report the blocker
-  via `orca orchestration ask` or a blocked `worker_done`)
+  a planned leaf, state that the plan is already operator-approved so stock
+  `lfg`'s resume/drift check treats its scope and decisions as settled
+  constraints and stops to report invalidating drift rather than silently
+  changing approved scope: for an in-worktree plan, pass the approved plan's
+  absolute path and run `lfg <plan path>`; for a leaf staged read-only at
+  `$state/plans/<target>`, pass that staged path and its original `<basename>`
+  and instruct the Executor to create a private per-run directory outside the
+  repository with `mktemp -d` (mode `0700`), copy the staged plan there via
+  `install -m 0600` under that original `<basename>` (so stock `lfg`'s
+  in-place resume/drift check never mutates `$state/plans/`), run stock
+  `lfg <working-copy-path>`, and remove that temp directory right before
+  sending `worker_done` (never editing `$state/plans/` or writing the plan
+  anywhere inside the repository; if a sandbox blocks `mktemp -d` outside the
+  worktree, stop and report the blocker via `orca orchestration ask` or a
+  blocked `worker_done`)
 - the `lfg` rule: run stock `lfg` on that work source, never `ce-work`,
   `ce-code-review`, or other step prompts in place of `lfg` or any of its
   steps, and say in `worker_done` whether `lfg` reached DONE or the step it
@@ -170,14 +174,17 @@ and every required issue is confirmed filed, record the issue ID(s) on the
 `Staged plans` entry and clear `pending issue filing`.
 
 Stage any approved plan that will not build immediately in `W` at
-`$state/plans/<first-12-hex-of-sha256>-<basename>` and record its
-state-relative path `plans/<first-12-hex>-<basename>` under `Staged plans` in
-`state.md` (see [state-file.md](state-file.md)). Follow this crash-safe order
-for every staged plan: run `mkdir -p "$state/plans" && chmod 0700 "$state/plans"`
-to ensure owner-only directory permissions, copy into
-`$state/plans/.<target>.tmp` via `install -m 0400`, verify the `.tmp` copy's
-SHA-256 equals the operator-approved hash, atomically `mv -f` it to
-`$state/plans/<target>`, and write the `Staged plans` entry (including any
+`$state/plans/<target>`, where `<target>` is
+`<first-12-hex-of-sha256>-<basename>` (truncating `<basename>`'s stem while
+preserving its extension when needed so `<target>` stays within 255 bytes),
+and record its state-relative path `plans/<target>` and original `<basename>`
+under `Staged plans` in `state.md` (see [state-file.md](state-file.md)).
+Follow this crash-safe order for every staged plan: run
+`mkdir -p "$state/plans" && chmod 0700 "$state/plans"` to ensure owner-only
+directory permissions, copy into `$state/plans/.<first-12-hex>.tmp` via
+`install -m 0400`, verify the `.tmp` copy's SHA-256 equals the
+operator-approved hash, atomically `mv -f` it to `$state/plans/<target>`, and
+write the `Staged plans` entry (including original `<basename>` and any
 originating hand-off Loop card ID) to `state.md`. Only after every staged plan
 in the pass is verified and recorded in `state.md`, remove those staged plan
 files from `W`.
@@ -224,19 +231,20 @@ files from `W`.
 **Dispatching staged plans.** Never dispatch a `ready` issue bare when it has
 an approved staged plan in `state.md`. Before starting a build Executor for a
 staged leaf (now or on a later wake), inspect
-`orca orchestration task-list --full` for any existing build task whose spec or
-title names that exact staged plan filename (`plans/<first-12-hex>-<basename>`)
-— explicitly excluding planning tasks and earlier superseded or abandoned
-dispatches for the same leaf — then join its `taskId` against
-`orca orchestration worker-list` (covering `live`, `exited`, and `unverifiable`
-dispatches) to adopt an existing worker instead of starting a second one after
-an interrupted `worker-start`. Re-verify the staged file's SHA-256 in `$state/plans/` before
-starting (holding with a `Decision` if missing or mismatched), then start a
-fresh local Executor (`--environment local`) with the staged-plan working-copy
-brief from [Worker brief template](#worker-brief-template). Once the start is
-confirmed, transfer the staged path, SHA-256, approval reference, and optional
-originating hand-off card ID onto the new in-flight brief and clear the
-`Staged plans` entry.
+`orca orchestration task-list --full` for an existing build task for this exact
+leaf whose spec or title names both that exact staged plan path
+(`plans/<target>`) and this leaf's identity — excluding planning tasks, tasks
+for other leaves, and earlier superseded or abandoned dispatches — then join
+its `taskId` against `orca orchestration worker-list` (covering `live`,
+`exited`, and `unverifiable` dispatches) to adopt an existing worker instead of
+starting a second one after an interrupted `worker-start`. Re-verify the staged
+file's SHA-256 in `$state/plans/` before starting (holding with a `Decision` if
+missing or mismatched), then start a fresh local Executor
+(`--environment local`) with the staged-plan working-copy brief from
+[Worker brief template](#worker-brief-template). Once the start is confirmed,
+transfer the staged path, original `<basename>`, SHA-256, approval reference,
+and optional originating hand-off card ID onto the new in-flight brief and
+clear the `Staged plans` entry.
 
 ## UI/UX briefs
 
@@ -266,9 +274,10 @@ merge-queue, or rework). Once GitHub confirms every pull request in the leaf
 or stack is `MERGED` or `CLOSED` (unmerged), or a pull-request-less brief is
 cancelled or abandoned, stop or release the worker if needed (`worker-stop` if
 live, `worker-release` if still held), remove its worktree with an explicit
-selector (never `current` or `active`), confirm no other active `Staged plans`
-or `In-flight briefs` entry in `state.md` references its staged file and
-`rm -f` that file in `$state/plans/` (if any), and drop its brief from
+selector (never `current` or `active`) if it still exists (skipping removal if
+already absent), `rm -f` its file in `$state/plans/` if any and no other active
+`Staged plans` or `In-flight briefs` entry in `state.md` references that file
+(leaving a shared file intact for remaining entries), and drop its brief from
 `state.md`:
 
 ```sh

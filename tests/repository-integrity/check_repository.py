@@ -439,6 +439,29 @@ def check_fragment_anchors(repository: Path) -> None:
         "> # Quoted Fenced Comment\n"
         "> ```\n"
         "\n"
+        "## [Guide](https://example.com/a_(b))\n"
+        "\n"
+        "## [![Badge (v2)](https://example.com/img_(1).png)](https://example.com/a_(b))\n"
+        "\n"
+        "## [Angle](<https://example.com/a(b>)\n"
+        "\n"
+        "- ```markdown\n"
+        "  # List Fenced Comment\n"
+        "  ```\n"
+        "\n"
+        "10. Example:\n"
+        "\n"
+        "    ```markdown\n"
+        "    # Indented List Fenced\n"
+        "    <a id=\"indented-list-fenced-id\"></a>\n"
+        "    ```\n"
+        "\n"
+        "## After Indented List Fence\n"
+        "\n"
+        "- ```markdown\n"
+        "  # Unclosed List Fence\n"
+        "## After Unclosed List Fence\n"
+        "\n"
         "## Anchor\n"
         "\n"
         "## Repeated\n"
@@ -500,6 +523,11 @@ def check_fragment_anchors(repository: Path) -> None:
         "[quoted-heading](anchors-target.md#quoted-heading)\n"
         "[list-heading](anchors-target.md#list-heading)\n"
         "[ordered-heading](anchors-target.md#ordered-heading)\n"
+        "[paren-link](anchors-target.md#guide)\n"
+        "[nested-paren-img](anchors-target.md#badge-v2)\n"
+        "[angle-link](anchors-target.md#angle)\n"
+        "[after-indented-list](anchors-target.md#after-indented-list-fence)\n"
+        "[after-unclosed-list](anchors-target.md#after-unclosed-list-fence)\n"
         "[encoded](anchors-target.md#%61nchor)\n"
         "[dup0](anchors-target.md#repeated)\n"
         "[dup1](anchors-target.md#repeated-1)\n"
@@ -571,6 +599,11 @@ def check_fragment_anchors(repository: Path) -> None:
         ("[fenced-bt-h](anchors-target.md#fenced-backtick)\n", 1, "anchors-target.md#fenced-backtick"),
         ("[fenced-tilde-h](anchors-target.md#fenced-tilde)\n", 1, "anchors-target.md#fenced-tilde"),
         ("[quoted-fenced](anchors-target.md#quoted-fenced-comment)\n", 1, "anchors-target.md#quoted-fenced-comment"),
+        ("[list-fenced](anchors-target.md#list-fenced-comment)\n", 1, "anchors-target.md#list-fenced-comment"),
+        ("[indented-list-fenced](anchors-target.md#indented-list-fenced)\n", 1, "anchors-target.md#indented-list-fenced"),
+        ("[indented-list-fenced-id](anchors-target.md#indented-list-fenced-id)\n", 1, "anchors-target.md#indented-list-fenced-id"),
+        ("[unclosed-list-fenced](anchors-target.md#unclosed-list-fence)\n", 1, "anchors-target.md#unclosed-list-fence"),
+        ("[paren-leak](anchors-target.md#guidehttpsexamplecoma_b)\n", 1, "anchors-target.md#guidehttpsexamplecoma_b"),
         ("[inline-code](anchors-target.md#inline-code-anchor)\n", 1, "anchors-target.md#inline-code-anchor"),
         ("[undecoded-entity](anchors-target.md#cats-amp-dogs)\n", 1, "anchors-target.md#cats-amp-dogs"),
         ("Use `[ok](#ignored)` and [bad](#missing-after-code)\n", 1, "#missing-after-code"),
@@ -618,6 +651,8 @@ def check_fragment_anchors(repository: Path) -> None:
 
     # Malformed headings must remain linear-time during anchor extraction.
     malformed_heading = repository / "malformed-heading.md"
+    malformed_caller = repository / "malformed-caller.md"
+    malformed_caller.write_text("[ok](malformed-heading.md#safe-anchor)\n", encoding="utf-8")
     for heading_payload in (
         "# " + "[" * 200_000,
         "# " + "<a " * 80_000 + "x",
@@ -627,9 +662,12 @@ def check_fragment_anchors(repository: Path) -> None:
         "# x" + " " * 100_000 + "y",
         "<" + "a-" * 50_000,
         "> " * 50_000 + "## Deep",
+        "# " + "[a](" * 50_000 + "x",
+        "# " + "[" * 80_000 + "](",
+        "# " + "[a](<" * 40_000 + ">",
     ):
         malformed_heading.write_text(
-            heading_payload + "\n\n## Safe Anchor\n\n[ok](#safe-anchor)\n",
+            heading_payload + "\n\n## Safe Anchor\n",
             encoding="utf-8",
         )
         try:
@@ -640,6 +678,7 @@ def check_fragment_anchors(repository: Path) -> None:
             linear_result.returncode == 0,
             f"malformed heading fixture failed: {linear_result.stderr}",
         )
+    malformed_caller.unlink()
     malformed_heading.unlink()
 
     anchors_source.unlink()

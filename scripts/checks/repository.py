@@ -54,9 +54,9 @@ TRANSIENT_PATHS = (
 MARKDOWN_EXTENSIONS = frozenset({".md", ".markdown"})
 BLOCKQUOTE_STEP = re.compile(r" {0,3}>[ \t]?")
 CONTAINER_STEP = re.compile(r" {0,3}(?:>[ \t]?|(?:[-+*]|\d{1,9}[.)])[ \t]+)")
+LIST_MARKER = re.compile(r"([-+*]|\d{1,9}[.)])(?:[ \t]+|$)")
 FENCE_OPEN = re.compile(r" {0,3}(`{3,}|~{3,})(.*)$")
 ATX_HEADING = re.compile(r" {0,3}#{1,6}(?:[ \t]+(.*))?$")
-INLINE_LINK_OR_IMAGE = re.compile(r"!?\[([^\[\]]*)\]\([^()]*\)")
 REF_LINK_OR_IMAGE = re.compile(r"!?\[([^\[\]]*)\]\[[^\[\]]*\]")
 INLINE_HTML_TAG = re.compile(r"</?[A-Za-z][^<>]*>")
 HTML_OPEN_TAG = re.compile(r"<([A-Za-z][A-Za-z0-9:-]*)(?=\s|/?>)([^<>]*)>")
@@ -361,6 +361,20 @@ def container_prefix_end(line: str) -> int:
         pos = match.end()
 
 
+def advance_whitespace(text: str, pos: int, col: int) -> tuple[int, int]:
+    length = len(text)
+    while pos < length:
+        ch = text[pos]
+        if ch == " ":
+            col += 1
+        elif ch == "\t":
+            col += 4 - (col % 4)
+        else:
+            break
+        pos += 1
+    return pos, col
+
+
 def iter_markdown_content_lines(text: str) -> Iterator[str]:
     lines = text.splitlines()
     start = 0
@@ -372,6 +386,9 @@ def iter_markdown_content_lines(text: str) -> Iterator[str]:
     fence_char = ""
     fence_len = 0
     fence_bq_depth = 0
+    fence_min_indent = 0
+    list_indents: list[int] = []
+    list_bq_depth = 0
     for line in islice(lines, start, None):
         bq_depth, bq_end = blockquote_prefix(line)
         if fence_char:
@@ -379,25 +396,63 @@ def iter_markdown_content_lines(text: str) -> Iterator[str]:
                 fence_char = ""
                 fence_len = 0
                 fence_bq_depth = 0
+                fence_min_indent = 0
+                list_indents.clear()
+                list_bq_depth = bq_depth
             else:
-                inner = line[bq_end:]
-                stripped = inner.lstrip(" ")
-                leading_spaces = len(inner) - len(stripped)
-                if leading_spaces <= 3:
-                    tail = stripped.rstrip(" \t")
-                    if len(tail) >= fence_len and not tail.strip(fence_char):
-                        fence_char = ""
-                        fence_len = 0
-                        fence_bq_depth = 0
-                continue
-        fence_match = FENCE_OPEN.match(line, bq_end)
-        if fence_match is not None:
-            marker, info = fence_match.group(1), fence_match.group(2)
-            if marker[0] == "~" or "`" not in info:
-                fence_char = marker[0]
-                fence_len = len(marker)
-                fence_bq_depth = bq_depth
-                continue
+                pos, col = advance_whitespace(line, bq_end, 0)
+                if pos == len(line):
+                    continue
+                if col < fence_min_indent:
+                    fence_char = ""
+                    fence_len = 0
+                    fence_bq_depth = 0
+                    fence_min_indent = 0
+                else:
+                    if col - fence_min_indent <= 3:
+                        tail = line[pos:].rstrip(" \t")
+                        if len(tail) >= fence_len and not tail.strip(fence_char):
+                            fence_char = ""
+                            fence_len = 0
+                            fence_bq_depth = 0
+                            fence_min_indent = 0
+                    continue
+        if bq_depth != list_bq_depth:
+            list_indents.clear()
+            list_bq_depth = bq_depth
+        pos, col = advance_whitespace(line, bq_end, 0)
+        if pos == len(line):
+            yield line
+            continue
+        while list_indents and col < list_indents[-1]:
+            list_indents.pop()
+        base_col = list_indents[-1] if list_indents else 0
+        while col - base_col <= 3:
+            marker_match = LIST_MARKER.match(line, pos)
+            if marker_match is None:
+                break
+            marker_text_end = marker_match.end(1)
+            marker_col = col + (marker_text_end - pos)
+            after_pos, after_col = advance_whitespace(line, marker_text_end, marker_col)
+            spaces_width = after_col - marker_col
+            if after_pos == len(line) or spaces_width > 4:
+                new_indent = marker_col + 1
+            else:
+                new_indent = after_col
+            list_indents.append(new_indent)
+            base_col = new_indent
+            pos = after_pos
+            col = after_col
+        if col - base_col <= 3:
+            fence_match = FENCE_OPEN.match(line, pos)
+            if fence_match is not None:
+                marker, info = fence_match.group(1), fence_match.group(2)
+                if marker[0] == "~" or "`" not in info:
+                    fence_char = marker[0]
+                    fence_len = len(marker)
+                    fence_bq_depth = bq_depth
+                    fence_min_indent = base_col
+                    continue
         yield line
 
 
@@ -479,8 +534,8 @@ def mask_inline_code_spans(text: str) -> str:
         if "`" not in line:
             masked_lines.append(line)
             continue
-        _, bq_end = blockquote_prefix(line)
-        fence_match = FENCE_OPEN.match(line.rstrip("\r\n"), bq_end)
+        container_end = container_prefix_end(line)
+        fence_match = FENCE_OPEN.match(line.rstrip("\r\n"), container_end)
         if fence_match is not None and (
             fence_match.group(1)[0] == "~" or "`" not in fence_match.group(2)
         ):
@@ -551,6 +606,75 @@ def strip_underscore_emphasis(text: str) -> str:
     return "".join(ch for idx, ch in enumerate(text) if not removed[idx])
 
 
+def strip_inline_links(text: str) -> str:
+    if "](" not in text:
+        return text
+    matching_paren: dict[int, int] = {}
+    paren_stack: list[int] = []
+    idx = 0
+    length = len(text)
+    while idx < length:
+        ch = text[idx]
+        if ch == "\\" and idx + 1 < length:
+            idx += 2
+            continue
+        if ch == "(":
+            paren_stack.append(idx)
+        elif ch == ")" and paren_stack:
+            matching_paren[paren_stack.pop()] = idx
+        idx += 1
+
+    pieces: list[str] = []
+    cursor = 0
+    pos = 0
+    while pos < length:
+        open_bracket = text.find("[", pos)
+        if open_bracket < 0:
+            break
+        close_bracket = text.find("]", open_bracket + 1)
+        if close_bracket < 0:
+            break
+        nested_open = text.rfind("[", open_bracket + 1, close_bracket)
+        if nested_open >= 0:
+            open_bracket = nested_open
+        if close_bracket + 1 < length and text[close_bracket + 1] == "(":
+            paren_open = close_bracket + 1
+            dest_end = matching_paren.get(paren_open)
+            if dest_end is None and paren_open + 1 < length and text[paren_open + 1] == "<":
+                scan = paren_open + 2
+                while scan < length:
+                    ch = text[scan]
+                    if ch == "\\" and scan + 1 < length:
+                        scan += 2
+                        continue
+                    if ch == "<":
+                        break
+                    if ch == ">":
+                        after = scan + 1
+                        while after < length and text[after] in (" ", "\t"):
+                            after += 1
+                        if after < length and text[after] == ")":
+                            dest_end = after
+                        break
+                    scan += 1
+            if dest_end is not None:
+                link_start = (
+                    open_bracket - 1
+                    if open_bracket > cursor and text[open_bracket - 1] == "!"
+                    else open_bracket
+                )
+                pieces.append(text[cursor:link_start])
+                pieces.append(text[open_bracket + 1 : close_bracket])
+                cursor = dest_end + 1
+                pos = cursor
+                continue
+        pos = close_bracket + 1
+    if cursor == 0:
+        return text
+    pieces.append(text[cursor:])
+    return "".join(pieces)
+
+
 def heading_slug(raw_heading: str) -> str:
     trimmed = raw_heading.rstrip(" \t")
     without_hashes = trimmed.rstrip("#")
@@ -564,7 +688,7 @@ def heading_slug(raw_heading: str) -> str:
     text, code_spans = extract_code_spans(cleaned)
     if "[" in text:
         for _ in range(2):
-            updated = INLINE_LINK_OR_IMAGE.sub(r"\1", text)
+            updated = strip_inline_links(text)
             updated = REF_LINK_OR_IMAGE.sub(r"\1", updated)
             if updated == text:
                 break

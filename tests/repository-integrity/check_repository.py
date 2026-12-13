@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import gzip
+import hashlib
 import io
 import json
 import os
@@ -278,8 +279,8 @@ def check_link_scanning(repository: Path) -> None:
     document.write_text(
         '![image](target.md)\n[outer[inner](target.md)\n[](target.md)\n'
         '[empty]()\n[multiline\nlabel](target.md)\n'
-        '[titled](<target.md> "title")\n[root](/target.md#anchor)\n'
-        '[encoded](%74arget.md?query#anchor)\n'
+        '[titled](<target.md> "title")\n[root](/target.md#target)\n'
+        '[encoded](%74arget.md?query#target)\n'
         '[reference]: target.md\n', encoding="utf-8",
     )
     valid = run_checker(repository)
@@ -365,6 +366,329 @@ def check_skill_link_containment(repository: Path) -> None:
         )
 
     shutil.rmtree(repository / "skills")
+
+
+def run_checker_with_archived_hash(
+    repository: Path, record_hash: str
+) -> subprocess.CompletedProcess[str]:
+    """Run the disposable repo's checker with one extra archived record hash."""
+    return subprocess.run(
+        [
+            sys.executable,
+            "-B",
+            "-c",
+            (
+                "import importlib.util, sys\n"
+                "from pathlib import Path\n"
+                "spec = importlib.util.spec_from_file_location('repository_check', Path(sys.argv[1]))\n"
+                "assert spec is not None and spec.loader is not None\n"
+                "module = importlib.util.module_from_spec(spec)\n"
+                "spec.loader.exec_module(module)\n"
+                "module.ARCHIVED_EVAL_RECORDS = set(module.ARCHIVED_EVAL_RECORDS) | {sys.argv[2]}\n"
+                "raise SystemExit(module.main())\n"
+            ),
+            str(repository / "scripts/checks/repository.py"),
+            record_hash,
+        ],
+        cwd=repository,
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=15,
+    )
+
+
+def check_fragment_anchors(repository: Path) -> None:
+    anchors_target = repository / "anchors-target.md"
+    anchors_target.write_text(
+        "---\n"
+        "title: Fixture Target\n"
+        "# Frontmatter Comment\n"
+        "<a id=\"fm-anchor\"></a>\n"
+        "---\n"
+        "\n"
+        "# Anchor Fixture\n"
+        "\n"
+        "## Alpha & Beta: Quick-Start!\n"
+        "\n"
+        "## Using `foo_bar` helpers\n"
+        "\n"
+        "## See [Guide](target.md) and ![Icon](target.md)\n"
+        "\n"
+        "## **Bold**, _italic_, ~~strike~~, and keep_literal_underscore\n"
+        "\n"
+        "## Escaped \\_name\\_ and \\*star\\*\n"
+        "\n"
+        "   ### Indented Heading ###\n"
+        "\n"
+        "## Inline <span>HTML</span> text\n"
+        "\n"
+        "## Cats &amp; Dogs\n"
+        "\n"
+        "## Using &lt;tag&gt;\n"
+        "\n"
+        "## `A &amp; B`\n"
+        "\n"
+        "> ## Quoted Heading\n"
+        "\n"
+        "- ## List Heading\n"
+        "\n"
+        "1. ## Ordered Heading\n"
+        "\n"
+        "> ```markdown\n"
+        "> # Quoted Fenced Comment\n"
+        "> ```\n"
+        "\n"
+        "## [Guide](https://example.com/a_(b))\n"
+        "\n"
+        "## [![Badge (v2)](https://example.com/img_(1).png)](https://example.com/a_(b))\n"
+        "\n"
+        "## [Angle](<https://example.com/a(b>)\n"
+        "\n"
+        "- ```markdown\n"
+        "  # List Fenced Comment\n"
+        "  ```\n"
+        "\n"
+        "10. Example:\n"
+        "\n"
+        "    ```markdown\n"
+        "    # Indented List Fenced\n"
+        "    <a id=\"indented-list-fenced-id\"></a>\n"
+        "    ```\n"
+        "\n"
+        "## After Indented List Fence\n"
+        "\n"
+        "- ```markdown\n"
+        "  # Unclosed List Fence\n"
+        "## After Unclosed List Fence\n"
+        "\n"
+        "## Anchor\n"
+        "\n"
+        "## Repeated\n"
+        "\n"
+        "## Repeated\n"
+        "\n"
+        "## Repeated\n"
+        "\n"
+        "## Clash\n"
+        "\n"
+        "## Clash 1\n"
+        "\n"
+        "## Clash\n"
+        "\n"
+        "<a id=\"custom-id\"></a>\n"
+        "<a name=\"legacy-name\"></a>\n"
+        "<span id=\"CustomCase\"></span>\n"
+        "<div id='single-quoted'></div>\n"
+        "<p id=unquoted-id></p>\n"
+        "<a id=\"a&amp;b\"></a>\n"
+        "<input name=\"not-an-anchor\">\n"
+        "<a href=\"https://example.com?id=fake-id\">link</a>\n"
+        "<https://example.com/?id=autolink-id>\n"
+        "<div title=\"id=title-id\"></div>\n"
+        "\n"
+        "Inline code tag `<a id=\"inline-code-anchor\"></a>` is literal text.\n"
+        "\n"
+        "```markdown\n"
+        "# Fenced Backtick\n"
+        "<a id=\"fenced-backtick\"></a>\n"
+        "```\n"
+        "\n"
+        "~~~markdown\n"
+        "# Fenced Tilde\n"
+        "<a id=\"fenced-tilde\"></a>\n"
+        "~~~\n"
+        "\n"
+        "## Real Heading\n",
+        encoding="utf-8",
+    )
+    script_file = repository / "script.py"
+    script_file.write_text("print('ok')\n", encoding="utf-8")
+
+    anchors_source = repository / "anchors-source.md"
+    anchors_source.write_text(
+        "# Source Overview\n"
+        "\n"
+        "## Inline code `bar_baz`\n"
+        "\n"
+        "[punct](anchors-target.md#alpha--beta-quick-start)\n"
+        "[code](anchors-target.md#using-foo_bar-helpers)\n"
+        "[link](anchors-target.md#see-guide-and-icon)\n"
+        "[emphasis](anchors-target.md#bold-italic-strike-and-keep_literal_underscore)\n"
+        "[escaped](anchors-target.md#escaped-_name_-and-star)\n"
+        "[indented](/anchors-target.md#indented-heading)\n"
+        "[query](anchors-target.md?view=full#inline-html-text)\n"
+        "[entity](anchors-target.md#cats--dogs)\n"
+        "[entity-tag](anchors-target.md#using-tag)\n"
+        "[entity-code](anchors-target.md#a-amp-b)\n"
+        "[quoted-heading](anchors-target.md#quoted-heading)\n"
+        "[list-heading](anchors-target.md#list-heading)\n"
+        "[ordered-heading](anchors-target.md#ordered-heading)\n"
+        "[paren-link](anchors-target.md#guide)\n"
+        "[nested-paren-img](anchors-target.md#badge-v2)\n"
+        "[angle-link](anchors-target.md#angle)\n"
+        "[after-indented-list](anchors-target.md#after-indented-list-fence)\n"
+        "[after-unclosed-list](anchors-target.md#after-unclosed-list-fence)\n"
+        "[encoded](anchors-target.md#%61nchor)\n"
+        "[dup0](anchors-target.md#repeated)\n"
+        "[dup1](anchors-target.md#repeated-1)\n"
+        "[dup2](anchors-target.md#repeated-2)\n"
+        "[clash0](anchors-target.md#clash)\n"
+        "[clash1](anchors-target.md#clash-1)\n"
+        "[clash2](anchors-target.md#clash-2)\n"
+        "[html-id](anchors-target.md#custom-id)\n"
+        "[html-name](anchors-target.md#legacy-name)\n"
+        "[html-case](anchors-target.md#CustomCase)\n"
+        "[html-single](anchors-target.md#single-quoted)\n"
+        "[html-unquoted](anchors-target.md#unquoted-id)\n"
+        "[html-entity-literal](anchors-target.md#a&b)\n"
+        "[html-entity-encoded](anchors-target.md#a&amp;b)\n"
+        "[html-entity-percent](anchors-target.md#a%26b)\n"
+        "[real](anchors-target.md#real-heading)\n"
+        "[self-1](#source-overview)\n"
+        "[self-2](#inline-code-bar_baz)\n"
+        "[empty-self](#)\n"
+        "[empty-cross](anchors-target.md#)\n"
+        "[template-cross](anchors-target.md#{section})\n"
+        "[template-self](#{section})\n"
+        "[non-md](script.py#L10)\n"
+        "Use `[label](#not-a-real-section)` or ```[label](#also-not-real)``` in prose.\n"
+        "Escaped backslash before code span: \\\\`[ignored](#not-real)` and `foo\\`.\n"
+        "\n"
+        "[cross-ref]: anchors-target.md#indented-heading\n"
+        "[self-ref]: #source-overview\n",
+        encoding="utf-8",
+    )
+    valid = run_checker(repository)
+    require(valid.returncode == 0, f"valid fragment anchors failed: {valid.stderr}")
+
+    # Allowed root symlink target validates against GLOSSARY.md headings.
+    glossary = repository / "GLOSSARY.md"
+    concepts = repository / "CONCEPTS.md"
+    glossary.write_text("# Glossary\n\n## Term One\n", encoding="utf-8")
+    concepts.symlink_to("GLOSSARY.md")
+    symlink_source = repository / "symlink-source.md"
+    symlink_source.write_text("[term](CONCEPTS.md#term-one)\n", encoding="utf-8")
+    symlink_ok = run_checker(repository)
+    require(symlink_ok.returncode == 0, f"allowed symlink anchor failed: {symlink_ok.stderr}")
+    symlink_source.write_text("[missing](CONCEPTS.md#missing-term)\n", encoding="utf-8")
+    symlink_bad = run_checker(repository)
+    require(
+        symlink_bad.returncode == 1
+        and "symlink-source.md:1: broken relative anchor: CONCEPTS.md#missing-term"
+        in symlink_bad.stderr,
+        f"broken allowed symlink anchor was accepted: {symlink_bad.stderr}",
+    )
+    symlink_source.unlink()
+    concepts.unlink()
+    glossary.unlink()
+
+    # Broken cross-file, reference-style, same-file, case-mismatch, duplicate-overflow,
+    # non-<a> name, frontmatter, fenced-code, and inline-code anchor cases must fail.
+    broken_source = repository / "broken-anchor.md"
+    for contents, expected_line, expected_target in (
+        ("intro\n[bad](anchors-target.md#missing)\n", 2, "anchors-target.md#missing"),
+        ("[bad][ref]\n\n[ref]: anchors-target.md#missing-ref\n", 3, "anchors-target.md#missing-ref"),
+        ("# Heading\n\n[bad](#missing-self)\n", 3, "#missing-self"),
+        ("# Heading\n\n[bad][s]\n\n[s]: #missing-self-ref\n", 5, "#missing-self-ref"),
+        ("[overflow](anchors-target.md#repeated-3)\n", 1, "anchors-target.md#repeated-3"),
+        ("[clash-overflow](anchors-target.md#clash-3)\n", 1, "anchors-target.md#clash-3"),
+        ("[wrong-case](anchors-target.md#customcase)\n", 1, "anchors-target.md#customcase"),
+        ("[input-name](anchors-target.md#not-an-anchor)\n", 1, "anchors-target.md#not-an-anchor"),
+        ("[href-id](anchors-target.md#fake-id)\n", 1, "anchors-target.md#fake-id"),
+        ("[autolink-id](anchors-target.md#autolink-id)\n", 1, "anchors-target.md#autolink-id"),
+        ("[title-id](anchors-target.md#title-id)\n", 1, "anchors-target.md#title-id"),
+        ("[fm-heading](anchors-target.md#frontmatter-comment)\n", 1, "anchors-target.md#frontmatter-comment"),
+        ("[fm-html](anchors-target.md#fm-anchor)\n", 1, "anchors-target.md#fm-anchor"),
+        ("[fenced-bt-h](anchors-target.md#fenced-backtick)\n", 1, "anchors-target.md#fenced-backtick"),
+        ("[fenced-tilde-h](anchors-target.md#fenced-tilde)\n", 1, "anchors-target.md#fenced-tilde"),
+        ("[quoted-fenced](anchors-target.md#quoted-fenced-comment)\n", 1, "anchors-target.md#quoted-fenced-comment"),
+        ("[list-fenced](anchors-target.md#list-fenced-comment)\n", 1, "anchors-target.md#list-fenced-comment"),
+        ("[indented-list-fenced](anchors-target.md#indented-list-fenced)\n", 1, "anchors-target.md#indented-list-fenced"),
+        ("[indented-list-fenced-id](anchors-target.md#indented-list-fenced-id)\n", 1, "anchors-target.md#indented-list-fenced-id"),
+        ("[unclosed-list-fenced](anchors-target.md#unclosed-list-fence)\n", 1, "anchors-target.md#unclosed-list-fence"),
+        ("[paren-leak](anchors-target.md#guidehttpsexamplecoma_b)\n", 1, "anchors-target.md#guidehttpsexamplecoma_b"),
+        ("[inline-code](anchors-target.md#inline-code-anchor)\n", 1, "anchors-target.md#inline-code-anchor"),
+        ("[undecoded-entity](anchors-target.md#cats-amp-dogs)\n", 1, "anchors-target.md#cats-amp-dogs"),
+        ("[percent-encoded-entity](anchors-target.md#a%26amp%3Bb)\n", 1, "anchors-target.md#a&amp;b"),
+        ("Use `[ok](#ignored)` and [bad](#missing-after-code)\n", 1, "#missing-after-code"),
+        ("intro\nUse `[ok](#ignored)`\n[bad](anchors-target.md#missing-on-line-3)\n", 3, "anchors-target.md#missing-on-line-3"),
+        ("Escaped backticks \\`[bad](#missing-escaped-bt)\\` stay real.\n", 1, "#missing-escaped-bt"),
+    ):
+        broken_source.write_text(contents, encoding="utf-8")
+        result = run_checker(repository)
+        expected = f"broken-anchor.md:{expected_line}: broken relative anchor: {expected_target}"
+        require(
+            result.returncode == 1 and expected in result.stderr,
+            f"broken anchor case ({expected!r}) was not reported: {result.stderr}",
+        )
+    broken_source.unlink()
+
+    # Frozen archived eval record skips fragment checks only on exact path+SHA-256 match.
+    record = repository / "evals/managing-issues/records/2026-11-28-promptfoo/README.md"
+    record.parent.mkdir(parents=True, exist_ok=True)
+    frozen_text = (
+        "# Archived Eval\n\n"
+        "[old](../../../../target.md#missing)\n"
+        "[old-self](#missing-self)\n"
+    )
+    record.write_text(frozen_text, encoding="utf-8")
+    record_rel = "evals/managing-issues/records/2026-11-28-promptfoo/README.md"
+    record_hash = hashlib.sha256(
+        record_rel.encode() + b"\0" + frozen_text.encode()
+    ).hexdigest()
+    frozen_result = run_checker_with_archived_hash(repository, record_hash)
+    require(
+        frozen_result.returncode == 0,
+        f"frozen archived eval record failed fragment check: {frozen_result.stderr}",
+    )
+    record.write_text(frozen_text + "\n", encoding="utf-8")
+    modified_result = run_checker_with_archived_hash(repository, record_hash)
+    require(
+        modified_result.returncode == 1
+        and f"{record_rel}:3: broken relative anchor: ../../../../target.md#missing"
+        in modified_result.stderr
+        and f"{record_rel}:4: broken relative anchor: #missing-self"
+        in modified_result.stderr,
+        f"modified archived eval record skipped fragment check: {modified_result.stderr}",
+    )
+    shutil.rmtree(repository / "evals")
+
+    # Malformed headings must remain linear-time during anchor extraction.
+    malformed_heading = repository / "malformed-heading.md"
+    malformed_caller = repository / "malformed-caller.md"
+    malformed_caller.write_text("[ok](malformed-heading.md#safe-anchor)\n", encoding="utf-8")
+    for heading_payload in (
+        "# " + "[" * 200_000,
+        "# " + "<a " * 80_000 + "x",
+        "# " + "_a " * 80_000 + "x",
+        "# " + "`" * 200_000,
+        "# " + " " * 50_000 + "#" * 50_000 + "x",
+        "# x" + " " * 100_000 + "y",
+        "<" + "a-" * 50_000,
+        "> " * 50_000 + "## Deep",
+        "# " + "[a](" * 50_000 + "x",
+        "# " + "[" * 80_000 + "](",
+        "# " + "[a](<" * 40_000 + ">",
+    ):
+        malformed_heading.write_text(
+            heading_payload + "\n\n## Safe Anchor\n",
+            encoding="utf-8",
+        )
+        try:
+            linear_result = run_checker(repository)
+        except subprocess.TimeoutExpired as exc:
+            raise AssertionError("malformed heading anchor extraction exceeded 10 seconds") from exc
+        require(
+            linear_result.returncode == 0,
+            f"malformed heading fixture failed: {linear_result.stderr}",
+        )
+    malformed_caller.unlink()
+    malformed_heading.unlink()
+
+    anchors_source.unlink()
+    anchors_target.unlink()
+    script_file.unlink()
 
 
 def run_live_checker_with_example(table: str, key: str) -> subprocess.CompletedProcess[str]:
@@ -1119,6 +1443,7 @@ def main() -> int:
         check_live_home_path_examples()
         check_link_scanning(repository)
         check_skill_link_containment(repository)
+        check_fragment_anchors(repository)
         check_rule_copies(repository)
         check_contract_factor_lines(repository)
 

@@ -4,13 +4,17 @@
 from __future__ import annotations
 
 import hashlib
+import html
 import json
 import os
 import re
 import subprocess
 import sys
+import unicodedata
 from bisect import bisect_left
-from itertools import chain
+from collections import deque
+from collections.abc import Iterator
+from itertools import chain, islice
 from pathlib import Path
 from urllib.parse import unquote
 
@@ -47,8 +51,20 @@ TRANSIENT_PATHS = (
     ":(top)outputs/**",
     ":(top)tmp/**",
 )
+MARKDOWN_EXTENSIONS = frozenset({".md", ".markdown"})
+BLOCKQUOTE_STEP = re.compile(r" {0,3}>[ \t]?")
+CONTAINER_STEP = re.compile(r" {0,3}(?:>[ \t]?|(?:[-+*]|\d{1,9}[.)])[ \t]+)")
+LIST_MARKER = re.compile(r"([-+*]|\d{1,9}[.)])(?:[ \t]+|$)")
+FENCE_OPEN = re.compile(r" {0,3}(`{3,}|~{3,})(.*)$")
+ATX_HEADING = re.compile(r" {0,3}#{1,6}(?:[ \t]+(.*))?$")
+REF_LINK_OR_IMAGE = re.compile(r"!?\[([^\[\]]*)\]\[[^\[\]]*\]")
+INLINE_HTML_TAG = re.compile(r"</?[A-Za-z][^<>]*>")
+HTML_OPEN_TAG = re.compile(r"<([A-Za-z][A-Za-z0-9:-]*)(?=\s|/?>)([^<>]*)>")
+HTML_ATTR_TOKEN = re.compile(
+    r"""([A-Za-z_:][A-Za-z0-9_.:-]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?"""
+)
 MARKDOWN_REFERENCE = re.compile(
-    r"^\s{0,3}\[(?:[^\]\\]|\\.)+\]:\s*(<[^>]*>|\S+)",
+    r"^[ \t]{0,3}\[(?:[^\]\\]|\\.)+\]:\s*(<[^>]*>|\S+)",
     re.MULTILINE,
 )
 HOME_PATH = re.compile(
@@ -325,10 +341,460 @@ ARCHIVED_EVAL_RECORDS = {
 }
 
 
-def check_links(path: Path, text: str, errors: list[str]) -> None:
-    if path.suffix.lower() not in {".md", ".markdown"}:
+def blockquote_prefix(line: str) -> tuple[int, int]:
+    depth = 0
+    pos = 0
+    while True:
+        match = BLOCKQUOTE_STEP.match(line, pos)
+        if match is None:
+            return depth, pos
+        depth += 1
+        pos = match.end()
+
+
+def container_prefix_end(line: str) -> int:
+    pos = 0
+    while True:
+        match = CONTAINER_STEP.match(line, pos)
+        if match is None:
+            return pos
+        pos = match.end()
+
+
+def advance_whitespace(text: str, pos: int, col: int) -> tuple[int, int]:
+    length = len(text)
+    while pos < length:
+        ch = text[pos]
+        if ch == " ":
+            col += 1
+        elif ch == "\t":
+            col += 4 - (col % 4)
+        else:
+            break
+        pos += 1
+    return pos, col
+
+
+def iter_markdown_content_lines(text: str) -> Iterator[str]:
+    lines = text.splitlines()
+    start = 0
+    if lines and lines[0].strip() == "---":
+        for idx in range(1, len(lines)):
+            if lines[idx].strip() in {"---", "..."}:
+                start = idx + 1
+                break
+    fence_char = ""
+    fence_len = 0
+    fence_bq_depth = 0
+    fence_min_indent = 0
+    list_indents: list[int] = []
+    list_bq_depth = 0
+    for line in islice(lines, start, None):
+        bq_depth, bq_end = blockquote_prefix(line)
+        if fence_char:
+            if bq_depth < fence_bq_depth:
+                fence_char = ""
+                fence_len = 0
+                fence_bq_depth = 0
+                fence_min_indent = 0
+                list_indents.clear()
+                list_bq_depth = bq_depth
+            else:
+                pos, col = advance_whitespace(line, bq_end, 0)
+                if pos == len(line):
+                    continue
+                if col < fence_min_indent:
+                    fence_char = ""
+                    fence_len = 0
+                    fence_bq_depth = 0
+                    fence_min_indent = 0
+                else:
+                    if col - fence_min_indent <= 3:
+                        tail = line[pos:].rstrip(" \t")
+                        if len(tail) >= fence_len and not tail.strip(fence_char):
+                            fence_char = ""
+                            fence_len = 0
+                            fence_bq_depth = 0
+                            fence_min_indent = 0
+                    continue
+        if bq_depth != list_bq_depth:
+            list_indents.clear()
+            list_bq_depth = bq_depth
+        pos, col = advance_whitespace(line, bq_end, 0)
+        if pos == len(line):
+            yield line
+            continue
+        while list_indents and col < list_indents[-1]:
+            list_indents.pop()
+        base_col = list_indents[-1] if list_indents else 0
+        while col - base_col <= 3:
+            marker_match = LIST_MARKER.match(line, pos)
+            if marker_match is None:
+                break
+            marker_text_end = marker_match.end(1)
+            marker_col = col + (marker_text_end - pos)
+            after_pos, after_col = advance_whitespace(line, marker_text_end, marker_col)
+            spaces_width = after_col - marker_col
+            if after_pos == len(line) or spaces_width > 4:
+                new_indent = marker_col + 1
+            else:
+                new_indent = after_col
+            list_indents.append(new_indent)
+            base_col = new_indent
+            pos = after_pos
+            col = after_col
+        if col - base_col <= 3:
+            fence_match = FENCE_OPEN.match(line, pos)
+            if fence_match is not None:
+                marker, info = fence_match.group(1), fence_match.group(2)
+                if marker[0] == "~" or "`" not in info:
+                    fence_char = marker[0]
+                    fence_len = len(marker)
+                    fence_bq_depth = bq_depth
+                    fence_min_indent = base_col
+                    continue
+        yield line
+
+
+def iter_code_span_ranges(text: str) -> Iterator[tuple[int, int, int]]:
+    runs: list[tuple[int, int]] = []
+    by_length: dict[int, deque[int]] = {}
+    index = 0
+    length = len(text)
+    while index < length:
+        if text[index] == "`":
+            end = index + 1
+            while end < length and text[end] == "`":
+                end += 1
+            run_len = end - index
+            run_idx = len(runs)
+            runs.append((index, run_len))
+            by_length.setdefault(run_len, deque()).append(run_idx)
+            index = end
+        else:
+            index += 1
+    run_pos = 0
+    while run_pos < len(runs):
+        start, run_len = runs[run_pos]
+        backslashes = 0
+        pos = start - 1
+        while pos >= 0 and text[pos] == "\\":
+            backslashes += 1
+            pos -= 1
+        if backslashes % 2 == 1:
+            if run_len == 1:
+                run_pos += 1
+                continue
+            start += 1
+            run_len -= 1
+        queue = by_length.get(run_len)
+        if queue is None:
+            run_pos += 1
+            continue
+        while queue and queue[0] <= run_pos:
+            queue.popleft()
+        if not queue:
+            run_pos += 1
+            continue
+        close_idx = queue.popleft()
+        close_start, _ = runs[close_idx]
+        yield start, close_start, run_len
+        run_pos = close_idx + 1
+
+
+def extract_code_spans(text: str) -> tuple[str, list[str]]:
+    sanitized = text.replace("\x00", "")
+    if "`" not in sanitized:
+        return sanitized, []
+    pieces: list[str] = []
+    spans: list[str] = []
+    cursor = 0
+    for start, close_start, run_len in iter_code_span_ranges(sanitized):
+        pieces.append(sanitized[cursor:start])
+        inner = sanitized[start + run_len : close_start]
+        if (
+            len(inner) >= 2
+            and inner.startswith(" ")
+            and inner.endswith(" ")
+            and inner.strip(" ")
+        ):
+            inner = inner[1:-1]
+        pieces.append(f"\x00{len(spans)}\x00")
+        spans.append(inner)
+        cursor = close_start + run_len
+    pieces.append(sanitized[cursor:])
+    return "".join(pieces), spans
+
+
+def mask_inline_code_spans(text: str) -> str:
+    if "`" not in text:
+        return text
+    masked_lines: list[str] = []
+    for line in text.splitlines(keepends=True):
+        if "`" not in line:
+            masked_lines.append(line)
+            continue
+        container_end = container_prefix_end(line)
+        fence_match = FENCE_OPEN.match(line.rstrip("\r\n"), container_end)
+        if fence_match is not None and (
+            fence_match.group(1)[0] == "~" or "`" not in fence_match.group(2)
+        ):
+            masked_lines.append(line)
+            continue
+        pieces: list[str] = []
+        cursor = 0
+        for start, close_start, run_len in iter_code_span_ranges(line):
+            end = close_start + run_len
+            pieces.append(line[cursor:start])
+            pieces.append(" " * (end - start))
+            cursor = end
+        pieces.append(line[cursor:])
+        masked_lines.append("".join(pieces))
+    return "".join(masked_lines)
+
+
+def strip_underscore_emphasis(text: str) -> str:
+    if "_" not in text:
+        return text
+    runs: list[tuple[int, int, bool, bool]] = []
+    length = len(text)
+    index = 0
+    while index < length:
+        if text[index] == "_":
+            end = index + 1
+            while end < length and text[end] == "_":
+                end += 1
+            prev_ch = text[index - 1] if index > 0 else ""
+            next_ch = text[end] if end < length else ""
+            escaped = prev_ch == "\\"
+            can_open = (
+                not escaped
+                and (not prev_ch or not (prev_ch.isalnum() or prev_ch == "_"))
+                and bool(next_ch)
+                and not next_ch.isspace()
+            )
+            can_close = (
+                not escaped
+                and bool(prev_ch)
+                and not prev_ch.isspace()
+                and (not next_ch or not (next_ch.isalnum() or next_ch == "_"))
+            )
+            runs.append((index, end, can_open, can_close))
+            index = end
+        else:
+            index += 1
+    removed = bytearray(length)
+    openers: list[tuple[int, int]] = []
+    for start, end, can_open, can_close in runs:
+        remaining = end - start
+        if can_close:
+            close_pos = start
+            while remaining > 0 and openers:
+                open_start, open_len = openers[-1]
+                take = min(remaining, open_len)
+                open_cut = open_start + open_len - take
+                removed[open_cut : open_cut + take] = b"\x01" * take
+                removed[close_pos : close_pos + take] = b"\x01" * take
+                close_pos += take
+                remaining -= take
+                if take == open_len:
+                    openers.pop()
+                else:
+                    openers[-1] = (open_start, open_len - take)
+        if remaining > 0 and can_open:
+            openers.append((end - remaining, remaining))
+    return "".join(ch for idx, ch in enumerate(text) if not removed[idx])
+
+
+def strip_inline_links(text: str) -> str:
+    if "](" not in text:
+        return text
+    matching_paren: dict[int, int] = {}
+    paren_stack: list[int] = []
+    idx = 0
+    length = len(text)
+    while idx < length:
+        ch = text[idx]
+        if ch == "\\" and idx + 1 < length:
+            idx += 2
+            continue
+        if ch == "(":
+            paren_stack.append(idx)
+        elif ch == ")" and paren_stack:
+            matching_paren[paren_stack.pop()] = idx
+        idx += 1
+
+    pieces: list[str] = []
+    cursor = 0
+    pos = 0
+    while pos < length:
+        open_bracket = text.find("[", pos)
+        if open_bracket < 0:
+            break
+        close_bracket = text.find("]", open_bracket + 1)
+        if close_bracket < 0:
+            break
+        nested_open = text.rfind("[", open_bracket + 1, close_bracket)
+        if nested_open >= 0:
+            open_bracket = nested_open
+        if close_bracket + 1 < length and text[close_bracket + 1] == "(":
+            paren_open = close_bracket + 1
+            dest_end = matching_paren.get(paren_open)
+            if dest_end is None and paren_open + 1 < length and text[paren_open + 1] == "<":
+                scan = paren_open + 2
+                while scan < length:
+                    ch = text[scan]
+                    if ch == "\\" and scan + 1 < length:
+                        scan += 2
+                        continue
+                    if ch == "<":
+                        break
+                    if ch == ">":
+                        after = scan + 1
+                        while after < length and text[after] in (" ", "\t"):
+                            after += 1
+                        if after < length and text[after] == ")":
+                            dest_end = after
+                        break
+                    scan += 1
+            if dest_end is not None:
+                link_start = (
+                    open_bracket - 1
+                    if open_bracket > cursor and text[open_bracket - 1] == "!"
+                    else open_bracket
+                )
+                pieces.append(text[cursor:link_start])
+                pieces.append(text[open_bracket + 1 : close_bracket])
+                cursor = dest_end + 1
+                pos = cursor
+                continue
+        pos = close_bracket + 1
+    if cursor == 0:
+        return text
+    pieces.append(text[cursor:])
+    return "".join(pieces)
+
+
+def heading_slug(raw_heading: str) -> str:
+    trimmed = raw_heading.rstrip(" \t")
+    without_hashes = trimmed.rstrip("#")
+    cleaned = (
+        without_hashes.strip()
+        if (not without_hashes or without_hashes[-1] in (" ", "\t"))
+        else trimmed.strip()
+    )
+    if not cleaned:
+        return ""
+    text, code_spans = extract_code_spans(cleaned)
+    if "[" in text:
+        for _ in range(2):
+            updated = strip_inline_links(text)
+            updated = REF_LINK_OR_IMAGE.sub(r"\1", updated)
+            if updated == text:
+                break
+            text = updated
+    if "<" in text:
+        text = INLINE_HTML_TAG.sub("", text)
+    text = strip_underscore_emphasis(text)
+    if "&" in text:
+        text = html.unescape(text)
+    if code_spans:
+        text = re.sub(
+            r"\x00(\d+)\x00",
+            lambda match: code_spans[int(match.group(1))],
+            text,
+        )
+    chars: list[str] = []
+    for ch in text.lower():
+        if ch == " ":
+            chars.append("-")
+        elif ch in ("-", "_") or unicodedata.category(ch)[0] in ("L", "N", "M"):
+            chars.append(ch)
+    return "".join(chars)
+
+
+def markdown_anchors(text: str) -> set[str]:
+    anchors: set[str] = set()
+    seen_headings: set[str] = set()
+    for line in iter_markdown_content_lines(text):
+        heading_match = ATX_HEADING.match(line, container_prefix_end(line))
+        if heading_match is not None:
+            raw_heading = heading_match.group(1) or ""
+            base = heading_slug(raw_heading)
+            if base:
+                candidate = base
+                if candidate in seen_headings:
+                    suffix = 1
+                    while f"{base}-{suffix}" in seen_headings:
+                        suffix += 1
+                    candidate = f"{base}-{suffix}"
+                seen_headings.add(candidate)
+                anchors.add(candidate)
+        if "<" in line:
+            outside_code, _ = extract_code_spans(line)
+            for tag_match in HTML_OPEN_TAG.finditer(outside_code):
+                tag_name = tag_match.group(1).lower()
+                attrs = tag_match.group(2).rstrip()
+                if attrs.endswith("/"):
+                    attrs = attrs[:-1]
+                pos = 0
+                attrs_len = len(attrs)
+                while pos < attrs_len:
+                    while pos < attrs_len and attrs[pos].isspace():
+                        pos += 1
+                    if pos >= attrs_len:
+                        break
+                    attr_match = HTML_ATTR_TOKEN.match(attrs, pos)
+                    if attr_match is None:
+                        pos += 1
+                        continue
+                    pos = attr_match.end()
+                    attr_name = attr_match.group(1).lower()
+                    attr_value = (
+                        attr_match.group(2)
+                        or attr_match.group(3)
+                        or attr_match.group(4)
+                    )
+                    if attr_value and (
+                        attr_name == "id"
+                        or (attr_name == "name" and tag_name == "a")
+                    ):
+                        anchors.add(html.unescape(attr_value))
+    return anchors
+
+
+def file_anchors(
+    resolved: Path,
+    anchor_cache: dict[Path, set[str] | None],
+    text: str | None = None,
+) -> set[str] | None:
+    if resolved in anchor_cache:
+        return anchor_cache[resolved]
+    if text is None:
+        if not resolved.is_file():
+            anchor_cache[resolved] = None
+            return None
+        text = readable_text(resolved)
+        if text is None:
+            anchor_cache[resolved] = None
+            return None
+    anchors = markdown_anchors(text)
+    anchor_cache[resolved] = anchors
+    return anchors
+
+
+def check_links(
+    path: Path,
+    text: str,
+    errors: list[str],
+    anchor_cache: dict[Path, set[str] | None] | None = None,
+) -> None:
+    if path.suffix.lower() not in MARKDOWN_EXTENSIONS:
         return
+    if anchor_cache is None:
+        anchor_cache = {}
     relative = path.relative_to(ROOT)
+    resolved_self: Path | None = None
     skill_root = (
         (ROOT / "skills" / relative.parts[1]).resolve()
         if len(relative.parts) >= 3 and relative.parts[0] == "skills"
@@ -338,38 +804,61 @@ def check_links(path: Path, text: str, errors: list[str]) -> None:
         relative.as_posix().encode() + b"\0" + text.encode()
     ).hexdigest() in ARCHIVED_EVAL_RECORDS
     newlines = [offset for offset, character in enumerate(text) if character == "\n"]
+    scan_text = mask_inline_code_spans(text)
     for start, raw_target in chain(
-        inline_links(text),
-        ((match.start(), match.group(1)) for match in MARKDOWN_REFERENCE.finditer(text)),
+        inline_links(scan_text),
+        ((match.start(), match.group(1)) for match in MARKDOWN_REFERENCE.finditer(scan_text)),
     ):
-        target = link_target(raw_target)
-        if not target or target.startswith(("#", "http://", "https://", "mailto:")):
+        raw_link = link_target(raw_target)
+        if not raw_link or raw_link.startswith(("http://", "https://", "mailto:")):
             continue
-        target = unquote(target.split("#", 1)[0].split("?", 1)[0])
-        if not target or "{" in target:
+        path_part, _, raw_fragment = raw_link.partition("#")
+        target = unquote(path_part.split("?", 1)[0])
+        decoded_fragment = unquote(html.unescape(raw_fragment))
+        target_text: str | None = None
+        if target:
+            if "{" in target:
+                continue
+            resolved = (
+                ROOT / target.lstrip("/") if target.startswith("/") else path.parent / target
+            ).resolve()
+            try:
+                resolved.relative_to(ROOT)
+            except ValueError:
+                line = bisect_left(newlines, start) + 1
+                errors.append(f"{relative}:{line}: relative link leaves repository: {target}")
+                continue
+            if skill_root is not None and (
+                target.startswith("/") or not resolved.is_relative_to(skill_root)
+            ):
+                line = bisect_left(newlines, start) + 1
+                errors.append(
+                    f"{relative}:{line}: relative link leaves skill package: {target}"
+                )
+                continue
+            if archived_record and target in {"../../prepare.sh", "../../run.sh", "../../checks.mjs"}:
+                continue
+            if not resolved.exists():
+                line = bisect_left(newlines, start) + 1
+                errors.append(f"{relative}:{line}: broken relative link: {target}")
+                continue
+            if resolved.suffix.lower() not in MARKDOWN_EXTENSIONS:
+                continue
+        else:
+            if archived_record or not decoded_fragment or "{" in decoded_fragment:
+                continue
+            if resolved_self is None:
+                resolved_self = path.resolve()
+            resolved = resolved_self
+            target_text = text
+        if archived_record or not decoded_fragment or "{" in decoded_fragment:
             continue
-        resolved = (
-            ROOT / target.lstrip("/") if target.startswith("/") else path.parent / target
-        ).resolve()
-        try:
-            resolved.relative_to(ROOT)
-        except ValueError:
-            line = bisect_left(newlines, start) + 1
-            errors.append(f"{relative}:{line}: relative link leaves repository: {target}")
-            continue
-        if skill_root is not None and (
-            target.startswith("/") or not resolved.is_relative_to(skill_root)
-        ):
+        target_anchors = file_anchors(resolved, anchor_cache, text=target_text)
+        if target_anchors is not None and decoded_fragment not in target_anchors:
             line = bisect_left(newlines, start) + 1
             errors.append(
-                f"{relative}:{line}: relative link leaves skill package: {target}"
+                f"{relative}:{line}: broken relative anchor: {target}#{decoded_fragment}"
             )
-            continue
-        if archived_record and target in {"../../prepare.sh", "../../run.sh", "../../checks.mjs"}:
-            continue
-        if not resolved.exists():
-            line = bisect_left(newlines, start) + 1
-            errors.append(f"{relative}:{line}: broken relative link: {target}")
 
 
 def rule_section(text: str) -> str | None:
@@ -434,6 +923,7 @@ def main() -> int:
     check_contract_factor_lines(errors)
     checked_files: set[str] = set()
     directory_examples_used: dict[str, set[str]] = {}
+    anchor_cache: dict[Path, set[str] | None] = {}
     for path in candidate_files():
         if not safe_regular_file(path, errors):
             continue
@@ -445,7 +935,7 @@ def main() -> int:
         checked_files.add(path.relative_to(ROOT).as_posix())
         check_text(path, text, errors, directory_examples_used)
         check_json(path, text, errors)
-        check_links(path, text, errors)
+        check_links(path, text, errors, anchor_cache)
     check_home_path_example_files(checked_files, directory_examples_used, errors)
     if errors:
         print("\n".join(errors), file=sys.stderr)

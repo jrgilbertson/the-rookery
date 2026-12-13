@@ -80,7 +80,7 @@ heartbeat. An unadopted pull request needs it because finished checks change
 nothing `pr-check.py` records, and because its review waits for checks that
 started before the file's modification time, which marks the previous wake. A
 dismissed card stops counting here, though its held pull request still keeps
-the timer running. Heads-ups and waits on the operator, a quota or routing-exhaustion wait
+the timer running. Heads-ups and waits on the operator, a whole-row-out routing wait
 included, never keep the timer running; where the harness offers Loop's own
 wake, an answer starts a wake at once. Starts (including approved staged plans
 and released workers) held by the host-load gate or hard overlap with an open

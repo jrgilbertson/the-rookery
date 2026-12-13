@@ -56,7 +56,7 @@ approves a plan, a build, a merge, spending or a paid model call, a production
 change, or a human-only action, even when the card's option says a pull
 request follows. Before starting, check overlap with active work (an in-flight
 brief or staged plan already holding this card ID counts, so a re-cited card
-starts nothing), start order, and workload or quota under
+starts nothing), start order, and routing under
 [references/routing.md](references/routing.md). When all is clear, start
 planning with no confirmation card and record the card ID on the brief.
 Otherwise post your own card with your recommendation.

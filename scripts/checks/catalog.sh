@@ -37,7 +37,8 @@ while IFS= read -r skill_dir; do
       if [[ -x "$script_path" ]]; then
         continue
       fi
-      first_two_bytes=$(LC_ALL=C od -An -tx1 -N2 -- "$script_path" | tr -d ' \t\n')
+      first_two_bytes=$(LC_ALL=C od -An -tx1 -N2 -- "$script_path")
+      first_two_bytes=${first_two_bytes//[[:space:]]/}
       if [[ "$first_two_bytes" == "2321" ]]; then
         echo "$script_path: shebang script must be executable" >&2
         non_exec_found=1

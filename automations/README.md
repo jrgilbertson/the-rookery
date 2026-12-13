@@ -46,9 +46,11 @@ primary host saves the combined report and owner decisions.
 
 Scheduled repository and session audits read target code and issue trackers
 without changing them. Before reporting, use
-[`managing-issues`](../skills/managing-issues/SKILL.md) to page through open issues in each owning repository's canonical tracker. Compare scope and
-Verification with each finding. Link covering issues, identify any uncovered
-work, and mark coverage unknown where access or pagination failed.
+[`managing-issues`](../skills/managing-issues/SKILL.md) to search open issues
+in each owning repository's canonical tracker by key terms for each finding.
+Read matching issues to compare Scope and Verification with each finding. Link
+covering issues, identify any uncovered work, and mark coverage unknown where
+search or access failed.
 
 Rank supported recommendations by leverage. Give each a stable title,
 evidence, the four scores, tradeoffs, and uncertainty. Include evidence

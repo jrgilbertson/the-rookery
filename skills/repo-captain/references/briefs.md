@@ -198,7 +198,7 @@ files from `W`.
 - **When all remaining plans are approved:** run the overlap check and
   host-load gate (`scripts/host-load.py`) to see which approved leaves are
   eligible to start now (excluding leaves waiting on `pending issue filing`,
-  overlap, host load, or routing exhaustion).
+  overlap, host load, or a whole-row-out routing wait).
   - **If no leaf can start now:** stage all approved leaves into
     `$state/plans/` in the order above and remove those staged plan files from
     `W`, `worker-release` the planner, verify `git status --porcelain` in `W`

@@ -115,29 +115,19 @@ adjustment that relies on one says so.
 The maintainer's own call, made last. It can override the measurements when
 the adjustment says so and names what would change it.
 
-### Everyday Model
-
-The model a vendor itself recommends for most day-to-day work. When the
-vendor's own sources disagree, it is the model the vendor's coding tool runs
-by default. It is the starting point for ROUTING.md's [Executor](#executor) row.
-
-### Flagship
-
-The model a vendor recommends for its hardest work. It is the starting point
-for ROUTING.md's [Captain](#captain) row.
-
 ### Rationed
 
 A model that a vendor's plan limits more tightly than its others, through a
-cap, a faster draw on the plan's allowance, or billing to credits. A rationed
-model never takes another model's place in the Executor or Captain row, even
-when it scores higher for less.
+cap, a faster draw on the plan's allowance, or billing to credits. Rationed
+models are excluded from ROUTING.md's [Captain](#captain) and `Executor (routine)`
+rows, while `Executor (hard)` and preference rows allow them.
 
 ### Role Input
 
-A recorded fact that bears on a role the base does not measure: a vendor's
-own guidance about its models, a related benchmark, or a preference ranking.
-Each one names its source and the date it was read.
+A recorded fact that bears on a role the base does not measure: a Captain
+composite suite, a related benchmark, a preference ranking, or vendor
+rationing and system-card notes. Each one names its source and the date it was
+read.
 
 ### Adjustment
 
@@ -153,20 +143,22 @@ operator approved, dispatches [Executors](#executor) directly, and is the
 only session that merges in that
 repository. It acts only on the operator's recorded words and on live facts it
 rereads at every wake (each timer tick, operator or worker message, Loop
-answer, or restart), and it never blocks on the operator. Do not call it the Coordinator or Team lead.
+answer, or restart), and it never blocks on the operator. Do not call it the Coordinator or Team lead. In [ROUTING.md](ROUTING.md), the `Captain` row recommends unrationed models for this role and for separate planning Executors.
 
 ### Executor
 
 A bounded worker session dispatched by a [Captain](#captain) or the
 operator to implement a scoped task or
 [Implementation Leaf](#implementation-leaf), verify the result, and deliver it
-without merging. In [ROUTING.md](ROUTING.md), the Executor row recommends the
-model for this role.
+without merging. In [ROUTING.md](ROUTING.md), coding builds and rework draw
+from `Executor (hard)` or `Executor (routine)` based on risk and scope, while
+UI/UX and prose leaves draw from `Design/taste` and `Writing`.
 
 A planning Executor is the variant a [Captain](#captain) starts for work that
 is not ready to build: it plans a bundle of related leaves with the operator
 over Impeccable Loop, asks the operator to approve all their plans on one
-card, stops once they do, and never implements them. A fresh Executor builds
+card, stops once they do, and never implements them. Planning Executors draw
+from [ROUTING.md](ROUTING.md)'s `Captain` row. A fresh Executor builds
 each approved plan.
 
 ### Runway

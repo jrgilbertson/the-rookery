@@ -1,12 +1,13 @@
 {
   "suites": {
     "FrontierCode": {"base": true},
-    "VulcanBench": {"base": true},
+    "VulcanBench": {"base": false},
     "AA Index without coding": {"base": true},
-    "Vals Index": {"base": true},
+    "Vals Index": {"base": false},
     "CursorBench": {"base": true},
     "AA Coding Agent Index": {"base": false},
     "AA-Briefcase": {"base": false},
+    "AA Omniscience Non-Hallucination": {"base": false},
     "Vals Terminal-Bench": {"base": false},
     "Vals Terminal-Bench by effort": {"base": false},
     "Design Arena": {"base": false},
@@ -14,21 +15,23 @@
     "21st.dev Design System Bench": {"base": false},
     "Frontier Design": {"base": false},
     "Arena Creative Writing": {"base": false},
-    "Lechmazur Writing": {"base": false}
+    "Lechmazur Writing": {"base": false},
+    "The Slop Index": {"base": false}
   },
+  "captain_suites": ["AA-Briefcase", "AA Omniscience Non-Hallucination"],
   "preference": {
     "Design/taste": ["Arena WebDev", "Design Arena", "21st.dev Design System Bench", "Frontier Design"],
-    "Writing": ["Arena Creative Writing", "Lechmazur Writing"]
+    "Writing": ["Arena Creative Writing", "The Slop Index"]
   },
   "frontier": {
     "top": 15,
     "min_suites": 2
   },
   "vendors": {
-    "Anthropic": {"everyday": "Opus 5.5", "flagship": "Fable 5.2", "rationed": ["Fable 5.2"], "colour": "#C15F3C"},
-    "OpenAI": {"everyday": "GPT-6.2 Sol", "flagship": "GPT-6.3 Astra", "rationed": [], "colour": "#0E8F6E"},
-    "Google": {"everyday": "Gemini 4 Hydrogen", "flagship": "Gemini 4 Carbon", "rationed": [], "colour": "#2F6FDB"},
-    "xAI": {"everyday": "Grok 4.7", "flagship": "Grok 4.7", "rationed": [], "colour": "#050505"}
+    "Anthropic": {"rationed": ["Fable 5.2"], "colour": "#C15F3C"},
+    "OpenAI": {"rationed": [], "colour": "#0E8F6E"},
+    "Google": {"rationed": [], "colour": "#2F6FDB"},
+    "xAI": {"rationed": [], "colour": "#050505"}
   },
   "models": [
     {"model": "Fable 5.2", "provider": "Anthropic", "status": "current"},

@@ -3,14 +3,15 @@
 
 Commands:
   report --data DIR [--as-of YYYY-MM-DD]
-                      Print each suite's figures, the combined score, each model's best-value effort, the
-                      charted models at those efforts in order, the Executor and
-                      Captain rows built from each vendor's own guidance, and
-                      the preference rows, each scored on its sources weighted
-                      equally, from the latest read of each suite. --as-of
-                      ignores later reads. Every section is tab-separated
-                      except the last, names, which prints ROUTING.md's two
-                      mapping tables in Markdown.
+                      Print each suite's figures, the combined score, each
+                      model's best-value effort, the charted models at those
+                      efforts in order, the data-driven Captain, Executor
+                      (hard), and Executor (routine) rows, the preference rows
+                      scored on their sources weighted equally, copy-paste
+                      Markdown tables, and ROUTING.md's two mapping tables,
+                      from the latest read of each suite. --as-of ignores
+                      later reads. Every section is tab-separated except
+                      tables and the last section, names, which are Markdown.
   changes --data DIR  List what moved between each suite's two latest reads.
   import --data DIR --format frontiercode|vulcanbench|table --file PATH
          --version V --date YYYY-MM-DD --url URL [--suite NAME]
@@ -54,7 +55,6 @@ MODEL_COLUMNS = ("name", "model", "maker", "status", "note")
 EFFORT_COLUMNS = ("label", "effort", "sources")
 # The most extra cost, in percent, worth paying for each added point of combined quality.
 BEST_VALUE_STEP_LIMIT = 20.0
-VENDOR_ROLES = (("Executor", "everyday"), ("Captain", "flagship"))
 
 
 def escape(text: str) -> str:
@@ -103,11 +103,12 @@ class Data:
     history: list[Result]  # every read in the file
     suites: dict[str, bool]  # suite name -> in the base
     models: list[dict[str, str]]
-    vendors: dict[str, dict]  # provider -> {"everyday": model, "flagship": model, "rationed": [models]}
+    vendors: dict[str, dict]
     preference: dict[str, list[str]] = field(default_factory=dict)  # role -> the suites that score it, weighted equally
     frontier: dict = field(default_factory=dict)  # {"top": n, "min_suites": n}; empty draws no frontier chart
     names: list[dict[str, str]] = field(default_factory=list)  # models.csv rows: each name a source uses, and the model it means
     effort_labels: list[dict[str, str]] = field(default_factory=list)  # efforts.csv rows: each source's effort label, and our effort
+    captain_suites: list[str] = field(default_factory=list)
 
     @property
     def makers(self) -> dict[str, str]:
@@ -213,6 +214,16 @@ def load(directory: Path, results_text: str | None = None, as_of: str | None = N
         if "aliases" in chart:
             raise DataError("chart.json: aliases now live in models.csv, one row per other name")
         vendors = {name: dict(entry) for name, entry in chart.get("vendors", {}).items()}
+        raw_captain_suites = chart.get("captain_suites", [])
+        if not isinstance(raw_captain_suites, list) or not all(isinstance(name, str) for name in raw_captain_suites):
+            raise DataError("chart.json: captain_suites must be a list of suite names")
+        captain_suites: list[str] = []
+        for name in raw_captain_suites:
+            if name in captain_suites:
+                raise DataError(f"chart.json: captain_suites lists {name} twice")
+            if name not in suites:
+                raise DataError(f"chart.json: captain_suites names {name}, but suites does not list it")
+            captain_suites.append(name)
         preference = {role: list(names) for role, names in chart.get("preference", {}).items()}
         frontier = dict(chart.get("frontier", {}))
         if frontier:
@@ -228,8 +239,16 @@ def load(directory: Path, results_text: str | None = None, as_of: str | None = N
                     raise DataError(f"chart.json: preference names {name} for {role}, but suites does not list it")
         listed = {(entry["model"], entry["provider"]) for entry in models}
         for provider, entry in vendors.items():
-            entry.setdefault("rationed", [])
-            for name in (entry["everyday"], entry["flagship"], *entry["rationed"]):
+            retired = [key for key in ("everyday", "flagship") if key in entry]
+            if retired:
+                raise DataError(f"chart.json: vendors.{provider} sets retired key(s) {', '.join(retired)}; coding and Captain rows are now computed from data")
+            unknown = sorted(set(entry) - {"rationed", "colour"})
+            if unknown:
+                raise DataError(f"chart.json: vendors.{provider} has unknown key(s): {', '.join(unknown)}")
+            rationed = entry.setdefault("rationed", [])
+            if not isinstance(rationed, list) or not all(isinstance(name, str) for name in rationed):
+                raise DataError(f"chart.json: vendors.{provider}.rationed must be a list of model names")
+            for name in rationed:
                 if (name, provider) not in listed:
                     raise DataError(f"chart.json: vendors names {name} for {provider}, but models does not list it under {provider}")
         for entry in models:
@@ -293,7 +312,7 @@ def load(directory: Path, results_text: str | None = None, as_of: str | None = N
     for result in history:
         latest[result.suite] = max(latest.get(result.suite, ""), result.date_read)
     results = [result for result in history if result.date_read == latest[result.suite]]
-    return Data(results, history, suites, models, vendors, preference, frontier, names, effort_labels)
+    return Data(results, history, suites, models, vendors, preference, frontier, names, effort_labels, captain_suites)
 
 
 class _HasEffort(Protocol):
@@ -458,70 +477,115 @@ def order(settings: list[Combined]) -> list[Combined]:
     return ordered
 
 
-def _sibling_beats(row: Combined, start: Combined, scales: Scaled | None) -> bool:
-    """Whether row scores higher than start for less, on the base suites that tested both settings.
-
-    Comparing only shared suites keeps a model from losing ground for having
-    been tested more widely. Cost uses the shared suites that price both
-    settings, else the combined cost. Without a shared suite, or without
-    scaled figures, the combined figures decide.
-    """
-    if scales is not None:
-        shared = [name for name, models in scales.quality.items()
-                  if row.effort in models.get(row.model, {}) and start.effort in models.get(start.model, {})]
-        if shared:
-            gain = statistics.fmean(scales.quality[name][row.model][row.effort] - scales.quality[name][start.model][start.effort]
-                                    for name in shared)
-            priced = [name for name in shared
-                      if row.effort in scales.cost[name].get(row.model, {}) and start.effort in scales.cost[name].get(start.model, {})]
-            if priced:
-                saving = statistics.fmean(scales.cost[name][start.model][start.effort] - scales.cost[name][row.model][row.effort]
-                                          for name in priced)
-            else:
-                saving = math.log(_cost(start)) - math.log(_cost(row))
-            return gain > 0 and saving > 0
-    return row.quality > start.quality and _cost(row) < _cost(start)
+@dataclass(frozen=True)
+class CaptainRow:
+    setting: Combined
+    score: float
+    suite_scores: dict[str, float | None]
+    inputs_present: int
+    inputs_total: int
 
 
-def vendor_rows(data: Data, combined: list[Combined], skipped: list[str] | None = None,
-                scales: Scaled | None = None) -> list[tuple[str, Combined, str]]:
-    """Build the rows that start from each vendor's own guidance, as (role, setting, replaced model).
+def captain_scores(data: Data, combined: list[Combined]) -> list[CaptainRow]:
+    """Score unrationed current best-value settings equally on Base quality plus captain_suites.
 
-    Each vendor contributes its everyday model to the Executor row and its
-    flagship to the Captain row, at the model's best-value effort. If another current,
-    unrationed model from the same vendor scores higher for less at any
-    effort, on the base suites that tested both settings, the cheapest such
-    setting earns the slot, and the sibling is listed at that setting or at its
-    own best-value effort, whichever is higher. The Executor row
-    follows the 20% price order; the Captain row goes by combined quality,
-    the cheaper setting first on a tie.
+    Each input (Base quality and each suite in data.captain_suites matched strictly on
+    (suite, model, effort)) is z-scored across the unrationed models it covers when at
+    least two models have non-zero spread. Each model's score is 50 + 10 * mean(z) over
+    its available inputs, falling back to Base quality when no input has spread.
     """
     providers = {entry["model"]: entry["provider"] for entry in data.models if entry["status"] == "current"}
     marked = best_value_settings(combined)
-    rows = []
-    for role, kind in VENDOR_ROLES:
-        picks = []
-        for provider, entry in data.vendors.items():
-            name = entry[kind]
-            start = next((row for row in combined if row.model == name and (row.model, row.effort) in marked), None)
-            if start is None:
-                if skipped is not None:
-                    skipped.append(f"{provider} {role} ({name} has no best-value effort)")
-                continue
-            better = [
-                row for row in combined
-                if row.model != name and providers.get(row.model) == provider and row.model not in entry["rationed"]
-                and row.cost is not None and start.cost is not None and _sibling_beats(row, start, scales)
-            ]
-            pick = min(better, key=lambda row: (row.cost, -row.quality)) if better else start
-            knee = next((row for row in combined if row.model == pick.model and (row.model, row.effort) in marked), None)
-            if knee is not None and EFFORTS.index(knee.effort) > EFFORTS.index(pick.effort):
-                pick = knee
-            picks.append((pick, "" if pick is start else name))
-        replaced = {id(pick): name for pick, name in picks}
-        chosen = [pick for pick, _ in picks]
-        ranked = order(chosen) if role == "Executor" else sorted(chosen, key=lambda row: (-row.quality, row.cost))
-        rows += [(role, pick, replaced[id(pick)]) for pick in ranked]
+    unrat = [
+        row for row in combined
+        if row.model in providers
+        and (row.model, row.effort) in marked
+        and row.cost is not None
+        and providers[row.model] in data.vendors
+        and row.model not in data.vendors[providers[row.model]].get("rationed", [])
+    ]
+    if not unrat:
+        return []
+    z_by_setting: dict[tuple[str, str], list[float]] = {(row.model, row.effort): [] for row in unrat}
+    suite_set = set(data.captain_suites)
+    by_key = (
+        {(result.suite, result.model, result.effort): result.score
+         for result in data.results if result.suite in suite_set}
+        if suite_set else {}
+    )
+    samples = [[(row, row.quality) for row in unrat]] + [
+        [(row, by_key[(suite, row.model, row.effort)]) for row in unrat if (suite, row.model, row.effort) in by_key]
+        for suite in data.captain_suites
+    ]
+    for matched in samples:
+        if len(matched) >= 2:
+            vals = [value for _, value in matched]
+            sd = statistics.pstdev(vals)
+            if sd > 0:
+                mean = statistics.fmean(vals)
+                for row, value in matched:
+                    z_by_setting[(row.model, row.effort)].append((value - mean) / sd)
+    total_inputs = 1 + len(data.captain_suites)
+    scored: list[CaptainRow] = []
+    for row in unrat:
+        zs = z_by_setting[(row.model, row.effort)]
+        score = 50.0 + 10.0 * statistics.fmean(zs) if zs else row.quality
+        suite_vals = {suite: by_key.get((suite, row.model, row.effort)) for suite in data.captain_suites}
+        present = len(zs) if zs else 1
+        scored.append(CaptainRow(row, score, suite_vals, present, total_inputs))
+    return sorted(scored, key=lambda item: (-item.score, item.setting.cost or 0.0, item.setting.model))
+
+
+def vendor_rows(data: Data, combined: list[Combined],
+                skipped: list[str] | None = None) -> list[tuple[str, Combined, float]]:
+    """Build the data-driven Captain, Executor (hard), and Executor (routine) rows as (role, setting, score).
+
+    - Captain: each provider's highest-scoring unrationed best-value model on Base + captain_suites,
+      ordered across providers by (-score, cost, model).
+    - Executor (hard): each provider's highest-quality best-value model (allowing rationed),
+      ordered across providers by (-quality, cost, model).
+    - Executor (routine): each provider's best 20%-value unrationed model (via order()),
+      ordered across providers by order().
+    """
+    providers = {entry["model"]: entry["provider"] for entry in data.models if entry["status"] == "current"}
+    marked = best_value_settings(combined)
+    current_bv = [
+        row for row in combined
+        if row.model in providers and (row.model, row.effort) in marked and row.cost is not None
+    ]
+    rows: list[tuple[str, Combined, float]] = []
+
+    cap_by_provider: dict[str, CaptainRow] = {}
+    for item in captain_scores(data, combined):
+        cap_by_provider.setdefault(providers[item.setting.model], item)
+    if skipped is not None:
+        for provider in data.vendors:
+            if provider not in cap_by_provider:
+                skipped.append(f"{provider} Captain (no unrationed best-value model)")
+    rows += [("Captain", item.setting, item.score) for item in cap_by_provider.values()]
+
+    hard_picks: list[Combined] = []
+    for provider in data.vendors:
+        cands = [row for row in current_bv if providers[row.model] == provider]
+        if not cands:
+            if skipped is not None:
+                skipped.append(f"{provider} Executor (hard) (no best-value model)")
+            continue
+        hard_picks.append(min(cands, key=lambda row: (-row.quality, row.cost or 0.0, row.model)))
+    hard_picks.sort(key=lambda row: (-row.quality, row.cost or 0.0, row.model))
+    rows += [("Executor (hard)", pick, pick.quality) for pick in hard_picks]
+
+    routine_picks: list[Combined] = []
+    for provider, entry in data.vendors.items():
+        rationed = set(entry.get("rationed", []))
+        cands = [row for row in current_bv if providers[row.model] == provider and row.model not in rationed]
+        if not cands:
+            if skipped is not None:
+                skipped.append(f"{provider} Executor (routine) (no unrationed best-value model)")
+            continue
+        routine_picks.append(order(cands)[0])
+    rows += [("Executor (routine)", pick, pick.quality) for pick in order(routine_picks)]
+
     return rows
 
 
@@ -618,25 +682,26 @@ def report(data: Data) -> list[str]:
         )))
 
     providers = {entry["model"]: entry["provider"] for entry in data.models}
-    at_best_value = [row for row in combined if row.model in providers and (row.model, row.effort) in marked]
+    ordered_candidates = order([row for row in combined if row.model in providers and (row.model, row.effort) in marked])
     lines += ["# candidates", "\t".join(("model", "provider", "effort", "combined_quality", "relative_cost", "suites"))]
-    for pick in order(at_best_value):
+    for pick in ordered_candidates:
         lines.append("\t".join((
             pick.model, providers[pick.model], pick.effort, f"{pick.quality:.1f}", _relative(pick.cost),
             f"{pick.suites} of {len(data.base)}",
         )))
-    lines += ["# rows", "\t".join(("role", "provider", "model", "effort", "combined_quality", "relative_cost", "replaces"))]
+    lines += ["# rows", "\t".join(("role", "provider", "model", "effort", "score", "relative_cost"))]
     skipped: list[str] = []
-    built = vendor_rows(data, combined, skipped, scale(data))
+    built = vendor_rows(data, combined, skipped)
     if skipped:
         lines[0] += "; left out of rows: " + ", ".join(skipped)
-    for role, pick, replaced in built:
+    for role, pick, score in built:
         lines.append("\t".join((
-            role, providers[pick.model], pick.model, pick.effort, f"{pick.quality:.1f}", _relative(pick.cost), replaced,
+            role, providers[pick.model], pick.model, pick.effort, f"{score:.1f}", _relative(pick.cost),
         )))
+    pref_rows = preference_scores(data, combined)
     lines += ["# preference", "\t".join(("role", "provider", "model", "effort", "preference_score", "sources", "choice"))]
     chosen: dict[str, set[str]] = {}
-    for row in preference_scores(data, combined):
+    for row in pref_rows:
         taken = chosen.setdefault(row.role, set())
         choice = ""
         if providers[row.model] not in taken:
@@ -646,7 +711,79 @@ def report(data: Data) -> list[str]:
             row.role, providers[row.model], row.model, row.effort or "missing", f"{row.score:.1f}",
             f"{row.sources} of {len(data.preference[row.role])}", choice,
         )))
-    return lines + ["# names"] + names_tables(data)
+    return (
+        lines
+        + ["# tables"] + markdown_tables(data, combined, pref_rows, ordered_candidates)
+        + ["# names"] + names_tables(data)
+    )
+
+
+def _table_score(value: float | None) -> str:
+    if value is None:
+        return "not listed"
+    if value >= 100:
+        return f"{value:.0f}"
+    if value < 10:
+        return f"{value:.2f}"
+    return f"{value:.1f}"
+
+
+def _markdown_table(headers: Sequence[str], rows: Sequence[Sequence[str]]) -> list[str]:
+    return [
+        "| " + " | ".join(headers) + " |",
+        "|" + "|".join(["---"] * len(headers)) + "|",
+        *("| " + " | ".join(cells) + " |" for cells in rows),
+    ]
+
+
+def markdown_tables(data: Data, combined: list[Combined], pref_rows: list[Preference],
+                    ordered_candidates: list[Combined] | None = None) -> list[str]:
+    """Copy-paste-ready Markdown tables for ROUTING.md: Base, Captain composite, and each preference role."""
+    lines: list[str] = []
+    by_key = {(result.suite, result.model, result.effort): result.score for result in data.results}
+
+    if ordered_candidates is None:
+        providers = {entry["model"]: entry["provider"] for entry in data.models}
+        marked = best_value_settings(combined)
+        ordered_candidates = order([row for row in combined if row.model in providers and (row.model, row.effort) in marked])
+    base_suites = data.base
+    base_rows = [
+        [
+            pick.model, pick.effort,
+            *(_table_score(by_key.get((suite, pick.model, pick.effort))) for suite in base_suites),
+            f"{pick.quality:.1f}", _relative(pick.cost), f"{pick.suites} of {len(base_suites)}",
+        ]
+        for pick in ordered_candidates
+    ]
+    lines += ["## Base", *_markdown_table(["Model", "Best value", *base_suites, "Combined quality", "Relative cost", "Suites"], base_rows)]
+
+    cap_rows = captain_scores(data, combined)
+    if cap_rows:
+        captain_table_rows = [
+            [
+                item.setting.model, item.setting.effort, f"{item.setting.quality:.1f}",
+                *(_table_score(item.suite_scores[suite]) for suite in data.captain_suites),
+                f"{item.inputs_present} of {item.inputs_total}", f"{item.score:.1f}",
+            ]
+            for item in cap_rows
+        ]
+        lines += ["", "## Captain", *_markdown_table(["Model", "Effort", "Base", *data.captain_suites, "Inputs", "Score"], captain_table_rows)]
+
+    best_by_suite: dict[tuple[str, str], float] = {}
+    for result in data.results:
+        key = (result.suite, result.model)
+        if key not in best_by_suite or result.score > best_by_suite[key]:
+            best_by_suite[key] = result.score
+    for role, suite_names in data.preference.items():
+        role_rows = [row for row in pref_rows if row.role == role]
+        if not role_rows:
+            continue
+        pref_table_rows = [
+            [row.model, *(_table_score(best_by_suite.get((suite, row.model))) for suite in suite_names), f"{row.score:.1f}"]
+            for row in role_rows
+        ]
+        lines += ["", f"## {role}", *_markdown_table(["Model", *suite_names, "Score"], pref_table_rows)]
+    return lines
 
 
 def names_tables(data: Data) -> list[str]:
@@ -656,14 +793,16 @@ def names_tables(data: Data) -> list[str]:
     for row in data.names:
         if row["name"] != row["model"]:
             others.setdefault(row["model"], []).append(row["name"])
-    lines = ["| Model | Maker | Other names the sources use |", "|---|---|---|"]
-    lines += [f"| {model} | {own[model]['maker']} | {', '.join(sorted(names))} |" for model, names in sorted(others.items())]
+    model_rows = [(model, own[model]["maker"], ", ".join(sorted(names))) for model, names in sorted(others.items())]
     labels: dict[str, list[str]] = {}
     for row in data.effort_labels:
         labels.setdefault(row["effort"], []).append(f"{row['label']} ({row['sources']})" if row["sources"] else row["label"])
-    lines += ["", "| Effort | Labels the sources use |", "|---|---|"]
-    lines += [f"| {effort} | {'; '.join(labels[effort])} |" for effort in EFFORTS if effort in labels]
-    return lines
+    effort_rows = [(effort, "; ".join(labels[effort])) for effort in EFFORTS if effort in labels]
+    return [
+        *_markdown_table(["Model", "Maker", "Other names the sources use"], model_rows),
+        "",
+        *_markdown_table(["Effort", "Labels the sources use"], effort_rows),
+    ]
 
 
 def changes(data: Data) -> list[str]:
@@ -1108,7 +1247,7 @@ def table_chart(directory: Path, data: Data) -> str | None:
         raise DataError("recommendations.csv holds no picks")
     rows = [(role, [pick[1:] for pick in sorted(picks)]) for role, picks in by_role.items()]
     reviewed = max(dates)
-    left, label_w, top, row_h = 40, 170, 150, 92
+    left, label_w, top, row_h = 40, 215, 150, 92
     col_w = (CHART_WIDTH - 2 * left - label_w) / 3
     body = []
     for index, heading in enumerate(("First choice", "Second choice", "Third choice")):

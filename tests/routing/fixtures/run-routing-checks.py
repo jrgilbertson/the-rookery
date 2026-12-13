@@ -132,15 +132,26 @@ def check_report() -> None:
     check(listed == [("Beta", "low"), ("Gamma", "low"), ("Alpha", "medium"), ("Solo", "medium")],
           f"candidates should be ordered by the 20% trade-off at each model's knee: {listed}")
 
-    # Executor rows start from each vendor's everyday model and Captain rows from its flagship.
-    # Solo medium is OpenAI's everyday model, but Gamma high scores higher for less, so it takes the slot.
+    # Coding and Captain rows are computed directly from data without vendor everyday/flagship labels.
     rows = data.get("rows", [])
-    executor = [(row["provider"], row["model"], row["effort"], row["replaces"]) for row in rows if row["role"] == "Executor"]
-    check(("OpenAI", "Gamma", "high", "Solo") in executor,
-          f"an everyday model beaten by an unrationed sibling should give way to it: {executor}")
-    check(("Anthropic", "Alpha", "medium", "") in executor, f"an everyday model nothing beats should keep its slot: {executor}")
-    lead = [(row["provider"], row["model"]) for row in rows if row["role"] == "Captain"]
-    check(("OpenAI", "Gamma") in lead and ("Anthropic", "Alpha") in lead, f"Captain should start from each flagship: {lead}")
+    check(bool(rows) and set(rows[0]) == {"role", "provider", "model", "effort", "score", "relative_cost"},
+          f"rows section should emit role, provider, model, effort, score, relative_cost: {rows[:1]}")
+    routine = [(row["provider"], row["model"], row["effort"]) for row in rows if row["role"] == "Executor (routine)"]
+    check(routine == [("OpenAI", "Gamma", "low"), ("Anthropic", "Alpha", "medium")],
+          f"Executor (routine) should pick each provider's best 20%-value unrationed model in price order: {routine}")
+    hard = [(row["provider"], row["model"], row["effort"]) for row in rows if row["role"] == "Executor (hard)"]
+    check(hard == [("Anthropic", "Alpha", "medium"), ("OpenAI", "Solo", "medium")],
+          f"Executor (hard) should pick each provider's highest-quality best-value model by quality: {hard}")
+    lead = [(row["provider"], row["model"], row["effort"]) for row in rows if row["role"] == "Captain"]
+    check(lead == [("Anthropic", "Alpha", "medium"), ("OpenAI", "Solo", "medium")],
+          f"Captain should rank each provider's top unrationed model by composite score: {lead}")
+    # Report emits # tables (with ## subheadings and Inputs coverage on Captain) immediately before # names.
+    check("# tables\n" in result.stdout and "# names\n" in result.stdout
+          and result.stdout.index("# tables\n") < result.stdout.index("# names\n"),
+          "report should print # tables before # names so # names remains the final section")
+    tables_block = result.stdout.split("# tables\n", 1)[1].split("# names\n", 1)[0]
+    for want in ("## Base", "| Model | Best value |", "| Suites |", "## Captain", "| Inputs | Score |", "## Writing"):
+        check(want in tables_block, f"# tables should contain {want!r}: {tables_block[:400]}")
     # Preference rows weigh their sources equally. Fir puts Alpha 1.22 standard deviations
     # above the mean, Solo at it and Gamma 1.22 below, using Alpha's best effort and ignoring
     # the superseded Beta; Gorse, which skips Solo, puts Gamma one above and Alpha one below.
@@ -183,72 +194,99 @@ def check_report() -> None:
         # Line's knee scores one point above Peak's for twenty times the cost, far past 20% a point, so Peak goes first.
         check("Peak" in order and "Line" in order and order.index("Peak") < order.index("Line"),
               f"a setting that costs far more for one more point should be listed after the cheaper one: {order}")
-        # A rationed sibling never replaces an everyday model, however well it scores.
-        chart.write_text(chart.read_text().replace('"flagship": "Gamma", "rationed": []', '"flagship": "Gamma", "rationed": ["Gamma"]'))
-        kept = [(row["provider"], row["model"]) for row in sections(run("report", "--data", str(target)).stdout).get("rows", [])
-                if row["role"] == "Executor"]
-        check(("OpenAI", "Solo") in kept, f"a rationed sibling replaced an everyday model: {kept}")
-        chart.write_text(chart.read_text().replace('"everyday": "Solo"', '"everyday": "Nobody"'))
-        check(run("report", "--data", str(target)).returncode != 0, "an everyday model chart.json does not list should be refused")
-        chart.write_text(chart.read_text().replace('"everyday": "Nobody"', '"everyday": "Solo"'))
-        chart.write_text(chart.read_text().replace('"flagship": "Gamma", "rationed": ["Gamma"]', '"flagship": "Gamma", "rationed": []'))
+        # A rationed model stays eligible for Executor (hard) but is excluded from Executor (routine) and Captain.
+        chart.write_text(chart.read_text().replace('"OpenAI": {"rationed": []', '"OpenAI": {"rationed": ["Solo"]'))
+        rationed_rows = sections(run("report", "--data", str(target)).stdout).get("rows", [])
+        check(("OpenAI", "Solo") in [(r["provider"], r["model"]) for r in rationed_rows if r["role"] == "Executor (hard)"],
+              f"a rationed model should remain eligible for Executor (hard): {rationed_rows}")
+        check(("OpenAI", "Gamma") in [(r["provider"], r["model"]) for r in rationed_rows if r["role"] == "Captain"],
+              f"a rationed model should be excluded from Captain: {rationed_rows}")
+        chart.write_text(chart.read_text().replace('"OpenAI": {"rationed": ["Solo"]', '"OpenAI": {"rationed": ["Nobody"]'))
+        check(run("report", "--data", str(target)).returncode != 0, "a rationed model chart.json does not list should be refused")
+        chart.write_text(chart.read_text().replace('"OpenAI": {"rationed": ["Nobody"]', '"OpenAI": {"rationed": []'))
 
-    # The row logic, piece by piece, on direct calls into the script.
+    # The simplified data-driven row logic, piece by piece, on direct calls into the script.
     ev = _load_evidence()
     C = ev.Combined
-    # A sibling that scores higher but costs more does not take the slot; of two that beat the pick, the cheaper does.
-    def vendor(name, everyday, models):
-        return {"everyday": everyday, "flagship": everyday, "rationed": [], "colour": "#000000"}, [
+    R = ev.Result
+
+    def vendor(name, models, rationed=()):
+        return {"rationed": list(rationed), "colour": "#000000"}, [
             {"model": m, "provider": name, "status": "current"} for m in models]
-    v, vm = vendor("V", "Pick", ("Pick", "Cheap", "Cheaper"))
-    w, wm = vendor("W", "Solo", ("Solo", "Dear"))
-    u, um = vendor("U", "Top", ("Top",))
-    data = ev.Data([], [], {}, vm + wm + um, {"V": v, "W": w, "U": u})
-    rows = [C("Pick", "low", 50, 1.0, 1), C("Pick", "high", 51, 2.0, 1),
-            C("Cheap", "low", 54, 0.9, 1), C("Cheaper", "low", 53, 0.5, 1),
-            C("Solo", "low", 40, 1.0, 1), C("Dear", "low", 60, 9.0, 1), C("Top", "low", 70, 0.4, 1)]
-    built = [(pick.model, gone) for role, pick, gone in ev.vendor_rows(data, rows) if role == "Executor"]
-    check(("Cheaper", "Pick") in built and ("Cheap", "Pick") not in built,
-          f"of two siblings that beat the pick, the cheaper should take the slot: {built}")
-    check(("Solo", "") in built, f"a sibling that scores higher but costs more should not take the slot: {built}")
-    check([model for model, _ in built] == ["Top", "Cheaper", "Solo"], f"the row should follow the price order: {built}")
-    # The Executor row follows the price order, and the Captain row goes by quality.
-    p, pm = vendor("P", "Cheap", ("Cheap",))
-    q, qm = vendor("Q", "Best", ("Best",))
-    pair = ev.Data([], [], {}, pm + qm, {"P": p, "Q": q})
-    both = [C("Cheap", "low", 55, 0.5, 1), C("Best", "low", 60, 5.0, 1)]
-    by_role = {}
-    for role, pick, _ in ev.vendor_rows(pair, both):
-        by_role.setdefault(role, []).append(pick.model)
-    check(by_role.get("Executor") == ["Cheap", "Best"], f"Executor should put the cheaper setting first when a point costs 180% more: {by_role}")
-    check(by_role.get("Captain") == ["Best", "Cheap"], f"Captain should put the better-scoring setting first whatever it costs: {by_role}")
-    # A sibling is compared on the suites that tested both settings. Sib beats Pick on S1, the
-    # only suite they share, but S2 tested only Sib and drags its combined score below Pick's.
-    import math
-    s, sm = vendor("S", "Pick", ("Pick", "Sib", "Lone"))
-    solo_data = ev.Data([], [], {}, sm, {"S": s})
-    settings = [C("Pick", "high", 60, 2.0, 1), C("Sib", "high", 52, 1.0, 2)]
-    scales = ev.Scaled({"S1": {"Pick": {"high": 1.0}, "Sib": {"high": 1.2}}, "S2": {"Sib": {"high": -1.0}}},
-                       {"S1": {"Pick": {"high": math.log(2.0)}, "Sib": {"high": math.log(1.0)}}, "S2": {}}, {})
-    def slot(rows, scales=None):
-        return [pick.model for role, pick, _ in ev.vendor_rows(solo_data, rows, None, scales) if role == "Executor"]
-    check(slot(settings, scales) == ["Sib"], f"a sibling ahead on every suite it shares with the pick should take the slot: {slot(settings, scales)}")
-    check(slot(settings) == ["Pick"], "without per-suite figures the combined scores should decide")
-    lone = [C("Pick", "high", 50, 2.0, 1), C("Lone", "high", 55, 1.0, 1)]
-    check(slot(lone, scales) == ["Lone"], f"with no suite in common the combined scores should decide: {slot(lone, scales)}")
-    # A sibling earns the slot with its cheapest winning setting, then is listed at that
-    # setting or its best-value effort, whichever is higher. Rise wins only at medium, but
-    # its step to high costs about 17% a point, so it is listed at high. Top wins only at
-    # max, above its best-value effort of low, so it stays at max.
-    r, rm = vendor("R", "Base", ("Base", "Rise"))
-    t_, tm = vendor("T", "Floor", ("Floor", "Top"))
-    rise = ev.Data([], [], {}, rm + tm, {"R": r, "T": t_})
-    listed = {pick.model: pick.effort for role, pick, _ in ev.vendor_rows(rise, [
-        C("Base", "high", 55, 2.0, 1), C("Rise", "medium", 56, 1.5, 1), C("Rise", "high", 60, 2.5, 1),
-        C("Floor", "high", 50.5, 1.2, 1), C("Top", "low", 50, 0.5, 1), C("Top", "max", 51, 1.0, 1),
-    ]) if role == "Executor"}
-    check(listed.get("Rise") == "high", f"a sibling should be listed at its best-value effort when that is above the setting that won the slot: {listed}")
-    check(listed.get("Top") == "max", f"a sibling should stay at the setting that won the slot when that is above its best-value effort: {listed}")
+
+    # Rationed flagship wins Executor (hard) over lower-quality unrationed sibling,
+    # while being excluded from Executor (routine) and Captain.
+    a_v, a_m = vendor("A", ("RationedTop", "Steady"), rationed=("RationedTop",))
+    b_v, b_m = vendor("B", ("Cheap", "Strong"))
+    data = ev.Data([], [], {}, a_m + b_m, {"A": a_v, "B": b_v})
+    rows = [
+        C("RationedTop", "medium", 65.0, 2.0, 3),
+        C("Steady", "high", 55.0, 1.5, 3),
+        C("Cheap", "high", 52.0, 0.3, 3),
+        C("Strong", "xhigh", 62.0, 1.8, 3),
+    ]
+    by_role: dict[str, list[tuple[str, str, float]]] = {}
+    for role, pick, score in ev.vendor_rows(data, rows):
+        by_role.setdefault(role, []).append((pick.model, pick.effort, score))
+    check([m for m, _, _ in by_role.get("Executor (hard)", [])] == ["RationedTop", "Strong"],
+          f"Executor (hard) should allow rationed models and rank by combined quality: {by_role}")
+    check([m for m, _, _ in by_role.get("Executor (routine)", [])] == ["Cheap", "Steady"],
+          f"Executor (routine) should exclude rationed models and rank by 20% price order: {by_role}")
+    check([m for m, _, _ in by_role.get("Captain", [])] == ["Strong", "Steady"],
+          f"Captain should exclude rationed models and rank unrationed models: {by_role}")
+
+    # Captain combines Base quality with captain_suites (strict (suite, model, effort) match)
+    # and gracefully averages available z-scores when a model is missing a captain_suite.
+    c_results = [
+        R("Briefcase", "1.0", "Steady", "high", 1700.0, None, None, "2026-01-01"),
+        R("Briefcase", "1.0", "Strong", "xhigh", 1500.0, None, None, "2026-01-01"),
+        R("Briefcase", "1.0", "Cheap", "high", 1400.0, None, None, "2026-01-01"),
+        # Wrong effort must NOT match strict (suite, model, effort).
+        R("NonHalluc", "1.0", "Strong", "low", 99.0, None, None, "2026-01-01"),
+        R("NonHalluc", "1.0", "Steady", "high", 90.0, None, None, "2026-01-01"),
+        R("NonHalluc", "1.0", "Strong", "xhigh", 40.0, None, None, "2026-01-01"),
+        # Cheap is intentionally missing from NonHalluc.
+    ]
+    cap_data = ev.Data(
+        c_results, c_results, {"Briefcase": False, "NonHalluc": False},
+        a_m + b_m, {"A": a_v, "B": b_v},
+        captain_suites=["Briefcase", "NonHalluc"],
+    )
+    cap_rows = [(pick.model, round(score, 1)) for role, pick, score in ev.vendor_rows(cap_data, rows) if role == "Captain"]
+    check([m for m, _ in cap_rows] == ["Steady", "Strong"] and cap_rows[0][1] > cap_rows[1][1],
+          f"Captain composite should combine Base + captain_suites at best-value effort: {cap_rows}")
+
+    # Edge cases: len(unrat) == 1, pstdev == 0, empty captain_suites, and all-rationed provider.
+    one_v, one_m = vendor("One", ("Solo",))
+    one_data = ev.Data([], [], {"Briefcase": False}, one_m, {"One": one_v}, captain_suites=["Briefcase"])
+    one_cap = [(pick.model, score) for role, pick, score in ev.vendor_rows(one_data, [C("Solo", "high", 55.0, 1.0, 1)]) if role == "Captain"]
+    check(one_cap == [("Solo", 55.0)], f"single unrationed model should fall back to Base quality without error: {one_cap}")
+
+    flat_a, flat_am = vendor("A", ("M1",))
+    flat_b, flat_bm = vendor("B", ("M2",))
+    flat_res = [
+        R("Briefcase", "1.0", "M1", "high", 1500.0, None, None, "2026-01-01"),
+        R("Briefcase", "1.0", "M2", "high", 1500.0, None, None, "2026-01-01"),
+    ]
+    flat_data = ev.Data(flat_res, flat_res, {"Briefcase": False}, flat_am + flat_bm, {"A": flat_a, "B": flat_b}, captain_suites=["Briefcase"])
+    flat_combined = [C("M1", "high", 50.0, 1.0, 1), C("M2", "high", 50.0, 2.0, 1)]
+    flat_cap = [(pick.model, score) for role, pick, score in ev.vendor_rows(flat_data, flat_combined) if role == "Captain"]
+    check(flat_cap == [("M1", 50.0), ("M2", 50.0)], f"zero-spread Base and captain_suites should fall back cleanly without ZeroDivisionError: {flat_cap}")
+    flat_scores = ev.captain_scores(flat_data, flat_combined)
+    check(all(item.inputs_present == 1 and item.inputs_total == 2 for item in flat_scores),
+          f"zero-spread skipped captain_suite should not inflate inputs_present: {flat_scores}")
+    one_match_res = [R("Briefcase", "1.0", "M1", "high", 1600.0, None, None, "2026-01-01")]
+    one_match_data = ev.Data(one_match_res, one_match_res, {"Briefcase": False}, flat_am + flat_bm, {"A": flat_a, "B": flat_b}, captain_suites=["Briefcase"])
+    one_match_scores = ev.captain_scores(one_match_data, [C("M1", "high", 60.0, 1.0, 1), C("M2", "high", 50.0, 2.0, 1)])
+    check(all(item.inputs_present == 1 and item.inputs_total == 2 for item in one_match_scores),
+          f"single-match skipped captain_suite should not inflate inputs_present: {one_match_scores}")
+
+    empty_v, empty_m = vendor("OnlyRat", ("Rat",), rationed=("Rat",))
+    skipped_list: list[str] = []
+    empty_data = ev.Data([], [], {}, empty_m, {"OnlyRat": empty_v}, captain_suites=[])
+    empty_rows = ev.vendor_rows(empty_data, [C("Rat", "high", 60.0, 1.0, 1)], skipped=skipped_list)
+    check([role for role, _, _ in empty_rows] == ["Executor (hard)"] and len(skipped_list) == 2,
+          f"provider with only rationed models should appear only in Executor (hard) and record skipped: {empty_rows}, {skipped_list}")
     # The order follows the 20% price, and a cycle falls back to the best-scoring setting.
     a, b, c = C("A", "low", 50, 1.0, 1), C("B", "low", 51, 1.15, 1), C("C", "low", 52, 1.5, 1)
     check([x.model for x in ev.order([c, b, a])] == ["B", "A", "C"],
@@ -266,8 +304,8 @@ def check_report() -> None:
         ("an empty recommendations file", lambda d: (d / "recommendations.csv").write_text(",".join(ev.RECOMMENDATION_COLUMNS) + "\n"), "no picks"),
         ("a bad review date", lambda d: (d / "recommendations.csv").write_text((d / "recommendations.csv").read_text().replace("2026-01-02", "not-a-date", 1)), "reviewed"),
         ("a compact review date", lambda d: (d / "recommendations.csv").write_text((d / "recommendations.csv").read_text().replace("2026-01-02", "20260102", 1)), "reviewed"),
-        ("a duplicate choice", lambda d: (d / "recommendations.csv").write_text((d / "recommendations.csv").read_text().replace("Executor,2,", "Executor,1,", 1)), "twice"),
-        ("an unknown provider", lambda d: (d / "recommendations.csv").write_text((d / "recommendations.csv").read_text().replace("Executor,2,OpenAI", "Executor,2,Nobody", 1)), "provider"),
+        ("a duplicate choice", lambda d: (d / "recommendations.csv").write_text((d / "recommendations.csv").read_text().replace("Executor (hard),2,", "Executor (hard),1,", 1)), "twice"),
+        ("an unknown provider", lambda d: (d / "recommendations.csv").write_text((d / "recommendations.csv").read_text().replace("Executor (hard),2,OpenAI", "Executor (hard),2,Nobody", 1)), "provider"),
     ):
         with tempfile.TemporaryDirectory() as tmp:
             target = Path(tmp) / "data"
@@ -375,6 +413,10 @@ def check_validation() -> None:
         ("a chart.json model with no models.csv row", swap("models.csv", "Solo,Solo,OpenAI,current,\n", ""), "its own row"),
         ("statuses that disagree", swap("models.csv", "Beta,Beta,OpenAI,superseded", "Beta,Beta,OpenAI,current"), "superseded"),
         ("an effort label mapped to no effort", swap("efforts.csv", "na,none,", "na,ultra,"), "efforts.csv"),
+        ("retired everyday vendor key", swap("chart.json", '"Anthropic": {"rationed": []', '"Anthropic": {"everyday": "Alpha", "rationed": []'), "everyday"),
+        ("retired flagship vendor key", swap("chart.json", '"Anthropic": {"rationed": []', '"Anthropic": {"flagship": "Alpha", "rationed": []'), "flagship"),
+        ("duplicate captain_suites entry", swap("chart.json", '"captain_suites": ["Cedar"]', '"captain_suites": ["Cedar", "Cedar"]'), "twice"),
+        ("unknown captain_suites entry", swap("chart.json", '"captain_suites": ["Cedar"]', '"captain_suites": ["Dogwood"]'), "Dogwood"),
         ("preference source missing from chart.json", swap("chart.json", '["Fir", "Gorse"]', '["Fir", "Dogwood"]'), "Dogwood"),
         ("preference source with one current model", swap("results.csv", "Gorse,1.0,Gamma,high,90", "Gorse,1.0,Beta,high,90"), "at least two"),
         ("a suite with fewer than three current-model settings",
@@ -550,12 +592,35 @@ def check_charts() -> None:
         check("Suites: Alder" in words and "Birch" in words and "Elm" in words, "the footnote should list the base suites")
 
         # recommendations.csv is drawn as a shareable figure of the recommendations.
-        table = " ".join("".join(el.itertext()) for el in ElementTree.parse(first / "routing-table.svg").getroot().iter(f"{SVG}text"))
-        for want in ("Executor", "Writing", "Claude Alpha 1.2", "GPT-9.1 Gamma", "2026-01-02",
+        table_root = ElementTree.parse(first / "routing-table.svg").getroot()
+        table = " ".join("".join(el.itertext()) for el in table_root.iter(f"{SVG}text"))
+        for want in ("Captain", "Executor (hard)", "Executor (routine)", "Design/taste", "Writing", "Claude Alpha 1.2", "GPT-9.1 Gamma", "2026-01-02",
                      "Maintainer's judgment overriding the benchmark method (see ROUTING.md)"):
             check(want in table, f"the table figure should show {want!r}: {table[:300]}")
         check("my judgment" not in table.lower(), f"the table figure footnote should not rely on first-person 'my judgment': {table[-200:]}")
         check(table.count("*") >= 2, "a judged cell should carry its asterisk, and the key should explain it")
+        role_labels = ["".join(el.itertext()) for el in table_root.iter(f"{SVG}text")
+                       if el.get("x") == "40.0" and el.get("font-size") == "20"]
+        check(len(role_labels) == 5, f"routing-table.svg should draw all 5 roles: {role_labels}")
+        # recommendation_drift catches unmarked model or effort mismatches on Captain, Executor (hard), Executor (routine), and Writing.
+        check(recommendation_drift(SYNTHETIC) == [], f"synthetic recommendations should pass drift check: {recommendation_drift(SYNTHETIC)}")
+        for drift_role in ("Captain", "Executor (hard)", "Executor (routine)", "Writing"):
+            with tempfile.TemporaryDirectory() as drift_tmp:
+                drift_dir = Path(drift_tmp) / "data"
+                shutil.copytree(SYNTHETIC, drift_dir)
+                drift_csv = drift_dir / "recommendations.csv"
+                with drift_csv.open(newline="", encoding="utf-8") as handle:
+                    drift_rows = list(csv.DictReader(handle))
+                target_row = next(r for r in drift_rows if r["role"] == drift_role)
+                target_row["judgment"] = ""
+                target_row["effort"] = "low" if target_row["effort"] == "max" else "max"
+                with drift_csv.open("w", newline="", encoding="utf-8") as handle:
+                    writer = csv.DictWriter(handle, fieldnames=list(drift_rows[0]))
+                    writer.writeheader()
+                    writer.writerows(drift_rows)
+                drift_problems = recommendation_drift(drift_dir)
+                check(any(drift_role in problem for problem in drift_problems),
+                      f"recommendation_drift missed an unmarked mismatch on {drift_role}: {drift_problems}")
         lines = {el.get("data-model", ""): el for el in headline.iter(f"{SVG}polyline") if el.get("class") == "series"}
         check(set(lines) == {"Alpha", "Gamma", "Solo", "Beta"}, f"headline should draw the listed models only: {sorted(lines)}")
         check(lines["Solo"].get("data-suites") == "1" and lines["Alpha"].get("data-suites") == "3",
@@ -633,6 +698,18 @@ def check_charts() -> None:
                     factor = 0.62 if size <= 12 else 0.56
                     check(x + factor * size * len(content) <= width - 40,
                           f"{name}: text line risks overflowing {width:g}px canvas: {content!r}")
+                if name == "routing-table.svg":
+                    bar_xs = sorted({float(_required_attr(el, "x")) for el in root.iter(f"{SVG}rect") if el.get("width") == "4"})
+                    dir_role_labels = ["".join(el.itertext()) for el in root.iter(f"{SVG}text")
+                                       if el.get("x") == "40.0" and el.get("font-size") == "20"]
+                    check(bool(bar_xs), f"{directory.name}/{name}: missing provider color bars")
+                    check(bool(dir_role_labels), f"{directory.name}/{name}: missing role labels")
+                    if bar_xs:
+                        first_bar_x = bar_xs[0]
+                        for label in dir_role_labels:
+                            right_edge = 40.0 + 0.56 * 20.0 * len(label)
+                            check(right_edge < first_bar_x,
+                                  f"{directory.name}/{name}: role label {label!r} right edge {right_edge:.1f} collides with first bar at {first_bar_x:.1f}")
 
         # No label may cover a data point, in any of the charts.
         for name in (chart for chart in CHARTS if chart != "routing-table.svg"):
@@ -694,7 +771,7 @@ def check_charts() -> None:
         picks = data / "recommendations.csv"
         with picks.open(newline="", encoding="utf-8") as handle:
             rows = list(csv.DictReader(handle))
-        pick = next(row for row in rows if row["role"] == "Executor")
+        pick = next(row for row in rows if row["role"] == "Executor (hard)")
         pick["judgment"] = ""
         pick["effort"] = "low" if pick["effort"] == "max" else "max"
 
@@ -707,7 +784,7 @@ def check_charts() -> None:
         save()
         problems = recommendation_drift(data)
         check(any(pick["model"] in problem and f"at {pick['effort']}" in problem for problem in problems),
-              f"the drift gate missed an Executor pick at the wrong effort: {problems}")
+              f"the drift gate missed an Executor (hard) pick at the wrong effort: {problems}")
         pick["judgment"] = "yes"
         save()
         check(recommendation_drift(data) == [], "the drift gate should let a pick marked as judgment differ from the method")
@@ -791,10 +868,10 @@ def page_alt_text_problems() -> list[str]:
 def recommendation_drift(data_dir: Path) -> list[str]:
     """Each pick must be the setting the method computes for its provider.
 
-    The Executor and Captain rows come from the report's rows section and the
-    preference rows from its preference section. Role inputs may reorder a row,
-    so only the model and effort are compared. A pick marked as judgment may
-    name another setting.
+    The data-driven coding and Captain rows come from the report's rows section
+    and the preference rows from its preference section. Role inputs may reorder
+    a row, so only the model and effort are compared. A pick marked as judgment
+    may name another setting.
     """
     result = run("report", "--data", str(data_dir))
     if result.returncode != 0:
@@ -802,7 +879,7 @@ def recommendation_drift(data_dir: Path) -> list[str]:
     report = sections(result.stdout)
     computed = {(row["role"], row["provider"]): row for row in report["rows"]}
     computed.update({(row["role"], row["provider"]): row for row in report.get("preference", []) if row["choice"]})
-    scored = {row["role"] for row in report.get("preference", [])} | {"Executor", "Captain"}
+    scored = {row["role"] for row in report.get("rows", [])} | {row["role"] for row in report.get("preference", [])}
     problems = []
     with (data_dir / "recommendations.csv").open(newline="", encoding="utf-8") as handle:
         for row in csv.DictReader(handle):

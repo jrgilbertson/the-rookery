@@ -52,8 +52,10 @@ TRANSIENT_PATHS = (
     ":(top)tmp/**",
 )
 MARKDOWN_EXTENSIONS = frozenset({".md", ".markdown"})
-FENCE_OPEN = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
-ATX_HEADING = re.compile(r"^ {0,3}#{1,6}(?:[ \t]+(.*))?$")
+BLOCKQUOTE_STEP = re.compile(r" {0,3}>[ \t]?")
+CONTAINER_STEP = re.compile(r" {0,3}(?:>[ \t]?|(?:[-+*]|\d{1,9}[.)])[ \t]+)")
+FENCE_OPEN = re.compile(r" {0,3}(`{3,}|~{3,})(.*)$")
+ATX_HEADING = re.compile(r" {0,3}#{1,6}(?:[ \t]+(.*))?$")
 INLINE_LINK_OR_IMAGE = re.compile(r"!?\[([^\[\]]*)\]\([^()]*\)")
 REF_LINK_OR_IMAGE = re.compile(r"!?\[([^\[\]]*)\]\[[^\[\]]*\]")
 INLINE_HTML_TAG = re.compile(r"</?[A-Za-z][^<>]*>")
@@ -339,6 +341,26 @@ ARCHIVED_EVAL_RECORDS = {
 }
 
 
+def blockquote_prefix(line: str) -> tuple[int, int]:
+    depth = 0
+    pos = 0
+    while True:
+        match = BLOCKQUOTE_STEP.match(line, pos)
+        if match is None:
+            return depth, pos
+        depth += 1
+        pos = match.end()
+
+
+def container_prefix_end(line: str) -> int:
+    pos = 0
+    while True:
+        match = CONTAINER_STEP.match(line, pos)
+        if match is None:
+            return pos
+        pos = match.end()
+
+
 def iter_markdown_content_lines(text: str) -> Iterator[str]:
     lines = text.splitlines()
     start = 0
@@ -349,22 +371,32 @@ def iter_markdown_content_lines(text: str) -> Iterator[str]:
                 break
     fence_char = ""
     fence_len = 0
+    fence_bq_depth = 0
     for line in islice(lines, start, None):
+        bq_depth, bq_end = blockquote_prefix(line)
         if fence_char:
-            stripped = line.lstrip(" ")
-            leading_spaces = len(line) - len(stripped)
-            if leading_spaces <= 3:
-                tail = stripped.rstrip(" \t")
-                if len(tail) >= fence_len and not tail.strip(fence_char):
-                    fence_char = ""
-                    fence_len = 0
-            continue
-        fence_match = FENCE_OPEN.match(line)
+            if bq_depth < fence_bq_depth:
+                fence_char = ""
+                fence_len = 0
+                fence_bq_depth = 0
+            else:
+                inner = line[bq_end:]
+                stripped = inner.lstrip(" ")
+                leading_spaces = len(inner) - len(stripped)
+                if leading_spaces <= 3:
+                    tail = stripped.rstrip(" \t")
+                    if len(tail) >= fence_len and not tail.strip(fence_char):
+                        fence_char = ""
+                        fence_len = 0
+                        fence_bq_depth = 0
+                continue
+        fence_match = FENCE_OPEN.match(line, bq_end)
         if fence_match is not None:
             marker, info = fence_match.group(1), fence_match.group(2)
             if marker[0] == "~" or "`" not in info:
                 fence_char = marker[0]
                 fence_len = len(marker)
+                fence_bq_depth = bq_depth
                 continue
         yield line
 
@@ -389,7 +421,21 @@ def iter_code_span_ranges(text: str) -> Iterator[tuple[int, int, int]]:
     run_pos = 0
     while run_pos < len(runs):
         start, run_len = runs[run_pos]
-        queue = by_length[run_len]
+        backslashes = 0
+        pos = start - 1
+        while pos >= 0 and text[pos] == "\\":
+            backslashes += 1
+            pos -= 1
+        if backslashes % 2 == 1:
+            if run_len == 1:
+                run_pos += 1
+                continue
+            start += 1
+            run_len -= 1
+        queue = by_length.get(run_len)
+        if queue is None:
+            run_pos += 1
+            continue
         while queue and queue[0] <= run_pos:
             queue.popleft()
         if not queue:
@@ -433,7 +479,8 @@ def mask_inline_code_spans(text: str) -> str:
         if "`" not in line:
             masked_lines.append(line)
             continue
-        fence_match = FENCE_OPEN.match(line.rstrip("\r\n"))
+        _, bq_end = blockquote_prefix(line)
+        fence_match = FENCE_OPEN.match(line.rstrip("\r\n"), bq_end)
         if fence_match is not None and (
             fence_match.group(1)[0] == "~" or "`" not in fence_match.group(2)
         ):
@@ -546,7 +593,7 @@ def markdown_anchors(text: str) -> set[str]:
     anchors: set[str] = set()
     seen_headings: set[str] = set()
     for line in iter_markdown_content_lines(text):
-        heading_match = ATX_HEADING.match(line)
+        heading_match = ATX_HEADING.match(line, container_prefix_end(line))
         if heading_match is not None:
             raw_heading = heading_match.group(1) or ""
             base = heading_slug(raw_heading)

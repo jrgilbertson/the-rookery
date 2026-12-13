@@ -429,6 +429,16 @@ def check_fragment_anchors(repository: Path) -> None:
         "\n"
         "## `A &amp; B`\n"
         "\n"
+        "> ## Quoted Heading\n"
+        "\n"
+        "- ## List Heading\n"
+        "\n"
+        "1. ## Ordered Heading\n"
+        "\n"
+        "> ```markdown\n"
+        "> # Quoted Fenced Comment\n"
+        "> ```\n"
+        "\n"
         "## Anchor\n"
         "\n"
         "## Repeated\n"
@@ -487,6 +497,9 @@ def check_fragment_anchors(repository: Path) -> None:
         "[entity](anchors-target.md#cats--dogs)\n"
         "[entity-tag](anchors-target.md#using-tag)\n"
         "[entity-code](anchors-target.md#a-amp-b)\n"
+        "[quoted-heading](anchors-target.md#quoted-heading)\n"
+        "[list-heading](anchors-target.md#list-heading)\n"
+        "[ordered-heading](anchors-target.md#ordered-heading)\n"
         "[encoded](anchors-target.md#%61nchor)\n"
         "[dup0](anchors-target.md#repeated)\n"
         "[dup1](anchors-target.md#repeated-1)\n"
@@ -508,6 +521,7 @@ def check_fragment_anchors(repository: Path) -> None:
         "[template-self](#{section})\n"
         "[non-md](script.py#L10)\n"
         "Use `[label](#not-a-real-section)` or ```[label](#also-not-real)``` in prose.\n"
+        "Escaped backslash before code span: \\\\`[ignored](#not-real)` and `foo\\`.\n"
         "\n"
         "[cross-ref]: anchors-target.md#indented-heading\n"
         "[self-ref]: #source-overview\n",
@@ -556,10 +570,12 @@ def check_fragment_anchors(repository: Path) -> None:
         ("[fm-html](anchors-target.md#fm-anchor)\n", 1, "anchors-target.md#fm-anchor"),
         ("[fenced-bt-h](anchors-target.md#fenced-backtick)\n", 1, "anchors-target.md#fenced-backtick"),
         ("[fenced-tilde-h](anchors-target.md#fenced-tilde)\n", 1, "anchors-target.md#fenced-tilde"),
+        ("[quoted-fenced](anchors-target.md#quoted-fenced-comment)\n", 1, "anchors-target.md#quoted-fenced-comment"),
         ("[inline-code](anchors-target.md#inline-code-anchor)\n", 1, "anchors-target.md#inline-code-anchor"),
         ("[undecoded-entity](anchors-target.md#cats-amp-dogs)\n", 1, "anchors-target.md#cats-amp-dogs"),
         ("Use `[ok](#ignored)` and [bad](#missing-after-code)\n", 1, "#missing-after-code"),
         ("intro\nUse `[ok](#ignored)`\n[bad](anchors-target.md#missing-on-line-3)\n", 3, "anchors-target.md#missing-on-line-3"),
+        ("Escaped backticks \\`[bad](#missing-escaped-bt)\\` stay real.\n", 1, "#missing-escaped-bt"),
     ):
         broken_source.write_text(contents, encoding="utf-8")
         result = run_checker(repository)
@@ -610,6 +626,7 @@ def check_fragment_anchors(repository: Path) -> None:
         "# " + " " * 50_000 + "#" * 50_000 + "x",
         "# x" + " " * 100_000 + "y",
         "<" + "a-" * 50_000,
+        "> " * 50_000 + "## Deep",
     ):
         malformed_heading.write_text(
             heading_payload + "\n\n## Safe Anchor\n\n[ok](#safe-anchor)\n",

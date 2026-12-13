@@ -13,14 +13,31 @@ a `model_id`, and an `effort`.
 
 ## Which row a leaf takes
 
-- Planning and build Executors take `Executor`.
-- UI/UX leaves take `Design/taste`.
+- Planning Executors take `Captain` (reusing the unrationed, low-hallucination
+  row while keeping planning workers separate from the Captain session).
+- UI/UX leaves and their rework take `Design/taste`.
 - Leaves whose deliverable is prose for people, such as documentation, posts,
-  or messages, take `Writing`.
-- `Captain` guides whoever starts the Captain session; dispatch nothing from it.
+  or messages, and their rework take `Writing`.
+- All other coding build and rework Executors take `Executor (routine)` only
+  when **all** of the following hold, or when the rework is a mechanical rebase
+  or a CI-only `ce-babysit-pr` amendment on a routine pull request:
+  1. Routine under [review-contract.md](review-contract.md) (`V × U < 3` and
+     does not touch a sensitive kind), with both `V` and `U` known.
+  2. No file in the leaf's `Files:` list is marked `(heavy)`.
+  3. Single pull request (not a multi-PR stack).
+  4. Neither an active quality bounce on the brief nor an active
+     `request changes` rework record.
+- Every other coding build or rework Executor — including held leaves
+  (`V × U >= 3` or touching a sensitive kind), `(heavy)` file rewrites,
+  multi-PR stacks, unestimated or unknown-score leaves, quality-bounce rework,
+  and operator `request changes` rework — takes `Executor (hard)`.
+- `Captain` also guides whoever starts the Captain session itself.
 - A model the operator names for one leaf goes in that leaf's brief and is the
-  leaf's whole row, at the effort they gave or else the one the rows give that
-  model. When it is unusable or exhausted, the leaf waits as below.
+  leaf's whole row, at the effort they gave, or else that model's effort in the
+  row the leaf would otherwise take, or its highest effort listed across the
+  rows when the model is not in that row, or omit `--effort` (agent default) if
+  the named model appears in no row. When it is unusable or exhausted, the leaf
+  waits as below.
 
 ## Picking a choice
 
@@ -71,12 +88,19 @@ question under the one-channel rule without another notice.
 
 `charter.md` holds no model or quota rule; routing words become a
 `Routing override` in `state.md`. A conserve override marks the provider
-conserved; a use override puts that model first in the role's row, at the
-effort the operator gave or else the row's.
+conserved; a use override puts that model first in the target row(s), at the
+effort the operator gave, or else that model's effort in the target row, or its
+highest effort listed across the rows when the model is not in that row, or
+omit `--effort` (agent default) if the named model appears in no row.
 
-- **Lasting** words, such as "run Executors on Opus first", have no expiry.
-  The override clears when the operator lifts it. Name it in the next
-  catch-up.
+An unqualified override naming "Executors" applies to `Executor (hard)` and
+`Executor (routine)` only, leaving planning Executors on `Captain` unless the
+operator names planning or `Captain`. Naming "hard" or "routine" targets only
+that row.
+
+- **Lasting** words, such as "run Executors on Opus first" or "run hard
+  Executors on Neon first", have no expiry. The override clears when the
+  operator lifts it. Name it in the next catch-up.
 - **Temporary** words, such as "conserve Claude until Monday" or "use Astra
   for design until 18:00", carry an absolute expiry: the date, time, and zone
   the words resolve to, or the provider's `resetsAt` when the operator ties it

@@ -54,7 +54,8 @@ For each approved item:
    satisfied** and write nothing.
 4. Otherwise write once, through the interface that owns the target. Hand
    tasks to `managing-obsidian-tasks` and issues to `managing-issues` with the
-   approved item; they re-check and write themselves.
+   approved item; they re-check, write, and report what happened, and you map
+   each specialist's report into one of the five outcomes below.
 5. Read the target back and compare it with the approved content, character
    for character where text was approved.
 

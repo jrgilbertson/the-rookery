@@ -443,6 +443,9 @@ def check_fragment_anchors(repository: Path) -> None:
         "<div id='single-quoted'></div>\n"
         "<p id=unquoted-id></p>\n"
         "<input name=\"not-an-anchor\">\n"
+        "<a href=\"https://example.com?id=fake-id\">link</a>\n"
+        "<https://example.com/?id=autolink-id>\n"
+        "<div title=\"id=title-id\"></div>\n"
         "\n"
         "Inline code tag `<a id=\"inline-code-anchor\"></a>` is literal text.\n"
         "\n"
@@ -536,6 +539,9 @@ def check_fragment_anchors(repository: Path) -> None:
         ("[clash-overflow](anchors-target.md#clash-3)\n", 1, "anchors-target.md#clash-3"),
         ("[wrong-case](anchors-target.md#customcase)\n", 1, "anchors-target.md#customcase"),
         ("[input-name](anchors-target.md#not-an-anchor)\n", 1, "anchors-target.md#not-an-anchor"),
+        ("[href-id](anchors-target.md#fake-id)\n", 1, "anchors-target.md#fake-id"),
+        ("[autolink-id](anchors-target.md#autolink-id)\n", 1, "anchors-target.md#autolink-id"),
+        ("[title-id](anchors-target.md#title-id)\n", 1, "anchors-target.md#title-id"),
         ("[fm-heading](anchors-target.md#frontmatter-comment)\n", 1, "anchors-target.md#frontmatter-comment"),
         ("[fm-html](anchors-target.md#fm-anchor)\n", 1, "anchors-target.md#fm-anchor"),
         ("[fenced-bt-h](anchors-target.md#fenced-backtick)\n", 1, "anchors-target.md#fenced-backtick"),
@@ -588,6 +594,9 @@ def check_fragment_anchors(repository: Path) -> None:
         "# " + "<a " * 80_000 + "x",
         "# " + "_a " * 80_000 + "x",
         "# " + "`" * 200_000,
+        "# " + " " * 50_000 + "#" * 50_000 + "x",
+        "# x" + " " * 100_000 + "y",
+        "<" + "a-" * 50_000,
     ):
         malformed_heading.write_text(
             heading_payload + "\n\n## Safe Anchor\n\n[ok](#safe-anchor)\n",

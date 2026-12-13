@@ -13,7 +13,7 @@ import unicodedata
 from bisect import bisect_left
 from collections import deque
 from collections.abc import Iterator
-from itertools import chain
+from itertools import chain, islice
 from pathlib import Path
 from urllib.parse import unquote
 
@@ -53,14 +53,12 @@ TRANSIENT_PATHS = (
 MARKDOWN_EXTENSIONS = frozenset({".md", ".markdown"})
 FENCE_OPEN = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
 ATX_HEADING = re.compile(r"^ {0,3}#{1,6}(?:[ \t]+(.*))?$")
-CLOSING_HASHES = re.compile(r"(?:^|[ \t]+)#+[ \t]*$")
 INLINE_LINK_OR_IMAGE = re.compile(r"!?\[([^\[\]]*)\]\([^()]*\)")
 REF_LINK_OR_IMAGE = re.compile(r"!?\[([^\[\]]*)\]\[[^\[\]]*\]")
 INLINE_HTML_TAG = re.compile(r"</?[A-Za-z][^<>]*>")
-HTML_OPEN_TAG = re.compile(r"<([A-Za-z][A-Za-z0-9:-]*)\b([^<>]*)>")
-HTML_ANCHOR_ATTR = re.compile(
-    r"""(?<![\w:-])(id|name)\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s"'=<>`]+))""",
-    re.IGNORECASE,
+HTML_OPEN_TAG = re.compile(r"<([A-Za-z][A-Za-z0-9:-]*)(?=\s|/?>)([^<>]*)>")
+HTML_ATTR_TOKEN = re.compile(
+    r"""([A-Za-z_:][A-Za-z0-9_.:-]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?"""
 )
 MARKDOWN_REFERENCE = re.compile(
     r"^[ \t]{0,3}\[(?:[^\]\\]|\\.)+\]:\s*(<[^>]*>|\S+)",
@@ -341,7 +339,6 @@ ARCHIVED_EVAL_RECORDS = {
 
 
 def iter_markdown_content_lines(text: str) -> Iterator[str]:
-    """Yield Markdown lines outside YAML frontmatter and fenced code blocks."""
     lines = text.splitlines()
     start = 0
     if lines and lines[0].strip() == "---":
@@ -351,13 +348,13 @@ def iter_markdown_content_lines(text: str) -> Iterator[str]:
                 break
     fence_char = ""
     fence_len = 0
-    for line in lines[start:]:
+    for line in islice(lines, start, None):
         if fence_char:
             stripped = line.lstrip(" ")
             leading_spaces = len(line) - len(stripped)
             if leading_spaces <= 3:
                 tail = stripped.rstrip(" \t")
-                if len(tail) >= fence_len and set(tail) == {fence_char}:
+                if len(tail) >= fence_len and not tail.strip(fence_char):
                     fence_char = ""
                     fence_len = 0
             continue
@@ -372,7 +369,6 @@ def iter_markdown_content_lines(text: str) -> Iterator[str]:
 
 
 def extract_code_spans(text: str) -> tuple[str, list[str]]:
-    """Replace matched backtick code spans with NUL placeholders in linear time."""
     sanitized = text.replace("\x00", "")
     if "`" not in sanitized:
         return sanitized, []
@@ -424,7 +420,6 @@ def extract_code_spans(text: str) -> tuple[str, list[str]]:
 
 
 def strip_underscore_emphasis(text: str) -> str:
-    """Remove paired word-boundary underscore emphasis markers in linear time."""
     if "_" not in text:
         return text
     runs: list[tuple[int, int, bool, bool]] = []
@@ -478,18 +473,25 @@ def strip_underscore_emphasis(text: str) -> str:
 
 
 def heading_slug(raw_heading: str) -> str:
-    """Generate a GitHub-style slug for an ATX heading body."""
-    cleaned = CLOSING_HASHES.sub("", raw_heading).strip()
+    trimmed = raw_heading.rstrip(" \t")
+    without_hashes = trimmed.rstrip("#")
+    cleaned = (
+        without_hashes.strip()
+        if (not without_hashes or without_hashes[-1] in (" ", "\t"))
+        else trimmed.strip()
+    )
     if not cleaned:
         return ""
     text, code_spans = extract_code_spans(cleaned)
-    for _ in range(2):
-        updated = INLINE_LINK_OR_IMAGE.sub(r"\1", text)
-        updated = REF_LINK_OR_IMAGE.sub(r"\1", updated)
-        if updated == text:
-            break
-        text = updated
-    text = INLINE_HTML_TAG.sub("", text)
+    if "[" in text:
+        for _ in range(2):
+            updated = INLINE_LINK_OR_IMAGE.sub(r"\1", text)
+            updated = REF_LINK_OR_IMAGE.sub(r"\1", updated)
+            if updated == text:
+                break
+            text = updated
+    if "<" in text:
+        text = INLINE_HTML_TAG.sub("", text)
     text = strip_underscore_emphasis(text)
     if code_spans:
         text = re.sub(
@@ -507,7 +509,6 @@ def heading_slug(raw_heading: str) -> str:
 
 
 def markdown_anchors(text: str) -> set[str]:
-    """Extract GitHub-style ATX heading slugs and explicit HTML anchors."""
     anchors: set[str] = set()
     seen_headings: set[str] = set()
     for line in iter_markdown_content_lines(text):
@@ -524,40 +525,53 @@ def markdown_anchors(text: str) -> set[str]:
                     candidate = f"{base}-{suffix}"
                 seen_headings.add(candidate)
                 anchors.add(candidate)
-        outside_code, _ = extract_code_spans(line)
-        for tag_match in HTML_OPEN_TAG.finditer(outside_code):
-            tag_name = tag_match.group(1).lower()
-            attrs = tag_match.group(2).rstrip()
-            if attrs.endswith("/"):
-                attrs = attrs[:-1]
-            for attr_match in HTML_ANCHOR_ATTR.finditer(attrs):
-                attr_name = attr_match.group(1).lower()
-                attr_value = (
-                    attr_match.group(2)
-                    or attr_match.group(3)
-                    or attr_match.group(4)
-                )
-                if attr_value and (
-                    attr_name == "id"
-                    or (attr_name == "name" and tag_name == "a")
-                ):
-                    anchors.add(attr_value)
+        if "<" in line:
+            outside_code, _ = extract_code_spans(line)
+            for tag_match in HTML_OPEN_TAG.finditer(outside_code):
+                tag_name = tag_match.group(1).lower()
+                attrs = tag_match.group(2).rstrip()
+                if attrs.endswith("/"):
+                    attrs = attrs[:-1]
+                pos = 0
+                attrs_len = len(attrs)
+                while pos < attrs_len:
+                    while pos < attrs_len and attrs[pos].isspace():
+                        pos += 1
+                    if pos >= attrs_len:
+                        break
+                    attr_match = HTML_ATTR_TOKEN.match(attrs, pos)
+                    if attr_match is None:
+                        pos += 1
+                        continue
+                    pos = attr_match.end()
+                    attr_name = attr_match.group(1).lower()
+                    attr_value = (
+                        attr_match.group(2)
+                        or attr_match.group(3)
+                        or attr_match.group(4)
+                    )
+                    if attr_value and (
+                        attr_name == "id"
+                        or (attr_name == "name" and tag_name == "a")
+                    ):
+                        anchors.add(attr_value)
     return anchors
 
 
 def file_anchors(
     resolved: Path,
-    anchor_cache: dict[Path, set[str]],
+    anchor_cache: dict[Path, set[str] | None],
     text: str | None = None,
 ) -> set[str] | None:
-    """Return cached anchors for a readable Markdown target file."""
     if resolved in anchor_cache:
         return anchor_cache[resolved]
     if text is None:
         if not resolved.is_file():
+            anchor_cache[resolved] = None
             return None
         text = readable_text(resolved)
         if text is None:
+            anchor_cache[resolved] = None
             return None
     anchors = markdown_anchors(text)
     anchor_cache[resolved] = anchors
@@ -568,14 +582,14 @@ def check_links(
     path: Path,
     text: str,
     errors: list[str],
-    anchor_cache: dict[Path, set[str]] | None = None,
+    anchor_cache: dict[Path, set[str] | None] | None = None,
 ) -> None:
     if path.suffix.lower() not in MARKDOWN_EXTENSIONS:
         return
     if anchor_cache is None:
         anchor_cache = {}
     relative = path.relative_to(ROOT)
-    resolved_self = path.resolve()
+    resolved_self: Path | None = None
     skill_root = (
         (ROOT / "skills" / relative.parts[1]).resolve()
         if len(relative.parts) >= 3 and relative.parts[0] == "skills"
@@ -592,58 +606,48 @@ def check_links(
         raw_link = link_target(raw_target)
         if not raw_link or raw_link.startswith(("http://", "https://", "mailto:")):
             continue
-        path_part, has_hash, raw_fragment = raw_link.partition("#")
+        path_part, _, raw_fragment = raw_link.partition("#")
         target = unquote(path_part.split("?", 1)[0])
-        decoded_fragment = unquote(raw_fragment) if has_hash else ""
-        if not target:
-            if (
-                not has_hash
-                or archived_record
-                or not decoded_fragment
-                or "{" in decoded_fragment
-            ):
+        decoded_fragment = unquote(raw_fragment)
+        target_text: str | None = None
+        if target:
+            if "{" in target:
                 continue
-            self_anchors = file_anchors(resolved_self, anchor_cache, text=text)
-            if self_anchors is not None and decoded_fragment not in self_anchors:
+            resolved = (
+                ROOT / target.lstrip("/") if target.startswith("/") else path.parent / target
+            ).resolve()
+            try:
+                resolved.relative_to(ROOT)
+            except ValueError:
+                line = bisect_left(newlines, start) + 1
+                errors.append(f"{relative}:{line}: relative link leaves repository: {target}")
+                continue
+            if skill_root is not None and (
+                target.startswith("/") or not resolved.is_relative_to(skill_root)
+            ):
                 line = bisect_left(newlines, start) + 1
                 errors.append(
-                    f"{relative}:{line}: broken relative anchor: #{decoded_fragment}"
+                    f"{relative}:{line}: relative link leaves skill package: {target}"
                 )
+                continue
+            if archived_record and target in {"../../prepare.sh", "../../run.sh", "../../checks.mjs"}:
+                continue
+            if not resolved.exists():
+                line = bisect_left(newlines, start) + 1
+                errors.append(f"{relative}:{line}: broken relative link: {target}")
+                continue
+            if resolved.suffix.lower() not in MARKDOWN_EXTENSIONS:
+                continue
+        else:
+            if archived_record or not decoded_fragment or "{" in decoded_fragment:
+                continue
+            if resolved_self is None:
+                resolved_self = path.resolve()
+            resolved = resolved_self
+            target_text = text
+        if archived_record or not decoded_fragment or "{" in decoded_fragment:
             continue
-        if "{" in target:
-            continue
-        resolved = (
-            ROOT / target.lstrip("/") if target.startswith("/") else path.parent / target
-        ).resolve()
-        try:
-            resolved.relative_to(ROOT)
-        except ValueError:
-            line = bisect_left(newlines, start) + 1
-            errors.append(f"{relative}:{line}: relative link leaves repository: {target}")
-            continue
-        if skill_root is not None and (
-            target.startswith("/") or not resolved.is_relative_to(skill_root)
-        ):
-            line = bisect_left(newlines, start) + 1
-            errors.append(
-                f"{relative}:{line}: relative link leaves skill package: {target}"
-            )
-            continue
-        if archived_record and target in {"../../prepare.sh", "../../run.sh", "../../checks.mjs"}:
-            continue
-        if not resolved.exists():
-            line = bisect_left(newlines, start) + 1
-            errors.append(f"{relative}:{line}: broken relative link: {target}")
-            continue
-        if (
-            not has_hash
-            or archived_record
-            or not decoded_fragment
-            or "{" in decoded_fragment
-            or resolved.suffix.lower() not in MARKDOWN_EXTENSIONS
-        ):
-            continue
-        target_anchors = file_anchors(resolved, anchor_cache)
+        target_anchors = file_anchors(resolved, anchor_cache, text=target_text)
         if target_anchors is not None and decoded_fragment not in target_anchors:
             line = bisect_left(newlines, start) + 1
             errors.append(
@@ -713,7 +717,7 @@ def main() -> int:
     check_contract_factor_lines(errors)
     checked_files: set[str] = set()
     directory_examples_used: dict[str, set[str]] = {}
-    anchor_cache: dict[Path, set[str]] = {}
+    anchor_cache: dict[Path, set[str] | None] = {}
     for path in candidate_files():
         if not safe_regular_file(path, errors):
             continue

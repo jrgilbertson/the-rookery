@@ -136,10 +136,12 @@ path(s) against the recorded follow-up `Decision` card rather than
 re-iterating already-handled leaves from the original `worker_done`. Otherwise
 iterate `worker_done` and, before hashing files in the planner worktree `W`,
 skip any leaf already accounted for in `Staged plans` (re-verifying its
-existing `$state/plans/` copy against its recorded approved SHA-256),
-`In-flight briefs`, or any build Executor dispatch in `W` found in
-`orca orchestration worker-list` whose `dispatchId` differs from the
-planner's — whether `live`, `exited`, or `unverifiable` — adopting that
+existing `$state/plans/` copy against its recorded approved SHA-256 and, once
+both that hash and its source path's containment inside `W` are confirmed,
+removing any leftover source plan file from `W` so a crash before cleanup
+cannot leave `W` dirty), `In-flight briefs`, or any build Executor dispatch in
+`W` found in `orca orchestration worker-list` whose `dispatchId` differs from
+the planner's — whether `live`, `exited`, or `unverifiable` — adopting that
 dispatch into `In-flight briefs` without re-hashing its mutable in-`W` plan
 file (letting `SKILL.md` Step 4 hold `unverifiable` workers without
 double-starting).
@@ -222,12 +224,13 @@ files from `W`.
 **Dispatching staged plans.** Never dispatch a `ready` issue bare when it has
 an approved staged plan in `state.md`. Before starting a build Executor for a
 staged leaf (now or on a later wake), inspect
-`orca orchestration task-list --full` for any existing task whose spec or
-title names that staged plan filename (`plans/<first-12-hex>-<basename>`) or
-linked leaf, then join its `taskId` against `orca orchestration worker-list`
-(covering `live`, `exited`, and `unverifiable` dispatches) to adopt an
-existing worker instead of starting a second one after an interrupted
-`worker-start`. Re-verify the staged file's SHA-256 in `$state/plans/` before
+`orca orchestration task-list --full` for any existing build task whose spec or
+title names that exact staged plan filename (`plans/<first-12-hex>-<basename>`)
+— explicitly excluding planning tasks and earlier superseded or abandoned
+dispatches for the same leaf — then join its `taskId` against
+`orca orchestration worker-list` (covering `live`, `exited`, and `unverifiable`
+dispatches) to adopt an existing worker instead of starting a second one after
+an interrupted `worker-start`. Re-verify the staged file's SHA-256 in `$state/plans/` before
 starting (holding with a `Decision` if missing or mismatched), then start a
 fresh local Executor (`--environment local`) with the staged-plan working-copy
 brief from [Worker brief template](#worker-brief-template). Once the start is

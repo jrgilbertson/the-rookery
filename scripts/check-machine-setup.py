@@ -49,20 +49,73 @@ def codex_mcp_errors(servers):
             if values != {expected}:
                 yield f"Codex MCP server {name}: missing or incorrect {header} header"
 
-def agy_mcp_name(args):
+def parse_http_header(raw):
+    name, sep, value = raw.partition(":")
+    name = name.strip()
+    if not sep or not name:
+        raise ValueError("Malformed agy mcp add --header value; expected 'Name: Value'")
+    return name, value.strip()
+
+def agy_mcp_spec(args):
+    headers = []
     i = 0
     while i < len(args):
         arg = args[i]
         if arg == "--":
-            return args[i + 1] if i + 1 < len(args) else None
-        if arg in {"-H", "--header", "-e", "--env", "-t", "--type"}:
+            return (args[i + 1] if i + 1 < len(args) else None), headers
+        if arg in {"-H", "--header"}:
+            if i + 1 >= len(args):
+                raise ValueError("Missing argument for agy mcp add --header flag")
+            headers.append(parse_http_header(args[i + 1]))
+            i += 2
+            continue
+        if arg.startswith(("--header=", "-H=")):
+            headers.append(parse_http_header(arg.partition("=")[2]))
+            i += 1
+            continue
+        if arg in {"-e", "--env", "-t", "--type"}:
             i += 2
             continue
         if arg.startswith("-"):
             i += 1
             continue
-        return arg
-    return None
+        return arg, headers
+    return None, headers
+
+def agy_mcp_errors(config):
+    servers = config.get("mcpServers") if isinstance(config, dict) else None
+    enabled = (
+        {
+            name: server
+            for name, server in servers.items()
+            if not (isinstance(server, dict) and server.get("disabled"))
+        }
+        if isinstance(servers, dict)
+        else {}
+    )
+    specs = []
+    for args in documented("agy mcp add "):
+        name, expected_headers = agy_mcp_spec(args)
+        if name is None:
+            if expected_headers:
+                raise ValueError("Missing server name for agy mcp add command")
+            continue
+        specs.append((name, expected_headers))
+    for name, expected_headers in sorted(specs, key=lambda spec: spec[0]):
+        if name not in enabled:
+            yield f"Missing Antigravity MCP server: {name}"
+            continue
+        server = enabled[name]
+        raw_headers = server.get("headers") if isinstance(server, dict) else None
+        headers = raw_headers if isinstance(raw_headers, dict) else {}
+        for header_name, expected_value in expected_headers:
+            values = [
+                value
+                for key, value in headers.items()
+                if isinstance(key, str) and key.lower() == header_name.lower()
+            ]
+            if not values or any(value != expected_value for value in values):
+                yield f"Antigravity MCP server {name}: missing or incorrect {header_name} header"
 
 def config_json(path):
     try:
@@ -170,17 +223,6 @@ if claude_ce and agy_ce:
             f"({agy_version or 'unknown'}) != Claude Code ({claude_version or 'unknown'})"
         )
 
-agy_mcp_servers = agy_mcp_config.get("mcpServers")
-agy_enabled_servers = (
-    {
-        name
-        for name, server in agy_mcp_servers.items()
-        if not (isinstance(server, dict) and server.get("disabled"))
-    }
-    if isinstance(agy_mcp_servers, dict)
-    else set()
-)
-
 expected_claude_mcp = {args[1] for args in documented("claude mcp add --scope user --transport ")}
 # Orca runs Claude Code with each registered account's profile home (its directory
 # holds profile.json) as CLAUDE_CONFIG_DIR, so each home has its own user MCP servers.
@@ -194,9 +236,8 @@ for claude_home, label in claude_homes:
     report(label, expected_claude_mcp, set(claude_config.get("mcpServers", {})))
 for error in codex_mcp_errors(codex_servers):
     drift(error)
-report("Antigravity MCP server",
-       {name for args in documented("agy mcp add ") if (name := agy_mcp_name(args))},
-       agy_enabled_servers)
+for error in agy_mcp_errors(agy_mcp_config):
+    drift(error)
 report("gh extension",
        {args[0] for args in documented("gh extension install ")},
        gh_extensions)

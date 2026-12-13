@@ -157,6 +157,20 @@ class MachineSetupTest(unittest.TestCase):
                     expected_error=f"Codex MCP server posthog: missing or incorrect {HEADER} header",
                 )
 
+    def antigravity_servers(self, *, posthog_entry=None):
+        servers: dict[str, object] = {
+            name: {"serverUrl": f"https://{name}.example.invalid/mcp"}
+            for name in ("linear", "posthog", "livekit-cloud", "livekit-docs")
+        }
+        servers["posthog"] = (
+            {"serverUrl": "https://posthog.example.invalid/mcp", "headers": {HEADER: "plugin-learn"}}
+            if posthog_entry is None
+            else posthog_entry
+        )
+        servers["shadcn"] = {"command": "npx", "args": ["shadcn@latest", "mcp"]}
+        servers["local-extra"] = {"command": "local-extra"}
+        return servers
+
     def test_antigravity_mcp_servers_follow_the_manifest(self):
         lines = ANTIGRAVITY_SECTION.splitlines()
         for line in (
@@ -167,19 +181,16 @@ class MachineSetupTest(unittest.TestCase):
             self.assertIn(line, lines)
         (self.root / "MACHINE-SETUP.md").write_text(MANIFEST + "\n" + ANTIGRAVITY_SECTION)
         # Antigravity stores HTTP servers under serverUrl and stdio servers under command.
-        servers: dict[str, dict[str, object]] = {
-            name: {"serverUrl": f"https://{name}.example.invalid/mcp"}
-            for name in ("linear", "posthog", "livekit-cloud", "livekit-docs")
-        }
-        servers["shadcn"] = {"command": "npx", "args": ["shadcn@latest", "mcp"]}
-        servers["local-extra"] = {"command": "local-extra"}
+        servers = self.antigravity_servers()
         settings = {"args": ["@playwright/mcp", "--output-dir", DIRECTORY],
                     "headers": {HEADER: "plugin-learn"}}
         with self.subTest(registered="all"):
             self.write_agy_mcp_config(servers)
             self.check_machine(**settings)
         with self.subTest(registered="some"):
-            servers["livekit-cloud"]["disabled"] = True
+            livekit_cloud = servers["livekit-cloud"]
+            assert isinstance(livekit_cloud, dict)
+            livekit_cloud["disabled"] = True
             del servers["shadcn"]
             self.write_agy_mcp_config(servers)
             self.check_machine(
@@ -188,6 +199,194 @@ class MachineSetupTest(unittest.TestCase):
                     "Missing Antigravity MCP server: shadcn",
                 )),
             )
+
+    def test_antigravity_posthog_header_accepts_case_insensitive_keys(self):
+        (self.root / "MACHINE-SETUP.md").write_text(MANIFEST + "\n" + ANTIGRAVITY_SECTION)
+        settings = {"args": ["@playwright/mcp", "--output-dir", DIRECTORY],
+                    "headers": {HEADER: "plugin-learn"}}
+        for key in (HEADER, HEADER.upper()):
+            with self.subTest(key=key):
+                servers = self.antigravity_servers(posthog_entry={
+                    "serverUrl": "https://posthog.example.invalid/mcp",
+                    "headers": {key: "plugin-learn"},
+                })
+                self.write_agy_mcp_config(servers)
+                self.check_machine(**settings)
+
+    def test_antigravity_posthog_drift_keeps_header_values_private(self):
+        (self.root / "MACHINE-SETUP.md").write_text(MANIFEST + "\n" + ANTIGRAVITY_SECTION)
+        settings = {"args": ["@playwright/mcp", "--output-dir", DIRECTORY],
+                    "headers": {HEADER: "plugin-learn"}}
+        unrelated = {"Authorization": "unrelated-fixture-marker"}
+        cases: list[tuple[str, object]] = [
+            ("omitted", {"serverUrl": "https://posthog.example.invalid/mcp"}),
+            ("null-headers", {"serverUrl": "https://posthog.example.invalid/mcp", "headers": None}),
+            ("list-headers", {"serverUrl": "https://posthog.example.invalid/mcp", "headers": ["bad"]}),
+            ("str-headers", {"serverUrl": "https://posthog.example.invalid/mcp", "headers": "bad"}),
+            ("unrelated", {"serverUrl": "https://posthog.example.invalid/mcp", "headers": unrelated}),
+            ("wrong-value", {
+                "serverUrl": "https://posthog.example.invalid/mcp",
+                "headers": {**unrelated, HEADER: "unexpected-fixture-marker"},
+            }),
+            ("unhashable-value", {
+                "serverUrl": "https://posthog.example.invalid/mcp",
+                "headers": {HEADER: ["unexpected-fixture-marker"]},
+            }),
+            ("conflicting-case", {
+                "serverUrl": "https://posthog.example.invalid/mcp",
+                "headers": {HEADER: "plugin-learn", HEADER.upper(): "unexpected-fixture-marker"},
+            }),
+            ("null-server", None),
+        ]
+        for label, posthog_entry in cases:
+            with self.subTest(case=label):
+                servers = self.antigravity_servers()
+                servers["posthog"] = posthog_entry
+                self.write_agy_mcp_config(servers)
+                self.check_machine(
+                    **settings,
+                    expected_error=f"Antigravity MCP server posthog: missing or incorrect {HEADER} header",
+                )
+
+    def test_disabled_antigravity_posthog(self):
+        (self.root / "MACHINE-SETUP.md").write_text(MANIFEST + "\n" + ANTIGRAVITY_SECTION)
+        servers = self.antigravity_servers(posthog_entry={
+            "serverUrl": "https://posthog.example.invalid/mcp",
+            "disabled": True,
+        })
+        self.write_agy_mcp_config(servers)
+        self.check_machine(
+            ["@playwright/mcp", "--output-dir", DIRECTORY], headers={HEADER: "plugin-learn"},
+            expected_error="Missing Antigravity MCP server: posthog",
+        )
+
+    def test_antigravity_expected_header_follows_the_manifest(self):
+        agy_section = ANTIGRAVITY_SECTION.replace("plugin-learn", "fixture")
+        (self.root / "MACHINE-SETUP.md").write_text(MANIFEST + "\n" + agy_section)
+        settings = {"args": ["@playwright/mcp", "--output-dir", DIRECTORY],
+                    "headers": {HEADER: "plugin-learn"}}
+        with self.subTest(value="fixture"):
+            self.write_agy_mcp_config(self.antigravity_servers(posthog_entry={
+                "serverUrl": "https://posthog.example.invalid/mcp",
+                "headers": {HEADER: "fixture"},
+            }))
+            self.check_machine(**settings)
+        with self.subTest(value="plugin-learn"):
+            self.write_agy_mcp_config(self.antigravity_servers(posthog_entry={
+                "serverUrl": "https://posthog.example.invalid/mcp",
+                "headers": {HEADER: "plugin-learn"},
+            }))
+            self.check_machine(
+                **settings,
+                expected_error=f"Antigravity MCP server posthog: missing or incorrect {HEADER} header",
+            )
+
+    def test_antigravity_header_flag_variants(self):
+        settings = {"args": ["@playwright/mcp", "--output-dir", DIRECTORY],
+                    "headers": {HEADER: "plugin-learn"}}
+        cases = [
+            (
+                "short-H",
+                f'agy mcp add -H "{HEADER}: plugin-learn" posthog https://example.invalid/mcp',
+                "posthog",
+                HEADER,
+                {HEADER: "plugin-learn"},
+                {HEADER: "unexpected-fixture-marker"},
+            ),
+            (
+                "long-equals",
+                f"agy mcp add --header={HEADER}:plugin-learn posthog https://example.invalid/mcp",
+                "posthog",
+                HEADER,
+                {HEADER: "plugin-learn"},
+                {HEADER: "unexpected-fixture-marker"},
+            ),
+            (
+                "short-equals",
+                f"agy mcp add -H={HEADER}:plugin-learn posthog https://example.invalid/mcp",
+                "posthog",
+                HEADER,
+                {HEADER: "plugin-learn"},
+                {HEADER: "unexpected-fixture-marker"},
+            ),
+            (
+                "colon-in-value",
+                'agy mcp add --header "x-custom: a:b" custom https://example.invalid/mcp',
+                "custom",
+                "x-custom",
+                {"x-custom": "a:b"},
+                {"x-custom": "a"},
+            ),
+        ]
+        for label, line, server_name, header_name, valid_headers, wrong_headers in cases:
+            (self.root / "MACHINE-SETUP.md").write_text(MANIFEST + "\n```bash\n" + line + "\n```\n")
+            with self.subTest(case=label, state="valid"):
+                self.write_agy_mcp_config({
+                    server_name: {"serverUrl": "https://example.invalid/mcp", "headers": valid_headers},
+                })
+                self.check_machine(**settings)
+            with self.subTest(case=label, state="drift"):
+                self.write_agy_mcp_config({
+                    server_name: {"serverUrl": "https://example.invalid/mcp", "headers": wrong_headers},
+                })
+                self.check_machine(
+                    **settings,
+                    expected_error=f"Antigravity MCP server {server_name}: missing or incorrect {header_name} header",
+                )
+
+        multi_line = 'agy mcp add --header "x-first: one" -H "x-second: two" multi https://example.invalid/mcp'
+        (self.root / "MACHINE-SETUP.md").write_text(MANIFEST + "\n```bash\n" + multi_line + "\n```\n")
+        with self.subTest(case="multiple-headers", state="valid"):
+            self.write_agy_mcp_config({
+                "multi": {"serverUrl": "https://example.invalid/mcp", "headers": {"x-first": "one", "x-second": "two"}},
+            })
+            self.check_machine(**settings)
+        with self.subTest(case="multiple-headers", state="drift"):
+            self.write_agy_mcp_config({
+                "multi": {"serverUrl": "https://example.invalid/mcp", "headers": {"x-first": "wrong"}},
+            })
+            self.check_machine(
+                **settings,
+                expected_error="\n".join((
+                    "Antigravity MCP server multi: missing or incorrect x-first header",
+                    "Antigravity MCP server multi: missing or incorrect x-second header",
+                )),
+            )
+
+    def test_antigravity_malformed_header_fails_closed(self):
+        self.stub_cli("codex", json.dumps([
+            {
+                "name": "playwright",
+                "enabled": True,
+                "transport": {"type": "stdio", "command": "npx", "args": ["@playwright/mcp", "--output-dir", DIRECTORY]},
+            },
+            {
+                "name": "posthog",
+                "enabled": True,
+                "transport": {
+                    "type": "streamable_http",
+                    "url": "https://example.invalid/mcp",
+                    "http_headers": {HEADER: "plugin-learn"},
+                },
+            },
+        ]))
+        self.write_agy_mcp_config(self.antigravity_servers())
+        for label, line, secret_marker in (
+            ("missing-colon", 'agy mcp add --header "secret-without-colon" posthog https://example.invalid/mcp', "secret-without-colon"),
+            ("empty-name", 'agy mcp add --header ":secret-empty-name" posthog https://example.invalid/mcp', "secret-empty-name"),
+            ("missing-arg", "agy mcp add --header", None),
+            ("missing-server-name", 'agy mcp add --header "x-test: secret-missing-name"', "secret-missing-name"),
+        ):
+            with self.subTest(case=label):
+                (self.root / "MACHINE-SETUP.md").write_text(MANIFEST + "\n```bash\n" + line + "\n```\n")
+                result = subprocess.run(
+                    [sys.executable, str(SCRIPT)], text=True, capture_output=True,
+                    cwd=self.root, env={"HOME": str(self.root), "PATH": str(self.bin)}, timeout=10,
+                )
+                self.assertNotEqual(result.returncode, 0)
+                if secret_marker:
+                    self.assertNotIn(secret_marker, result.stdout)
+                    self.assertNotIn(secret_marker, result.stderr)
 
     def test_text_to_cad_installer_expects_its_plugins(self):
         # The installer line, not the script, decides whether text-to-cad's plugins are expected.

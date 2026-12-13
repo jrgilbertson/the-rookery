@@ -17,10 +17,12 @@ running the gate grades the tree without installing Git hooks):
 
 - **`catalog`** ([`scripts/checks/catalog.sh`](../scripts/checks/catalog.sh)):
   checks that every `skills/<name>/SKILL.md` directory matches the skill list
-  in [`README.md`](../README.md), rejects symlinks on `SKILL.md`, and runs
+  in [`README.md`](../README.md), rejects symlinks on `SKILL.md`, runs
   [`scripts/checks/skill_packages.rb`](../scripts/checks/skill_packages.rb) to
   validate frontmatter fields, kebab-case naming, length limits, and the
-  500-line body cap. Each passing package prints its body line count, such as
+  500-line body cap, and requires every regular `#!` script under
+  `skills/<name>/scripts/` (including nested directories) to have its
+  executable bit set. Each passing package prints its body line count, such as
   `skill-package: skills/<name> (<N>/500 body lines)`.
 - **`repository-integrity`** ([`scripts/checks/lint.sh`](../scripts/checks/lint.sh)):
   validates path containment and rejects symlinks outside the allowed root
@@ -176,8 +178,11 @@ enforces:
   and fails that test.
 - [`tests/repository-integrity/check_catalog.py`](repository-integrity/check_catalog.py):
   verifies `catalog.sh` and `skill_packages.rb` reject malformed skill packages
-  and catalog mismatches, report each passing package's body line count, and
-  accept a 500-line body while rejecting 501 lines.
+  and catalog mismatches, report each passing package's body line count,
+  accept a 500-line body while rejecting 501 lines, and reject non-executable
+  regular `#!` scripts under `skills/<name>/scripts/` (top-level, nested, and
+  multiple violations) while accepting executable `#!` scripts and
+  non-executable non-shebang files.
 - [`tests/repository-integrity/check_machine_setup.py`](repository-integrity/check_machine_setup.py)
   runs `scripts/check-machine-setup.py` against offline configurations, including
   Orca Claude profile homes, and checks that any printed drift exits with status 1.

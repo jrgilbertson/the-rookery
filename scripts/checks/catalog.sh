@@ -30,6 +30,24 @@ while IFS= read -r skill_dir; do
   fi
 
   ruby scripts/checks/skill_packages.rb "$skill_dir"
+
+  if [[ -d "$skill_dir/scripts" && ! -L "$skill_dir/scripts" ]]; then
+    non_exec_found=0
+    while IFS= read -r -d '' script_path; do
+      if [[ -x "$script_path" ]]; then
+        continue
+      fi
+      first_two_bytes=$(LC_ALL=C od -An -tx1 -N2 -- "$script_path")
+      first_two_bytes=${first_two_bytes//[[:space:]]/}
+      if [[ "$first_two_bytes" == "2321" ]]; then
+        echo "$script_path: shebang script must be executable" >&2
+        non_exec_found=1
+      fi
+    done < <(find "$skill_dir/scripts" -type f -print0)
+    if [[ "$non_exec_found" -ne 0 ]]; then
+      exit 1
+    fi
+  fi
 done <<< "$catalog_dirs"
 
 echo "catalog: ${catalog_dirs//$'\n'/, }"

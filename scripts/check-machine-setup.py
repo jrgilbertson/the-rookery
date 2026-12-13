@@ -74,6 +74,8 @@ def agy_mcp_spec(args):
             i += 1
             continue
         if arg in {"-e", "--env", "-t", "--type"}:
+            if i + 1 >= len(args) or args[i + 1].startswith("-"):
+                raise ValueError("Missing argument for agy mcp add flag")
             i += 2
             continue
         if arg.startswith("-"):
@@ -93,15 +95,15 @@ def agy_mcp_errors(config):
         if isinstance(servers, dict)
         else {}
     )
-    specs = []
+    specs = {}
     for args in documented("agy mcp add "):
         name, expected_headers = agy_mcp_spec(args)
         if name is None:
             if expected_headers:
                 raise ValueError("Missing server name for agy mcp add command")
             continue
-        specs.append((name, expected_headers))
-    for name, expected_headers in sorted(specs, key=lambda spec: spec[0]):
+        specs.setdefault(name, []).extend(expected_headers)
+    for name, expected_headers in sorted(specs.items()):
         if name not in enabled:
             yield f"Missing Antigravity MCP server: {name}"
             continue

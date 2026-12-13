@@ -376,6 +376,8 @@ class MachineSetupTest(unittest.TestCase):
             ("empty-name", 'agy mcp add --header ":secret-empty-name" posthog https://example.invalid/mcp', "secret-empty-name"),
             ("missing-arg", "agy mcp add --header", None),
             ("missing-server-name", 'agy mcp add --header "x-test: secret-missing-name"', "secret-missing-name"),
+            ("missing-type-before-header", 'agy mcp add --type --header "x-secret: secret-after-missing-type" posthog https://example.invalid/mcp', "secret-after-missing-type"),
+            ("missing-env-before-header", 'agy mcp add -e -H "x-secret: secret-after-missing-env" posthog https://example.invalid/mcp', "secret-after-missing-env"),
         ):
             with self.subTest(case=label):
                 (self.root / "MACHINE-SETUP.md").write_text(MANIFEST + "\n```bash\n" + line + "\n```\n")
@@ -387,6 +389,20 @@ class MachineSetupTest(unittest.TestCase):
                 if secret_marker:
                     self.assertNotIn(secret_marker, result.stdout)
                     self.assertNotIn(secret_marker, result.stderr)
+
+    def test_repeated_antigravity_server_reports_missing_once(self):
+        lines = [
+            f'agy mcp add --header "{HEADER}: plugin-learn" posthog https://example.invalid/mcp',
+            "agy mcp add posthog https://example.invalid/mcp",
+        ]
+        (self.root / "MACHINE-SETUP.md").write_text(
+            MANIFEST + "\n```bash\n" + "\n".join(lines) + "\n```\n"
+        )
+        self.write_agy_mcp_config({})
+        self.check_machine(
+            ["@playwright/mcp", "--output-dir", DIRECTORY], headers={HEADER: "plugin-learn"},
+            expected_error="Missing Antigravity MCP server: posthog",
+        )
 
     def test_text_to_cad_installer_expects_its_plugins(self):
         # The installer line, not the script, decides whether text-to-cad's plugins are expected.

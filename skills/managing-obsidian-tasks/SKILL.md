@@ -39,9 +39,14 @@ is not a fallback for vault content.
 
 **Stale check.** Immediately before each write, re-read the exact target, or
 confirm that it is still absent, and compare it with the state the preview or
-planned change was built from. On a mismatch, write nothing. For a direct
-request, rebuild the preview from the current state and ask the user again; in
-a caller run, report **changed since approval** to the caller.
+planned change was built from. On any mismatch — whether the change is already
+there, the note moved, or the note changed since the preview — write nothing:
+for a direct request, tell the user if the change is already there or rebuild
+the preview from the current state and ask again; in a caller run, report what
+happened to the caller without asking the user anything. Otherwise write once
+and read the target back. If a write errors, times out, or readback cannot
+confirm it, never retry the uncertain write and report what happened, naming
+the failing or uncertain step.
 
 ## Task locations
 
@@ -68,13 +73,11 @@ the caller. The caller's approval covers the previewed change only; anything
 beyond it, such as a different task, status, or property, goes back to the
 caller as a new proposal.
 
-Run the stale check against the version the caller previewed, then report
-exactly one outcome:
-
-- **applied**: the write ran and its readback matched, with the task link.
-- **changed since approval**: the stale check found a mismatch, so nothing was
-  written; the caller re-offers the item from the current state.
-- **failed**: the write or readback did not succeed. Name the step.
+Apply the stale check and write-safety rule above against the state the caller
+previewed: write nothing if the change is already there, the note moved, or the
+note changed since preview, never retry an uncertain write, and report plainly
+to the caller what happened — naming the task link when written and read back,
+the observed state when skipped, or the failing or uncertain step.
 
 ## Workflow
 

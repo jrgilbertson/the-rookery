@@ -163,13 +163,16 @@ how each approved item is re-checked, written, and read back.
 
 `managing-obsidian-tasks` and `active-learning` return proposals into this
 session's one list; they do not run their own approval inside it. When an
-approved item reaches them, they re-check the target and report one outcome
-from [applying.md](references/applying.md), without asking the user anything.
-A yes on a learning item opens an `active-learning` conversation and writes
-nothing by itself.
+approved task item reaches `managing-obsidian-tasks`, it re-checks the target,
+writes if unchanged, and reports what happened without asking the user
+anything. A yes on a learning item opens an `active-learning` conversation and
+writes nothing by itself.
 
 `managing-issues` keeps its own contract: its preview of the exact issue is
-that item's own yes for a shared or public tracker.
+that item's own yes for a shared or public tracker. For any specialist that
+executes an approved item (`managing-obsidian-tasks` or `managing-issues`),
+map what it reports into one of the outcomes in
+[applying.md](references/applying.md).
 
 When a specialist is not installed, finish the session and say which proposals
 could not be prepared or routed, for example "No learning item tonight:

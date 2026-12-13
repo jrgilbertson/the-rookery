@@ -269,8 +269,17 @@ def check_report() -> None:
         R("Briefcase", "1.0", "M2", "high", 1500.0, None, None, "2026-01-01"),
     ]
     flat_data = ev.Data(flat_res, flat_res, {"Briefcase": False}, flat_am + flat_bm, {"A": flat_a, "B": flat_b}, captain_suites=["Briefcase"])
-    flat_cap = [(pick.model, score) for role, pick, score in ev.vendor_rows(flat_data, [C("M1", "high", 50.0, 1.0, 1), C("M2", "high", 50.0, 2.0, 1)]) if role == "Captain"]
+    flat_combined = [C("M1", "high", 50.0, 1.0, 1), C("M2", "high", 50.0, 2.0, 1)]
+    flat_cap = [(pick.model, score) for role, pick, score in ev.vendor_rows(flat_data, flat_combined) if role == "Captain"]
     check(flat_cap == [("M1", 50.0), ("M2", 50.0)], f"zero-spread Base and captain_suites should fall back cleanly without ZeroDivisionError: {flat_cap}")
+    flat_scores = ev.captain_scores(flat_data, flat_combined)
+    check(all(item.inputs_present == 1 and item.inputs_total == 2 for item in flat_scores),
+          f"zero-spread skipped captain_suite should not inflate inputs_present: {flat_scores}")
+    one_match_res = [R("Briefcase", "1.0", "M1", "high", 1600.0, None, None, "2026-01-01")]
+    one_match_data = ev.Data(one_match_res, one_match_res, {"Briefcase": False}, flat_am + flat_bm, {"A": flat_a, "B": flat_b}, captain_suites=["Briefcase"])
+    one_match_scores = ev.captain_scores(one_match_data, [C("M1", "high", 60.0, 1.0, 1), C("M2", "high", 50.0, 2.0, 1)])
+    check(all(item.inputs_present == 1 and item.inputs_total == 2 for item in one_match_scores),
+          f"single-match skipped captain_suite should not inflate inputs_present: {one_match_scores}")
 
     empty_v, empty_m = vendor("OnlyRat", ("Rat",), rationed=("Rat",))
     skipped_list: list[str] = []
@@ -590,18 +599,9 @@ def check_charts() -> None:
             check(want in table, f"the table figure should show {want!r}: {table[:300]}")
         check("my judgment" not in table.lower(), f"the table figure footnote should not rely on first-person 'my judgment': {table[-200:]}")
         check(table.count("*") >= 2, "a judged cell should carry its asterisk, and the key should explain it")
-        # Role labels must stay strictly left of the first column's color bar.
-        bar_xs = sorted({float(_required_attr(el, "x")) for el in table_root.iter(f"{SVG}rect") if el.get("width") == "4"})
-        check(bool(bar_xs), "routing-table.svg should draw provider color bars")
         role_labels = ["".join(el.itertext()) for el in table_root.iter(f"{SVG}text")
                        if el.get("x") == "40.0" and el.get("font-size") == "20"]
         check(len(role_labels) == 5, f"routing-table.svg should draw all 5 roles: {role_labels}")
-        if bar_xs:
-            first_bar_x = bar_xs[0]
-            for label in role_labels:
-                right_edge = 40.0 + 0.56 * 20.0 * len(label)
-                check(right_edge < first_bar_x,
-                      f"routing-table.svg role label {label!r} right edge {right_edge:.1f} collides with first bar at {first_bar_x:.1f}")
         # recommendation_drift catches unmarked model or effort mismatches on Captain, Executor (hard), Executor (routine), and Writing.
         check(recommendation_drift(SYNTHETIC) == [], f"synthetic recommendations should pass drift check: {recommendation_drift(SYNTHETIC)}")
         for drift_role in ("Captain", "Executor (hard)", "Executor (routine)", "Writing"):
@@ -698,6 +698,18 @@ def check_charts() -> None:
                     factor = 0.62 if size <= 12 else 0.56
                     check(x + factor * size * len(content) <= width - 40,
                           f"{name}: text line risks overflowing {width:g}px canvas: {content!r}")
+                if name == "routing-table.svg":
+                    bar_xs = sorted({float(_required_attr(el, "x")) for el in root.iter(f"{SVG}rect") if el.get("width") == "4"})
+                    dir_role_labels = ["".join(el.itertext()) for el in root.iter(f"{SVG}text")
+                                       if el.get("x") == "40.0" and el.get("font-size") == "20"]
+                    check(bool(bar_xs), f"{directory.name}/{name}: missing provider color bars")
+                    check(bool(dir_role_labels), f"{directory.name}/{name}: missing role labels")
+                    if bar_xs:
+                        first_bar_x = bar_xs[0]
+                        for label in dir_role_labels:
+                            right_edge = 40.0 + 0.56 * 20.0 * len(label)
+                            check(right_edge < first_bar_x,
+                                  f"{directory.name}/{name}: role label {label!r} right edge {right_edge:.1f} collides with first bar at {first_bar_x:.1f}")
 
         # No label may cover a data point, in any of the charts.
         for name in (chart for chart in CHARTS if chart != "routing-table.svg"):

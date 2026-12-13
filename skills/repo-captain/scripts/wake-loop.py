@@ -65,6 +65,8 @@ target checks the Orca session first, because a structured chat session also
 exports a structworker_* terminal handle that `orca terminal send` rejects.
 """
 
+from __future__ import annotations
+
 import argparse
 import json
 import os
@@ -74,6 +76,16 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+from typing import TypedDict
+
+
+class ScanResult(TypedDict):
+    status: str
+    pid: int | None
+    matching: list[int]
+    other: list[int]
+    exit: str | None
+    scope: str | None
 
 WAKE_LINE = "Wake: run the repo-captain wake routine."
 TIMER_FILES = ("wake.pid", "wake-exit", "wake-heartbeat", "ignore-branches")
@@ -156,7 +168,7 @@ def require(**values):
             raise ValueError(f"{name} must be set")
 
 
-def scan(state, target):
+def scan(state, target) -> ScanResult:
     require(state=state, target=target)
     directory = Path(state)
     recorded = read(directory / "wake.pid")
@@ -198,7 +210,14 @@ def scan(state, target):
         status = "dead"
     else:
         status = "unarmed"
-    return dict(status=status, pid=pid, matching=matching, other=other, exit=record, scope=scope)
+    return {
+        "status": status,
+        "pid": pid,
+        "matching": matching,
+        "other": other,
+        "exit": record,
+        "scope": scope,
+    }
 
 
 def loop_scope(pid):

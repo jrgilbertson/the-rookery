@@ -37,6 +37,10 @@ Before creating, changing, evaluating, or retiring a skill, read
 [SKILLS.md](SKILLS.md) for package requirements and [EVALS.md](EVALS.md) for
 evaluation and evidence.
 
+When editing `automations/*.md`, do not edit live Orca jobs from an unmerged
+branch or pull request; follow the post-merge sync contract in
+[automations/README.md](automations/README.md#set-up-a-scheduled-review).
+
 When implementing or debugging, search `docs/solutions/` for relevant prior
 solutions and read matches.
 

@@ -22,12 +22,48 @@ and timezone that suit your work.
 
 Create an Orca automation in Chat mode. Select the target, schedule, agent,
 model, and effort, then paste the prompt. Replace angle-bracketed setup values
-(`<...>`) and leave square-bracketed run values (`[...]`) for the agent.
-Copy prompt changes into existing jobs yourself. When you change an Orca
-job's method, make the same change to its prompt file here at the same
-time, in generic words with angle-bracketed setup values. Target-specific
-values stay in Orca. Use the [routing guide](../ROUTING.md) to choose a model
-and effort.
+(`<...>`) and leave square-bracketed run values (`[...]`) for the agent. Use
+the [routing guide](../ROUTING.md) to choose a model and effort.
+
+Keep live Orca prompts aligned with merged changes in `automations/*.md`
+through this post-merge CLI sync contract:
+
+1. **Sync only after merge.** Update matching live Orca jobs only after a
+   prompt change in `automations/*.md` merges to the default branch. Never edit
+   live Orca jobs from an unmerged branch or pull request.
+2. **Cover the local host and all reachable paired hosts.** List saved paired
+   hosts with `orca environment list --json`, then list automations on the
+   local host and each reachable paired host with
+   `orca automations list --json [--environment <name>]`. Update every matching
+   live job, including disabled jobs (preserving `enabled: false`), and report
+   any unreachable paired host as unsynced instead of silently skipping it.
+3. **Snapshot, edit only the prompt, and read back.** Before editing a job,
+   snapshot its full state with
+   `orca automations show <id> --json [--environment <name>]`. Apply the
+   merged prompt with
+   `orca automations edit <id> --prompt <text> [--environment <name>]`,
+   preserving the live job's target-specific `<...>` setup values and omitting
+   every non-prompt flag so schedule/RRULE, timezone, `agentId`,
+   `launchPreferences` (model and effort), `extraAgentArgs`, workspace mode,
+   setup policy, precheck (and timeout), and `enabled` state remain unchanged.
+   Read the job back with
+   `orca automations show <id> --json [--environment <name>]` and confirm that
+   only `prompt` changed among the job's settings (ignoring server-managed
+   metadata such as `updatedAt`).
+4. **Stop and confirm before editing on three conditions.** Pause for operator
+   confirmation before running `orca automations edit` whenever:
+   - the merged prompt adds a new `<...>` placeholder without an unambiguous
+     value in the live job,
+   - the live job has unported local method customizations that the sync would
+     overwrite (port the generic method change to `automations/*.md` via pull
+     request first, or get operator confirmation), or
+   - any non-prompt setting would change (matching the
+     [routing guide](../ROUTING.md) confirmation gate for `agentId`,
+     `launchPreferences`, and `extraAgentArgs`).
+5. **Port live-first method edits back by pull request.** When you change a
+   live Orca job's method first, port the generic method change to its
+   `automations/*.md` file via pull request in generic words with `<...>` setup
+   placeholders, keeping target-specific values in Orca.
 
 Install the named skills before enabling a job. Every job asks the owner for
 decisions on [Impeccable Loop](../MACHINE-SETUP.md#impeccable) cards, so set up

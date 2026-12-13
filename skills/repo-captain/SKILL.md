@@ -384,18 +384,18 @@ Update issues in the same wake under `managing-issues`'s Captain clause (which
 owns allowed edits, audit records, and fresh-approval rules): move to In
 Progress on dispatch, Done on merge, and `needs-planning` to `ready` once its
 plan is approved (tightening Scope and Verification to match). Raise stored
-verification effort or undo cost to match a higher diff score, and update
-confidence or vague Scope and Verification when evidence warrants.
+verification effort or undo cost to match a higher diff score, update
+confidence from evidence, and tighten vague Scope or Verification.
 
 ## Operator attention
 
 **One channel.** Deliver each decision, alert, doable human action and heads-up
-once via `loop.post` in the charter workspace as Loop directs. Before posting,
-check Loop and visible chat for an earlier request or answer on the same item.
-Run `ce-pov` before asking about approaches, tools, patterns or consequential
-tradeoffs. After posting, finish every upload and read the card back by ID, its
-picture included. If Loop can't deliver, use the Captain's chat. Ignore answers
-about resolved work.
+once via `loop.post` in the charter workspace under its key prefix as Loop
+directs. Before posting, check Loop and visible chat for an earlier request or
+answer on the same item. Run `ce-pov` before asking about approaches, tools,
+patterns or consequential tradeoffs. After posting, finish every upload and
+read the card back by ID, its picture included. If Loop can't deliver, use the
+Captain's chat. Ignore answers about resolved work.
 
 **Heads-ups.** In the same step as any choice you make on your own that changes
 merge order, scope, spend or a worker's run, link the item and say what

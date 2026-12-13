@@ -108,10 +108,12 @@ single-model row. Every other role and leaf keeps dispatching. Post one
 `Decision` card under the one-channel rule naming the role (or single-model
 leaf) and stating in the card text whether it opened from a **pick-time hold**
 or a **limit-retry hold**, so any wake after restart or compaction applies the
-right clear rule without extra `state.md` fields. If another concurrent leaf in
-an already-held role also runs past the last choice on a limit while that
-role's card is open, keep it held under the same open card instead of opening a
-second card.
+right clear rule without extra `state.md` fields. While a role's card is open,
+keep any concurrent leaf that runs past the last choice on a limit under one
+open card: if the open card is already a **limit-retry hold**, leave it in
+place instead of opening a second card; if it is a **pick-time hold**, replace
+it with a **limit-retry hold** card under the one-channel rule so later wakes
+do not auto-retire the hold.
 
 - **Best-effort reset time.** When no choice's agent is installed, say so and
   skip `orca account list --json`. Otherwise, when choices hit limits or are

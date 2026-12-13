@@ -107,6 +107,70 @@ def main() -> int:
                 raise AssertionError(f"invalid optional field passed: {field}")
 
         (skill_directory / "SKILL.md").write_text(valid_skill, encoding="utf-8")
+
+        scripts_directory = skill_directory / "scripts"
+        scripts_directory.mkdir()
+        helper_script = scripts_directory / "helper.py"
+        helper_script.write_text("#!/usr/bin/env python3\nprint('ok')\n", encoding="utf-8")
+        helper_script.chmod(0o644)
+        non_exec_shebang = run_catalog(repository)
+        if (
+            non_exec_shebang.returncode != 1
+            or "skills/example-skill/scripts/helper.py" not in non_exec_shebang.stderr
+            or "shebang script must be executable" not in non_exec_shebang.stderr
+        ):
+            raise AssertionError(
+                f"non-executable shebang script passed the catalog door: {non_exec_shebang.stderr!r}"
+            )
+
+        helper_script.chmod(0o755)
+        exec_shebang = run_catalog(repository)
+        if exec_shebang.returncode != 0:
+            raise AssertionError(f"executable shebang script failed: {exec_shebang.stderr}")
+
+        non_shebang_files = (
+            ("README.md", b"# Helper docs\n"),
+            ("empty.txt", b""),
+            ("leading_space.sh", b" #!/bin/sh\necho ok\n"),
+            ("binary.bin", b"\x00#!/bin/sh\n"),
+        )
+        for filename, contents in non_shebang_files:
+            non_shebang = scripts_directory / filename
+            non_shebang.write_bytes(contents)
+            non_shebang.chmod(0o644)
+        non_shebang_result = run_catalog(repository)
+        if non_shebang_result.returncode != 0:
+            raise AssertionError(
+                f"non-shebang files without executable bit failed: {non_shebang_result.stderr}"
+            )
+
+        nested_directory = scripts_directory / "nested"
+        nested_directory.mkdir()
+        nested_script = nested_directory / "helper.sh"
+        nested_script.write_text("#!/usr/bin/env bash", encoding="utf-8")
+        nested_script.chmod(0o644)
+        nested_non_exec = run_catalog(repository)
+        if (
+            nested_non_exec.returncode != 1
+            or "skills/example-skill/scripts/nested/helper.sh" not in nested_non_exec.stderr
+            or "shebang script must be executable" not in nested_non_exec.stderr
+        ):
+            raise AssertionError(
+                f"nested non-executable shebang script passed the catalog door: {nested_non_exec.stderr!r}"
+            )
+
+        helper_script.chmod(0o644)
+        multiple_non_exec = run_catalog(repository)
+        if (
+            multiple_non_exec.returncode != 1
+            or "skills/example-skill/scripts/helper.py" not in multiple_non_exec.stderr
+            or "skills/example-skill/scripts/nested/helper.sh" not in multiple_non_exec.stderr
+        ):
+            raise AssertionError(
+                f"multiple non-executable shebang scripts did not all report: {multiple_non_exec.stderr!r}"
+            )
+        shutil.rmtree(scripts_directory)
+
         external_skill = Path(temporary) / "external-SKILL.md"
         external_skill.write_text(valid_skill, encoding="utf-8")
         (skill_directory / "SKILL.md").unlink()
@@ -129,7 +193,8 @@ def main() -> int:
 
     print(
         "PASS: catalog door reports body line counts, enforces the 500-line body cap, "
-        "and rejects unlisted, misnamed, malformed, symlinked, and miscased skill packages"
+        "and rejects unlisted, misnamed, malformed, symlinked, miscased skill packages, "
+        "and non-executable shebang scripts"
     )
     return 0
 

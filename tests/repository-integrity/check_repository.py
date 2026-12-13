@@ -481,6 +481,7 @@ def check_fragment_anchors(repository: Path) -> None:
         "<span id=\"CustomCase\"></span>\n"
         "<div id='single-quoted'></div>\n"
         "<p id=unquoted-id></p>\n"
+        "<a id=\"a&amp;b\"></a>\n"
         "<input name=\"not-an-anchor\">\n"
         "<a href=\"https://example.com?id=fake-id\">link</a>\n"
         "<https://example.com/?id=autolink-id>\n"
@@ -540,6 +541,9 @@ def check_fragment_anchors(repository: Path) -> None:
         "[html-case](anchors-target.md#CustomCase)\n"
         "[html-single](anchors-target.md#single-quoted)\n"
         "[html-unquoted](anchors-target.md#unquoted-id)\n"
+        "[html-entity-literal](anchors-target.md#a&b)\n"
+        "[html-entity-encoded](anchors-target.md#a&amp;b)\n"
+        "[html-entity-percent](anchors-target.md#a%26b)\n"
         "[real](anchors-target.md#real-heading)\n"
         "[self-1](#source-overview)\n"
         "[self-2](#inline-code-bar_baz)\n"
@@ -606,6 +610,7 @@ def check_fragment_anchors(repository: Path) -> None:
         ("[paren-leak](anchors-target.md#guidehttpsexamplecoma_b)\n", 1, "anchors-target.md#guidehttpsexamplecoma_b"),
         ("[inline-code](anchors-target.md#inline-code-anchor)\n", 1, "anchors-target.md#inline-code-anchor"),
         ("[undecoded-entity](anchors-target.md#cats-amp-dogs)\n", 1, "anchors-target.md#cats-amp-dogs"),
+        ("[percent-encoded-entity](anchors-target.md#a%26amp%3Bb)\n", 1, "anchors-target.md#a&amp;b"),
         ("Use `[ok](#ignored)` and [bad](#missing-after-code)\n", 1, "#missing-after-code"),
         ("intro\nUse `[ok](#ignored)`\n[bad](anchors-target.md#missing-on-line-3)\n", 3, "anchors-target.md#missing-on-line-3"),
         ("Escaped backticks \\`[bad](#missing-escaped-bt)\\` stay real.\n", 1, "#missing-escaped-bt"),

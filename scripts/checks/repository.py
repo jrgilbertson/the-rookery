@@ -759,7 +759,7 @@ def markdown_anchors(text: str) -> set[str]:
                         attr_name == "id"
                         or (attr_name == "name" and tag_name == "a")
                     ):
-                        anchors.add(attr_value)
+                        anchors.add(html.unescape(attr_value))
     return anchors
 
 
@@ -814,7 +814,7 @@ def check_links(
             continue
         path_part, _, raw_fragment = raw_link.partition("#")
         target = unquote(path_part.split("?", 1)[0])
-        decoded_fragment = unquote(raw_fragment)
+        decoded_fragment = unquote(html.unescape(raw_fragment))
         target_text: str | None = None
         if target:
             if "{" in target:

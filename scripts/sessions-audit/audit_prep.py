@@ -53,7 +53,7 @@ WAKE_ROUTINE_RE = re.compile(r"^Wake:\s*run the repo-captain wake routine\b", re
 DISPOSITION_WORDS = r"accepted|declined|deferred|already-fixed|superseded|reopened|closed"
 DISPOSITION_BOLD_RE = re.compile(rf"\*\*({DISPOSITION_WORDS})([^*\n]{{0,60}})\*\*", re.I)
 DISPOSITION_LABEL_RE = re.compile(
-    rf"(?:^|[\s(\[-])(?:disposition|status|outcome|decision)\s*[:=-]\s*[`*_]*({DISPOSITION_WORDS})\b(?![A-Za-z0-9_-])([^.\n;`]{{0,60}})",
+    rf"(?:^|[\s(\[-])[*_]*(?:disposition|status|outcome|decision)[*_]*\s*[:=-][*_]*\s*[`*_]*({DISPOSITION_WORDS})\b(?![A-Za-z0-9_-])([^.\n;`]{{0,60}})",
     re.I | re.M,
 )
 DISPOSITION_CODE_RE = re.compile(rf"`({DISPOSITION_WORDS})([^`\n]{{0,60}})`", re.I)
@@ -61,6 +61,45 @@ DISPOSITION_DELIM_RE = re.compile(
     rf"(?:^|[:;|—–\-\(\[,]\s*)({DISPOSITION_WORDS})\b(?![A-Za-z0-9_-])([^\n.;]{{0,60}})",
     re.I | re.M,
 )
+DECISION_ORDERED_RE = re.compile(r"^\d+[.)]\s+")
+DECISION_LIST_PREFIX_RE = re.compile(r"^(?:[-*]|\d+[.)])\s+")
+DECISION_SUBHEADING_RE = re.compile(r"^(#{3,6})\s+(.+)")
+DECISION_FIELD_BULLET_RE = re.compile(
+    r"^[-*]\s+(?:\*\*)?(?:date|run|run[_\s-]*timestamp|disposition|decision|status|outcome|"
+    r"loop(?:\s+card)?(?:\s+id)?|card(?:\s+id)?|reason|rationale|notes?|evidence|owner|"
+    r"repo(?:sitory)?|handoff|action|reopen(?:\s+bar|\s+condition)?|link|issue|pr|"
+    r"covering\s+issue|context)(?:\*\*)?\s*:",
+    re.I,
+)
+DECISION_TABLE_HEADER_TOKENS = frozenset(
+    {
+        "date",
+        "finding",
+        "title",
+        "decision",
+        "disposition",
+        "status",
+        "outcome",
+        "loop",
+        "card",
+        "id",
+        "run",
+        "timestamp",
+        "notes",
+        "reason",
+        "owner",
+        "repo",
+        "repository",
+        "action",
+        "summary",
+        "handoff",
+        "context",
+        "issue",
+        "pr",
+    }
+)
+DECISION_HR_RE = re.compile(r"^[-*_]{3,}$")
+DECISION_PREAMBLE_WORD_RE = re.compile(rf"\b(?:{DISPOSITION_WORDS}|approved|rejected)\b", re.I)
 FENCE_LINE_RE = re.compile(r"^\s*(`{3,}|~{3,})")
 TABLE_SEP_CELL_RE = re.compile(r"^:?-{2,}:?$")
 URL_RE = re.compile(r"https?://\S+", re.I)
@@ -564,77 +603,395 @@ def _match_disposition(text: str, *, allow_delim: bool = True) -> tuple[str, str
     return None
 
 
-def parse_decisions_markdown(text: str) -> list[dict[str, Any]]:
-    records: list[dict[str, Any]] = []
-    heading = date_cur = run_cur = ""
+def _is_decision_table_header(cells: list[str]) -> bool:
+    non_empty = [c.strip() for c in cells if c.strip()]
+    if not non_empty:
+        return False
+    for c in non_empty:
+        if UUID_RE.search(c) or DATE_PREFIX_RE.search(c) or RUN_FILE_TS_RE.search(c):
+            return False
+        if _match_disposition(c, allow_delim=True):
+            return False
+    for c in non_empty:
+        clean = c.strip("*_` ").lower()
+        if clean in ("#", "no", "no."):
+            continue
+        if not any(tok in clean for tok in DECISION_TABLE_HEADER_TOKENS):
+            return False
+    return True
 
-    def flush(buf: list[str]) -> None:
-        raw_lines = [p.strip() for p in buf if p.strip()]
-        if not raw_lines:
+
+def _pick_table_title_cell(cells: list[str]) -> tuple[int, str]:
+    for idx, raw in enumerate(cells):
+        c = raw.strip().strip("*_` ")
+        if not c or c.isdigit():
+            continue
+        if DATE_PREFIX_RE.fullmatch(c) or RUN_FILE_TS_RE.fullmatch(c) or UUID_RE.fullmatch(c):
+            continue
+        if re.fullmatch(rf"(?:{DISPOSITION_WORDS})", c, re.I):
+            continue
+        return idx, c
+    for idx, raw in enumerate(cells):
+        c = raw.strip().strip("*_` ")
+        if c:
+            return idx, c
+    return 0, ""
+
+
+def parse_decisions_markdown_with_diagnostics(text: str) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    records: list[dict[str, Any]] = []
+    unparsed_lines: list[str] = []
+    heading = date_cur = run_cur = ""
+    sub_date = sub_run = ""
+    seen_section = False
+
+    def emit_record(
+        raw_lines: list[str],
+        *,
+        rec_heading: str,
+        rec_date: str,
+        rec_run: str,
+        explicit_title: str | None = None,
+    ) -> None:
+        cleaned = [p.strip() for p in raw_lines if p.strip()]
+        if not cleaned:
             return
-        first = raw_lines[0]
-        full_text = "\n".join(raw_lines)
-        flat = " ".join(raw_lines)
-        title_m = re.match(r"^[-*]\s+\*\*(.+?)\*\*", first)
-        if title_m:
-            title = clip(title_m.group(1).strip(), 140)
-            body = "\n".join([first[title_m.end() :].strip()] + raw_lines[1:]).strip()
-            disp_pair = _match_disposition(body, allow_delim=True) or _match_disposition(full_text, allow_delim=False)
-        else:
-            title = clip(first.lstrip("-* "), 140)
-            sub_body = "\n".join(raw_lines[1:]).strip()
-            disp_pair = (_match_disposition(sub_body, allow_delim=True) if sub_body else None) or _match_disposition(
-                full_text, allow_delim=True
+        full_text = "\n".join(cleaned)
+        flat = " ".join(cleaned)
+        if explicit_title is not None:
+            title = clip(explicit_title.strip().strip("*"), 140)
+            body = "\n".join(cleaned[1:]).strip()
+            disp_pair = (_match_disposition(body, allow_delim=True) if body else None) or _match_disposition(
+                explicit_title, allow_delim=True
             )
+            summary = clip(flat, 220)
+        else:
+            first = cleaned[0]
+            first_clean = DECISION_LIST_PREFIX_RE.sub("", first)
+            bold_m = re.match(r"^\*\*(.+?)\*\*", first_clean)
+            if bold_m:
+                title = clip(bold_m.group(1).strip(), 140)
+                body = "\n".join([first_clean[bold_m.end() :].strip()] + cleaned[1:]).strip()
+                disp_pair = _match_disposition(body, allow_delim=True) or _match_disposition(full_text, allow_delim=False)
+            else:
+                title = clip(first_clean, 140)
+                sub_body = "\n".join(cleaned[1:]).strip()
+                disp_pair = (_match_disposition(sub_body, allow_delim=True) if sub_body else None) or _match_disposition(
+                    full_text, allow_delim=True
+                )
+            summary = clip(DECISION_LIST_PREFIX_RE.sub("", flat), 220)
         run_m = RUN_FILE_TS_RE.search(flat)
         date_m = DATE_PREFIX_RE.search(flat)
         records.append(
             {
-                "date": date_m.group(1) if date_m else date_cur,
-                "heading": heading,
-                "run_timestamp": run_m.group(1) if run_m else run_cur,
+                "date": date_m.group(1) if date_m else rec_date,
+                "heading": rec_heading,
+                "run_timestamp": run_m.group(1) if run_m else rec_run,
                 "title": title,
                 "disposition": disp_pair[0] if disp_pair else "recorded",
                 "disposition_detail": disp_pair[1] if disp_pair else "",
                 "loop_card_ids": sorted(set(UUID_RE.findall(flat))),
-                "summary": clip(flat.lstrip("-* "), 220),
+                "summary": summary,
                 "text": full_text,
             }
         )
 
-    buf: list[str] = []
-    pending_blank = False
+    def emit_table_row(raw_line: str, cells: list[str], *, rec_heading: str, rec_date: str, rec_run: str) -> None:
+        title_idx, title = _pick_table_title_cell(cells)
+        flat = " | ".join(c.strip() for c in cells)
+        other_cells = " | ".join(c.strip() for idx, c in enumerate(cells) if idx != title_idx)
+        disp_pair = (_match_disposition(other_cells, allow_delim=True) if other_cells else None) or _match_disposition(
+            flat, allow_delim=True
+        )
+        run_m = RUN_FILE_TS_RE.search(flat)
+        date_m = DATE_PREFIX_RE.search(flat)
+        records.append(
+            {
+                "date": date_m.group(1) if date_m else rec_date,
+                "heading": rec_heading,
+                "run_timestamp": run_m.group(1) if run_m else rec_run,
+                "title": clip(title, 140),
+                "disposition": disp_pair[0] if disp_pair else "recorded",
+                "disposition_detail": disp_pair[1] if disp_pair else "",
+                "loop_card_ids": sorted(set(UUID_RE.findall(flat))),
+                "summary": clip(flat, 220),
+                "text": raw_line.strip(),
+            }
+        )
+
+    def parse_body_lines(
+        body_lines: list[str],
+        *,
+        rec_heading: str,
+        rec_date: str,
+        rec_run: str,
+        allow_preamble: bool,
+    ) -> None:
+        buf: list[str] = []
+        pending_blank = False
+        in_fence = False
+        in_comment = False
+
+        def flush_buf() -> None:
+            nonlocal buf, pending_blank
+            if buf:
+                emit_record(buf, rec_heading=rec_heading, rec_date=rec_date, rec_run=rec_run)
+                buf = []
+            pending_blank = False
+
+        for line in body_lines:
+            s = line.strip()
+            if in_comment:
+                if "-->" in s:
+                    in_comment = False
+                continue
+            if not s:
+                if buf and not in_fence:
+                    pending_blank = True
+                continue
+            if not in_fence and s.startswith("<!--"):
+                if "-->" not in s:
+                    in_comment = True
+                continue
+            if FENCE_LINE_RE.match(line):
+                if buf:
+                    buf.append(s)
+                    pending_blank = False
+                else:
+                    unparsed_lines.append(clip(s, 140))
+                in_fence = not in_fence
+                continue
+            if in_fence:
+                if buf:
+                    buf.append(s)
+                else:
+                    unparsed_lines.append(clip(s, 140))
+                continue
+            if DECISION_HR_RE.match(s):
+                flush_buf()
+                continue
+            indent = len(line) - len(line.lstrip(" \t"))
+            cells = _split_table_row(s)
+            if indent == 0 and cells is not None:
+                flush_buf()
+                if _is_table_separator(cells) or _is_decision_table_header(cells):
+                    continue
+                emit_table_row(s, cells, rec_heading=rec_heading, rec_date=rec_date, rec_run=rec_run)
+                continue
+            if indent == 0 and (s.startswith(("- ", "* ")) or DECISION_ORDERED_RE.match(s)):
+                flush_buf()
+                buf = [s]
+                pending_blank = False
+                continue
+            if buf:
+                if indent > 0:
+                    buf.append(s)
+                    pending_blank = False
+                    continue
+                if not pending_blank:
+                    buf.append(s)
+                    continue
+                flush_buf()
+            if (
+                allow_preamble
+                and not records
+                and not UUID_RE.search(s)
+                and not DATE_PREFIX_RE.search(s)
+                and not RUN_FILE_TS_RE.search(s)
+                and not DECISION_PREAMBLE_WORD_RE.search(s)
+            ):
+                continue
+            unparsed_lines.append(clip(s, 140))
+        flush_buf()
+
+    def process_subheading(level: int, title_text: str, body_lines: list[str]) -> None:
+        nonlocal sub_date, sub_run
+        dm = DATE_PREFIX_RE.search(title_text)
+        rm = RUN_FILE_TS_RE.search(title_text)
+        eff_date = dm.group(1) if dm else (sub_date if level > 3 and sub_date else date_cur)
+        eff_run = rm.group(1) if rm else (sub_run if level > 3 and sub_run else run_cur)
+        eff_heading = f"{heading} / {title_text}".strip(" /") if heading else title_text
+
+        # Filter meaningful lines outside comments/fences to decide heading-as-record vs grouping heading.
+        table_data_rows = 0
+        ordered_items = 0
+        top_bullets: list[str] = []
+        prose_lines = 0
+        in_fence = False
+        in_comment = False
+        in_item = False
+        pending_blank = False
+        meaningful_lines: list[str] = []
+
+        for line in body_lines:
+            s = line.strip()
+            if in_comment:
+                if "-->" in s:
+                    in_comment = False
+                continue
+            if not s:
+                if in_item and not in_fence:
+                    pending_blank = True
+                continue
+            if not in_fence and s.startswith("<!--"):
+                if "-->" not in s:
+                    in_comment = True
+                continue
+            if FENCE_LINE_RE.match(line):
+                in_fence = not in_fence
+                meaningful_lines.append(s)
+                if not in_item:
+                    prose_lines += 1
+                continue
+            if in_fence:
+                meaningful_lines.append(s)
+                continue
+            if DECISION_HR_RE.match(s):
+                in_item = False
+                pending_blank = False
+                continue
+            meaningful_lines.append(s)
+            indent = len(line) - len(line.lstrip(" \t"))
+            cells = _split_table_row(s)
+            if indent == 0 and cells is not None:
+                in_item = False
+                pending_blank = False
+                if not _is_table_separator(cells) and not _is_decision_table_header(cells):
+                    table_data_rows += 1
+                continue
+            if indent == 0 and DECISION_ORDERED_RE.match(s):
+                ordered_items += 1
+                in_item = True
+                pending_blank = False
+                continue
+            if indent == 0 and s.startswith(("- ", "* ")):
+                top_bullets.append(s)
+                in_item = True
+                pending_blank = False
+                continue
+            if in_item and (indent > 0 or not pending_blank):
+                pending_blank = False
+                continue
+            in_item = False
+            prose_lines += 1
+
+        if not meaningful_lines:
+            if UUID_RE.search(title_text) or _match_disposition(title_text, allow_delim=True):
+                emit_record([title_text], rec_heading=heading, rec_date=eff_date, rec_run=eff_run, explicit_title=title_text)
+            elif level == 3:
+                if dm:
+                    sub_date = dm.group(1)
+                if rm:
+                    sub_run = rm.group(1)
+            return
+
+        if table_data_rows > 0 or ordered_items > 0:
+            parse_body_lines(body_lines, rec_heading=eff_heading, rec_date=eff_date, rec_run=eff_run, allow_preamble=False)
+            return
+
+        non_field_bullets = [b for b in top_bullets if not DECISION_FIELD_BULLET_RE.match(b)]
+        if non_field_bullets:
+            # Grouping heading containing distinct finding bullets; any stray prose still flags needs_raw_decisions_read.
+            parse_body_lines(body_lines, rec_heading=eff_heading, rec_date=eff_date, rec_run=eff_run, allow_preamble=False)
+            return
+
+        # Per-finding heading block (prose and/or metadata field bullets).
+        emit_record(
+            [title_text, *meaningful_lines],
+            rec_heading=heading,
+            rec_date=eff_date,
+            rec_run=eff_run,
+            explicit_title=title_text,
+        )
+
+    # Top-level scan partitioning sections (`# `, `## `) and subheading blocks (`###`..`######`).
+    section_lines: list[str] = []
+    pending_sub: tuple[int, str, list[str]] | None = None
+    top_in_fence = False
+    top_in_comment = False
+
+    def flush_section() -> None:
+        nonlocal section_lines, pending_sub
+        if pending_sub is not None:
+            lvl, title_t, b_lines = pending_sub
+            pending_sub = None
+            process_subheading(lvl, title_t, b_lines)
+        if section_lines:
+            parse_body_lines(
+                section_lines,
+                rec_heading=heading,
+                rec_date=date_cur,
+                rec_run=run_cur,
+                allow_preamble=not seen_section,
+            )
+            section_lines = []
+
     for line in text.splitlines():
         s = line.strip()
-        if not s:
-            if buf:
-                pending_blank = True
-            continue
-        indent = len(line) - len(line.lstrip(" \t"))
-        if s.startswith("## "):
-            flush(buf)
-            buf, pending_blank = [], False
-            heading = s[3:].strip()
-            dm = DATE_PREFIX_RE.search(heading)
-            date_cur = dm.group(1) if dm else date_cur
-            rm = RUN_FILE_TS_RE.search(heading)
-            run_cur = rm.group(1) if rm else ""
-        elif s.startswith(("# ", "### ")):
-            flush(buf)
-            buf, pending_blank = [], False
-        elif indent == 0 and s.startswith(("- ", "* ")):
-            flush(buf)
-            buf, pending_blank = [s], False
-        elif buf and not s.startswith("#"):
-            if indent > 0:
-                buf.append(s)
-                pending_blank = False
-            elif pending_blank:
-                flush(buf)
-                buf, pending_blank = [], False
+        if top_in_comment:
+            if pending_sub is not None:
+                pending_sub[2].append(line)
             else:
-                buf.append(s)
-    flush(buf)
+                section_lines.append(line)
+            if "-->" in s:
+                top_in_comment = False
+            continue
+        if not top_in_fence and s.startswith("<!--"):
+            if pending_sub is not None:
+                pending_sub[2].append(line)
+            else:
+                section_lines.append(line)
+            if "-->" not in s:
+                top_in_comment = True
+            continue
+        if FENCE_LINE_RE.match(line):
+            top_in_fence = not top_in_fence
+            if pending_sub is not None:
+                pending_sub[2].append(line)
+            else:
+                section_lines.append(line)
+            continue
+        if not top_in_fence:
+            if s.startswith("## "):
+                flush_section()
+                seen_section = True
+                heading = s[3:].strip()
+                dm = DATE_PREFIX_RE.search(heading)
+                date_cur = dm.group(1) if dm else date_cur
+                rm = RUN_FILE_TS_RE.search(heading)
+                run_cur = rm.group(1) if rm else ""
+                sub_date = sub_run = ""
+                continue
+            if s.startswith("# "):
+                flush_section()
+                sub_date = sub_run = ""
+                continue
+            sub_m = DECISION_SUBHEADING_RE.match(s)
+            if sub_m:
+                flush_section()
+                seen_section = True
+                pending_sub = (len(sub_m.group(1)), sub_m.group(2).strip(), [])
+                continue
+        if pending_sub is not None:
+            pending_sub[2].append(line)
+        else:
+            section_lines.append(line)
+    flush_section()
+
+    raw_uuids = set(UUID_RE.findall(text))
+    parsed_uuids = {cid for rec in records for cid in rec["loop_card_ids"]}
+    unparsed_uuids = sorted(raw_uuids - parsed_uuids)
+    diag = {
+        "unparsed_line_count": len(unparsed_lines),
+        "unparsed_lines_sample": unparsed_lines[:10],
+        "unparsed_uuid_count": len(unparsed_uuids),
+        "needs_raw_decisions_read": bool(unparsed_lines or unparsed_uuids),
+    }
+    return records, diag
+
+
+def parse_decisions_markdown(text: str) -> list[dict[str, Any]]:
+    records, _ = parse_decisions_markdown_with_diagnostics(text)
     return records
 
 
@@ -789,13 +1146,19 @@ def cmd_history(args: argparse.Namespace) -> int:
 
         decisions: list[dict[str, Any]] = []
         dec_bytes = 0
+        dec_diag: dict[str, Any] = {
+            "unparsed_line_count": 0,
+            "unparsed_lines_sample": [],
+            "unparsed_uuid_count": 0,
+            "needs_raw_decisions_read": False,
+        }
         try:
             d_raw = dec_p.read_bytes()
         except FileNotFoundError:
             d_raw = None
         if d_raw is not None:
             dec_bytes = len(d_raw)
-            decisions = parse_decisions_markdown(d_raw.decode("utf-8", errors="replace"))
+            decisions, dec_diag = parse_decisions_markdown_with_diagnostics(d_raw.decode("utf-8", errors="replace"))
 
         all_card_ids = sorted({cid for rec in decisions for cid in rec["loop_card_ids"]})
         cutoff = (utc_now() - timedelta(days=args.recent_days)).strftime("%Y-%m-%d")
@@ -820,6 +1183,10 @@ def cmd_history(args: argparse.Namespace) -> int:
                     "decisions_bytes": dec_bytes,
                     "total_decisions": len(decisions),
                     "recorded_loop_card_ids": all_card_ids,
+                    "needs_raw_decisions_read": dec_diag["needs_raw_decisions_read"],
+                    "unparsed_line_count": dec_diag["unparsed_line_count"],
+                    "unparsed_uuid_count": dec_diag["unparsed_uuid_count"],
+                    "unparsed_lines_sample": dec_diag["unparsed_lines_sample"],
                     "records": decisions,
                 },
                 indent=2,
@@ -840,6 +1207,9 @@ def cmd_history(args: argparse.Namespace) -> int:
                 "recent_entries": recent_entries,
                 "reopen_guard_entries": reopen_guard_entries,
                 "reopen_guards_truncated": reopen_guards_truncated,
+                "needs_raw_decisions_read": dec_diag["needs_raw_decisions_read"],
+                "unparsed_line_count": dec_diag["unparsed_line_count"],
+                "unparsed_uuid_count": dec_diag["unparsed_uuid_count"],
             },
             "newest_reports": newest_reports,
             "total_report_count": len(run_files),
@@ -2219,7 +2589,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=doc_first)
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p_hist = sub.add_parser("history", help="Summarize run history & index 100% of decisions.md")
+    p_hist = sub.add_parser("history", help="Summarize run history & index 100%% of decisions.md")
     p_hist.add_argument("--history-dir", default=str(Path.home() / ".local" / "state" / "automation-runs"))
     p_hist.add_argument("--slug", default="sessions-audit")
     p_hist.add_argument("--out", required=True)

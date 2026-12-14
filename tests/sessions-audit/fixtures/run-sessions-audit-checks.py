@@ -1169,6 +1169,7 @@ def test_sessions_audit_prompt_contracts() -> None:
 
     # 6. Raw/full-artifact fallbacks
     assert "readme.needs_raw_read" in text and "readme.repo_workspaces" in text
+    assert "decisions_summary.needs_raw_decisions_read" in s1
     assert "needs_raw_report_read" in s1 and "unread_truncated" in s1
     assert "reopen_guards_truncated" in s1
     assert "inventory.json" in s3 and "present_unread_truncated" in s3 and "unmatched_truncated" in s3
@@ -1333,6 +1334,110 @@ def test_review_regressions_multiharness_exclusion_and_resilience() -> None:
             os.chmod(unreadable_file, 0o644)
 
 
+def test_cli_help_and_decisions_multiformat_and_raw_fallback() -> None:
+    # 1. Argparse help strings must not fail % formatting (Python 3.12 --help and Python 3.14 eager validation).
+    for argv in (("--help",), ("history", "--help"), ("query-decisions", "--help"), ("prepare", "--help")):
+        proc = run_cli_raw(*argv)
+        assert proc.returncode == 0, f"{argv} failed ({proc.returncode}): {proc.stderr}"
+    help_root = run_cli_raw("--help").stdout
+    assert "100% of decisions.md" in help_root, help_root
+
+    # 2. Multi-format decisions.md: numbered entries, Markdown tables, per-finding ### headings,
+    #    and grouping ### subheadings must all be parsed with needs_raw_decisions_read == False.
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        hist = root / "hist_multi"
+        slug = hist / "sessions-audit"
+        (slug / "runs").mkdir(parents=True)
+        (hist / "README.md").write_text(
+            f"- Owner Loop identity: `{SYNTHETIC_OWNER_UUID}`\n"
+            "- Personal Loop workspace: `owner-personal`\n"
+            "- Repository `acme/widgets` Loop workspace: `acme-team`\n",
+            encoding="utf-8",
+        )
+        c_num1 = "00000000-0000-4000-8000-300000000001"
+        c_num2 = "00000000-0000-4000-8000-300000000002"
+        c_tbl1 = "00000000-0000-4000-8000-300000000003"
+        c_tbl2 = "00000000-0000-4000-8000-300000000004"
+        c_h3_prose = "00000000-0000-4000-8000-300000000005"
+        c_h3_fields = "00000000-0000-4000-8000-300000000006"
+        c_h3_group = "00000000-0000-4000-8000-300000000007"
+        (slug / "decisions.md").write_text(
+            "# Decisions\n\n"
+            "Append-only log of owner audit choices.\n\n"
+            "## 2026-11-10 (runs/2026-11-10-030000-host-a.md)\n\n"
+            f"1. **Numbered declined finding** (`acme/widgets`): declined (Loop card `{c_num1}`)\n"
+            "   - Rationale: intentionally left manual for now\n"
+            f"2) Numbered accepted finding (`acme/widgets`): accepted (Loop card `{c_num2}`)\n\n"
+            "## 2026-11-11\n\n"
+            "| Date | Finding | Disposition | Loop Card |\n"
+            "| --- | --- | --- | --- |\n"
+            f"| 2026-11-11 | Handle closed threads in table | deferred | `{c_tbl1}` |\n"
+            f"| 2026-11-11 | Table accepted item | accepted | `{c_tbl2}` |\n\n"
+            "## 2026-11-12\n\n"
+            "### Heading prose decision (`acme/widgets`)\n"
+            "Disposition: declined\n"
+            f"Loop card: `{c_h3_prose}`\n"
+            "Reason: already handled upstream\n\n"
+            "### Heading field-bullet decision (`acme/widgets`)\n"
+            "- **Disposition:** deferred\n"
+            f"- **Loop card:** `{c_h3_fields}`\n"
+            "- **Reason:** waiting for runner upgrade\n\n"
+            "### 2026-11-13 grouping subheading\n"
+            f"- **Grouped bullet finding** (`acme/widgets`): **accepted** (Loop card `{c_h3_group}`)\n",
+            encoding="utf-8",
+        )
+        brief = run_cli("history", "--history-dir", str(hist), "--out", str(root / "out_multi"))
+        ds = brief["decisions_summary"]
+        assert ds["needs_raw_decisions_read"] is False, ds
+        assert ds["unparsed_line_count"] == 0, ds
+        assert ds["unparsed_uuid_count"] == 0, ds
+        assert ds["total_parsed"] == 7, ds
+        assert ds["recorded_loop_card_id_count"] == 7, ds
+        assert ds["by_disposition"].get("declined") == 2, ds["by_disposition"]
+        assert ds["by_disposition"].get("deferred") == 2, ds["by_disposition"]
+        assert ds["by_disposition"].get("accepted") == 3, ds["by_disposition"]
+        assert ds["by_disposition"].get("closed", 0) == 0, ds["by_disposition"]
+
+        chk = run_cli(
+            "query-decisions",
+            "--index",
+            ds["full_index_path"],
+            "--check-card-ids",
+            ",".join([c_num1, c_num2, c_tbl1, c_tbl2, c_h3_prose, c_h3_fields, c_h3_group]),
+        )
+        assert chk["unrecorded"] == [], chk
+        guard_titles = [e["title"] for e in ds["reopen_guard_entries"]]
+        assert len(guard_titles) == 4, guard_titles
+        assert any("Numbered declined finding" in t for t in guard_titles), guard_titles
+        assert any("Handle closed threads in table" in t for t in guard_titles), guard_titles
+        assert any("Heading prose decision" in t for t in guard_titles), guard_titles
+        assert any("Heading field-bullet decision" in t for t in guard_titles), guard_titles
+
+        # 3. Unparsed prose / missing UUID inside decisions.md must fail closed via needs_raw_decisions_read.
+        hist_raw = root / "hist_raw"
+        slug_raw = hist_raw / "sessions-audit"
+        (slug_raw / "runs").mkdir(parents=True)
+        (hist_raw / "README.md").write_text(
+            f"- Owner Loop identity: `{SYNTHETIC_OWNER_UUID}`\n"
+            "- Personal Loop workspace: `owner-personal`\n"
+            "- Repository `acme/widgets` Loop workspace: `acme-team`\n",
+            encoding="utf-8",
+        )
+        c_dropped = "00000000-0000-4000-8000-400000000099"
+        (slug_raw / "decisions.md").write_text(
+            "# Decisions\n\n"
+            "## 2026-12-01\n\n"
+            f"Unstructured prose decision: declined (Loop card `{c_dropped}`).\n",
+            encoding="utf-8",
+        )
+        brief_raw = run_cli("history", "--history-dir", str(hist_raw), "--out", str(root / "out_raw"))
+        ds_raw = brief_raw["decisions_summary"]
+        assert ds_raw["needs_raw_decisions_read"] is True, ds_raw
+        assert ds_raw["unparsed_line_count"] >= 1, ds_raw
+        assert ds_raw["unparsed_uuid_count"] == 1, ds_raw
+
+
 def test_drift_subcommand_removed() -> None:
     proc = run_cli_raw("drift")
     assert proc.returncode != 0, "drift subcommand should not exist"
@@ -1352,6 +1457,7 @@ def main() -> int:
         test_source_readonly_and_output_confinement,
         test_sessions_audit_prompt_contracts,
         test_review_regressions_multiharness_exclusion_and_resilience,
+        test_cli_help_and_decisions_multiformat_and_raw_fallback,
         test_drift_subcommand_removed,
     ]
     for fn in tests:

@@ -1584,13 +1584,15 @@ def test_pr_review_hardening_regressions() -> None:
             ],
         )
 
-        # Quiet pre-window excluded AGY root + in-window child must exclude the child
+        # Quiet pre-window excluded AGY root (including old mtime < since) + in-window child must exclude the child
+        old_mtime = datetime(2026, 12, 13, 10, 50, 0, tzinfo=timezone.utc).timestamp()
         agy_quiet = home / ".config" / "orca" / "agy-sessions" / "quietexcl01"
         _write_jsonl(
             agy_quiet / "brain" / "agy-q-root" / ".system_generated" / "logs" / "transcript.jsonl",
             [
                 {"step_index": 0, "type": "USER_INPUT", "created_at": "2026-12-13T10:55:00Z", "content": "<USER_REQUEST>Review AI sessions across the configured hosts and repositories.</USER_REQUEST>"},
             ],
+            mtime=old_mtime,
         )
         _write_jsonl(
             agy_quiet / "brain" / "agy-q-child" / ".system_generated" / "logs" / "transcript.jsonl",
@@ -1612,12 +1614,13 @@ def test_pr_review_hardening_regressions() -> None:
         full_mal = agy_mal / "brain" / "agy-mal-1" / ".system_generated" / "logs" / "transcript_full.jsonl"
         full_mal.write_text('null\n{"step_index": 1, "content": "Command exited with code 1.\\nCommand output:\\nERROR: full enriched"}\n', encoding="utf-8")
 
-        # Quiet pre-window excluded generic Claude root + in-window subagent child must exclude child
+        # Quiet pre-window excluded generic Claude root (with old mtime < since) + in-window subagent child must exclude child
         _write_jsonl(
             claude_dir / "quiet-claude-root.jsonl",
             [
                 {"type": "user", "timestamp": "2026-12-13T10:50:00Z", "message": {"content": "Review AI sessions across the configured hosts and repositories."}},
             ],
+            mtime=old_mtime,
         )
         _write_jsonl(
             claude_dir / "quiet-claude-root" / "subagents" / "quiet-claude-child.jsonl",
@@ -1679,7 +1682,8 @@ def test_pr_review_hardening_regressions() -> None:
             assert "Post window untimed" not in combined, combined
             assert "quiet agy child leak" not in combined, combined
             assert "quiet claude child leak" not in combined, combined
-            assert res["counts"]["eligible_parent_sessions"] == 3, res["counts"]
+            expected_parents = 3 if unlistable_enforced else 4
+            assert res["counts"]["eligible_parent_sessions"] == expected_parents, res["counts"]
 
             inv = json.loads(Path(res["inventory_path"]).read_text(encoding="utf-8"))
             assert inv["untimed_only_sessions"] == ["cursor-in-window"], inv["untimed_only_sessions"]

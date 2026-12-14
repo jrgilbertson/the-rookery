@@ -2367,6 +2367,7 @@ def _run_prepare(
     present_unread: list[dict[str, str]] = []
     raw_sessions: dict[str, dict[str, Any]] = {}
     children_by_parent: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    extra_parent_of: dict[str, str] = {}
 
     def register_session(entry: dict[str, Any], real_file: str) -> bool:
         sid = entry["session_id"]
@@ -2416,6 +2417,7 @@ def _run_prepare(
             cids = set(rows_meta) | brain_cids
             store_entries: list[dict[str, Any]] = []
             root_candidates: list[tuple[str, str]] = []
+            skipped_agy: list[tuple[str, Path, dict[str, Any]]] = []
             excluded_in_store = 0
             for cid in sorted(cids):
                 rm = rows_meta.get(cid, {})
@@ -2443,6 +2445,8 @@ def _run_prepare(
                 real_t = safe_real(tpath) if tpath else ""
                 is_inh = bool(real_t and real_t in inherited)
                 if not is_inh and (last_dt is None or last_dt < since_dt):
+                    if tpath is not None:
+                        skipped_agy.append((cid, tpath, rm))
                     continue
                 discovered.add(cid)
                 if tpath is None:
@@ -2491,6 +2495,38 @@ def _run_prepare(
                 agy_found += 1
                 store_entries.append({"session_id": cid, "harness": "antigravity", "file": real_t, "cwd": cwd, "branch": "", "parent_id": rm.get("parent_conversation_id"), "child_count": 0, "children": [], **ext})
 
+            if store_entries and skipped_agy:
+                skipped_by_cid = {scid: (stpath, srm) for scid, stpath, srm in skipped_agy}
+                to_check: list[str] = []
+                if st.parent.name == "agy-sessions":
+                    to_check = [scid for scid, _, _ in skipped_agy]
+                else:
+                    to_check = [e["parent_id"] for e in store_entries if e.get("parent_id") in skipped_by_cid]
+                checked_sk: set[str] = set()
+                while to_check:
+                    scid = to_check.pop()
+                    if scid in checked_sk or scid not in skipped_by_cid:
+                        continue
+                    checked_sk.add(scid)
+                    stpath, srm = skipped_by_cid[scid]
+                    try:
+                        sext = extract_antigravity_windowed(stpath, since_dt, until_dt, None, allow_untimed=False)
+                    except OSError:
+                        continue
+                    if sext["parsed_records"] == 0:
+                        continue
+                    spid = srm.get("parent_conversation_id")
+                    if not spid:
+                        root_candidates.append((sext.get("first_ts") or "9999", scid))
+                    sex_r = detect_exclusion_reason(scid, sext["first_user_preview"], exclude_ids, exclude_paths, safe_real(stpath))
+                    if sex_r:
+                        excluded.append({"session_id": scid, "harness": "antigravity", "reason": sex_r})
+                        excluded_in_store += 1
+                    elif isinstance(spid, str) and spid:
+                        extra_parent_of[scid] = spid
+                        if spid in skipped_by_cid:
+                            to_check.append(spid)
+
             root_id: str | None = None
             if st.parent.name == "agy-sessions" and (len(store_entries) + excluded_in_store) > 1 and root_candidates:
                 root_id = min(root_candidates)[1]
@@ -2506,6 +2542,7 @@ def _run_prepare(
 
     base_harnesses = ("claude", "codex", "cursor", "pi", "omp", "grok")
     extra_harnesses = sorted(k for k in stores if k not in base_harnesses and k != "antigravity")
+    skipped_generic: list[tuple[str, Path]] = []
     for harness in (*base_harnesses, *extra_harnesses):
         h_stores = stores.get(harness, [])
         if not h_stores:
@@ -2524,12 +2561,14 @@ def _run_prepare(
                 if not stat.S_ISREG(fp_st.st_mode):
                     continue
                 if not inherited and fp_st.st_mtime < since_ts:
+                    skipped_generic.append((harness, fp))
                     continue
                 real_f = safe_real(fp)
                 if real_f in seen_files:
                     continue
                 is_inh = real_f in inherited
                 if not is_inh and fp_st.st_mtime < since_ts:
+                    skipped_generic.append((harness, fp))
                     continue
                 seen_files.add(real_f)
                 eff_since = unbounded_since if is_inh else since_dt
@@ -2637,11 +2676,43 @@ def _run_prepare(
 
     base_excluded = exclude_ids | {e["session_id"] for e in excluded}
     all_children: list[dict[str, Any]] = []
-    parent_of: dict[str, str] = {}
+    parent_of: dict[str, str] = dict(extra_parent_of)
     for pid, kids in children_by_parent.items():
         for k in kids:
             all_children.append(k)
             parent_of[k["session_id"]] = pid
+
+    # Inspect mtime-skipped ancestors on demand when an in-window child references them.
+    if skipped_generic and children_by_parent:
+        pending_pids: list[str] = [pid for pid in children_by_parent if pid not in raw_sessions and pid not in base_excluded]
+        inspected_pids: set[str] = set()
+        while pending_pids:
+            want_pid = pending_pids.pop()
+            if want_pid in inspected_pids or want_pid in raw_sessions or want_pid in base_excluded:
+                continue
+            inspected_pids.add(want_pid)
+            for sh, sfp in skipped_generic:
+                if sfp.stem != want_pid and want_pid not in sfp.stem:
+                    continue
+                real_sf = safe_real(sfp)
+                try:
+                    sext = extract_generic_jsonl_windowed(sfp, since_dt, until_dt, allow_untimed=False)
+                except OSError:
+                    continue
+                ssid = sext.get("canonical_id") or sfp.stem
+                if ssid != want_pid and sfp.stem != want_pid:
+                    continue
+                sex_r = detect_exclusion_reason(ssid, sext["first_user_preview"], exclude_ids, exclude_paths, real_sf)
+                if sex_r:
+                    excluded.append({"session_id": ssid, "harness": sh, "reason": sex_r})
+                    base_excluded.update((ssid, want_pid))
+                else:
+                    spid = sext.get("meta_parent_id") or (sfp.parent.parent.name if sh == "claude" and sfp.parent.name == "subagents" else None)
+                    if spid and spid != want_pid:
+                        parent_of[want_pid] = spid
+                        if spid not in inspected_pids and spid not in raw_sessions and spid not in base_excluded:
+                            pending_pids.append(spid)
+                break
 
     def resolve_root(sid: str, direct_pid: str) -> tuple[str | None, bool]:
         visited: set[str] = {sid}

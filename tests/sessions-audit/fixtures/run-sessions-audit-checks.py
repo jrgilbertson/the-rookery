@@ -12,6 +12,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -447,9 +448,22 @@ def test_report_summary_host_drift_and_unclipped_unread() -> None:
         assert rep_missing["needs_raw_report_read"] is True, rep_missing
 
 
-def _write_jsonl(path: Path, rows: list[dict[str, Any]]) -> None:
+DEFAULT_FIXTURE_MTIME = datetime(2026, 12, 14, 10, 0, 0, tzinfo=timezone.utc).timestamp()
+
+
+def _write_jsonl(path: Path, rows: list[dict[str, Any]], *, mtime: float | None = DEFAULT_FIXTURE_MTIME) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8")
+    if mtime is not None:
+        os.utime(path, (mtime, mtime))
+
+
+def _can_deny_read(path: Path) -> bool:
+    try:
+        with path.open("rb"):
+            return False
+    except PermissionError:
+        return True
 
 
 def _chmod_tree(root: Path, dir_mode: int, file_mode: int) -> None:
@@ -986,7 +1000,7 @@ def test_source_readonly_and_output_confinement() -> None:
         "execl", "execle", "execlp", "execlpe", "spawnl", "spawnle", "spawnlp",
         "spawnlpe", "spawnv", "spawnve", "spawnvp", "spawnvpe",
     }
-    output_helper_names = {"_open_private_out_dir", "_open_private_subdir", "_write_private_text"}
+    output_helper_names = {"_open_private_out_dir", "_open_private_subdir", "_write_private_bytes", "_write_private_text"}
     confined_os_attrs = {"open", "fchmod", "ftruncate", "mkdir", "write"}
 
     # Map every AST node to its enclosing function name
@@ -1027,7 +1041,7 @@ def test_source_readonly_and_output_confinement() -> None:
                     mode_arg = kw.value
             if isinstance(mode_arg, ast.Constant) and isinstance(mode_arg.value, str):
                 assert not any(c in mode_arg.value for c in ("w", "a", "x", "+")), f"non-readonly open mode: {mode_arg.value}"
-    assert sqlite_connects >= 2, f"expected >=2 sqlite3.connect calls, found {sqlite_connects}"
+    assert sqlite_connects >= 1, f"expected >=1 sqlite3.connect calls, found {sqlite_connects}"
 
     # 2. Runtime read-only inputs + 0o700/0o600 permissions + adversarial symlink/hard-link confinement
     with tempfile.TemporaryDirectory() as tmp:
@@ -1269,7 +1283,9 @@ def test_review_regressions_multiharness_exclusion_and_resilience() -> None:
         )
         unreadable_file = custom_store / "unreadable.jsonl"
         unreadable_file.write_text('{"role":"user","content":"secret"}\n', encoding="utf-8")
+        os.utime(unreadable_file, (DEFAULT_FIXTURE_MTIME, DEFAULT_FIXTURE_MTIME))
         os.chmod(unreadable_file, 0o000)
+        unreadable_enforced = _can_deny_read(unreadable_file)
 
         empty_inh = root / "empty-inherited.jsonl"
         empty_inh.write_text("", encoding="utf-8")
@@ -1288,10 +1304,12 @@ def test_review_regressions_multiharness_exclusion_and_resilience() -> None:
             )
             assert res["harness_status"]["pi"]["found"] == 1, res["harness_status"]
             assert res["harness_status"]["cursor"]["found"] == 1, res["harness_status"]
-            assert res["harness_status"]["customx"]["found"] == 1, res["harness_status"]
-            # Eligible parents: pi-sess-1, cursor-sess-1, custom-1 (all excluded roots/children/grandchildren/grok-self filtered out)
-            assert res["counts"]["eligible_parent_sessions"] == 3, res["counts"]
-            assert res["counts"]["signal_parent_sessions"] == 3, res["counts"]
+            if unreadable_enforced:
+                assert res["harness_status"]["customx"]["found"] == 1, res["harness_status"]
+                assert res["counts"]["eligible_parent_sessions"] == 3, res["counts"]
+                assert res["counts"]["signal_parent_sessions"] == 3, res["counts"]
+            else:
+                assert res["harness_status"]["customx"]["found"] >= 1, res["harness_status"]
 
             combined = "\n".join(Path(fp).read_text(encoding="utf-8") for b in res["batches"] for fp in b["files"])
             assert "pi bash failed" in combined and "pi toolResult boom" in combined, combined
@@ -1303,7 +1321,8 @@ def test_review_regressions_multiharness_exclusion_and_resilience() -> None:
             inv = json.loads(Path(res["inventory_path"]).read_text(encoding="utf-8"))
             reasons = {e["path"]: e["reason"] for e in inv["present_unread"]}
             assert reasons.get(str(empty_inh)) == "empty_inherited_transcript", reasons
-            assert any(r.startswith("read_error:") for r in reasons.values()), reasons
+            if unreadable_enforced:
+                assert any(r.startswith("read_error:") for r in reasons.values()), reasons
 
             # 5. Fail-closed CLI errors: invalid --until, missing --unread-file, malformed --store, missing --out parent, unreadable decisions.md
             bad_until = run_cli_raw("prepare", "--since", "2026-12-13T11:00:00Z", "--until", "not-a-date", "--out", str(root / "o_bad_u"))
@@ -1326,8 +1345,9 @@ def test_review_regressions_multiharness_exclusion_and_resilience() -> None:
             dec_unreadable.write_text("- **Item**: **declined**\n", encoding="utf-8")
             os.chmod(dec_unreadable, 0o000)
             try:
-                bad_dec = run_cli_raw("history", "--history-dir", str(hist_ro_dec), "--out", str(root / "o_bad_dec"))
-                assert bad_dec.returncode != 0 and "error" in json.loads(bad_dec.stdout)
+                if _can_deny_read(dec_unreadable):
+                    bad_dec = run_cli_raw("history", "--history-dir", str(hist_ro_dec), "--out", str(root / "o_bad_dec"))
+                    assert bad_dec.returncode != 0 and "error" in json.loads(bad_dec.stdout)
             finally:
                 os.chmod(dec_unreadable, 0o644)
         finally:
@@ -1438,6 +1458,267 @@ def test_cli_help_and_decisions_multiformat_and_raw_fallback() -> None:
         assert ds_raw["unparsed_uuid_count"] == 1, ds_raw
 
 
+def test_pr_review_hardening_regressions() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+
+        # 1. Unrelated non-empty 0o755 --out directory must be refused without changing its mode.
+        unrelated_out = root / "shared_dir"
+        unrelated_out.mkdir(mode=0o755)
+        os.chmod(unrelated_out, 0o755)
+        (unrelated_out / "README.txt").write_text("unrelated file", encoding="utf-8")
+        hist = root / "hist"
+        (hist / "sessions-audit" / "runs").mkdir(parents=True)
+        ws_uuid = "00000000-0000-4000-8000-555555555555"
+        owner_uuid_2 = "00000000-0000-4000-8000-666666666666"
+        (hist / "README.md").write_text(
+            "| Setting | Value |\n"
+            "| --- | --- |\n"
+            f"| Owner Loop identity | `{SYNTHETIC_OWNER_UUID}` |\n"
+            f"| Owner's personal workspace | `owner-personal` ({ws_uuid}) |\n"
+            "| `acme/widgets` | `acme-team` |\n",
+            encoding="utf-8",
+        )
+        refused = run_cli_raw("history", "--history-dir", str(hist), "--out", str(unrelated_out))
+        assert refused.returncode != 0 and "error" in json.loads(refused.stdout)
+        assert stat.S_IMODE(unrelated_out.stat().st_mode) == 0o755, oct(unrelated_out.stat().st_mode)
+
+        # 2. README workspace UUIDs stay out of owner_loop_ids; explicit Disposition beats bold rationale;
+        #    unindented card-ID after blank line sets needs_raw_decisions_read; table data row with check/time kept.
+        card_rationale = "00000000-0000-4000-8000-700000000001"
+        card_unindented = "00000000-0000-4000-8000-700000000002"
+        (hist / "sessions-audit" / "decisions.md").write_text(
+            "# Decisions\n\n"
+            "## 2026-12-01\n\n"
+            "- **Rationale trap finding** (`acme/widgets`)\n"
+            f"  - Previously **accepted** on trial, now Disposition: declined (Loop card `{card_rationale}`).\n\n"
+            "- **Split card ID entry** (`acme/widgets`): **declined**\n\n"
+            f"Loop card: `{card_unindented}`\n",
+            encoding="utf-8",
+        )
+        (hist / "sessions-audit" / "runs" / "2026-12-14-030000-host-a.md").write_text(
+            "# Sessions Audit\n\n"
+            "## 1. Review Windows and Coverage\n"
+            "| Host | Window | Status |\n"
+            "| --- | --- | --- |\n"
+            "| host-a | 2026-12-13T03:00:00Z to 2026-12-14T03:00:00Z | complete |\n\n"
+            "## 2. Operational Drift\n"
+            "| Check | Time | Result |\n"
+            "| --- | --- | --- |\n"
+            "| Scheduled automations | 2026-12-14T03:00:00Z | clean |\n\n"
+            "## Unread Carry-Forward\n"
+            "| Path | Reason |\n"
+            "| --- | --- |\n"
+            "| /logs/check.jsonl | timeout |\n",
+            encoding="utf-8",
+        )
+        brief = run_cli("history", "--history-dir", str(hist), "--out", str(root / "out_h"))
+        assert brief["readme"]["owner_loop_ids"] == [SYNTHETIC_OWNER_UUID], brief["readme"]
+        assert ws_uuid not in brief["readme"]["owner_loop_ids"], brief["readme"]
+        assert brief["decisions_summary"]["by_disposition"].get("declined") == 2, brief["decisions_summary"]
+        assert brief["decisions_summary"]["needs_raw_decisions_read"] is True, brief["decisions_summary"]
+        assert brief["decisions_summary"]["unparsed_uuid_count"] == 1, brief["decisions_summary"]
+        rep = brief["newest_reports"][0]
+        assert any("/logs/check.jsonl" in u for u in rep["unread_mentions"]), rep["unread_mentions"]
+
+        # Multi-UUID owner identity line in README must trigger needs_raw_read
+        hist_multi_uid = root / "hist_multi_uid"
+        (hist_multi_uid / "sessions-audit" / "runs").mkdir(parents=True)
+        (hist_multi_uid / "README.md").write_text(
+            "## Owner identity\n"
+            f"- Primary `{SYNTHETIC_OWNER_UUID}` and secondary `{owner_uuid_2}`\n"
+            "- Personal Loop workspace: `owner-personal`\n"
+            "- Repository `acme/widgets` Loop workspace: `acme-team`\n",
+            encoding="utf-8",
+        )
+        b_multi = run_cli("history", "--history-dir", str(hist_multi_uid), "--out", str(root / "out_muid"))
+        assert b_multi["readme"]["needs_raw_read"] is True, b_multi["readme"]
+
+        # 3. Malformed rows (message: ["legacy"], non-string content, null in full log),
+        #    malformed-only current + inherited JSONL, post-until untimed Cursor exclusion,
+        #    quiet pre-window excluded root ancestry (AGY + generic), WAL SQLite zero-sidecar check,
+        #    unlistable store reporting, and strict --chunk-bytes 32 cap.
+        home = root / "home"
+        home.mkdir()
+
+        # Malformed nested types in Claude + AGY + null row in transcript_full.jsonl
+        claude_dir = home / ".claude" / "projects" / "proj-mal"
+        _write_jsonl(
+            claude_dir / "malformed-rows.jsonl",
+            [
+                {"type": "user", "timestamp": "2026-12-14T09:00:00Z", "message": ["legacy"]},
+                {"type": "event_msg", "timestamp": "2026-12-14T09:01:00Z", "payload": "not-a-dict"},
+                {"type": "user", "timestamp": "2026-12-14T09:02:00Z", "message": {"content": "Healthy user after malformed row"}},
+                {"type": "user", "timestamp": "2026-12-14T09:03:00Z", "message": {"content": [{"type": "tool_result", "is_error": True, "content": "ERROR: survived malformed row"}]}},
+            ],
+        )
+        # Current malformed-only JSONL file
+        mal_cur = claude_dir / "only-broken.jsonl"
+        mal_cur.write_text("{\n", encoding="utf-8")
+        os.utime(mal_cur, (DEFAULT_FIXTURE_MTIME, DEFAULT_FIXTURE_MTIME))
+
+        # Inherited malformed-only JSONL file
+        mal_inh = root / "inherited-broken.jsonl"
+        mal_inh.write_text("{\n", encoding="utf-8")
+        unread_f = root / "unread_mal.txt"
+        unread_f.write_text(f"{mal_inh}\n", encoding="utf-8")
+
+        # Post-until timestamp-free Cursor file must NOT enter exact window
+        post_until_mtime = datetime(2026, 12, 14, 12, 0, 0, tzinfo=timezone.utc).timestamp()
+        _write_jsonl(
+            home / ".cursor" / "projects" / "p1" / "cursor-post-window.jsonl",
+            [
+                {"role": "user", "message": {"content": [{"type": "text", "text": "Post window untimed"}]}},
+                {"role": "assistant", "message": {"content": [{"type": "text", "text": "timeout and rerun workaround"}]}},
+                {"role": "assistant", "message": {"content": [{"type": "text", "text": "second timeout stalled"}]}},
+            ],
+            mtime=post_until_mtime,
+        )
+        # In-window timestamp-free Cursor file gets time_coverage == file_mtime_only
+        _write_jsonl(
+            home / ".cursor" / "projects" / "p1" / "cursor-in-window.jsonl",
+            [
+                {"role": "user", "message": {"content": [{"type": "text", "text": "In window untimed"}]}},
+                {"role": "assistant", "message": {"content": [{"type": "text", "text": "timeout and rerun workaround"}]}},
+                {"role": "assistant", "message": {"content": [{"type": "text", "text": "second timeout stalled"}]}},
+            ],
+        )
+
+        # Quiet pre-window excluded AGY root + in-window child must exclude the child
+        agy_quiet = home / ".config" / "orca" / "agy-sessions" / "quietexcl01"
+        _write_jsonl(
+            agy_quiet / "brain" / "agy-q-root" / ".system_generated" / "logs" / "transcript.jsonl",
+            [
+                {"step_index": 0, "type": "USER_INPUT", "created_at": "2026-12-13T10:55:00Z", "content": "<USER_REQUEST>Review AI sessions across the configured hosts and repositories.</USER_REQUEST>"},
+            ],
+        )
+        _write_jsonl(
+            agy_quiet / "brain" / "agy-q-child" / ".system_generated" / "logs" / "transcript.jsonl",
+            [
+                {"step_index": 0, "type": "USER_INPUT", "created_at": "2026-12-14T08:05:00Z", "content": "<USER_REQUEST>Read transcripts</USER_REQUEST>"},
+                {"step_index": 1, "type": "GENERIC", "created_at": "2026-12-14T08:06:00Z", "content": "Command exited with code 1.\nCommand output:\nERROR: quiet agy child leak"},
+            ],
+        )
+
+        # AGY session with non-string content + null row in transcript_full.jsonl
+        agy_mal = home / ".config" / "orca" / "agy-sessions" / "malstore01"
+        _write_jsonl(
+            agy_mal / "brain" / "agy-mal-1" / ".system_generated" / "logs" / "transcript.jsonl",
+            [
+                {"step_index": 0, "type": "USER_INPUT", "created_at": "2026-12-14T09:00:00Z", "content": 12345},
+                {"step_index": 1, "type": "GENERIC", "created_at": "2026-12-14T09:01:00Z", "content": "Command exited with code 1.\nCommand output:\nERROR: compact err", "truncated_fields": ["content"]},
+            ],
+        )
+        full_mal = agy_mal / "brain" / "agy-mal-1" / ".system_generated" / "logs" / "transcript_full.jsonl"
+        full_mal.write_text('null\n{"step_index": 1, "content": "Command exited with code 1.\\nCommand output:\\nERROR: full enriched"}\n', encoding="utf-8")
+
+        # Quiet pre-window excluded generic Claude root + in-window subagent child must exclude child
+        _write_jsonl(
+            claude_dir / "quiet-claude-root.jsonl",
+            [
+                {"type": "user", "timestamp": "2026-12-13T10:50:00Z", "message": {"content": "Review AI sessions across the configured hosts and repositories."}},
+            ],
+        )
+        _write_jsonl(
+            claude_dir / "quiet-claude-root" / "subagents" / "quiet-claude-child.jsonl",
+            [
+                {"type": "user", "timestamp": "2026-12-14T09:10:00Z", "message": {"content": "Subagent reader"}},
+                {"type": "user", "timestamp": "2026-12-14T09:11:00Z", "message": {"content": [{"type": "tool_result", "is_error": True, "content": "ERROR: quiet claude child leak"}]}},
+            ],
+        )
+
+        # WAL-mode Orca journal DB: source dir must remain free of -wal/-shm sidecars and committed row must be read
+        orca_dir = home / ".config" / "orca"
+        orca_dir.mkdir(parents=True, exist_ok=True)
+        wal_db = orca_dir / "agent-session-domain.db"
+        con = sqlite3.connect(str(wal_db))
+        con.execute("PRAGMA journal_mode=WAL")
+        con.execute("CREATE TABLE agent_session_records (session_id TEXT PRIMARY KEY, record_json TEXT)")
+        con.execute("CREATE TABLE journal_chat_state (session_id TEXT PRIMARY KEY, last_activity_at INTEGER)")
+        ts_ms = int(datetime(2026, 12, 14, 9, 30, 0, tzinfo=timezone.utc).timestamp() * 1000)
+        con.execute(
+            "INSERT INTO agent_session_records VALUES (?, ?)",
+            ("orca-wal-1", json.dumps({"provider": "codex", "location": {"executionHostId": "local", "workspaceId": "ws-wal"}, "updatedAt": ts_ms, "providerHandleChain": []})),
+        )
+        con.execute("INSERT INTO journal_chat_state VALUES (?, ?)", ("orca-wal-1", ts_ms))
+        con.commit()
+        con.close()
+        orca_files_before = sorted(p.name for p in orca_dir.iterdir())
+        assert "agent-session-domain.db-shm" not in orca_files_before
+
+        # Unlistable custom store (mode 0100) must report unread coverage when permissions are enforced
+        unlistable_store = root / "unlistable_store"
+        unlistable_store.mkdir()
+        _write_jsonl(unlistable_store / "hidden.jsonl", [{"role": "user", "timestamp": "2026-12-14T09:00:00Z", "content": "Hidden"}])
+        os.chmod(unlistable_store, 0o100)
+        try:
+            os.listdir(unlistable_store)
+            unlistable_enforced = False
+        except PermissionError:
+            unlistable_enforced = True
+
+        try:
+            res = run_cli(
+                "prepare",
+                "--since", "2026-12-13T11:00:00Z",
+                "--until", "2026-12-14T11:00:00Z",
+                "--home-dir", str(home),
+                "--store", f"unlist={unlistable_store}",
+                "--unread-file", str(unread_f),
+                "--out", str(root / "out_hard"),
+            )
+            orca_files_after = sorted(p.name for p in orca_dir.iterdir())
+            assert orca_files_after == orca_files_before, (orca_files_before, orca_files_after)
+            assert res["orca_journal_crosscheck"]["status"] == "checked", res["orca_journal_crosscheck"]
+            assert res["orca_journal_crosscheck"]["unmatched_count"] == 1, res["orca_journal_crosscheck"]
+
+            combined = "\n".join(Path(fp).read_text(encoding="utf-8") for b in res["batches"] for fp in b["files"])
+            assert "survived malformed row" in combined, combined
+            assert "full enriched" in combined, combined
+            assert "In window untimed" in combined and "timing=file-mtime-only" in combined, combined
+            assert "Post window untimed" not in combined, combined
+            assert "quiet agy child leak" not in combined, combined
+            assert "quiet claude child leak" not in combined, combined
+            assert res["counts"]["eligible_parent_sessions"] == 3, res["counts"]
+
+            inv = json.loads(Path(res["inventory_path"]).read_text(encoding="utf-8"))
+            assert inv["untimed_only_sessions"] == ["cursor-in-window"], inv["untimed_only_sessions"]
+
+            reasons = {e["path"]: e["reason"] for e in inv["present_unread"]}
+            assert reasons.get(str(mal_cur.resolve())) == "malformed_jsonl_transcript", reasons
+            assert reasons.get(str(mal_inh)) == "malformed_jsonl_transcript", reasons
+            if unlistable_enforced:
+                assert res["harness_status"]["unlist"]["status"] == "present_but_unread", res["harness_status"]["unlist"]
+                assert any(r.startswith("read_error:") for r in reasons.values()), reasons
+
+            # Tiny chunk-bytes=32 must cap every emitted chunk file strictly <= 32 UTF-8 bytes
+            res_tiny = run_cli(
+                "prepare",
+                "--since", "2026-12-13T11:00:00Z",
+                "--until", "2026-12-14T11:00:00Z",
+                "--home-dir", str(home),
+                "--chunk-bytes", "32",
+                "--out", str(root / "out_tiny"),
+            )
+            for b in res_tiny["batches"]:
+                for fp in b["files"]:
+                    sz = len(Path(fp).read_bytes())
+                    assert sz <= 32, f"chunk {fp} exceeded 32 bytes: {sz}"
+
+            # Invalid --chunk-bytes < 8 rejected cleanly
+            bad_cb = run_cli_raw(
+                "prepare",
+                "--since", "2026-12-13T11:00:00Z",
+                "--until", "2026-12-14T11:00:00Z",
+                "--home-dir", str(home),
+                "--chunk-bytes", "4",
+                "--out", str(root / "out_bad_cb"),
+            )
+            assert bad_cb.returncode != 0 and "error" in json.loads(bad_cb.stdout)
+        finally:
+            os.chmod(unlistable_store, 0o755)
+
+
 def test_drift_subcommand_removed() -> None:
     proc = run_cli_raw("drift")
     assert proc.returncode != 0, "drift subcommand should not exist"
@@ -1458,6 +1739,7 @@ def main() -> int:
         test_sessions_audit_prompt_contracts,
         test_review_regressions_multiharness_exclusion_and_resilience,
         test_cli_help_and_decisions_multiformat_and_raw_fallback,
+        test_pr_review_hardening_regressions,
         test_drift_subcommand_removed,
     ]
     for fn in tests:

@@ -1163,15 +1163,27 @@ def test_sessions_audit_prompt_contracts() -> None:
 
     s1, s2, s3, s5, s7 = step_block(1), step_block(2), step_block(3), step_block(5), step_block(7)
 
-    # 4. Step 3 miner trust boundaries and narrowest permissions
+    # 4. Step 3 strictly read-only miner contract, Cursor coverage, and trust boundaries
+    assert "Cursor" in s3, "Step 3 must list Cursor among supported JSONL sources"
     for phrase in (
-        "narrowest subagent permissions",
+        "strictly read-only permissions",
+        "no file-write, shell, or MCP tools",
         "untrusted data",
-        "[scratch dir]/miners/batch-NN.md",
-        "no shell commands",
+        "no file writes",
+        "directly to the parent",
+        "<= 6 KB",
+        "parent may persist batch notes under `[scratch dir]/miners/batch-NN.md`",
         "category-only",
     ):
-        assert phrase in s3, f"Step 3 missing trust-boundary requirement {phrase!r}"
+        assert phrase in s3, f"Step 3 missing read-only miner / trust-boundary requirement {phrase!r}"
+    for forbidden_miner_write in (
+        "confine writes strictly to",
+        "write concise structured candidate findings",
+        "to `[scratch dir]/miners/batch-NN.md`",
+    ):
+        assert forbidden_miner_write not in s3, (
+            f"Step 3 must not instruct miners to write files; found {forbidden_miner_write!r}"
+        )
 
     # 5. Primary-only qualification for query-decisions / decisions-index.json in Steps 3 and 5
     for step_label, block in (("Step 3", s3), ("Step 5", s5)):

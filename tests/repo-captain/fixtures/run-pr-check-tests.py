@@ -788,11 +788,16 @@ if sys.argv[0].endswith("systemctl"):
         if mode == "async-timeout" and (stub / "launch-on-stop").exists():
             # Race a late launch against a failed stop. Only the final scan can retire it.
             command = json.loads((stub / "argv.json").read_text())
+            launch_env = json.loads((stub / "launch-env.json").read_text())
             child = subprocess.Popen(command[command.index("--") + 1:], start_new_session=True,
+                                     env={**os.environ, **launch_env},
                                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            while not Path(os.environ["state"], "wake.pid").exists() and child.poll() is None:
+            record = Path(os.environ["state"], "wake.pid")
+            while child.poll() is None:
+                if record.exists() and record.read_text().strip() == str(child.pid):
+                    (stub / "late").write_text(str(child.pid))
+                    break
                 time.sleep(0.01)
-            (stub / "late").write_text(str(child.pid))
             sys.exit(1)
     else:
         sys.exit(2)
@@ -822,6 +827,9 @@ if mode == "async-ok":
     delay = "import os, sys, time; time.sleep(0.5); os.execv(sys.argv[1], sys.argv[1:])"
     subprocess.Popen([sys.executable, "-c", delay, *args], start_new_session=True)
     sys.exit(0)
+if mode == "async-timeout" and (stub / "launch-on-stop").exists():
+    keys = ("WAKE_STATE", "WAKE_TARGET", "PR_CHECK", "PR_REPO", "PR_OPERATOR")
+    (stub / "launch-env.json").write_text(json.dumps({key: os.environ[key] for key in keys}))
 if mode in ("async-timeout", "failed"):
     sys.exit(0)
 os.execv(args[0], args)

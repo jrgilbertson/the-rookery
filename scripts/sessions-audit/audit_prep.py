@@ -25,6 +25,7 @@ import re
 import sqlite3
 import stat
 from collections import Counter, defaultdict
+from collections.abc import Iterator
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -112,6 +113,9 @@ RESERVED_WS_WORDS = frozenset(
 NON_REPO_PREFIXES = frozenset({"runs", "sessions-audit", "http", "https", "file", "tmp", "var", "etc", "home", "users", "usr", "opt"})
 NON_REPO_SUFFIXES = (".md", ".json", ".jsonl", ".db", ".py", ".sh", ".txt", ".log", ".yaml", ".yml")
 MAX_REPORT_UNREAD = 20
+ASSISTANT_FRICTION_CLIP = 230
+ASSISTANT_OUTCOME_CLIP = 150
+AGY_STEP_TYPES = frozenset({"SYSTEM_MESSAGE", "USER_INPUT", "PLANNER_RESPONSE", "GENERIC"})
 ASSISTANT_AUTH_OR_API_ERR_RE = re.compile(
     r"(?:OAuth token has expired|authentication_error|API Error:\s*40[13]|"
     r"Please run /login|Invalid API key|Failed to authenticate)",
@@ -1163,7 +1167,9 @@ def extract_antigravity_windowed(
             if kind == "PLANNER_RESPONSE" and step.get("content"):
                 flush_tools()
                 txt = str(step["content"])
-                events.append(("assistant", f"[assistant {ts_s}] {clip(txt, 150)}", bool(FRICTION_RE.search(txt))))
+                is_fric = bool(FRICTION_RE.search(txt))
+                cap = ASSISTANT_FRICTION_CLIP if is_fric else ASSISTANT_OUTCOME_CLIP
+                events.append(("assistant", f"[assistant {ts_s}] {clip(txt, cap)}", is_fric))
             failed = agy_failure(step)
             if failed is not None:
                 flush_tools()
@@ -1251,7 +1257,9 @@ def extract_generic_jsonl_windowed(transcript_path: Path, since_dt: datetime, un
         txt = raw_text.strip()
         if txt:
             flush_tools()
-            events.append(("assistant", f"[{ts_s}] [assistant] {clip(txt, 150)}", bool(FRICTION_RE.search(txt))))
+            is_fric = bool(FRICTION_RE.search(txt))
+            cap = ASSISTANT_FRICTION_CLIP if is_fric else ASSISTANT_OUTCOME_CLIP
+            events.append(("assistant", f"[{ts_s}] [assistant] {clip(txt, cap)}", is_fric))
 
     with transcript_path.open("r", encoding="utf-8", errors="replace") as fh:
         for raw in fh:
@@ -1480,12 +1488,80 @@ def cross_check_orca_journal(
     return {"status": "checked", "in_window_sessions": in_win, "matched": matched, "unmatched_count": len(unmatched), "unmatched": unmatched}
 
 
+def iter_jsonl_files(root: Path) -> Iterator[Path]:
+    """Walk root following directory symlinks while guarding cycles and dangling links."""
+    try:
+        root_st = os.stat(root)
+    except OSError:
+        return
+    if not stat.S_ISDIR(root_st.st_mode):
+        return
+    visited_dirs: set[tuple[int, int] | str] = {
+        (root_st.st_dev, root_st.st_ino) if root_st.st_ino else safe_real(root)
+    }
+    for dirpath, dirnames, filenames in os.walk(root, followlinks=True):
+        kept_dirs: list[str] = []
+        for dname in sorted(dirnames):
+            cand = Path(dirpath) / dname
+            try:
+                dst = os.stat(cand)
+            except OSError:
+                continue
+            if not stat.S_ISDIR(dst.st_mode):
+                continue
+            key: tuple[int, int] | str = (dst.st_dev, dst.st_ino) if dst.st_ino else safe_real(cand)
+            if key in visited_dirs:
+                continue
+            visited_dirs.add(key)
+            kept_dirs.append(dname)
+        dirnames[:] = kept_dirs
+        for fname in sorted(filenames):
+            if fname.endswith(".jsonl"):
+                yield Path(dirpath) / fname
+
+
+def _is_antigravity_jsonl(path: Path) -> bool:
+    checked = 0
+    try:
+        with path.open("r", encoding="utf-8", errors="replace") as fh:
+            for raw in fh:
+                if not raw.strip():
+                    continue
+                try:
+                    obj = json.loads(raw)
+                except json.JSONDecodeError:
+                    continue
+                if not isinstance(obj, dict):
+                    continue
+                checked += 1
+                otype = obj.get("type")
+                if (isinstance(obj.get("step_index"), int) and isinstance(otype, str)) or (
+                    isinstance(otype, str) and otype in AGY_STEP_TYPES
+                ):
+                    return True
+                if checked >= 20:
+                    break
+    except OSError:
+        return False
+    return False
+
+
+def _entry_has_signal(entry: dict[str, Any]) -> bool:
+    if entry["error_count"] > 0 or entry.get("friction_hits", 0) >= 2:
+        return True
+    return any(cnt >= 25 for _, cnt in (entry.get("high_tools") or []))
+
+
 def session_has_signal(sess: dict[str, Any]) -> bool:
-    if sess["error_count"] > 0 or sess.get("friction_hits", 0) >= 2:
+    if _entry_has_signal(sess):
         return True
-    if any(cnt >= 25 for _, cnt in (sess.get("high_tools") or [])):
-        return True
-    return any(c["error_count"] > 0 or any(cnt >= 25 for _, cnt in (c.get("high_tools") or [])) for c in sess.get("children", []))
+    return any(_entry_has_signal(c) for c in sess.get("children", []))
+
+
+def _code_fence_block(text: str, info: str = "text") -> str:
+    max_run = max((len(m.group(0)) for m in re.finditer(r"`+", text)), default=0)
+    fence = "`" * max(3, max_run + 1)
+    return f"{fence}{info}\n{text}\n{fence}"
 
 
 def render_session_block(sess: dict[str, Any]) -> str:
@@ -1506,20 +1582,22 @@ def render_session_block(sess: dict[str, Any]) -> str:
         hdr.append(f"- trunc_err_steps={sess['truncated_error_steps']} full=`{sess['full_transcript_path']}`")
     parts = ["\n".join(hdr)]
     if sess["skeleton_text"]:
-        parts.append("```text\n" + sess["skeleton_text"] + "\n```")
+        parts.append(_code_fence_block(sess["skeleton_text"]))
 
     clean_kids: list[dict[str, Any]] = []
     for child in sess.get("children", []):
-        if child["error_count"] == 0 and not any(cnt >= 25 for _, cnt in (child.get("high_tools") or [])):
+        if not _entry_has_signal(child):
             clean_kids.append(child)
             continue
-        cp = [f"### Child `{child['session_id']}` (ev={child['in_window_steps']}, err={child['error_count']})"]
+        fric = child.get("friction_hits", 0)
+        fric_s = f", fric={fric}" if fric > 0 else ""
+        cp = [f"### Child `{child['session_id']}` (ev={child['in_window_steps']}, err={child['error_count']}{fric_s})"]
         if child.get("high_tools"):
             cp.append("- tools=" + ",".join(f"{n}:{c}x" for n, c in child["high_tools"]))
         if child.get("top_errors"):
             cp.append("- top_err=" + "; ".join(f"{c}x `{s}`" for s, c in child["top_errors"][:4]))
         if child["skeleton_text"]:
-            cp.append("```text\n" + child["skeleton_text"] + "\n```")
+            cp.append(_code_fence_block(child["skeleton_text"]))
         parts.append("\n".join(cp))
     if clean_kids:
         if len(clean_kids) <= 3:
@@ -1664,13 +1742,18 @@ def _run_prepare(
 
     exclude_ids = set(args.exclude_session or [])
     exclude_paths = {safe_real(p) for p in (args.exclude_path or [])}
+    inherited_raw: list[tuple[str, str]] = []
     inherited: set[str] = set()
     if args.unread_file and Path(args.unread_file).is_file():
-        inherited = {
-            safe_real(s)
-            for ln in Path(args.unread_file).read_text(encoding="utf-8", errors="replace").splitlines()
-            if (s := ln.strip()) and not s.startswith("#")
-        }
+        for ln in Path(args.unread_file).read_text(encoding="utf-8", errors="replace").splitlines():
+            s = ln.strip()
+            if not s or s.startswith("#"):
+                continue
+            rp = safe_real(s)
+            if rp not in inherited:
+                inherited.add(rp)
+                inherited_raw.append((s, rp))
+    unbounded_since = datetime.min.replace(tzinfo=timezone.utc)
 
     harness_status: dict[str, dict[str, Any]] = {}
     discovered: set[str] = set()
@@ -1711,8 +1794,12 @@ def _run_prepare(
                 tpath = compact_p if compact_p.is_file() else (full_p if full_p.is_file() else None)
                 last_dt = parse_timestamp(rm.get("last_modified_time"))
                 if tpath is not None:
-                    mt = datetime.fromtimestamp(tpath.stat().st_mtime, timezone.utc)
-                    last_dt = mt if last_dt is None or mt > last_dt else last_dt
+                    try:
+                        mt = datetime.fromtimestamp(tpath.stat().st_mtime, timezone.utc)
+                    except OSError:
+                        tpath = None
+                    else:
+                        last_dt = mt if last_dt is None or mt > last_dt else last_dt
                 real_t = safe_real(tpath) if tpath else ""
                 is_inh = bool(real_t and real_t in inherited)
                 if not is_inh and (last_dt is None or last_dt < since_dt):
@@ -1735,7 +1822,8 @@ def _run_prepare(
                             cwd = file_uri_to_path(u0) if u0.startswith("file://") else u0
                     except json.JSONDecodeError:
                         pass
-                ext = extract_antigravity_windowed(tpath, since_dt, until_dt, full_p if full_p.is_file() else None)
+                eff_since = unbounded_since if is_inh else since_dt
+                ext = extract_antigravity_windowed(tpath, eff_since, until_dt, full_p if full_p.is_file() else None)
                 if not is_inh and ext["in_window_steps"] == 0:
                     continue
                 ex_r = detect_exclusion_reason(cid, ext["first_user_preview"], exclude_ids, exclude_paths, real_t)
@@ -1765,17 +1853,22 @@ def _run_prepare(
             continue
         found = 0
         for st in h_stores:
-            for fp in st.rglob("*.jsonl"):
-                if not fp.is_file() or (harness == "grok" and fp.stem in GROK_NON_SESSION_STEMS):
+            for fp in iter_jsonl_files(st):
+                try:
+                    fp_st = fp.stat()
+                except OSError:
+                    continue
+                if not stat.S_ISREG(fp_st.st_mode) or (harness == "grok" and fp.stem in GROK_NON_SESSION_STEMS):
                     continue
                 real_f = safe_real(fp)
                 if real_f in seen_files:
                     continue
                 is_inh = real_f in inherited
-                if not is_inh and datetime.fromtimestamp(fp.stat().st_mtime, timezone.utc) < since_dt:
+                if not is_inh and datetime.fromtimestamp(fp_st.st_mtime, timezone.utc) < since_dt:
                     continue
                 seen_files.add(real_f)
-                ext = extract_generic_jsonl_windowed(fp, since_dt, until_dt)
+                eff_since = unbounded_since if is_inh else since_dt
+                ext = extract_generic_jsonl_windowed(fp, eff_since, until_dt)
                 sid = ext.get("canonical_id") or fp.stem
                 discovered.update((sid, fp.stem))
                 if (not is_inh and ext["in_window_steps"] == 0) or ext["total_lines"] == 0:
@@ -1792,6 +1885,62 @@ def _run_prepare(
                 else:
                     raw_sessions[sid] = entry
         harness_status[harness] = {"status": "searched", "stores": len(h_stores), "found": found}
+
+    # 3. Direct ingestion for --unread-file inherited paths not visited during store walks
+    for raw_p, real_p in inherited_raw:
+        if real_p in seen_files:
+            continue
+        p = Path(raw_p).expanduser()
+        try:
+            exists_file = p.is_file()
+        except OSError:
+            exists_file = False
+        if not exists_file:
+            present_unread.append({"path": raw_p, "harness": "inherited", "reason": "inherited_path_missing_or_purged"})
+            continue
+        if p.suffix.lower() != ".jsonl":
+            present_unread.append({"path": raw_p, "harness": "inherited", "reason": "non_jsonl_inherited_path"})
+            continue
+        seen_files.add(real_p)
+        if _is_antigravity_jsonl(p):
+            sib_full = p.parent / "transcript_full.jsonl"
+            full_arg = sib_full if sib_full.is_file() and safe_real(sib_full) != real_p else None
+            ext = extract_antigravity_windowed(p, unbounded_since, until_dt, full_arg)
+            if p.parent.name == "logs" and p.parent.parent.name == ".system_generated" and p.parent.parent.parent.name:
+                sid = p.parent.parent.parent.name
+            else:
+                sid = p.stem
+            inh_harness = "antigravity"
+            inh_cwd, inh_branch, inh_pid = "", "", None
+        else:
+            ext = extract_generic_jsonl_windowed(p, unbounded_since, until_dt)
+            sid = ext.get("canonical_id") or p.stem
+            inh_harness = "inherited"
+            inh_cwd = ext.get("cwd", "")
+            inh_branch = ext.get("branch", "")
+            inh_pid = ext.get("meta_parent_id")
+        discovered.update((sid, p.stem))
+        if ext["total_lines"] == 0:
+            continue
+        ex_r = detect_exclusion_reason(sid, ext["first_user_preview"], exclude_ids, exclude_paths, real_p)
+        if ex_r:
+            excluded.append({"session_id": sid, "harness": inh_harness, "reason": ex_r})
+            continue
+        entry = {
+            "session_id": sid,
+            "harness": inh_harness,
+            "file": real_p,
+            "cwd": inh_cwd,
+            "branch": inh_branch,
+            "parent_id": inh_pid,
+            "child_count": 0,
+            "children": [],
+            **ext,
+        }
+        if inh_pid:
+            children_by_parent[inh_pid].append(entry)
+        else:
+            raw_sessions[sid] = entry
 
     codex_arch = home / ".codex" / "archived_sessions"
     if codex_arch.is_dir() and any(codex_arch.iterdir()):
@@ -1862,8 +2011,10 @@ def _run_prepare(
                     "matched": journal["matched"],
                     "unmatched_count": journal["unmatched_count"],
                     "unmatched_sample": journal["unmatched"][:10],
+                    "unmatched_truncated": len(journal["unmatched"]) > 10,
                 },
                 "present_unread_sample": present_unread[:10],
+                "present_unread_truncated": len(present_unread) > 10,
                 "excluded_summary": dict(Counter(e["reason"] for e in excluded)),
                 "batches": batches,
             },

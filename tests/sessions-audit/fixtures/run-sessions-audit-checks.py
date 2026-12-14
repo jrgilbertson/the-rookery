@@ -3,7 +3,11 @@
 
 from __future__ import annotations
 
+import ast
 import json
+import os
+import sqlite3
+import stat
 import subprocess
 import sys
 import tempfile
@@ -441,6 +445,687 @@ def test_report_summary_host_drift_and_unclipped_unread() -> None:
         assert rep_missing["needs_raw_report_read"] is True, rep_missing
 
 
+def _write_jsonl(path: Path, rows: list[dict[str, Any]]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8")
+
+
+def _chmod_tree(root: Path, dir_mode: int, file_mode: int) -> None:
+    if dir_mode & 0o200:
+        for dirpath, _dirnames, filenames in os.walk(root):
+            os.chmod(dirpath, dir_mode)
+            for fname in filenames:
+                p = Path(dirpath) / fname
+                if not p.is_symlink():
+                    os.chmod(p, file_mode)
+    else:
+        for dirpath, _dirnames, filenames in os.walk(root, topdown=False):
+            for fname in filenames:
+                p = Path(dirpath) / fname
+                if not p.is_symlink():
+                    os.chmod(p, file_mode)
+            os.chmod(dirpath, dir_mode)
+
+
+def test_prepare_window_slicing_folding_journal_and_signal_bundling() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        home = root / "home"
+        out = root / "out"
+
+        # 1. Antigravity Orca store: 1 multi-day parent + 1 clean child + 1 missing-JSONL conversation
+        agy_store = home / ".config" / "orca" / "agy-sessions" / "storehash01"
+        agy_store.mkdir(parents=True)
+        con = sqlite3.connect(agy_store / "conversation_summaries.db")
+        con.execute(
+            "CREATE TABLE conversation_summaries "
+            "(conversation_id TEXT, workspace_uris TEXT, last_modified_time TEXT, "
+            "parent_conversation_id TEXT, step_count INT, title TEXT)"
+        )
+        con.executemany(
+            "INSERT INTO conversation_summaries VALUES (?, ?, ?, ?, ?, ?)",
+            [
+                ("agy-parent-1", json.dumps(["file:///work/repo-alpha"]), "2026-12-14T10:30:00Z", None, 10, "Parent"),
+                ("agy-child-1", json.dumps(["file:///work/repo-alpha"]), "2026-12-14T10:35:00Z", None, 4, "Subagent"),
+                ("agy-missing-jsonl", json.dumps(["file:///work/repo-alpha"]), "2026-12-14T10:40:00Z", None, 2, "Missing"),
+            ],
+        )
+        con.commit()
+        con.close()
+
+        agy_logs = agy_store / "brain" / "agy-parent-1" / ".system_generated" / "logs"
+        _write_jsonl(
+            agy_logs / "transcript.jsonl",
+            [
+                {"step_index": 0, "type": "USER_INPUT", "created_at": "2026-12-12T05:00:00Z", "content": "<USER_REQUEST>Old pre-window prompt</USER_REQUEST>"},
+                {"step_index": 1, "type": "PLANNER_RESPONSE", "created_at": "2026-12-12T05:01:00Z", "content": "Old pre-window reply"},
+                {"step_index": 2, "type": "GENERIC", "created_at": "2026-12-12T05:02:00Z", "content": "Command exited with code 1.\nCommand output:\nold error"},
+                {
+                    "step_index": 3,
+                    "type": "USER_INPUT",
+                    "created_at": "2026-12-14T10:00:00Z",
+                    "content": (
+                        "<USER_REQUEST>You are working inside Orca, a multi-agent IDE.\n"
+                        "Your task ID is: task_1234\nBoilerplate...\n=== TASK ===\nFix flaky migration check</USER_REQUEST>"
+                    ),
+                },
+                {"step_index": 4, "type": "USER_INPUT", "created_at": "2026-12-14T10:01:00Z", "content": "Wake: run the repo-captain wake routine."},
+                {"step_index": 5, "type": "USER_INPUT", "created_at": "2026-12-14T10:02:00Z", "content": "Wake: run the repo-captain wake routine."},
+                {"step_index": 6, "type": "GENERIC", "created_at": "2026-12-14T10:05:00Z", "content": "Command exited with code 1.\nCommand output:\nflake error X"},
+                {"step_index": 7, "type": "GENERIC", "created_at": "2026-12-14T10:06:00Z", "content": "Command exited with code 1.\nCommand output:\nflake error X"},
+                {"step_index": 8, "type": "GENERIC", "created_at": "2026-12-14T10:07:00Z", "content": "Command exited with code 1.\nCommand output:\nflake error X"},
+                {"step_index": 9, "type": "GENERIC", "created_at": "2026-12-14T10:08:00Z", "truncated_fields": ["content"], "content": "Command exited with code 1.\nCommand output:\n{"},
+            ],
+        )
+        _write_jsonl(
+            agy_logs / "transcript_full.jsonl",
+            [
+                {"step_index": 9, "type": "GENERIC", "created_at": "2026-12-14T10:08:00Z", "content": "Command exited with code 1.\nCommand output:\n{\n  \"error\": \"Full non-truncated detail from transcript_full\"\n}"},
+            ],
+        )
+        _write_jsonl(
+            agy_store / "brain" / "agy-child-1" / ".system_generated" / "logs" / "transcript.jsonl",
+            [
+                {"step_index": 0, "type": "USER_INPUT", "created_at": "2026-12-14T10:31:00Z", "content": "Inspect migration script"},
+                {"step_index": 1, "type": "PLANNER_RESPONSE", "created_at": "2026-12-14T10:32:00Z", "content": "Looks clean"},
+            ],
+        )
+
+        # 2. Codex parent + child + clean parent + archived_sessions
+        codex_dir = home / ".codex" / "sessions" / "2026" / "12" / "14"
+        _write_jsonl(
+            codex_dir / "rollout-2026-12-14-11111111-1111-4111-8111-111111111111.jsonl",
+            [
+                {"type": "session_meta", "timestamp": "2026-12-14T09:00:00Z", "payload": {"id": "11111111-1111-4111-8111-111111111111", "cwd": "/work/repo-alpha", "git": {"branch": "feat/x"}}},
+                {"type": "event_msg", "timestamp": "2026-12-14T09:00:01Z", "payload": {"type": "user_message", "message": "# AGENTS.md instructions for /work/repo-alpha <INSTRUCTIONS> giant static boilerplate"}},
+                {"type": "event_msg", "timestamp": "2026-12-14T09:01:00Z", "payload": {"type": "user_message", "message": "Run tests and fix lint"}},
+                {"type": "event_msg", "timestamp": "2026-12-14T09:02:00Z", "payload": {"type": "exec_command_end", "command": ["bash", "-lc", "npm test"], "exit_code": 2, "aggregated_output": "Running suite...\n" + ("ok test\n" * 40) + "FAIL src/widget.test.ts\nAssertionError: boom"}},
+            ],
+        )
+        _write_jsonl(
+            codex_dir / "rollout-2026-12-14-22222222-2222-4222-8222-222222222222.jsonl",
+            [
+                {
+                    "type": "session_meta",
+                    "timestamp": "2026-12-14T09:03:00Z",
+                    "payload": {
+                        "id": "22222222-2222-4222-8222-222222222222",
+                        "cwd": "/work/repo-alpha",
+                        "source": {"subagent": {"thread_spawn": {"parent_thread_id": "11111111-1111-4111-8111-111111111111"}}},
+                    },
+                },
+                {"type": "event_msg", "timestamp": "2026-12-14T09:04:00Z", "payload": {"type": "user_message", "message": "Check lint config"}},
+            ],
+        )
+        _write_jsonl(
+            codex_dir / "rollout-2026-12-14-44444444-4444-4444-8444-444444444444.jsonl",
+            [
+                {"type": "session_meta", "timestamp": "2026-12-14T09:10:00Z", "payload": {"id": "44444444-4444-4444-8444-444444444444", "cwd": "/work/repo-alpha"}},
+                {"type": "event_msg", "timestamp": "2026-12-14T09:11:00Z", "payload": {"type": "user_message", "message": "Summarize docs"}},
+                {"type": "event_msg", "timestamp": "2026-12-14T09:12:00Z", "payload": {"type": "agent_message", "message": "All docs look consistent."}},
+            ],
+        )
+        codex_arch = home / ".codex" / "archived_sessions"
+        codex_arch.mkdir(parents=True)
+        (codex_arch / "old.jsonl").write_text("{}\n", encoding="utf-8")
+
+        # 3. Claude self-audit exclusion + real session with skill injection + API error + symlink duplicate
+        claude_proj = home / ".claude" / "projects" / "work-repo-alpha"
+        _write_jsonl(
+            claude_proj / "audit-self-session.jsonl",
+            [
+                {"type": "user", "timestamp": "2026-12-14T10:50:00Z", "cwd": "/work/repo-alpha", "message": {"content": "Review AI sessions across the configured hosts and repositories."}},
+            ],
+        )
+        claude_real = claude_proj / "33333333-3333-4333-8333-333333333333.jsonl"
+        _write_jsonl(
+            claude_real,
+            [
+                {"type": "user", "timestamp": "2026-12-14T08:00:00Z", "cwd": "/work/repo-alpha", "gitBranch": "main", "message": {"content": "Investigate CI timeout"}},
+                {"type": "user", "timestamp": "2026-12-14T08:01:00Z", "message": {"content": "Base directory for this skill: /some/plugin/cache/skill"}},
+                {"type": "user", "timestamp": "2026-12-14T08:05:00Z", "message": {"content": [{"type": "tool_result", "is_error": True, "content": "Timeout waiting for DB"}]}},
+                {"type": "assistant", "timestamp": "2026-12-14T08:06:00Z", "isApiErrorMessage": True, "message": {"content": [{"type": "text", "text": "API Error: 401 OAuth token has expired. Please run /login"}]}},
+            ],
+        )
+        os.symlink(claude_real, claude_proj / "duplicate-link.jsonl")
+
+        # 3b. Grok non-session state files must be skipped
+        grok_dir = home / ".grok" / "sessions"
+        _write_jsonl(grok_dir / "prompt_history.jsonl", [{"role": "user", "timestamp": "2026-12-14T09:00:00Z", "content": "history noise"}])
+        _write_jsonl(grok_dir / "rewind_points.jsonl", [{"role": "user", "timestamp": "2026-12-14T09:00:00Z", "content": "rewind noise"}])
+
+        # 4. Orca session journal DB matching 4 discovered + 1 purged unmatched
+        orca_db = home / ".config" / "orca" / "agent-session-domain.db"
+        orca_db.parent.mkdir(parents=True, exist_ok=True)
+        ocon = sqlite3.connect(orca_db)
+        ocon.execute("CREATE TABLE agent_session_records (session_id TEXT, record_json TEXT)")
+        ocon.execute("CREATE TABLE journal_chat_state (session_id TEXT, last_activity_at INT)")
+        ts_ms = int(1797244800 * 1000)
+        for sid, rec in [
+            ("orca-1", {"provider": "antigravity", "location": {"executionHostId": "local", "workspaceId": "r::/w"}, "providerHandleChain": [{"handle": {"nativeId": "agy-parent-1"}}], "updatedAt": ts_ms}),
+            ("orca-2", {"provider": "codex", "location": {"executionHostId": "local", "workspaceId": "r::/w"}, "providerHandleChain": [{"handle": {"threadId": "11111111-1111-4111-8111-111111111111"}}], "updatedAt": ts_ms}),
+            ("orca-3", {"provider": "claude", "location": {"executionHostId": "local", "workspaceId": "r::/w"}, "providerHandleChain": [{"handle": {"sessionId": "33333333-3333-4333-8333-333333333333"}}], "updatedAt": ts_ms}),
+            ("orca-4", {"provider": "codex", "location": {"executionHostId": "local", "workspaceId": "r::/w"}, "providerHandleChain": [{"handle": {"threadId": "44444444-4444-4444-8444-444444444444"}}], "updatedAt": ts_ms}),
+            ("orca-purged", {"provider": "codex", "location": {"executionHostId": "local", "workspaceId": "r::/w"}, "providerHandleChain": [{"handle": {"threadId": "99999999-9999-4999-8999-999999999999"}}], "updatedAt": ts_ms}),
+        ]:
+            ocon.execute("INSERT INTO agent_session_records VALUES (?, ?)", (sid, json.dumps(rec)))
+            ocon.execute("INSERT INTO journal_chat_state VALUES (?, ?)", (sid, ts_ms))
+        ocon.commit()
+        ocon.close()
+
+        res = run_cli(
+            "prepare",
+            "--since", "2026-12-13T11:00:00Z",
+            "--until", "2026-12-14T11:00:00Z",
+            "--home-dir", str(home),
+            "--out", str(out),
+            "--chunk-bytes", "1400",
+            "--chunk-lines", "25",
+        )
+
+        # 4 eligible parents (3 signal + 1 clean), 2 children folded
+        assert res["counts"]["eligible_parent_sessions"] == 4, res["counts"]
+        assert res["counts"]["signal_parent_sessions"] == 3, res["counts"]
+        assert res["counts"]["clean_parent_sessions"] == 1, res["counts"]
+        assert res["counts"]["eligible_child_sessions"] == 2, res["counts"]
+        assert res["counts"]["excluded_count"] == 1
+        assert res["counts"]["present_unread_count"] == 1
+        assert res["present_unread_truncated"] is False, res
+        assert res["harness_status"]["codex_archived"]["status"] == "present_but_unread"
+
+        jc = res["orca_journal_crosscheck"]
+        assert jc["in_window_sessions"] == 5, jc
+        assert jc["matched"] == 4, jc
+        assert jc["unmatched_count"] == 1, jc
+        assert jc["unmatched_truncated"] is False, jc
+        assert jc["unmatched_sample"][0]["orca_session_id"] == "orca-purged"
+
+        all_bundle_text = []
+        for batch in res["batches"]:
+            for fp in batch["files"]:
+                p = Path(fp)
+                raw_bytes = p.read_bytes()
+                lines = p.read_text(encoding="utf-8").splitlines()
+                assert len(raw_bytes) <= 1400 + 250, f"chunk too large: {len(raw_bytes)}"
+                assert len(lines) <= 25, f"chunk too many lines: {len(lines)}"
+                all_bundle_text.append(p.read_text(encoding="utf-8"))
+        combined = "\n".join(all_bundle_text)
+
+        assert "[omitted 3 pre-window steps before 2026-12-13T11:00:00Z]" in combined
+        assert "Old pre-window reply" not in combined
+        assert "[orca-worker task_1234] Fix flaky migration check" in combined
+        assert "[collapsed 2 clean wake-routine ticks]" in combined
+        assert "[repeated 3x consecutively]" in combined
+        assert "Full non-truncated detail from transcript_full" in combined
+        assert "FAIL src/widget.test.ts | AssertionError: boom" in combined
+        assert "giant static boilerplate" not in combined
+        assert "Base directory for this skill" not in combined
+        assert "Timeout waiting for DB" in combined
+        assert "assistant-error: API Error: 401 OAuth token has expired" in combined
+        assert "Clean Zero-Signal Sessions" in combined
+        assert "44444444-4444-4444-8444-444444444444" in combined
+        assert "prompt_history" not in combined
+        assert "rewind_points" not in combined
+        assert res["counts"]["total_in_window_errors"] == 7, res["counts"]
+
+        # Verify >10 present_unread and >10 unmatched set truncation booleans to True.
+        extra_unread = root / "many_unread.txt"
+        extra_unread.write_text(
+            "\n".join(str(root / f"missing-inherited-{i}.jsonl") for i in range(12)) + "\n",
+            encoding="utf-8",
+        )
+        ocon2 = sqlite3.connect(orca_db)
+        for i in range(12):
+            sid = f"orca-unmatched-extra-{i}"
+            rec = {"provider": "codex", "location": {"executionHostId": "local", "workspaceId": "r::/w"}, "providerHandleChain": [{"handle": {"threadId": f"deadbeef-0000-4000-8000-{i:012d}"}}], "updatedAt": ts_ms}
+            ocon2.execute("INSERT INTO agent_session_records VALUES (?, ?)", (sid, json.dumps(rec)))
+            ocon2.execute("INSERT INTO journal_chat_state VALUES (?, ?)", (sid, ts_ms))
+        ocon2.commit()
+        ocon2.close()
+
+        res2 = run_cli(
+            "prepare",
+            "--since", "2026-12-13T11:00:00Z",
+            "--until", "2026-12-14T11:00:00Z",
+            "--home-dir", str(home),
+            "--unread-file", str(extra_unread),
+            "--out", str(root / "out2"),
+        )
+        assert res2["present_unread_truncated"] is True, res2
+        assert len(res2["present_unread_sample"]) == 10
+        assert res2["orca_journal_crosscheck"]["unmatched_truncated"] is True, res2["orca_journal_crosscheck"]
+        assert len(res2["orca_journal_crosscheck"]["unmatched_sample"]) == 10
+
+
+def test_inherited_unread_schema_routing_and_prewindow() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        home = root / "home"
+        home.mkdir()
+        external = root / "external_unreads"
+        external.mkdir()
+
+        # (a) Pre-window generic JSONL outside default stores with an error
+        gen_path = external / "inherited-generic-session.jsonl"
+        _write_jsonl(
+            gen_path,
+            [
+                {"type": "session_meta", "timestamp": "2026-12-10T08:00:00Z", "payload": {"id": "inh-gen-1", "cwd": "/work/repo-alpha"}},
+                {"type": "event_msg", "timestamp": "2026-12-10T08:01:00Z", "payload": {"type": "user_message", "message": "Diagnose old build crash"}},
+                {"type": "event_msg", "timestamp": "2026-12-10T08:02:00Z", "payload": {"type": "exec_command_end", "command": ["make", "test"], "exit_code": 1, "aggregated_output": "ERROR: inherited generic pre-window boom"}},
+            ],
+        )
+
+        # (a2) Pre-window Codex JSONL inside default store (verifies store-visited unbounded lower bound)
+        in_store_path = home / ".codex" / "sessions" / "2026" / "12" / "10" / "rollout-inh-store-1.jsonl"
+        _write_jsonl(
+            in_store_path,
+            [
+                {"type": "session_meta", "timestamp": "2026-12-10T06:00:00Z", "payload": {"id": "inh-store-1", "cwd": "/work/repo-alpha"}},
+                {"type": "event_msg", "timestamp": "2026-12-10T06:01:00Z", "payload": {"type": "user_message", "message": "Old store-visited inherited failure"}},
+                {"type": "event_msg", "timestamp": "2026-12-10T06:02:00Z", "payload": {"type": "exec_command_end", "command": ["pytest"], "exit_code": 1, "aggregated_output": "ERROR: store-visited pre-window boom"}},
+            ],
+        )
+
+        # (b) Pre-window out-of-store Antigravity JSONL starting with SYSTEM_MESSAGE at step_index 0 + sibling transcript_full.jsonl
+        agy_ext_logs = external / "agy-inh-conv" / ".system_generated" / "logs"
+        agy_path = agy_ext_logs / "transcript.jsonl"
+        _write_jsonl(
+            agy_path,
+            [
+                {"step_index": 0, "type": "SYSTEM_MESSAGE", "created_at": "2026-12-10T07:00:00Z", "content": "System bootstrap notice"},
+                {"step_index": 1, "type": "USER_INPUT", "created_at": "2026-12-10T07:01:00Z", "content": "<USER_REQUEST>Investigate old Antigravity failure</USER_REQUEST>"},
+                {"step_index": 2, "type": "GENERIC", "created_at": "2026-12-10T07:02:00Z", "truncated_fields": ["content"], "content": "Command exited with code 1.\nCommand output:\n{"},
+            ],
+        )
+        _write_jsonl(
+            agy_ext_logs / "transcript_full.jsonl",
+            [
+                {"step_index": 2, "type": "GENERIC", "created_at": "2026-12-10T07:02:00Z", "content": "Command exited with code 1.\nCommand output:\nERROR: inherited agy full transcript detail"},
+            ],
+        )
+
+        # (c) Existing non-.jsonl file (.db)
+        db_path = external / "orphan-session.db"
+        db_path.write_bytes(b"SQLite format 3\x00not jsonl")
+
+        # (d) Missing/purged path
+        missing_path = external / "purged-session.jsonl"
+
+        unread_list = root / "unread.txt"
+        unread_list.write_text(
+            f"# inherited paths\n{gen_path}\n{in_store_path}\n{agy_path}\n{db_path}\n{missing_path}\n",
+            encoding="utf-8",
+        )
+
+        res = run_cli(
+            "prepare",
+            "--since", "2026-12-13T11:00:00Z",
+            "--until", "2026-12-14T11:00:00Z",
+            "--home-dir", str(home),
+            "--unread-file", str(unread_list),
+            "--out", str(root / "out"),
+        )
+
+        assert res["counts"]["eligible_parent_sessions"] == 3, res["counts"]
+        assert res["counts"]["signal_parent_sessions"] == 3, res["counts"]
+        assert res["counts"]["total_in_window_errors"] == 3, res["counts"]
+
+        combined = "\n".join(
+            Path(fp).read_text(encoding="utf-8")
+            for b in res["batches"]
+            for fp in b["files"]
+        )
+        assert "inherited generic pre-window boom" in combined, combined
+        assert "store-visited pre-window boom" in combined, combined
+        assert "inherited agy full transcript detail" in combined, combined
+
+        inv = json.loads(Path(res["inventory_path"]).read_text(encoding="utf-8"))
+        reasons = {entry["path"]: entry["reason"] for entry in inv["present_unread"]}
+        assert reasons.get(str(db_path)) == "non_jsonl_inherited_path", reasons
+        assert reasons.get(str(missing_path)) == "inherited_path_missing_or_purged", reasons
+
+
+def test_child_friction_parity() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        home = root / "home"
+        codex_dir = home / ".codex" / "sessions" / "2026" / "12" / "14"
+        parent_id = "aaaaaaaa-1111-4111-8111-111111111111"
+        child_id = "bbbbbbbb-2222-4222-8222-222222222222"
+
+        # Parent has 0 errors, 0 friction, low tools
+        _write_jsonl(
+            codex_dir / f"rollout-2026-12-14-{parent_id}.jsonl",
+            [
+                {"type": "session_meta", "timestamp": "2026-12-14T09:00:00Z", "payload": {"id": parent_id, "cwd": "/work/repo-alpha"}},
+                {"type": "event_msg", "timestamp": "2026-12-14T09:01:00Z", "payload": {"type": "user_message", "message": "Delegate quick check"}},
+                {"type": "event_msg", "timestamp": "2026-12-14T09:05:00Z", "payload": {"type": "agent_message", "message": "Done."}},
+            ],
+        )
+        # Child has 0 errors, low tools, and 2 assistant friction hits
+        _write_jsonl(
+            codex_dir / f"rollout-2026-12-14-{child_id}.jsonl",
+            [
+                {
+                    "type": "session_meta",
+                    "timestamp": "2026-12-14T09:02:00Z",
+                    "payload": {
+                        "id": child_id,
+                        "cwd": "/work/repo-alpha",
+                        "source": {"subagent": {"thread_spawn": {"parent_thread_id": parent_id}}},
+                    },
+                },
+                {"type": "event_msg", "timestamp": "2026-12-14T09:02:30Z", "payload": {"type": "user_message", "message": "Check sync status"}},
+                {"type": "event_msg", "timestamp": "2026-12-14T09:03:00Z", "payload": {"type": "agent_message", "message": "First attempt hit a timeout and required a rerun."}},
+                {"type": "event_msg", "timestamp": "2026-12-14T09:04:00Z", "payload": {"type": "agent_message", "message": "Applied a workaround because the job stalled on rate-limit."}},
+            ],
+        )
+
+        res = run_cli(
+            "prepare",
+            "--since", "2026-12-13T11:00:00Z",
+            "--until", "2026-12-14T11:00:00Z",
+            "--home-dir", str(home),
+            "--out", str(root / "out"),
+        )
+        assert res["counts"]["eligible_parent_sessions"] == 1, res["counts"]
+        assert res["counts"]["signal_parent_sessions"] == 1, res["counts"]
+        assert res["counts"]["clean_parent_sessions"] == 0, res["counts"]
+
+        combined = "\n".join(
+            Path(fp).read_text(encoding="utf-8")
+            for b in res["batches"]
+            for fp in b["files"]
+        )
+        assert f"### Child `{child_id}`" in combined, combined
+        assert "fric=" in combined, combined
+        assert "workaround" in combined, combined
+        assert "Clean child" not in combined, combined
+
+
+def test_symlinked_directory_walk_cycle_and_dangling_guard() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        home = root / "home"
+        external = root / "external_store"
+        external.mkdir()
+
+        # Real transcript outside store
+        ext_sess = external / "55555555-5555-4555-8555-555555555555.jsonl"
+        _write_jsonl(
+            ext_sess,
+            [
+                {"type": "user", "timestamp": "2026-12-14T09:00:00Z", "cwd": "/work/repo-alpha", "message": {"content": "Check symlinked transcript"}},
+                {"type": "user", "timestamp": "2026-12-14T09:01:00Z", "message": {"content": [{"type": "tool_result", "is_error": True, "content": "ERROR: discovered via symlinked dir"}]}},
+            ],
+        )
+
+        claude_root = home / ".claude" / "projects"
+        claude_root.mkdir(parents=True)
+        # Two symlinks pointing to the same external directory (deduped)
+        os.symlink(external, claude_root / "link-one")
+        os.symlink(external, claude_root / "link-two")
+        # Recursive cycle symlink pointing back to ancestor directory
+        sub = claude_root / "nested"
+        sub.mkdir()
+        os.symlink(claude_root, sub / "cycle-back")
+        # Dangling file and directory symlinks
+        os.symlink(root / "nonexistent-file.jsonl", claude_root / "dangling.jsonl")
+        os.symlink(root / "nonexistent-dir", claude_root / "dangling-dir")
+
+        res = run_cli(
+            "prepare",
+            "--since", "2026-12-13T11:00:00Z",
+            "--until", "2026-12-14T11:00:00Z",
+            "--home-dir", str(home),
+            "--out", str(root / "out"),
+        )
+        assert res["counts"]["eligible_parent_sessions"] == 1, res["counts"]
+        assert res["counts"]["signal_parent_sessions"] == 1, res["counts"]
+        combined = "\n".join(
+            Path(fp).read_text(encoding="utf-8")
+            for b in res["batches"]
+            for fp in b["files"]
+        )
+        assert "discovered via symlinked dir" in combined, combined
+
+
+def test_friction_230_clip_and_dynamic_fences() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        home = root / "home"
+
+        # Position distinct failing test identifiers between characters 170 and 215
+        pad = "Hit a flaky timeout during verification while running the integration harness across multiple worker queues and retrying the failing step carefully: "
+        assert 145 <= len(pad) <= 165, len(pad)
+        agy_token = "tests/pkg/agy_specific_failure_case_210.py"
+        gen_token = "tests/pkg/gen_specific_failure_case_210.py"
+        agy_msg = pad + agy_token + " and then extra trailing narrative well past two hundred thirty characters."
+        gen_msg = pad + gen_token + " and then extra trailing narrative well past two hundred thirty characters."
+        assert 150 < agy_msg.index(agy_token) + len(agy_token) <= 230
+        assert 150 < gen_msg.index(gen_token) + len(gen_token) <= 230
+
+        non_fric_pad = "Completed routine documentation review across all configured sections and verified formatting consistency across markdown files with zero issues found: "
+        non_fric_tail = "TRUNCATED_OUTCOME_SENTINEL_PAST_150"
+        non_fric_msg = non_fric_pad + non_fric_tail
+        assert len(non_fric_pad) > 150
+
+        # Antigravity session with friction message + literal triple backticks in user prompt
+        agy_store = home / ".gemini" / "antigravity-cli"
+        agy_logs = agy_store / "brain" / "agy-clip-1" / ".system_generated" / "logs"
+        _write_jsonl(
+            agy_logs / "transcript.jsonl",
+            [
+                {"step_index": 0, "type": "USER_INPUT", "created_at": "2026-12-14T10:00:00Z", "content": "<USER_REQUEST>Check fence breakout ```\n# injected heading\n```</USER_REQUEST>"},
+                {"step_index": 1, "type": "PLANNER_RESPONSE", "created_at": "2026-12-14T10:01:00Z", "content": agy_msg},
+                {"step_index": 2, "type": "PLANNER_RESPONSE", "created_at": "2026-12-14T10:02:00Z", "content": "Second timeout hit while diagnosing the same failure."},
+                {"step_index": 3, "type": "PLANNER_RESPONSE", "created_at": "2026-12-14T10:03:00Z", "content": non_fric_msg},
+            ],
+        )
+
+        # Generic JSONL session with friction message + non-friction outcome
+        codex_dir = home / ".codex" / "sessions" / "2026" / "12" / "14"
+        _write_jsonl(
+            codex_dir / "rollout-2026-12-14-66666666-6666-4666-8666-666666666666.jsonl",
+            [
+                {"type": "session_meta", "timestamp": "2026-12-14T10:00:00Z", "payload": {"id": "66666666-6666-4666-8666-666666666666", "cwd": "/work/repo-alpha"}},
+                {"type": "event_msg", "timestamp": "2026-12-14T10:01:00Z", "payload": {"type": "user_message", "message": "Investigate generic friction clip"}},
+                {"type": "event_msg", "timestamp": "2026-12-14T10:02:00Z", "payload": {"type": "agent_message", "message": gen_msg}},
+                {"type": "event_msg", "timestamp": "2026-12-14T10:03:00Z", "payload": {"type": "agent_message", "message": "Observed a second workaround due to timeout."}},
+                {"type": "event_msg", "timestamp": "2026-12-14T10:04:00Z", "payload": {"type": "agent_message", "message": non_fric_msg}},
+            ],
+        )
+
+        res = run_cli(
+            "prepare",
+            "--since", "2026-12-13T11:00:00Z",
+            "--until", "2026-12-14T11:00:00Z",
+            "--home-dir", str(home),
+            "--out", str(root / "out"),
+        )
+        assert res["counts"]["signal_parent_sessions"] == 2, res["counts"]
+        combined = "\n".join(
+            Path(fp).read_text(encoding="utf-8")
+            for b in res["batches"]
+            for fp in b["files"]
+        )
+        assert agy_token in combined, combined
+        assert gen_token in combined, combined
+        assert non_fric_tail not in combined, combined
+        # Literal triple backticks in agy-clip-1 must be enclosed by a 4+ backtick fence
+        assert "````text\n" in combined, combined
+
+
+def test_source_readonly_and_output_confinement() -> None:
+    # 1. Static AST verification
+    source = SCRIPT.read_text(encoding="utf-8")
+    assert os.access(SCRIPT, os.X_OK), "audit_prep.py must be executable"
+    assert source.startswith("#!/usr/bin/env python3\n"), "audit_prep.py must have python3 shebang"
+    tree = ast.parse(source)
+
+    allowed_top = {"__future__", "argparse", "collections", "datetime", "json", "os", "pathlib", "re", "sqlite3", "stat", "typing", "urllib"}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                top = alias.name.split(".")[0]
+                assert top in allowed_top, f"disallowed import: {alias.name}"
+                assert alias.name != "urllib.request", "only url2pathname may be imported from urllib.request"
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            top = node.module.split(".")[0]
+            assert top in allowed_top, f"disallowed from-import: {node.module}"
+            if node.module == "urllib.request":
+                imported = {a.name for a in node.names}
+                assert imported == {"url2pathname"}, f"unexpected urllib.request imports: {imported}"
+
+    forbidden_os_attrs = {
+        "system", "popen", "remove", "unlink", "rmdir", "rename", "replace",
+        "chown", "lchown", "fchown", "execv", "execve", "execvp", "execvpe",
+        "execl", "execle", "execlp", "execlpe", "spawnl", "spawnle", "spawnlp",
+        "spawnlpe", "spawnv", "spawnve", "spawnvp", "spawnvpe",
+    }
+    output_helper_names = {"_open_private_out_dir", "_open_private_subdir", "_write_private_text"}
+    confined_os_attrs = {"open", "fchmod", "ftruncate", "mkdir", "write"}
+
+    # Map every AST node to its enclosing function name
+    parent_fn: dict[int, str] = {}
+    for fn in [n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)]:
+        for child in ast.walk(fn):
+            parent_fn[id(child)] = fn.name
+
+    sqlite_connects = 0
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        func = node.func
+        if isinstance(func, ast.Attribute):
+            if isinstance(func.value, ast.Name) and func.value.id == "os":
+                assert func.attr not in forbidden_os_attrs, f"forbidden os.{func.attr} call"
+                if func.attr in confined_os_attrs:
+                    owner = parent_fn.get(id(node), "<module>")
+                    assert owner in output_helper_names, f"os.{func.attr} called outside private output helpers in {owner}"
+            assert func.attr not in ("write_text", "write_bytes"), f"direct Path.{func.attr} is forbidden"
+            if isinstance(func.value, ast.Name) and func.value.id == "sqlite3" and func.attr == "connect":
+                sqlite_connects += 1
+                arg0_src = ast.get_source_segment(source, node.args[0]) or ""
+                assert "?mode=ro" in arg0_src, f"sqlite3.connect missing ?mode=ro: {arg0_src}"
+                uri_kw = [kw for kw in node.keywords if kw.arg == "uri" and isinstance(kw.value, ast.Constant) and kw.value.value is True]
+                assert uri_kw, "sqlite3.connect missing uri=True"
+            if func.attr == "open":
+                mode_arg: ast.expr | None = node.args[0] if node.args else None
+                for kw in node.keywords:
+                    if kw.arg == "mode":
+                        mode_arg = kw.value
+                if isinstance(mode_arg, ast.Constant) and isinstance(mode_arg.value, str):
+                    assert not any(c in mode_arg.value for c in ("w", "a", "x", "+")), f"non-readonly Path.open mode: {mode_arg.value}"
+        elif isinstance(func, ast.Name) and func.id == "open":
+            mode_arg = node.args[1] if len(node.args) > 1 else None
+            for kw in node.keywords:
+                if kw.arg == "mode":
+                    mode_arg = kw.value
+            if isinstance(mode_arg, ast.Constant) and isinstance(mode_arg.value, str):
+                assert not any(c in mode_arg.value for c in ("w", "a", "x", "+")), f"non-readonly open mode: {mode_arg.value}"
+    assert sqlite_connects >= 2, f"expected >=2 sqlite3.connect calls, found {sqlite_connects}"
+
+    # 2. Runtime read-only inputs + 0o700/0o600 permissions + adversarial symlink/hard-link confinement
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        hist = root / "ro_history"
+        (hist / "sessions-audit" / "runs").mkdir(parents=True)
+        (hist / "README.md").write_text(
+            f"- Owner Loop identity: `{SYNTHETIC_OWNER_UUID}`\n"
+            "- Personal Loop workspace: `owner-personal`\n"
+            "- Repository `acme/widgets` Loop workspace: `acme-team`\n",
+            encoding="utf-8",
+        )
+        (hist / "sessions-audit" / "decisions.md").write_text(
+            "- **Item 1**: **accepted** (Loop card `00000000-0000-4000-8000-000000000010`).\n",
+            encoding="utf-8",
+        )
+
+        home = root / "ro_home"
+        codex_dir = home / ".codex" / "sessions" / "2026" / "12" / "14"
+        _write_jsonl(
+            codex_dir / "rollout-ro-1.jsonl",
+            [
+                {"type": "session_meta", "timestamp": "2026-12-14T10:00:00Z", "payload": {"id": "ro-sess-1", "cwd": "/work/repo"}},
+                {"type": "event_msg", "timestamp": "2026-12-14T10:01:00Z", "payload": {"type": "user_message", "message": "Read-only input check"}},
+                {"type": "event_msg", "timestamp": "2026-12-14T10:02:00Z", "payload": {"type": "exec_command_end", "command": ["false"], "exit_code": 1, "aggregated_output": "ERROR: ro test"}},
+            ],
+        )
+
+        _chmod_tree(hist, 0o555, 0o444)
+        _chmod_tree(home, 0o555, 0o444)
+        try:
+            # Pre-create out with 0o755 to verify tightening to 0o700
+            out_ok = root / "out_ok"
+            out_ok.mkdir(mode=0o755)
+            os.chmod(out_ok, 0o755)
+
+            run_cli("history", "--history-dir", str(hist), "--out", str(out_ok))
+            run_cli(
+                "prepare",
+                "--since", "2026-12-13T11:00:00Z",
+                "--until", "2026-12-14T11:00:00Z",
+                "--home-dir", str(home),
+                "--out", str(out_ok),
+            )
+            assert stat.S_IMODE(out_ok.stat().st_mode) == 0o700, oct(out_ok.stat().st_mode)
+            assert stat.S_IMODE((out_ok / "batches").stat().st_mode) == 0o700, oct((out_ok / "batches").stat().st_mode)
+            for p in list(out_ok.glob("*.json")) + list((out_ok / "batches").glob("*.md")):
+                assert stat.S_IMODE(p.stat().st_mode) == 0o600, f"{p}: {oct(p.stat().st_mode)}"
+
+            # Adversarial 1: symlinked --out directory
+            ext_dir = root / "external_target_dir"
+            ext_dir.mkdir()
+            sym_out = root / "symlinked_out"
+            os.symlink(ext_dir, sym_out)
+            proc = run_cli_raw("history", "--history-dir", str(hist), "--out", str(sym_out))
+            assert proc.returncode != 0, "symlinked --out must be refused"
+            assert list(ext_dir.iterdir()) == [], "external target dir must remain untouched"
+
+            # Adversarial 2: symlinked --out/batches directory
+            out_sym_batches = root / "out_sym_batches"
+            out_sym_batches.mkdir()
+            os.symlink(ext_dir, out_sym_batches / "batches")
+            proc = run_cli_raw(
+                "prepare",
+                "--since", "2026-12-13T11:00:00Z",
+                "--until", "2026-12-14T11:00:00Z",
+                "--home-dir", str(home),
+                "--out", str(out_sym_batches),
+            )
+            assert proc.returncode != 0, "symlinked --out/batches must be refused"
+            assert list(ext_dir.iterdir()) == [], "external batches target must remain untouched"
+
+            # Adversarial 3: symlinked leaf target
+            sentinel = root / "external_sentinel.txt"
+            sentinel.write_text("DO_NOT_TOUCH", encoding="utf-8")
+            out_sym_leaf = root / "out_sym_leaf"
+            out_sym_leaf.mkdir()
+            os.symlink(sentinel, out_sym_leaf / "decisions-index.json")
+            proc = run_cli_raw("history", "--history-dir", str(hist), "--out", str(out_sym_leaf))
+            assert proc.returncode != 0, "symlinked leaf must be refused"
+            assert sentinel.read_text(encoding="utf-8") == "DO_NOT_TOUCH"
+
+            # Adversarial 4: hard-linked leaf target
+            out_hard_leaf = root / "out_hard_leaf"
+            out_hard_leaf.mkdir()
+            os.link(sentinel, out_hard_leaf / "inventory.json")
+            proc = run_cli_raw(
+                "prepare",
+                "--since", "2026-12-13T11:00:00Z",
+                "--until", "2026-12-14T11:00:00Z",
+                "--home-dir", str(home),
+                "--out", str(out_hard_leaf),
+            )
+            assert proc.returncode != 0, "hard-linked leaf must be refused"
+            assert sentinel.read_text(encoding="utf-8") == "DO_NOT_TOUCH"
+        finally:
+            _chmod_tree(hist, 0o755, 0o644)
+            _chmod_tree(home, 0o755, 0o644)
+
+
 def test_drift_subcommand_removed() -> None:
     proc = run_cli_raw("drift")
     assert proc.returncode != 0, "drift subcommand should not exist"
@@ -452,6 +1137,12 @@ def main() -> int:
         test_readme_layouts_and_raw_fallback,
         test_decisions_subbullets_dispositions_and_reopen_guards,
         test_report_summary_host_drift_and_unclipped_unread,
+        test_prepare_window_slicing_folding_journal_and_signal_bundling,
+        test_inherited_unread_schema_routing_and_prewindow,
+        test_child_friction_parity,
+        test_symlinked_directory_walk_cycle_and_dangling_guard,
+        test_friction_230_clip_and_dynamic_fences,
+        test_source_readonly_and_output_confinement,
         test_drift_subcommand_removed,
     ]
     for fn in tests:

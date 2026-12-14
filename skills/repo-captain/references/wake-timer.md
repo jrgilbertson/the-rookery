@@ -21,10 +21,11 @@ exact target and in `other` those for other targets in this state folder.
 - Exit 0 (`running`) means the recorded PID matches. Exit 1 means
   `other-target` (the recorded loop belongs to another session), `unarmed`
   (no PID or exit record), or `dead` (the recorded loop is gone).
-- `scope` is `user` when the running loop has its own systemd user scope and
-  `inherited` when it shares another, such as the chat's, where an Orca
-  eviction ends it. It is null where the host has no Linux cgroups, as on a
-  Mac. `start` moves an `inherited` loop into its own scope when it can.
+- `scope` is `user` when the loop runs in its own transient systemd user
+  service and its parent is systemd. An `inherited` loop can still die when
+  Orca evicts the chat, even in a separate legacy `.scope`. The next `start`
+  tries to replace it. Without Linux cgroup v2 data, as on a Mac, `status`
+  reports null.
 - A failed check (exit 2 or missing output) proves nothing. Report it and
   retry before stopping or starting any timer.
 
@@ -126,19 +127,25 @@ these commands signal only processes whose command line is a wake loop's.
   python3 "$loop" start "$state" "$target" --check "$check" --repo "$repo" --operator "$operator"
   ```
 
-  It stops loops a replaced Captain left in `other`. When `matching` lists
-  loops it keeps one (preferring the PID in `wake.pid`) and stops the extras;
-  only when `matching` is empty does it launch a loop. It clears `wake-exit`
-  and records the running loop's PID. Its last line gives `action`, `pid` and
-  `scope`:
-  - `kept` (exit 0): the loop already running stays.
-  - `replaced` (exit 0): the kept loop shared another scope, so `start`
-    launched one in its own user scope and then stopped the old one.
-  - `launched` (exit 0): a new loop runs. On Linux it gets its own user scope
-    when `systemd-run --user` works; otherwise, as on a Mac, `scope` is
-    `inherited`.
-  - `failed` (exit 1): no new loop reported running within 2 seconds.
-    `start` stops the pending launch, so no loop runs.
+  It stops loops a replaced Captain left in `other`. Of the `matching` loops,
+  it keeps one (preferring the PID in `wake.pid`) and stops the extras.
+  A successful start leaves the running PID in `wake.pid` and clears `wake-exit`.
+  The last line gives `action`, `pid` and `scope`.
+
+  - `kept` (exit 0) means the original loop stays, including when its
+    replacement failed to start.
+  - `replaced` (exit 0) means a new transient user service started before
+    `start` stopped the exposed loop.
+  - `launched` (exit 0) means a new loop runs. On Linux, `start` tries a
+    transient service with `systemd-run --user`. If that fails, it starts
+    the loop directly with `scope` set to `inherited`, as on a Mac.
+  - `failed` (exit 1) means no loop started. Each launch gets up to 10 seconds
+    to report a running loop. On timeout, `start` stops the pending launch
+    before trying a fallback.
+
+  On Linux, if `start` reports `inherited`, mention in this wake's reply that
+  chat eviction can still stop the loop.
+
 - **Stop at zero (sole Captain confirmed, all counts zero):**
   `python3 "$loop" stop "$state" "$target"` stops every loop in this state
   folder and removes `wake.pid`, `wake-exit`, `wake-heartbeat` and

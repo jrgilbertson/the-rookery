@@ -209,6 +209,22 @@ enforces:
   subprocess against synthetic benchmark data, and checks that
   `skills/repo-captain/assets/recommendations.csv` matches
   `docs/routing/recommendations.csv` byte for byte.
+- [`tests/sessions-audit/fixtures/run-sessions-audit-checks.py`](sessions-audit/fixtures/run-sessions-audit-checks.py):
+  runs [`scripts/sessions-audit/audit_prep.py`](../scripts/sessions-audit/audit_prep.py)
+  against synthetic run history and multi-harness transcript stores. It covers
+  inline, heading, key-value/multi-column table, boilerplate, partial, and
+  mixed README Loop-config layouts with raw-read fallback, structured prior
+  report host-window, drift-check, and unclipped unread summaries, indented
+  sub-bullet and non-bold decision parsing with unclipped search and dedicated
+  reopen guards, batch Loop card UUID and keyword queries, multi-harness UTC
+  window slicing, schema-safe inherited unread pre-window preservation,
+  prepare truncation flags, symlinked directory traversal with cycle and
+  dangling-link guards, parent/child friction parity, 230-character friction
+  clipping and dynamic backtick fences, `drift` subcommand absence,
+  harness-neutral, primary-only, trust-boundary, fallback, and scratch-lifecycle
+  prompt checks on [`automations/sessions-audit.md`](../automations/sessions-audit.md),
+  descriptor-confined owner-only `--out` writes, and static AST plus read-only
+  directory runtime verification.
 
 ## Boundaries
 

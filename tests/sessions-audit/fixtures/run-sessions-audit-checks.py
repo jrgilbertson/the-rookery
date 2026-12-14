@@ -1180,6 +1180,159 @@ def test_sessions_audit_prompt_contracts() -> None:
     assert "remove" in s7.lower() and "[scratch dir]" in s7, "Step 7 must clean up primary scratch dir after publish"
 
 
+def test_review_regressions_multiharness_exclusion_and_resilience() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        home = root / "home"
+        home.mkdir()
+
+        # 1. Pi/omp (type="message" + type="session") and Cursor (role + list message.content)
+        pi_dir = home / ".pi" / "agent" / "sessions"
+        _write_jsonl(
+            pi_dir / "pi-session.jsonl",
+            [
+                {"type": "session", "id": "pi-sess-1", "cwd": "/work/repo-pi", "timestamp": "2026-12-14T09:00:00Z"},
+                {"type": "message", "timestamp": "2026-12-14T09:01:00Z", "message": {"role": "user", "content": [{"type": "text", "text": "Fix pi build error"}]}},
+                {"type": "message", "timestamp": "2026-12-14T09:02:00Z", "message": {"role": "bashExecution", "command": "cargo test", "exitCode": 1, "output": "ERROR: pi bash failed"}},
+                {"type": "message", "timestamp": "2026-12-14T09:03:00Z", "message": {"role": "toolResult", "toolName": "read", "isError": True, "content": [{"type": "toolError", "error": "ERROR: pi toolResult boom"}]}},
+            ],
+        )
+        cursor_dir = home / ".cursor" / "projects" / "proj-a"
+        _write_jsonl(
+            cursor_dir / "cursor-sess-1.jsonl",
+            [
+                {"role": "user", "message": {"content": [{"type": "text", "text": "Investigate cursor timeout"}]}},
+                {"role": "assistant", "message": {"content": [{"type": "text", "text": "Hit a timeout waiting on worker and needed a rerun."}, {"type": "text", "text": "Second workaround due to stalled runner."}]}},
+            ],
+        )
+        # Plain role/content JSONL with pre-window user prompt (self-audit marker) + in-window assistant reply
+        grok_dir = home / ".grok" / "sessions"
+        _write_jsonl(
+            grok_dir / "grok-prewindow-self.jsonl",
+            [
+                {"role": "user", "timestamp": "2026-12-10T08:00:00Z", "content": "Review AI sessions across the configured hosts and repositories."},
+                {"role": "assistant", "timestamp": "2026-12-14T09:00:00Z", "content": "Finished."},
+            ],
+        )
+
+        # 2. Excluded Antigravity Orca root must also exclude its parent_id-less subagent
+        agy_excl = home / ".config" / "orca" / "agy-sessions" / "exclstore01"
+        _write_jsonl(
+            agy_excl / "brain" / "agy-excl-root" / ".system_generated" / "logs" / "transcript.jsonl",
+            [
+                {"step_index": 0, "type": "USER_INPUT", "created_at": "2026-12-14T08:00:00Z", "content": "<USER_REQUEST>Review AI sessions across the configured hosts and repositories.</USER_REQUEST>"},
+            ],
+        )
+        _write_jsonl(
+            agy_excl / "brain" / "agy-excl-sub" / ".system_generated" / "logs" / "transcript.jsonl",
+            [
+                {"step_index": 0, "type": "USER_INPUT", "created_at": "2026-12-14T08:05:00Z", "content": "<USER_REQUEST>Inspect git diff</USER_REQUEST>"},
+                {"step_index": 1, "type": "GENERIC", "created_at": "2026-12-14T08:06:00Z", "content": "Command exited with code 1.\nCommand output:\nERROR: leaked subagent error"},
+            ],
+        )
+
+        # 3. Transitive grandchild exclusion (parent excluded -> child -> grandchild) + Claude subagents/ folding
+        codex_dir = home / ".codex" / "sessions" / "2026" / "12" / "14"
+        _write_jsonl(
+            codex_dir / "rollout-excl-root.jsonl",
+            [
+                {"type": "session_meta", "timestamp": "2026-12-14T09:00:00Z", "payload": {"id": "excl-root", "cwd": "/work/repo"}},
+                {"type": "event_msg", "timestamp": "2026-12-14T09:00:01Z", "payload": {"type": "user_message", "message": "Review AI sessions across the configured hosts and repositories."}},
+            ],
+        )
+        _write_jsonl(
+            codex_dir / "rollout-excl-child.jsonl",
+            [
+                {"type": "session_meta", "timestamp": "2026-12-14T09:01:00Z", "payload": {"id": "excl-child", "cwd": "/work/repo", "source": {"subagent": {"thread_spawn": {"parent_thread_id": "excl-root"}}}}},
+                {"type": "event_msg", "timestamp": "2026-12-14T09:01:01Z", "payload": {"type": "user_message", "message": "Child task"}},
+            ],
+        )
+        _write_jsonl(
+            codex_dir / "rollout-excl-grandchild.jsonl",
+            [
+                {"type": "session_meta", "timestamp": "2026-12-14T09:02:00Z", "payload": {"id": "excl-grandchild", "cwd": "/work/repo", "source": {"subagent": {"thread_spawn": {"parent_thread_id": "excl-child"}}}}},
+                {"type": "event_msg", "timestamp": "2026-12-14T09:02:01Z", "payload": {"type": "user_message", "message": "Grandchild task"}},
+                {"type": "event_msg", "timestamp": "2026-12-14T09:02:02Z", "payload": {"type": "exec_command_end", "command": ["false"], "exit_code": 1, "aggregated_output": "ERROR: leaked grandchild error"}},
+            ],
+        )
+
+        # 4. Custom --store harness directory + empty inherited transcript + unreadable single transcript
+        custom_store = root / "custom_harness_store"
+        _write_jsonl(
+            custom_store / "custom-1.jsonl",
+            [
+                {"role": "user", "timestamp": "2026-12-14T09:10:00Z", "content": "Custom store run"},
+                {"role": "assistant", "timestamp": "2026-12-14T09:11:00Z", "content": "Hit a timeout and rerun workaround."},
+                {"role": "assistant", "timestamp": "2026-12-14T09:12:00Z", "content": "Another timeout hit on second try."},
+            ],
+        )
+        unreadable_file = custom_store / "unreadable.jsonl"
+        unreadable_file.write_text('{"role":"user","content":"secret"}\n', encoding="utf-8")
+        os.chmod(unreadable_file, 0o000)
+
+        empty_inh = root / "empty-inherited.jsonl"
+        empty_inh.write_text("", encoding="utf-8")
+        unread_file = root / "unread_rev.txt"
+        unread_file.write_text(f"{empty_inh}\n", encoding="utf-8")
+
+        try:
+            res = run_cli(
+                "prepare",
+                "--since", "2026-12-13T11:00:00Z",
+                "--until", "2026-12-14T11:00:00Z",
+                "--home-dir", str(home),
+                "--store", f"customx={custom_store}",
+                "--unread-file", str(unread_file),
+                "--out", str(root / "out"),
+            )
+            assert res["harness_status"]["pi"]["found"] == 1, res["harness_status"]
+            assert res["harness_status"]["cursor"]["found"] == 1, res["harness_status"]
+            assert res["harness_status"]["customx"]["found"] == 1, res["harness_status"]
+            # Eligible parents: pi-sess-1, cursor-sess-1, custom-1 (all excluded roots/children/grandchildren/grok-self filtered out)
+            assert res["counts"]["eligible_parent_sessions"] == 3, res["counts"]
+            assert res["counts"]["signal_parent_sessions"] == 3, res["counts"]
+
+            combined = "\n".join(Path(fp).read_text(encoding="utf-8") for b in res["batches"] for fp in b["files"])
+            assert "pi bash failed" in combined and "pi toolResult boom" in combined, combined
+            assert "Investigate cursor timeout" in combined, combined
+            assert "Custom store run" in combined, combined
+            assert "leaked subagent error" not in combined, combined
+            assert "leaked grandchild error" not in combined, combined
+
+            inv = json.loads(Path(res["inventory_path"]).read_text(encoding="utf-8"))
+            reasons = {e["path"]: e["reason"] for e in inv["present_unread"]}
+            assert reasons.get(str(empty_inh)) == "empty_inherited_transcript", reasons
+            assert any(r.startswith("read_error:") for r in reasons.values()), reasons
+
+            # 5. Fail-closed CLI errors: invalid --until, missing --unread-file, malformed --store, missing --out parent, unreadable decisions.md
+            bad_until = run_cli_raw("prepare", "--since", "2026-12-13T11:00:00Z", "--until", "not-a-date", "--out", str(root / "o_bad_u"))
+            assert bad_until.returncode != 0 and "error" in json.loads(bad_until.stdout)
+
+            bad_unread = run_cli_raw("prepare", "--since", "2026-12-13T11:00:00Z", "--home-dir", str(home), "--unread-file", str(root / "does-not-exist.txt"), "--out", str(root / "o_bad_ur"))
+            assert bad_unread.returncode != 0 and "error" in json.loads(bad_unread.stdout)
+
+            bad_store = run_cli_raw("prepare", "--since", "2026-12-13T11:00:00Z", "--home-dir", str(home), "--store", "malformed_no_equals", "--out", str(root / "o_bad_st"))
+            assert bad_store.returncode != 0 and "error" in json.loads(bad_store.stdout)
+
+            missing_parent_out = root / "nonexistent_parent" / "out"
+            bad_out = run_cli_raw("prepare", "--since", "2026-12-13T11:00:00Z", "--home-dir", str(home), "--out", str(missing_parent_out))
+            assert bad_out.returncode != 0 and not (root / "nonexistent_parent").exists()
+
+            # Unreadable decisions.md fails closed instead of returning total_parsed=0
+            hist_ro_dec = root / "hist_ro_dec"
+            (hist_ro_dec / "sessions-audit" / "runs").mkdir(parents=True)
+            dec_unreadable = hist_ro_dec / "sessions-audit" / "decisions.md"
+            dec_unreadable.write_text("- **Item**: **declined**\n", encoding="utf-8")
+            os.chmod(dec_unreadable, 0o000)
+            try:
+                bad_dec = run_cli_raw("history", "--history-dir", str(hist_ro_dec), "--out", str(root / "o_bad_dec"))
+                assert bad_dec.returncode != 0 and "error" in json.loads(bad_dec.stdout)
+            finally:
+                os.chmod(dec_unreadable, 0o644)
+        finally:
+            os.chmod(unreadable_file, 0o644)
+
+
 def test_drift_subcommand_removed() -> None:
     proc = run_cli_raw("drift")
     assert proc.returncode != 0, "drift subcommand should not exist"
@@ -1198,6 +1351,7 @@ def main() -> int:
         test_friction_230_clip_and_dynamic_fences,
         test_source_readonly_and_output_confinement,
         test_sessions_audit_prompt_contracts,
+        test_review_regressions_multiharness_exclusion_and_resilience,
         test_drift_subcommand_removed,
     ]
     for fn in tests:

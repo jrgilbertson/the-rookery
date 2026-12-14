@@ -24,7 +24,7 @@ import os
 import re
 import sqlite3
 import stat
-from collections import Counter, defaultdict
+from collections import Counter, defaultdict, deque
 from collections.abc import Iterator
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -121,7 +121,6 @@ ASSISTANT_AUTH_OR_API_ERR_RE = re.compile(
     r"Please run /login|Invalid API key|Failed to authenticate)",
     re.I,
 )
-# Generic operational-friction vocabulary kept in signal-focused extracts.
 FRICTION_RE = re.compile(
     r"\b(?:flak(?:e|y|ed|ing)|re-?run(?:s|ning)?|timeout(?:s)?|timed out|"
     r"stall(?:ed|ing|s)?|wake[- ]?loop|died|killed|sigterm|sigkill|"
@@ -134,6 +133,9 @@ FRICTION_RE = re.compile(
     r"db reset|reset(?:ting)? (?:the )?(?:slot|db)|reformatted|sha-?256)\b",
     re.I,
 )
+SIG_PREFIX_RE = re.compile(r"^\[[^\]]+\]\s*")
+SIG_HEX_RE = re.compile(r"\b[0-9a-f]{7,}\b", re.I)
+SIG_TS_RE = re.compile(r"\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z?\b")
 ERROR_LINE_RE = re.compile(
     r"(?:FAIL\b|ERROR\b|Error:|AssertionError|Timeout|exceeded|hook|rejected|"
     r"pre-push|pre-commit|disallowed|unauthorized|401|403|429|50[023]|"
@@ -193,10 +195,11 @@ def clip(text: Any, cap: int) -> str:
 
 
 def safe_real(path: Path | str) -> str:
+    expanded = os.path.expanduser(str(path))
     try:
-        return os.path.realpath(str(path))
+        return os.path.realpath(expanded)
     except OSError:
-        return os.path.normpath(str(path))
+        return os.path.normpath(expanded)
 
 
 def file_uri_to_path(uri: str) -> str:
@@ -216,7 +219,6 @@ def shorten_path_tokens(text: str) -> str:
 
 
 def extract_error_excerpt(text: Any, cap: int = 165) -> str:
-    """Pull failing-test/error lines from command output; fall back to tail."""
     lines = [ln.strip() for ln in str(text or "").splitlines() if ln.strip() and not AGY_STAMP_RE.match(ln)]
     if not lines:
         return ""
@@ -250,7 +252,6 @@ def _open_private_out_dir(raw_path: str | Path) -> tuple[Path, int]:
     p = Path(raw_path).expanduser()
     if not p.is_absolute():
         p = Path.cwd() / p
-    p.parent.mkdir(parents=True, exist_ok=True)
     try:
         os.mkdir(p, 0o700)
     except FileExistsError:
@@ -313,11 +314,6 @@ def _write_private_text(dir_fd: int, filename: str, text: str) -> None:
         os.close(fd)
 
 
-# ---------------------------------------------------------------------------
-# Subcommand 1: history & query-decisions (generic automations/README.md format)
-# ---------------------------------------------------------------------------
-
-
 def _is_valid_workspace_slug(raw: str) -> bool:
     tok = raw.strip().strip("`").strip()
     if not tok or not WS_SLUG_RE.fullmatch(tok):
@@ -353,9 +349,6 @@ def _extract_workspace_slug(text: str, *, exclude: set[str] | None = None, allow
     stripped = re.sub(r"^[-*+]\s+", "", cleaned).strip()
     if stripped and stripped not in excl and _is_valid_workspace_slug(stripped):
         return stripped
-    # When a bare cell or RHS holds a slug followed by a parenthetical or short note,
-    # accept a single leading slug token only if the text is a single token or starts
-    # with an explicit slug followed by parentheses.
     m_lead = re.match(r"^([A-Za-z0-9][A-Za-z0-9_.-]{0,63})(?:\s*\([^)\n]*\))?$", stripped)
     if m_lead and m_lead.group(1) not in excl and _is_valid_workspace_slug(m_lead.group(1)):
         return m_lead.group(1)
@@ -366,11 +359,7 @@ def _split_table_row(line: str) -> list[str] | None:
     s = line.strip()
     if "|" not in s:
         return None
-    inner = s
-    if inner.startswith("|"):
-        inner = inner[1:]
-    if inner.endswith("|"):
-        inner = inner[:-1]
+    inner = s.removeprefix("|").removesuffix("|")
     cells = [c.strip() for c in inner.split("|")]
     return cells if len(cells) >= 2 else None
 
@@ -455,11 +444,12 @@ def parse_readme_loop_config(readme_text: str) -> dict[str, Any]:
             continue
 
         cells = _split_table_row(s)
-        if cells is not None:
+        if cells is None:
+            reset_table()
+        else:
             if _is_table_separator(cells):
                 continue
             low_cells = [c.lower() for c in cells]
-            # Detect table headers
             if not table_mode:
                 r_idx = next((i for i, c in enumerate(low_cells) if any(k in c for k in ("repository", "repo", "target"))), -1)
                 w_idx = next((i for i, c in enumerate(low_cells) if "workspace" in c), -1)
@@ -501,17 +491,11 @@ def parse_readme_loop_config(readme_text: str) -> dict[str, Any]:
                 if not extracted:
                     unparsed_mapping_lines.append(clip(s, 140))
                 continue
-        else:
-            reset_table()
 
         low = s.lower()
         extracted = False
 
-        # 1. Explicit inline patterns (work under any heading or none)
-        if ("owner" in low or "answeredby" in low or "identity" in low) and ("loop" in low or section == "owner_identity"):
-            for uid in UUID_RE.findall(s):
-                extracted = add_owner(uid)
-        elif section == "owner_identity":
+        if section == "owner_identity" or (("owner" in low or "answeredby" in low or "identity" in low) and "loop" in low):
             for uid in UUID_RE.findall(s):
                 extracted = add_owner(uid)
 
@@ -539,22 +523,23 @@ def parse_readme_loop_config(readme_text: str) -> dict[str, Any]:
                 if ws:
                     extracted = add_repo(repo, ws)
 
-        if not extracted:
-            if section != "none":
-                unparsed_mapping_lines.append(clip(s, 140))
-            else:
-                has_keyword = (
-                    "workspace" in low
-                    or "loop identity" in low
-                    or "answeredby" in low
-                    or ("loop" in low and ("owner" in low or "identity" in low))
-                )
-                delim_m = re.search(r"(->|=>|:|=|\|)", URL_RE.sub(" ", s))
-                if has_keyword and delim_m:
-                    lhs = URL_RE.sub(" ", s)[: delim_m.start()].strip()
-                    rhs = URL_RE.sub(" ", s)[delim_m.end() :].strip()
-                    if lhs and rhs:
-                        unparsed_mapping_lines.append(clip(s, 140))
+        if extracted:
+            continue
+        if section != "none":
+            unparsed_mapping_lines.append(clip(s, 140))
+            continue
+        has_keyword = (
+            "workspace" in low
+            or "loop identity" in low
+            or "answeredby" in low
+            or ("loop" in low and ("owner" in low or "identity" in low))
+        )
+        if not has_keyword:
+            continue
+        no_url = URL_RE.sub(" ", s)
+        delim_m = re.search(r"(->|=>|:|=|\|)", no_url)
+        if delim_m and no_url[: delim_m.start()].strip() and no_url[delim_m.end() :].strip():
+            unparsed_mapping_lines.append(clip(s, 140))
 
     return {
         "owner_loop_ids": owner_ids,
@@ -567,14 +552,11 @@ def parse_readme_loop_config(readme_text: str) -> dict[str, Any]:
 
 
 def _match_disposition(text: str, *, allow_delim: bool = True) -> tuple[str, str] | None:
-    for rx in (DISPOSITION_BOLD_RE, DISPOSITION_LABEL_RE, DISPOSITION_CODE_RE):
-        m = rx.search(text)
-        if m:
-            disp = m.group(1).lower()
-            detail = clip((m.group(1) + m.group(2)).strip(), 80)
-            return disp, detail
+    patterns = (DISPOSITION_BOLD_RE, DISPOSITION_LABEL_RE, DISPOSITION_CODE_RE)
     if allow_delim:
-        m = DISPOSITION_DELIM_RE.search(text)
+        patterns = (*patterns, DISPOSITION_DELIM_RE)
+    for rx in patterns:
+        m = rx.search(text)
         if m:
             disp = m.group(1).lower()
             detail = clip((m.group(1) + m.group(2)).strip(), 80)
@@ -657,7 +639,8 @@ def parse_decisions_markdown(text: str) -> list[dict[str, Any]]:
 
 
 def parse_report_summary(path: Path) -> dict[str, Any]:
-    text = path.read_text(encoding="utf-8", errors="replace")
+    raw_bytes = path.read_bytes()
+    text = raw_bytes.decode("utf-8", errors="replace")
     lines = text.splitlines()
     m_name = re.match(r"(\d{4}-\d{2}-\d{2}-\d{6})-(.+)\.md$", path.name)
     host_windows: list[str] = []
@@ -720,12 +703,14 @@ def parse_report_summary(path: Path) -> dict[str, Any]:
             continue
 
         if section_kind == "window":
-            if is_table_row or (
-                (is_bullet or "window" in low or bool(ISO_TS_RE.search(s)))
-                and any(k in low for k in ("window", "complete", "partial", "offline", "skipped", "missed", "read", "utc"))
+            if (
+                is_table_row
+                or ISO_TS_RE.search(s)
+                or (
+                    (is_bullet or "window" in low)
+                    and any(k in low for k in ("window", "complete", "partial", "offline", "skipped", "missed", "read", "utc"))
+                )
             ):
-                host_windows.append(clip(s, 180))
-            elif ISO_TS_RE.search(s):
                 host_windows.append(clip(s, 180))
         elif section_kind == "drift":
             if is_bullet or is_table_row:
@@ -743,7 +728,7 @@ def parse_report_summary(path: Path) -> dict[str, Any]:
         "run_timestamp": m_name.group(1) if m_name else "",
         "host": m_name.group(2) if m_name else "",
         "title": clip(lines[0].lstrip("# ").strip() if lines else path.name, 110),
-        "bytes": len(text.encode("utf-8")),
+        "bytes": len(raw_bytes),
         "header_timestamps": ISO_TS_RE.findall(text[:6000])[:6],
         "host_windows": host_windows[:12],
         "drift_checks": drift_checks[:15],
@@ -804,10 +789,13 @@ def cmd_history(args: argparse.Namespace) -> int:
 
         decisions: list[dict[str, Any]] = []
         dec_bytes = 0
-        if dec_p.is_file():
-            d_text = dec_p.read_text(encoding="utf-8", errors="replace")
-            dec_bytes = len(d_text.encode("utf-8"))
-            decisions = parse_decisions_markdown(d_text)
+        try:
+            d_raw = dec_p.read_bytes()
+        except FileNotFoundError:
+            d_raw = None
+        if d_raw is not None:
+            dec_bytes = len(d_raw)
+            decisions = parse_decisions_markdown(d_raw.decode("utf-8", errors="replace"))
 
         all_card_ids = sorted({cid for rec in decisions for cid in rec["loop_card_ids"]})
         cutoff = (utc_now() - timedelta(days=args.recent_days)).strftime("%Y-%m-%d")
@@ -870,10 +858,11 @@ def cmd_history(args: argparse.Namespace) -> int:
 
 def cmd_query_decisions(args: argparse.Namespace) -> int:
     index_path = Path(args.index).expanduser().resolve()
-    if not index_path.is_file():
-        print(json.dumps({"error": f"index not found: {index_path}"}))
+    try:
+        data = json.loads(index_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        print(json.dumps({"error": f"index unreadable: {index_path} ({exc})"}))
         return 1
-    data = json.loads(index_path.read_text(encoding="utf-8"))
 
     if args.check_card_ids:
         rec_set = {c.lower() for c in (data.get("recorded_loop_card_ids") or [])}
@@ -891,7 +880,9 @@ def cmd_query_decisions(args: argparse.Namespace) -> int:
         return 0
 
     q_low, card_low, disp_low = (args.query or "").lower(), (args.card_id or "").lower(), (args.disposition or "").lower()
-    matches: list[dict[str, Any]] = []
+    total_matches = 0
+    bounded = args.limit > 0
+    window: deque[dict[str, Any]] = deque(maxlen=args.limit if bounded else None)
     for r in data.get("records") or []:
         if card_low and not any(c.lower() == card_low for c in r.get("loop_card_ids", [])):
             continue
@@ -903,15 +894,11 @@ def cmd_query_decisions(args: argparse.Namespace) -> int:
             ).lower()
             if q_low not in haystack:
                 continue
-        matches.append(r)
-    shown = matches if args.limit <= 0 else matches[-args.limit :]
-    print(json.dumps({"total_matches": len(matches), "shown": len(shown), "matches": shown}, separators=(",", ":")))
+        total_matches += 1
+        window.append(r)
+    shown = list(window)
+    print(json.dumps({"total_matches": total_matches, "shown": len(shown), "matches": shown}, separators=(",", ":")))
     return 0
-
-
-# ---------------------------------------------------------------------------
-# Subcommand 2: prepare (discovery + journal cross-check + signal bundling)
-# ---------------------------------------------------------------------------
 
 
 def default_harness_stores(home: Path) -> dict[str, list[Path]]:
@@ -931,13 +918,21 @@ def default_harness_stores(home: Path) -> dict[str, list[Path]]:
             stores[h].append(cand)
     orca_claude = home / ".config" / "orca" / "claude-profiles"
     if orca_claude.is_dir():
-        for prof in sorted(orca_claude.iterdir()):
+        try:
+            claude_profs = sorted(orca_claude.iterdir())
+        except OSError:
+            claude_profs = []
+        for prof in claude_profs:
             cand = prof / "home" / ".claude" / "projects"
             if cand.is_dir():
                 stores["claude"].append(cand)
     orca_agy = home / ".config" / "orca" / "agy-sessions"
     if orca_agy.is_dir():
-        for child in sorted(orca_agy.iterdir()):
+        try:
+            agy_children = sorted(orca_agy.iterdir())
+        except OSError:
+            agy_children = []
+        for child in agy_children:
             if child.is_dir() and ((child / "conversation_summaries.db").is_file() or (child / "brain").is_dir()):
                 stores["antigravity"].append(child)
     return stores
@@ -956,34 +951,73 @@ def detect_exclusion_reason(
     return None
 
 
-def format_tool_burst(pending: list[str]) -> str:
-    counts = Counter(n for n in pending if n != "update_steps")
-    if not counts:
-        return ""
-    parts = [f"{c}x {n}" if c > 1 else n for n, c in counts.most_common(5)]
-    return f"[tools {sum(counts.values())}] " + ", ".join(parts)
+def _flush_tools(pending: list[str], events: list[tuple[str, str, bool]]) -> None:
+    if len(pending) >= 20:
+        counts = Counter(n for n in pending if n != "update_steps")
+        if counts:
+            parts = [f"{c}x {n}" if c > 1 else n for n, c in counts.most_common(5)]
+            events.append(("tools", f"[tools {sum(counts.values())}] " + ", ".join(parts), True))
+    pending.clear()
+
+
+def _clip_assistant(text: str) -> tuple[str, bool]:
+    is_fric = bool(FRICTION_RE.search(text))
+    cap = ASSISTANT_FRICTION_CLIP if is_fric else ASSISTANT_OUTCOME_CLIP
+    return clip(text, cap), is_fric
+
+
+def _format_agy_exit_error(content: str, cap: int) -> str | None:
+    m = AGY_EXIT_RE.search(content)
+    if m and m.group(1) != "0":
+        tail = content[m.end() :].partition("Command output:")[2]
+        return f"exit {m.group(1)}: {extract_error_excerpt(tail, cap)}"
+    return None
 
 
 def _normalize_sig(line: str) -> str:
-    sig = re.sub(r"^\[[^\]]+\]\s*", "", line)
-    sig = re.sub(r"\b[0-9a-f]{7,}\b", "<id>", sig, flags=re.I)
-    return re.sub(r"\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z?\b", "<ts>", sig)[:110]
+    sig = SIG_PREFIX_RE.sub("", line)
+    sig = SIG_HEX_RE.sub("<id>", sig)
+    return SIG_TS_RE.sub("<ts>", sig)[:110]
+
+
+def _truncate_mega_session(lines: list[str], max_chars: int) -> str:
+    h_buf: list[str] = []
+    t_buf: list[str] = []
+    f_buf: list[str] = []
+    h_len = t_len = f_len = 0
+    third = max_chars // 3
+    for ln in lines:
+        if h_len + len(ln) + 1 > third:
+            break
+        h_buf.append(ln)
+        h_len += len(ln) + 1
+    for ln in reversed(lines[len(h_buf) :]):
+        if t_len + len(ln) + 1 > third:
+            break
+        t_buf.append(ln)
+        t_len += len(ln) + 1
+    t_buf.reverse()
+    mid = lines[len(h_buf) : len(lines) - len(t_buf)]
+    for ln in mid:
+        if "[FAILED" in ln and f_len + len(ln) + 1 <= max_chars - 2 * third:
+            f_buf.append(ln)
+            f_len += len(ln) + 1
+    marker = f"[... condensed {len(mid) - len(f_buf)} middle lines; keeping {len(f_buf)} middle failures ...]"
+    return "\n".join(h_buf + [marker] + f_buf + t_buf)
 
 
 def distill_events(
     events: list[tuple[str, str, bool]], pre_window: int, since_dt: datetime, max_chars: int = 24000
 ) -> tuple[str, int, str]:
-    """Filter timeline to failures, friction, user turns, and outcome; collapse repeats."""
     if not events:
         return (f"[omitted {pre_window} pre-window steps before {iso_utc(since_dt)}]" if pre_window else ""), 0, ""
 
     n = len(events)
     keep = [False] * n
-    first_user = last_asst = -1
+    last_asst = -1
     friction_hits = 0
     for i, (kind, _ln, is_sig) in enumerate(events):
         if kind == "user":
-            first_user = i if first_user < 0 else first_user
             keep[i] = True
         elif kind == "assistant":
             last_asst = i
@@ -998,31 +1032,29 @@ def distill_events(
         elif is_sig:
             friction_hits += 1
             keep[i] = True
-    if first_user >= 0:
-        keep[first_user] = True
     if last_asst >= 0:
         keep[last_asst] = True
-    last_preview = clip(re.sub(r"^\[[^\]]+\]\s*", "", events[last_asst][1]), 140) if last_asst >= 0 else ""
+    last_preview = clip(SIG_PREFIX_RE.sub("", events[last_asst][1]), 140) if last_asst >= 0 else ""
 
     clean_wakes = sum(1 for i, (k, _, _) in enumerate(events) if k == "wake" and not keep[i])
     kept = [ln for i, (_, ln, _) in enumerate(events) if keep[i]]
 
-    # 1. Collapse consecutive identical lines; 2. Collapse non-consecutive noise (>4 repeats)
+    stripped_kept = [SIG_PREFIX_RE.sub("", ln) for ln in kept]
     consec: list[str] = []
     i = 0
     while i < len(kept):
-        sig = re.sub(r"^\[[^\]]+\]\s*", "", kept[i])
+        sig = stripped_kept[i]
         j = i + 1
-        while j < len(kept) and re.sub(r"^\[[^\]]+\]\s*", "", kept[j]) == sig:
+        while j < len(kept) and stripped_kept[j] == sig:
             j += 1
         consec.extend(kept[i:j] if j - i <= 2 else [f"{kept[i]}  [repeated {j - i}x consecutively]"])
         i = j
 
-    totals = Counter(_normalize_sig(ln) for ln in consec)
+    normed = [(_normalize_sig(ln), ln) for ln in consec]
+    totals = Counter(ns for ns, _ in normed)
     seen: Counter[str] = Counter()
     deduped: list[str] = []
-    for ln in consec:
-        ns = _normalize_sig(ln)
+    for ns, ln in normed:
         seen[ns] += 1
         if totals[ns] <= 4 or seen[ns] <= 2:
             deduped.append(ln)
@@ -1036,36 +1068,18 @@ def distill_events(
     text = "\n".join(final)
     if len(text) <= max_chars:
         return text, friction_hits, last_preview
-
-    # Hard cap for mega-sessions: preserve head + middle [FAILED] lines + tail
-    h_buf, t_buf, f_buf = [], [], []
-    h_len = t_len = f_len = 0
-    third = max_chars // 3
-    for ln in final:
-        if h_len + len(ln) + 1 > third:
-            break
-        h_buf.append(ln)
-        h_len += len(ln) + 1
-    for ln in reversed(final[len(h_buf) :]):
-        if t_len + len(ln) + 1 > third:
-            break
-        t_buf.append(ln)
-        t_len += len(ln) + 1
-    t_buf.reverse()
-    mid = final[len(h_buf) : len(final) - len(t_buf)]
-    for ln in mid:
-        if "[FAILED" in ln and f_len + len(ln) + 1 <= max_chars - 2 * third:
-            f_buf.append(ln)
-            f_len += len(ln) + 1
-    marker = f"[... condensed {len(mid) - len(f_buf)} middle lines; keeping {len(f_buf)} middle failures ...]"
-    return "\n".join(h_buf + [marker] + f_buf + t_buf), friction_hits, last_preview
+    return _truncate_mega_session(final, max_chars), friction_hits, last_preview
 
 
 def _lookup_agy_full_errors(full_path: Path, wanted: set[int]) -> dict[int, str]:
     found: dict[int, str] = {}
-    if not wanted or not full_path.is_file():
+    if not wanted:
         return found
-    with full_path.open("r", encoding="utf-8", errors="replace") as fh:
+    try:
+        fh = full_path.open("r", encoding="utf-8", errors="replace")
+    except OSError:
+        return found
+    with fh:
         for raw in fh:
             if not raw.strip():
                 continue
@@ -1077,12 +1091,7 @@ def _lookup_agy_full_errors(full_path: Path, wanted: set[int]) -> dict[int, str]
             if not isinstance(idx, int) or idx not in wanted:
                 continue
             content = str(step.get("error") or step.get("content") or "")
-            m = AGY_EXIT_RE.search(content)
-            if m and m.group(1) != "0":
-                tail = content[m.end() :].partition("Command output:")[2]
-                found[idx] = f"exit {m.group(1)}: {extract_error_excerpt(tail, 200)}"
-            else:
-                found[idx] = extract_error_excerpt(content, 200)
+            found[idx] = _format_agy_exit_error(content, 200) or extract_error_excerpt(content, 200)
             if len(found) == len(wanted):
                 break
     return found
@@ -1091,32 +1100,21 @@ def _lookup_agy_full_errors(full_path: Path, wanted: set[int]) -> dict[int, str]
 def extract_antigravity_windowed(
     transcript_path: Path, since_dt: datetime, until_dt: datetime, full_path: Path | None
 ) -> dict[str, Any]:
-    pre_win = in_win = error_count = parse_errors = total_lines = 0
+    pre_win = in_win = error_count = total_lines = 0
     first_preview = ""
     first_ts: datetime | None = None
     events: list[tuple[str, str, bool]] = []
     error_sigs: Counter[str] = Counter()
     tool_counts: Counter[str] = Counter()
-    trunc_steps: list[int] = []
+    trunc_refs: list[tuple[int, int, str]] = []
     pending: list[str] = []
-
-    def flush_tools() -> None:
-        if len(pending) >= 20:
-            burst = format_tool_burst(pending)
-            if burst:
-                events.append(("tools", burst, True))
-        pending.clear()
 
     def agy_failure(step: dict[str, Any]) -> str | None:
         if step.get("error") or step.get("status") in ("ERROR", "INVALID"):
             return extract_error_excerpt(step.get("error") or step.get("content") or "", 165)
         if step.get("type") != "GENERIC":
             return None
-        content = step.get("content") or ""
-        m = AGY_EXIT_RE.search(content)
-        if m and m.group(1) != "0":
-            return f"exit {m.group(1)}: {extract_error_excerpt(content[m.end():].partition('Command output:')[2], 155)}"
-        return None
+        return _format_agy_exit_error(step.get("content") or "", 155)
 
     with transcript_path.open("r", encoding="utf-8", errors="replace") as fh:
         for raw in fh:
@@ -1126,7 +1124,6 @@ def extract_antigravity_windowed(
             try:
                 step = json.loads(raw)
             except json.JSONDecodeError:
-                parse_errors += 1
                 continue
             if not isinstance(step, dict):
                 continue
@@ -1134,12 +1131,18 @@ def extract_antigravity_windowed(
             if first_ts is None and ts is not None:
                 first_ts = ts
             kind = step.get("type")
-            if kind == "USER_INPUT" and not first_preview:
+            in_range = (ts is None) or (since_dt <= ts <= until_dt)
+
+            user_body: str | None = None
+            if kind == "USER_INPUT" and (not first_preview or in_range):
                 c = step.get("content") or ""
                 m = re.search(r"<USER_REQUEST>(.*?)</USER_REQUEST>", c, re.S)
                 raw_b = (m.group(1) if m else c).strip()
                 if raw_b and not is_static_harness_injection(raw_b):
-                    first_preview = clip(clean_user_message(raw_b), 190)
+                    user_body = clean_user_message(raw_b)
+                    if not first_preview:
+                        first_preview = clip(user_body, 190)
+
             if ts is not None and ts < since_dt:
                 pre_win += 1
                 continue
@@ -1148,46 +1151,39 @@ def extract_antigravity_windowed(
 
             in_win += 1
             sidx, ts_s = step.get("step_index"), (iso_utc(ts) if ts else "")
-            if kind == "USER_INPUT":
-                flush_tools()
-                c = step.get("content") or ""
-                m = re.search(r"<USER_REQUEST>(.*?)</USER_REQUEST>", c, re.S)
-                raw_b = (m.group(1) if m else c).strip()
-                if raw_b and not is_static_harness_injection(raw_b):
-                    body = clean_user_message(raw_b)
-                    if WAKE_ROUTINE_RE.match(body):
-                        events.append(("wake", f"[user step {sidx} {ts_s}] {clip(body, 90)}", False))
-                    else:
-                        events.append(("user", f"[user step {sidx} {ts_s}] {clip(body, 220)}", True))
+            if kind == "USER_INPUT" and user_body:
+                _flush_tools(pending, events)
+                if WAKE_ROUTINE_RE.match(user_body):
+                    events.append(("wake", f"[user step {sidx} {ts_s}] {clip(user_body, 90)}", False))
+                else:
+                    events.append(("user", f"[user step {sidx} {ts_s}] {clip(user_body, 220)}", True))
             for tc in step.get("tool_calls") or []:
                 if isinstance(tc, dict):
                     nm = str(tc.get("name") or "?")
                     tool_counts[nm] += 1
                     pending.append(nm)
             if kind == "PLANNER_RESPONSE" and step.get("content"):
-                flush_tools()
-                txt = str(step["content"])
-                is_fric = bool(FRICTION_RE.search(txt))
-                cap = ASSISTANT_FRICTION_CLIP if is_fric else ASSISTANT_OUTCOME_CLIP
-                events.append(("assistant", f"[assistant {ts_s}] {clip(txt, cap)}", is_fric))
+                _flush_tools(pending, events)
+                clipped, is_fric = _clip_assistant(str(step["content"]))
+                events.append(("assistant", f"[assistant {ts_s}] {clipped}", is_fric))
             failed = agy_failure(step)
             if failed is not None:
-                flush_tools()
+                _flush_tools(pending, events)
                 sig = clip(failed, 160)
                 error_count += 1
+                ev_idx = len(events)
                 events.append(("failed", f"[FAILED step {sidx} {ts_s}] {sig}", True))
                 error_sigs[sig[:90]] += 1
                 if step.get("truncated_fields") and isinstance(sidx, int):
-                    trunc_steps.append(sidx)
-    flush_tools()
+                    trunc_refs.append((ev_idx, sidx, ts_s))
+    _flush_tools(pending, events)
 
-    if trunc_steps and full_path and full_path.is_file():
-        resolved = _lookup_agy_full_errors(full_path, set(trunc_steps[:15]))
-        for idx_e, (ek, eln, _) in enumerate(events):
-            if ek == "failed":
-                m_st = re.match(r"^\[FAILED step (\d+) ([^\]]*)\]", eln)
-                if m_st and int(m_st.group(1)) in resolved:
-                    events[idx_e] = ("failed", f"[FAILED step {m_st.group(1)} {m_st.group(2)}] {resolved[int(m_st.group(1))]}", True)
+    if trunc_refs and full_path is not None:
+        capped_refs = trunc_refs[:15]
+        resolved = _lookup_agy_full_errors(full_path, {sidx for _, sidx, _ in capped_refs})
+        for ev_idx, sidx, ts_s in capped_refs:
+            if sidx in resolved:
+                events[ev_idx] = ("failed", f"[FAILED step {sidx} {ts_s}] {resolved[sidx]}", True)
 
     skel, friction_hits, last_asst = distill_events(events, pre_win, since_dt)
     return {
@@ -1195,15 +1191,14 @@ def extract_antigravity_windowed(
         "last_assistant_preview": last_asst,
         "first_ts": iso_utc(first_ts) if first_ts else "",
         "total_lines": total_lines,
-        "parse_errors": parse_errors,
         "pre_window_steps": pre_win,
         "in_window_steps": in_win,
         "error_count": error_count,
         "friction_hits": friction_hits,
         "high_tools": [(k, v) for k, v in tool_counts.most_common(5) if v >= 15],
         "top_errors": error_sigs.most_common(6),
-        "truncated_error_steps": trunc_steps[:15],
-        "full_transcript_path": str(full_path) if full_path and full_path.is_file() else None,
+        "truncated_error_steps": [sidx for _, sidx, _ in trunc_refs[:15]],
+        "full_transcript_path": str(full_path) if full_path is not None else None,
         "skeleton_text": skel,
     }
 
@@ -1212,24 +1207,31 @@ def _clean_claude_text(text: str) -> str:
     return re.sub(r"\n{3,}", "\n\n", CLAUDE_STRIP_TAG_RE.sub("", CLAUDE_STRIP_BLOCK_RE.sub("", text))).strip()
 
 
+def _extract_text_blocks(content: Any) -> str:
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        parts: list[str] = []
+        for blk in content:
+            if isinstance(blk, dict) and blk.get("type") == "text":
+                txt = str(blk.get("text") or "")
+                if txt.strip() and txt.strip() != "[REDACTED]":
+                    parts.append(txt)
+        return " ".join(parts)
+    return ""
+
+
 def extract_generic_jsonl_windowed(transcript_path: Path, since_dt: datetime, until_dt: datetime) -> dict[str, Any]:
-    pre_win = in_win = error_count = parse_errors = total_lines = 0
+    pre_win = in_win = error_count = total_lines = 0
     first_preview = cwd_found = branch_found = canonical_id = meta_parent_id = ""
     events: list[tuple[str, str, bool]] = []
     error_sigs: Counter[str] = Counter()
     tool_counts: Counter[str] = Counter()
     pending: list[str] = []
 
-    def flush_tools() -> None:
-        if len(pending) >= 20:
-            burst = format_tool_burst(pending)
-            if burst:
-                events.append(("tools", burst, True))
-        pending.clear()
-
     def record_error(ts_s: str, detail: str) -> None:
         nonlocal error_count
-        flush_tools()
+        _flush_tools(pending, events)
         sig = clip(detail, 160)
         error_count += 1
         events.append(("failed", f"[{ts_s}] [FAILED] {sig}", True))
@@ -1249,17 +1251,16 @@ def extract_generic_jsonl_windowed(transcript_path: Path, since_dt: datetime, un
         body = clean_user_message(cl)
         if not body:
             return
-        flush_tools()
+        _flush_tools(pending, events)
         kind = "wake" if WAKE_ROUTINE_RE.match(body) else "user"
         events.append((kind, f"[{ts_s}] [user] {clip(body, 90 if kind == 'wake' else 220)}", kind == "user"))
 
     def add_assistant(ts_s: str, raw_text: str) -> None:
         txt = raw_text.strip()
         if txt:
-            flush_tools()
-            is_fric = bool(FRICTION_RE.search(txt))
-            cap = ASSISTANT_FRICTION_CLIP if is_fric else ASSISTANT_OUTCOME_CLIP
-            events.append(("assistant", f"[{ts_s}] [assistant] {clip(txt, cap)}", is_fric))
+            _flush_tools(pending, events)
+            clipped, is_fric = _clip_assistant(txt)
+            events.append(("assistant", f"[{ts_s}] [assistant] {clipped}", is_fric))
 
     with transcript_path.open("r", encoding="utf-8", errors="replace") as fh:
         for raw in fh:
@@ -1269,12 +1270,14 @@ def extract_generic_jsonl_windowed(transcript_path: Path, since_dt: datetime, un
             try:
                 obj = json.loads(raw)
             except json.JSONDecodeError:
-                parse_errors += 1
                 continue
             if not isinstance(obj, dict):
                 continue
 
             otype = obj.get("type")
+            if otype == "session":
+                if not canonical_id and isinstance(obj.get("id"), str):
+                    canonical_id = obj["id"]
             if otype == "session_meta" and isinstance(obj.get("payload"), dict):
                 pl = obj["payload"]
                 canonical_id = canonical_id or (pl["id"] if isinstance(pl.get("id"), str) else "")
@@ -1304,12 +1307,23 @@ def extract_generic_jsonl_windowed(transcript_path: Path, since_dt: datetime, un
                         for b in mc:
                             if isinstance(b, dict) and b.get("type") == "text":
                                 set_preview(str(b.get("text") or ""))
+                elif otype == "message" and isinstance(obj.get("message"), dict) and obj["message"].get("role") == "user":
+                    u_txt = _extract_text_blocks(obj["message"].get("content"))
+                    if u_txt:
+                        set_preview(u_txt)
                 elif otype == "response_item" and (obj.get("payload") or {}).get("role") == "user":
                     pts = [c.get("text", "") for c in ((obj.get("payload") or {}).get("content") or []) if isinstance(c, dict) and isinstance(c.get("text"), str)]
                     if pts:
                         set_preview(" ".join(pts))
                 elif otype == "event_msg" and (obj.get("payload") or {}).get("type") == "user_message":
                     set_preview(str((obj.get("payload") or {}).get("message") or ""))
+                elif obj.get("role") == "user":
+                    if isinstance(obj.get("content"), str) and obj["content"].strip():
+                        set_preview(obj["content"])
+                    elif isinstance(obj.get("message"), dict):
+                        u_txt = _extract_text_blocks(obj["message"].get("content"))
+                        if u_txt:
+                            set_preview(u_txt)
 
             if ts is not None and ts < since_dt:
                 pre_win += 1
@@ -1403,13 +1417,83 @@ def extract_generic_jsonl_windowed(transcript_path: Path, since_dt: datetime, un
                     m = re.search(r"(?:Process exited with code|Exit code:)\s*(\d+)", out)
                     if m and m.group(1) != "0":
                         record_error(ts_s, f"exit={m.group(1)}: {extract_error_excerpt(out, 155)}")
-            elif obj.get("role") in ("user", "assistant") and isinstance(obj.get("content"), str) and obj["content"].strip():
-                if obj["role"] == "user":
-                    set_preview(obj["content"])
-                    add_user(ts_s, obj["content"])
-                else:
-                    add_assistant(ts_s, obj["content"])
-    flush_tools()
+            elif otype == "message" and isinstance(obj.get("message"), dict):
+                msg = obj["message"]
+                mrole = msg.get("role")
+                mcontent = msg.get("content")
+                if mrole == "user":
+                    u_txt = _extract_text_blocks(mcontent)
+                    if u_txt:
+                        add_user(ts_s, u_txt)
+                elif mrole == "assistant":
+                    if isinstance(mcontent, str):
+                        add_assistant(ts_s, mcontent)
+                    elif isinstance(mcontent, list):
+                        for blk in mcontent:
+                            if not isinstance(blk, dict):
+                                continue
+                            btype = blk.get("type")
+                            if btype == "text" and (blk.get("text") or "").strip():
+                                add_assistant(ts_s, str(blk["text"]))
+                            elif btype == "toolCall":
+                                nm = str(blk.get("name") or "?")
+                                tool_counts[nm] += 1
+                                pending.append(nm)
+                elif mrole == "bashExecution":
+                    tool_counts["bash"] += 1
+                    code = msg.get("exitCode")
+                    cancelled = bool(msg.get("cancelled"))
+                    if cancelled or (isinstance(code, int) and code != 0):
+                        status_s = "cancelled" if cancelled else f"exit={code}"
+                        cmd_s = clip(msg.get("command") or "", 70)
+                        record_error(ts_s, f"{status_s} cmd={cmd_s}: {extract_error_excerpt(msg.get('output') or '', 145)}")
+                    else:
+                        pending.append("bash")
+                elif mrole == "toolResult":
+                    is_err = bool(msg.get("isError")) or (
+                        isinstance(mcontent, list)
+                        and any(isinstance(b, dict) and b.get("type") == "toolError" for b in mcontent)
+                    )
+                    if is_err:
+                        tname = str(msg.get("toolName") or "tool")
+                        err_txt = _extract_text_blocks(mcontent)
+                        if not err_txt and isinstance(mcontent, list):
+                            err_txt = " ".join(
+                                str(b.get("error") or b.get("text") or b.get("message") or "")
+                                for b in mcontent
+                                if isinstance(b, dict)
+                            )
+                        record_error(ts_s, f"tool={tname}: {extract_error_excerpt(err_txt or 'tool error', 145)}")
+            elif obj.get("role") in ("user", "assistant"):
+                if isinstance(obj.get("content"), str) and obj["content"].strip():
+                    if obj["role"] == "user":
+                        set_preview(obj["content"])
+                        add_user(ts_s, obj["content"])
+                    else:
+                        add_assistant(ts_s, obj["content"])
+                elif isinstance(obj.get("message"), dict):
+                    mc = obj["message"].get("content")
+                    if obj["role"] == "user":
+                        u_txt = _extract_text_blocks(mc)
+                        if u_txt:
+                            set_preview(u_txt)
+                            add_user(ts_s, u_txt)
+                    elif isinstance(mc, str):
+                        add_assistant(ts_s, mc)
+                    elif isinstance(mc, list):
+                        for blk in mc:
+                            if not isinstance(blk, dict):
+                                continue
+                            btype = blk.get("type")
+                            if btype == "text":
+                                txt = str(blk.get("text") or "").strip()
+                                if txt and txt != "[REDACTED]":
+                                    add_assistant(ts_s, txt)
+                            elif btype == "tool_use":
+                                nm = str(blk.get("name") or "?")
+                                tool_counts[nm] += 1
+                                pending.append(nm)
+    _flush_tools(pending, events)
 
     skel, friction_hits, last_asst = distill_events(events, pre_win, since_dt)
     return {
@@ -1420,7 +1504,6 @@ def extract_generic_jsonl_windowed(transcript_path: Path, since_dt: datetime, un
         "cwd": cwd_found,
         "branch": branch_found,
         "total_lines": total_lines,
-        "parse_errors": parse_errors,
         "pre_window_steps": pre_win,
         "in_window_steps": in_win,
         "error_count": error_count,
@@ -1440,56 +1523,63 @@ def cross_check_orca_journal(
     if not db_path.is_file():
         return {"status": "absent", "in_window_sessions": 0, "matched": 0, "unmatched_count": 0, "unmatched": []}
     since_ms, until_ms = int(since_dt.timestamp() * 1000), int(until_dt.timestamp() * 1000)
-    try:
-        con = sqlite3.connect(f"{db_path.resolve().as_uri()}?mode=ro", uri=True)
-        rows = con.execute(
-            "SELECT r.session_id, r.record_json, c.last_activity_at "
-            "FROM agent_session_records r LEFT JOIN journal_chat_state c ON c.session_id = r.session_id"
-        ).fetchall()
-        con.close()
-    except sqlite3.Error as exc:
-        return {"status": f"error: {exc}", "in_window_sessions": 0, "matched": 0, "unmatched_count": 0, "unmatched": []}
-
     in_win = matched = 0
     unmatched: list[dict[str, Any]] = []
-    for sid, rec_raw, last_act in rows:
+    try:
+        con = sqlite3.connect(f"{db_path.resolve().as_uri()}?mode=ro", uri=True)
         try:
-            rec = json.loads(rec_raw)
-        except json.JSONDecodeError:
-            continue
-        loc = rec.get("location") or {}
-        if loc.get("executionHostId") not in (None, "local"):
-            continue
-        updated = last_act or rec.get("updatedAt") or rec.get("createdAt")
-        if not isinstance(updated, (int, float)) or not (since_ms <= updated <= until_ms):
-            continue
-        handles = {sid}
-        for item in rec.get("providerHandleChain") or []:
-            h = item.get("handle") if isinstance(item, dict) else None
-            if isinstance(h, str) and h:
-                handles.add(h)
-            elif isinstance(h, dict):
-                handles.update(v for k in ("nativeId", "sessionId", "threadId", "conversationId", "id") if isinstance(v := h.get(k), str) and v)
-        if handles & exclude_ids:
-            continue
-        in_win += 1
-        if handles & discovered:
-            matched += 1
-        else:
-            unmatched.append(
-                {
-                    "orca_session_id": sid,
-                    "provider": rec.get("provider"),
-                    "workspace_id": loc.get("workspaceId"),
-                    "updated_at_utc": iso_utc(parse_timestamp(updated) or utc_now()),
-                    "reason": "in_orca_journal_but_no_matching_local_transcript",
-                }
+            cursor = con.execute(
+                "SELECT r.session_id, r.record_json, c.last_activity_at "
+                "FROM agent_session_records r LEFT JOIN journal_chat_state c ON c.session_id = r.session_id "
+                "WHERE c.last_activity_at IS NULL OR c.last_activity_at = 0 "
+                "OR (typeof(c.last_activity_at) IN ('integer', 'real') AND c.last_activity_at BETWEEN ? AND ?)",
+                (since_ms, until_ms),
             )
+            for sid, rec_raw, last_act in cursor:
+                try:
+                    rec = json.loads(rec_raw)
+                except json.JSONDecodeError:
+                    continue
+                loc = rec.get("location") or {}
+                if loc.get("executionHostId") not in (None, "local"):
+                    continue
+                updated = last_act or rec.get("updatedAt") or rec.get("createdAt")
+                if not isinstance(updated, (int, float)) or not (since_ms <= updated <= until_ms):
+                    continue
+                handles = {sid}
+                for item in rec.get("providerHandleChain") or []:
+                    h = item.get("handle") if isinstance(item, dict) else None
+                    if isinstance(h, str) and h:
+                        handles.add(h)
+                    elif isinstance(h, dict):
+                        handles.update(
+                            v
+                            for k in ("nativeId", "sessionId", "threadId", "conversationId", "id")
+                            if isinstance(v := h.get(k), str) and v
+                        )
+                if handles & exclude_ids:
+                    continue
+                in_win += 1
+                if handles & discovered:
+                    matched += 1
+                else:
+                    unmatched.append(
+                        {
+                            "orca_session_id": sid,
+                            "provider": rec.get("provider"),
+                            "workspace_id": loc.get("workspaceId"),
+                            "updated_at_utc": iso_utc(parse_timestamp(updated) or utc_now()),
+                            "reason": "in_orca_journal_but_no_matching_local_transcript",
+                        }
+                    )
+        finally:
+            con.close()
+    except sqlite3.Error as exc:
+        return {"status": f"error: {exc}", "in_window_sessions": 0, "matched": 0, "unmatched_count": 0, "unmatched": []}
     return {"status": "checked", "in_window_sessions": in_win, "matched": matched, "unmatched_count": len(unmatched), "unmatched": unmatched}
 
 
 def iter_jsonl_files(root: Path) -> Iterator[Path]:
-    """Walk root following directory symlinks while guarding cycles and dangling links."""
     try:
         root_st = os.stat(root)
     except OSError:
@@ -1710,7 +1800,9 @@ def cmd_prepare(args: argparse.Namespace) -> int:
     if since_dt is None:
         print(json.dumps({"error": f"invalid --since timestamp: {args.since}"}))
         return 1
-    assert until_dt is not None
+    if until_dt is None:
+        print(json.dumps({"error": f"invalid --until timestamp: {args.until}"}))
+        return 1
     try:
         out_dir, out_fd = _open_private_out_dir(args.out)
     except (OSError, ValueError) as exc:
@@ -1731,11 +1823,16 @@ def _run_prepare(
 
     stores = default_harness_stores(home)
     for spec in args.store or []:
-        if "=" in spec:
-            h, d = spec.split("=", 1)
-            p = Path(d).expanduser().resolve()
-            if p.is_dir():
-                stores.setdefault(h.strip().lower(), []).append(p)
+        if "=" not in spec:
+            print(json.dumps({"error": f"invalid --store spec (expected harness=dir): {spec}"}))
+            return 1
+        h, d = spec.split("=", 1)
+        h_key = h.strip().lower()
+        p = Path(d).expanduser()
+        if not h_key or not p.is_dir():
+            print(json.dumps({"error": f"invalid or missing --store directory: {spec}"}))
+            return 1
+        stores.setdefault(h_key, []).append(p.resolve())
     for h in list(stores):
         seen_s: set[str] = set()
         stores[h] = [p for p in stores[h] if (rp := safe_real(p)) not in seen_s and not seen_s.add(rp)]
@@ -1744,8 +1841,9 @@ def _run_prepare(
     exclude_paths = {safe_real(p) for p in (args.exclude_path or [])}
     inherited_raw: list[tuple[str, str]] = []
     inherited: set[str] = set()
-    if args.unread_file and Path(args.unread_file).is_file():
-        for ln in Path(args.unread_file).read_text(encoding="utf-8", errors="replace").splitlines():
+    if args.unread_file:
+        unread_text = Path(args.unread_file).expanduser().read_text(encoding="utf-8", errors="replace")
+        for ln in unread_text.splitlines():
             s = ln.strip()
             if not s or s.startswith("#"):
                 continue
@@ -1755,6 +1853,7 @@ def _run_prepare(
                 inherited_raw.append((s, rp))
     unbounded_since = datetime.min.replace(tzinfo=timezone.utc)
 
+    since_ts = since_dt.timestamp()
     harness_status: dict[str, dict[str, Any]] = {}
     discovered: set[str] = set()
     seen_files: set[str] = set()
@@ -1763,7 +1862,19 @@ def _run_prepare(
     raw_sessions: dict[str, dict[str, Any]] = {}
     children_by_parent: dict[str, list[dict[str, Any]]] = defaultdict(list)
 
-    # 1. Antigravity stores
+    def register_session(entry: dict[str, Any], real_file: str) -> bool:
+        sid = entry["session_id"]
+        ex_r = detect_exclusion_reason(sid, entry["first_user_preview"], exclude_ids, exclude_paths, real_file)
+        if ex_r:
+            excluded.append({"session_id": sid, "harness": entry["harness"], "reason": ex_r})
+            return False
+        pid = entry.get("parent_id")
+        if pid:
+            children_by_parent[pid].append(entry)
+        else:
+            raw_sessions[sid] = entry
+        return True
+
     agy_stores = stores.get("antigravity", [])
     if not agy_stores:
         harness_status["antigravity"] = {"status": "absent", "stores": 0, "found": 0}
@@ -1775,31 +1886,51 @@ def _run_prepare(
             if db.is_file():
                 try:
                     con = sqlite3.connect(f"{db.resolve().as_uri()}?mode=ro", uri=True)
-                    con.row_factory = sqlite3.Row
-                    for row in con.execute("SELECT * FROM conversation_summaries").fetchall():
-                        r = dict(row)
-                        if isinstance(r.get("conversation_id"), str) and r["conversation_id"]:
-                            rows_meta[r["conversation_id"]] = r
-                    con.close()
+                    try:
+                        con.row_factory = sqlite3.Row
+                        for row in con.execute("SELECT * FROM conversation_summaries"):
+                            r = dict(row)
+                            if isinstance(r.get("conversation_id"), str) and r["conversation_id"]:
+                                rows_meta[r["conversation_id"]] = r
+                    finally:
+                        con.close()
                 except sqlite3.Error as exc:
                     present_unread.append({"path": str(db), "harness": "antigravity", "reason": f"sqlite_error: {exc}"})
 
             brain = st / "brain"
-            cids = set(rows_meta) | ({d.name for d in brain.iterdir() if d.is_dir()} if brain.is_dir() else set())
+            brain_cids: set[str] = set()
+            if brain.is_dir():
+                try:
+                    brain_cids = {d.name for d in brain.iterdir() if d.is_dir()}
+                except OSError as exc:
+                    present_unread.append({"path": str(brain), "harness": "antigravity", "reason": f"read_error: {exc}"})
+            cids = set(rows_meta) | brain_cids
             store_entries: list[dict[str, Any]] = []
+            root_candidates: list[tuple[str, str]] = []
+            excluded_in_store = 0
             for cid in sorted(cids):
                 rm = rows_meta.get(cid, {})
                 logs = brain / cid / ".system_generated" / "logs"
                 compact_p, full_p = logs / "transcript.jsonl", logs / "transcript_full.jsonl"
-                tpath = compact_p if compact_p.is_file() else (full_p if full_p.is_file() else None)
-                last_dt = parse_timestamp(rm.get("last_modified_time"))
-                if tpath is not None:
+                tpath: Path | None = None
+                t_mtime: float | None = None
+                full_exists = False
+                for cand, is_full in ((compact_p, False), (full_p, True)):
                     try:
-                        mt = datetime.fromtimestamp(tpath.stat().st_mtime, timezone.utc)
+                        cst = cand.stat()
                     except OSError:
-                        tpath = None
-                    else:
-                        last_dt = mt if last_dt is None or mt > last_dt else last_dt
+                        continue
+                    if not stat.S_ISREG(cst.st_mode):
+                        continue
+                    if is_full:
+                        full_exists = True
+                    if tpath is None:
+                        tpath = cand
+                        t_mtime = cst.st_mtime
+                last_dt = parse_timestamp(rm.get("last_modified_time"))
+                if t_mtime is not None:
+                    mt = datetime.fromtimestamp(t_mtime, timezone.utc)
+                    last_dt = mt if last_dt is None or mt > last_dt else last_dt
                 real_t = safe_real(tpath) if tpath else ""
                 is_inh = bool(real_t and real_t in inherited)
                 if not is_inh and (last_dt is None or last_dt < since_dt):
@@ -1823,30 +1954,42 @@ def _run_prepare(
                     except json.JSONDecodeError:
                         pass
                 eff_since = unbounded_since if is_inh else since_dt
-                ext = extract_antigravity_windowed(tpath, eff_since, until_dt, full_p if full_p.is_file() else None)
+                full_arg = full_p if (full_exists and tpath != full_p) else None
+                try:
+                    ext = extract_antigravity_windowed(tpath, eff_since, until_dt, full_arg)
+                except OSError as exc:
+                    present_unread.append({"path": real_t, "harness": "antigravity", "session_id": cid, "reason": f"read_error: {exc}"})
+                    continue
+                if is_inh and ext["total_lines"] == 0:
+                    present_unread.append({"path": real_t, "harness": "antigravity", "session_id": cid, "reason": "empty_inherited_transcript"})
+                    continue
                 if not is_inh and ext["in_window_steps"] == 0:
                     continue
+                if not rm.get("parent_conversation_id"):
+                    root_candidates.append((ext.get("first_ts") or "9999", cid))
                 ex_r = detect_exclusion_reason(cid, ext["first_user_preview"], exclude_ids, exclude_paths, real_t)
                 if ex_r:
                     excluded.append({"session_id": cid, "harness": "antigravity", "reason": ex_r})
+                    excluded_in_store += 1
                     continue
                 agy_found += 1
                 store_entries.append({"session_id": cid, "harness": "antigravity", "file": real_t, "cwd": cwd, "branch": "", "parent_id": rm.get("parent_conversation_id"), "child_count": 0, "children": [], **ext})
 
             root_id: str | None = None
-            if st.parent.name == "agy-sessions" and len(store_entries) > 1:
-                roots = sorted([e for e in store_entries if not e["parent_id"]], key=lambda e: (e.get("first_ts") or "9999", e["session_id"]))
-                root_id = roots[0]["session_id"] if roots else None
+            if st.parent.name == "agy-sessions" and (len(store_entries) + excluded_in_store) > 1 and root_candidates:
+                root_id = min(root_candidates)[1]
             for e in store_entries:
                 pid = e["parent_id"] or (root_id if root_id and e["session_id"] != root_id else None)
                 if pid:
+                    e["parent_id"] = pid
                     children_by_parent[pid].append(e)
                 else:
                     raw_sessions[e["session_id"]] = e
         harness_status["antigravity"] = {"status": "searched", "stores": len(agy_stores), "found": agy_found}
 
-    # 2. Claude, Codex, Cursor, Pi, omp, Grok stores
-    for harness in ("claude", "codex", "cursor", "pi", "omp", "grok"):
+    base_harnesses = ("claude", "codex", "cursor", "pi", "omp", "grok")
+    extra_harnesses = sorted(k for k in stores if k not in base_harnesses and k != "antigravity")
+    for harness in (*base_harnesses, *extra_harnesses):
         h_stores = stores.get(harness, [])
         if not h_stores:
             harness_status[harness] = {"status": "absent", "stores": 0, "found": 0}
@@ -1854,39 +1997,43 @@ def _run_prepare(
         found = 0
         for st in h_stores:
             for fp in iter_jsonl_files(st):
+                if harness == "grok" and fp.stem in GROK_NON_SESSION_STEMS:
+                    continue
                 try:
                     fp_st = fp.stat()
                 except OSError:
                     continue
-                if not stat.S_ISREG(fp_st.st_mode) or (harness == "grok" and fp.stem in GROK_NON_SESSION_STEMS):
+                if not stat.S_ISREG(fp_st.st_mode):
+                    continue
+                if not inherited and fp_st.st_mtime < since_ts:
                     continue
                 real_f = safe_real(fp)
                 if real_f in seen_files:
                     continue
                 is_inh = real_f in inherited
-                if not is_inh and datetime.fromtimestamp(fp_st.st_mtime, timezone.utc) < since_dt:
+                if not is_inh and fp_st.st_mtime < since_ts:
                     continue
                 seen_files.add(real_f)
                 eff_since = unbounded_since if is_inh else since_dt
-                ext = extract_generic_jsonl_windowed(fp, eff_since, until_dt)
+                try:
+                    ext = extract_generic_jsonl_windowed(fp, eff_since, until_dt)
+                except OSError as exc:
+                    present_unread.append({"path": real_f, "harness": harness, "reason": f"read_error: {exc}"})
+                    continue
                 sid = ext.get("canonical_id") or fp.stem
                 discovered.update((sid, fp.stem))
-                if (not is_inh and ext["in_window_steps"] == 0) or ext["total_lines"] == 0:
+                if ext["total_lines"] == 0:
+                    if is_inh:
+                        present_unread.append({"path": real_f, "harness": harness, "reason": "empty_inherited_transcript"})
                     continue
-                ex_r = detect_exclusion_reason(sid, ext["first_user_preview"], exclude_ids, exclude_paths, real_f)
-                if ex_r:
-                    excluded.append({"session_id": sid, "harness": harness, "reason": ex_r})
+                if not is_inh and ext["in_window_steps"] == 0:
                     continue
                 pid = ext.get("meta_parent_id") or (fp.parent.parent.name if harness == "claude" and fp.parent.name == "subagents" else None)
-                found += 1
                 entry = {"session_id": sid, "harness": harness, "file": real_f, "parent_id": pid, "child_count": 0, "children": [], **ext}
-                if pid:
-                    children_by_parent[pid].append(entry)
-                else:
-                    raw_sessions[sid] = entry
+                if register_session(entry, real_f):
+                    found += 1
         harness_status[harness] = {"status": "searched", "stores": len(h_stores), "found": found}
 
-    # 3. Direct ingestion for --unread-file inherited paths not visited during store walks
     for raw_p, real_p in inherited_raw:
         if real_p in seen_files:
             continue
@@ -1902,63 +2049,106 @@ def _run_prepare(
             present_unread.append({"path": raw_p, "harness": "inherited", "reason": "non_jsonl_inherited_path"})
             continue
         seen_files.add(real_p)
-        if _is_antigravity_jsonl(p):
-            sib_full = p.parent / "transcript_full.jsonl"
-            full_arg = sib_full if sib_full.is_file() and safe_real(sib_full) != real_p else None
-            ext = extract_antigravity_windowed(p, unbounded_since, until_dt, full_arg)
-            if p.parent.name == "logs" and p.parent.parent.name == ".system_generated" and p.parent.parent.parent.name:
-                sid = p.parent.parent.parent.name
+        try:
+            if _is_antigravity_jsonl(p):
+                sib_full = p.parent / "transcript_full.jsonl"
+                full_arg = sib_full if sib_full.is_file() and safe_real(sib_full) != real_p else None
+                ext = extract_antigravity_windowed(p, unbounded_since, until_dt, full_arg)
+                if p.parent.name == "logs" and p.parent.parent.name == ".system_generated" and p.parent.parent.parent.name:
+                    sid = p.parent.parent.parent.name
+                else:
+                    sid = p.stem
+                inh_harness = "antigravity"
+                inh_cwd, inh_branch, inh_pid = "", "", None
             else:
-                sid = p.stem
-            inh_harness = "antigravity"
-            inh_cwd, inh_branch, inh_pid = "", "", None
-        else:
-            ext = extract_generic_jsonl_windowed(p, unbounded_since, until_dt)
-            sid = ext.get("canonical_id") or p.stem
-            inh_harness = "inherited"
-            inh_cwd = ext.get("cwd", "")
-            inh_branch = ext.get("branch", "")
-            inh_pid = ext.get("meta_parent_id")
+                ext = extract_generic_jsonl_windowed(p, unbounded_since, until_dt)
+                sid = ext.get("canonical_id") or p.stem
+                inh_harness = "inherited"
+                inh_cwd = ext.get("cwd", "")
+                inh_branch = ext.get("branch", "")
+                inh_pid = ext.get("meta_parent_id")
+        except OSError as exc:
+            present_unread.append({"path": raw_p, "harness": "inherited", "reason": f"read_error: {exc}"})
+            continue
         discovered.update((sid, p.stem))
         if ext["total_lines"] == 0:
+            present_unread.append({"path": raw_p, "harness": inh_harness, "reason": "empty_inherited_transcript"})
             continue
-        ex_r = detect_exclusion_reason(sid, ext["first_user_preview"], exclude_ids, exclude_paths, real_p)
-        if ex_r:
-            excluded.append({"session_id": sid, "harness": inh_harness, "reason": ex_r})
-            continue
-        entry = {
-            "session_id": sid,
-            "harness": inh_harness,
-            "file": real_p,
-            "cwd": inh_cwd,
-            "branch": inh_branch,
-            "parent_id": inh_pid,
-            "child_count": 0,
-            "children": [],
-            **ext,
-        }
-        if inh_pid:
-            children_by_parent[inh_pid].append(entry)
-        else:
-            raw_sessions[sid] = entry
+        register_session(
+            {
+                "session_id": sid,
+                "harness": inh_harness,
+                "file": real_p,
+                "cwd": inh_cwd,
+                "branch": inh_branch,
+                "parent_id": inh_pid,
+                "child_count": 0,
+                "children": [],
+                **ext,
+            },
+            real_p,
+        )
 
     codex_arch = home / ".codex" / "archived_sessions"
-    if codex_arch.is_dir() and any(codex_arch.iterdir()):
-        harness_status["codex_archived"] = {"status": "present_but_unread", "reason": "archived_sessions directory non-empty"}
+    if codex_arch.is_dir():
+        try:
+            has_arch = any(codex_arch.iterdir())
+        except OSError as exc:
+            harness_status["codex_archived"] = {"status": "present_but_unread", "reason": f"read_error: {exc}"}
+        else:
+            if has_arch:
+                harness_status["codex_archived"] = {"status": "present_but_unread", "reason": "archived_sessions directory non-empty"}
+
+    base_excluded = exclude_ids | {e["session_id"] for e in excluded}
+    all_children: list[dict[str, Any]] = []
+    parent_of: dict[str, str] = {}
+    for pid, kids in children_by_parent.items():
+        for k in kids:
+            all_children.append(k)
+            parent_of[k["session_id"]] = pid
+
+    def resolve_root(sid: str, direct_pid: str) -> tuple[str | None, bool]:
+        visited: set[str] = {sid}
+        cur = direct_pid
+        while True:
+            if cur in base_excluded:
+                return None, True
+            if cur in raw_sessions:
+                return cur, False
+            nxt = parent_of.get(cur)
+            if nxt is None or nxt in visited:
+                return cur, False
+            visited.add(cur)
+            cur = nxt
+
+    orphans: list[dict[str, Any]] = []
+    remaining_children: list[dict[str, Any]] = []
+    for k in all_children:
+        root, is_excl = resolve_root(k["session_id"], parent_of[k["session_id"]])
+        if is_excl:
+            excluded.append({"session_id": k["session_id"], "harness": k["harness"], "reason": "parent_excluded"})
+        elif root is not None and root not in raw_sessions and parent_of[k["session_id"]] not in parent_of:
+            orphans.append(k)
+        else:
+            remaining_children.append(k)
+
+    for k in orphans:
+        raw_sessions[k["session_id"]] = k
+
+    for k in remaining_children:
+        root, is_excl = resolve_root(k["session_id"], parent_of[k["session_id"]])
+        if is_excl:
+            excluded.append({"session_id": k["session_id"], "harness": k["harness"], "reason": "parent_excluded"})
+        elif root is not None and root in raw_sessions:
+            p = raw_sessions[root]
+            p["children"].append(k)
+            p["child_count"] = len(p["children"])
+            p["error_count"] += k["error_count"]
+            p["in_window_steps"] += k["in_window_steps"]
+        else:
+            raw_sessions[k["session_id"]] = k
 
     excluded_ids = {e["session_id"] for e in excluded}
-    for pid, kids in children_by_parent.items():
-        if pid in excluded_ids:
-            excluded.extend({"session_id": k["session_id"], "harness": k["harness"], "reason": "parent_excluded"} for k in kids)
-        elif pid in raw_sessions:
-            p = raw_sessions[pid]
-            p["children"].extend(kids)
-            p["child_count"] = len(p["children"])
-            p["error_count"] += sum(k["error_count"] for k in kids)
-            p["in_window_steps"] += sum(k["in_window_steps"] for k in kids)
-        else:
-            for k in kids:
-                raw_sessions[k["session_id"]] = k
 
     eligible = list(raw_sessions.values())
     for s in eligible:

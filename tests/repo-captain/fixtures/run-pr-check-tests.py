@@ -7,7 +7,7 @@ script fixture files: the shipped script runs the same fetch path here that it
 runs for a Captain. The stub answers only `gh api graphql` without a mutation
 and exits non-zero on anything else. The wake-loop checks launch the shipped
 scripts/wake-loop.py with `orca`, `sleep`, and `date` stubs. A loop launched in
-its own user scope outlives this process, so after each test the runner stops
+its own user service outlives this process, so after each test the runner stops
 every wake loop still running for a test's state folder and fails that test.
 Every file these checks write lives in a temporary directory outside the
 repository, and nothing reaches the network or a model.
@@ -16,10 +16,10 @@ repository, and nothing reaches the network or a model.
 from __future__ import annotations
 
 import ast
-import importlib.util
 import json
 import os
 import re
+import runpy
 import shutil
 import signal
 import stat
@@ -29,6 +29,7 @@ import tempfile
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from unittest.mock import patch
 
 
 HERE = Path(__file__).resolve().parent
@@ -667,13 +668,7 @@ def test_static_read_only() -> None:
 
 
 def loop_body() -> str:
-    spec = importlib.util.spec_from_file_location("wake_loop", WAKE_LOOP)
-    if spec is None or spec.loader is None:
-        raise RuntimeError(f"could not load {WAKE_LOOP}")
-    module = importlib.util.module_from_spec(spec)
-    sys.dont_write_bytecode = True  # keep the import from leaving a __pycache__ in the skill's scripts
-    spec.loader.exec_module(module)
-    return module.LOOP
+    return runpy.run_path(str(WAKE_LOOP))["LOOP"]
 
 
 def test_wake_snippets_lint() -> None:
@@ -715,7 +710,7 @@ if [ "$1" = 180 ]; then
   printf '%s\n' "$n" > "$STUB_DIR/sleeps"
   [ "$n" -le "$(cat "$STUB_DIR/max-sleeps")" ] || exit 1
   # Don't race the startup scan on a busy host.
-  while [ ! -e "$STUB_DIR/started" ]; do REAL_SLEEP 0.05; done
+  while [ ! -e "$STUB_DIR/started" ]; do [ -d "$STUB_DIR" ] || exit 1; REAL_SLEEP 0.05; done
   exit 0
 fi
 exec REAL_SLEEP "$@"
@@ -778,16 +773,80 @@ def test_wake_status() -> None:
     shutil.rmtree(state)
 
 
+SYSTEMD_STUB = r'''#!/usr/bin/env python3
+import json, os, signal, subprocess, sys, time
+from pathlib import Path
+
+mode = os.environ["SERVICE_MODE"]
+args = sys.argv[1:]
+stub = Path(os.environ["STUB_DIR"])
+if sys.argv[0].endswith("systemctl"):
+    if args[:4] == ["--user", "show", "--property=ActiveState", "--value"]:
+        print("failed" if mode == "failed" else "active")
+    elif args[:2] == ["--user", "stop"]:
+        (stub / "stopped").write_text(args[2])
+        if mode == "async-timeout" and (stub / "launch-on-stop").exists():
+            # Race a late launch against a failed stop. Only the final scan can retire it.
+            command = json.loads((stub / "argv.json").read_text())
+            launch_env = json.loads((stub / "launch-env.json").read_text())
+            child = subprocess.Popen(command[command.index("--") + 1:], start_new_session=True,
+                                     env={**os.environ, **launch_env},
+                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            record = Path(os.environ["state"], "wake.pid")
+            while child.poll() is None:
+                if record.exists() and record.read_text().strip() == str(child.pid):
+                    (stub / "late").write_text(str(child.pid))
+                    break
+                time.sleep(0.01)
+            sys.exit(1)
+    else:
+        sys.exit(2)
+    sys.exit(0)
+
+(stub / "argv.json").write_text(json.dumps(args))
+while args and args[0].startswith("-"):
+    flag = args.pop(0)
+    if flag == "--":
+        break
+    if flag == "-E":
+        args.pop(0)
+    elif flag not in ("--user", "--collect", "--quiet", "--wait") and not flag.startswith(
+        ("--unit=", "--service-type=", "--property=")
+    ):
+        sys.exit(2)
+if (stub / "pause").exists() and (mode == "failing" or args != ["true"]):
+    (stub / "waiting").touch()
+    while (stub / "pause").exists():
+        time.sleep(0.01)
+if mode == "failing":
+    sys.exit(1)
+if args == ["true"]:
+    sys.exit(0)
+if mode == "different-dir":
+    os.chdir(stub)
+if mode == "broken":
+    sys.exit(1)
+if mode == "stubborn":
+    signal.signal(signal.SIGUSR1, signal.SIG_IGN)
+    time.sleep(17)
+if mode == "async-ok":
+    delay = "import os, sys, time; time.sleep(0.5); os.execv(sys.argv[1], sys.argv[1:])"
+    subprocess.Popen([sys.executable, "-c", delay, *args], start_new_session=True)
+    sys.exit(0)
+if mode == "async-timeout" and (stub / "launch-on-stop").exists():
+    keys = ("WAKE_STATE", "WAKE_TARGET", "PR_CHECK", "PR_REPO", "PR_OPERATOR")
+    (stub / "launch-env.json").write_text(json.dumps({key: os.environ[key] for key in keys}))
+if mode in ("async-timeout", "failed"):
+    sys.exit(0)
+os.execv(args[0], args)
+'''
+
+
 def loop_harness(codes: list[int], clock: list[int], max_sleeps: int,
                  heartbeat: bool = False, orca_fail: str | None = None, claim: bool = True,
                  claim_during: list[int] | None = None, claim_at_ls: bool = False,
                  stale_exit: bool = False, block: str = "", systemd_run: str = "host") -> tuple[Path, dict]:
-    """Build stubs and a state folder.
-
-    systemd_run is `host` (whatever this machine has), `absent`, `failing` (the probe fails), `stub` (the probe
-    passes and the launch runs the loop without a real scope), `broken` (the probe passes and the launch fails)
-    or `stubborn` (the probe passes, and the launch ignores USR1 and outlasts start's waits before it runs).
-    """
+    """Use host systemd, hide it with a restricted PATH, or pair fake launch and control commands."""
     root = temp_root()
     bin_dir, stub, state = root / "bin", root / "stub", root / "state with space"
     LOOP_STATES.append(state)
@@ -816,17 +875,12 @@ def loop_harness(codes: list[int], clock: list[int], max_sleeps: int,
         (stub / "claim-at-ls").write_text("", encoding="utf-8")
     env = {k: v for k, v in os.environ.items() if not k.startswith("ORCA_")}
     path = f"{bin_dir}{os.pathsep}{env['PATH']}"
-    if systemd_run == "failing":
-        failing = bin_dir / "systemd-run"
-        failing.write_text("#!/bin/sh\necho 'Failed to connect to user scope bus' >&2\nexit 1\n", encoding="utf-8")
-        failing.chmod(0o755)
-    elif systemd_run in ("stub", "broken", "stubborn"):
-        launch = {"stub": 'exec "$@"', "broken": "exit 1",
-                  "stubborn": f'trap "" USR1\n{real_sleep} 9\nexec "$@"'}[systemd_run]
-        fake = bin_dir / "systemd-run"
-        # Drop the four flags wake-loop.py passes; the probe runs `true`.
-        fake.write_text(f'#!/bin/sh\nshift 4\n[ "$1" = true ] && exit 0\n{launch}\n', encoding="utf-8")
-        fake.chmod(0o755)
+    if systemd_run not in ("host", "absent"):
+        env["SERVICE_MODE"] = systemd_run
+        for name in ("systemd-run", "systemctl"):
+            fake = bin_dir / name
+            fake.write_text(SYSTEMD_STUB, encoding="utf-8")
+            fake.chmod(0o755)
     elif systemd_run == "absent":
         # Only the tools the loop and wake-loop.py use, so systemd-run is not on PATH.
         tools = root / "tools"
@@ -841,12 +895,16 @@ def loop_harness(codes: list[int], clock: list[int], max_sleeps: int,
     return root, env
 
 
+def start_command(root: Path, target: str) -> list[str]:
+    return [sys.executable, str(WAKE_LOOP), "start", str(root / "state with space"), target,
+            "--check", str(root / "stub" / "check"), "--repo", f"octo/$(touch '{root / 'pwned'}')",
+            "--operator", OPERATOR]
+
+
 def run_start(root: Path, env: dict, target: str) -> subprocess.CompletedProcess:
     # A background launcher can pass ignored signals to the detached shell.
     return subprocess.run(
-        ["sh", "-c", 'trap "" INT HUP\nexec "$0" "$@"', sys.executable, str(WAKE_LOOP), "start",
-         str(root / "state with space"), target, "--check", str(root / "stub" / "check"),
-         "--repo", "octo/$(touch pwned)", "--operator", OPERATOR],
+        ["sh", "-c", 'trap "" INT HUP\nexec "$0" "$@"', *start_command(root, target)],
         env=env, capture_output=True, text=True, check=False, timeout=30, cwd=root,
     )
 
@@ -991,7 +1049,8 @@ def test_wake_loop() -> None:
     check(sends == [terminal_send], f"terminal loop should wake once on exit 10, sent {sends}")
     check_path = root / "stub" / "check.log"
     check_log = check_path.read_text(encoding="utf-8").splitlines() if check_path.exists() else []
-    check(bool(check_log) and check_log[0] == f"--repo octo/$(touch pwned) --operator {OPERATOR} --state {root / 'state with space'}",
+    check(bool(check_log) and check_log[0] == f"--repo octo/$(touch '{root / 'pwned'}') "
+          f"--operator {OPERATOR} --state {root / 'state with space'}",
           f"loop passed unexpected pr-check arguments: {check_log[:1]}")
     shutil.rmtree(root)
 
@@ -1097,10 +1156,13 @@ def test_wake_loop() -> None:
     shutil.rmtree(root)
 
 
-def fake_loop(state: Path, target: str) -> subprocess.Popen:
+def fake_loop(state: Path, target: str, *, legacy: bool = False, cwd: Path | None = None) -> subprocess.Popen:
     """Hand-spawn a loop of the shape every skill version launches: `sh -c BODY wake STATE TARGET`."""
     body = f'msg="{WAKE_LINE}"; trap "exit 0" USR1; while :; do sleep 0.1; done'
-    return subprocess.Popen(["sh", "-c", body, "wake", str(state), target], start_new_session=True)
+    argv = ["sh", "-c", body, "wake", str(state), target]
+    if legacy:
+        argv = ["systemd-run", "--user", "--scope", "--collect", "--quiet", "env", *argv]
+    return subprocess.Popen(argv, start_new_session=True, cwd=cwd)
 
 
 def gone(proc: subprocess.Popen) -> bool:
@@ -1151,9 +1213,9 @@ def finish(root: Path, pids: list, procs: list) -> None:
     shutil.rmtree(root, ignore_errors=True)
 
 
-def run_stop(state: Path, target: str, *flags: str) -> subprocess.CompletedProcess:
+def run_stop(state: Path, target: str, *flags: str, cwd: Path | None = None) -> subprocess.CompletedProcess:
     return subprocess.run([sys.executable, str(WAKE_LOOP), "stop", str(state), target, *flags],
-                          capture_output=True, text=True, check=False, timeout=30)
+                          capture_output=True, text=True, check=False, timeout=30, cwd=cwd)
 
 
 def test_wake_start() -> None:
@@ -1176,7 +1238,7 @@ def test_wake_start() -> None:
     finish(root, [line.get("pid") for line in lines[1:]], [])
 
     # Two loops for this target: keep the recorded one, retire the other, launch nothing. Without a working
-    # user scope, start keeps a loop that shares its caller's scope.
+    # user service, start keeps a loop that shares its caller's scope.
     root, env = loop_harness(codes=[0], clock=[0, 180], max_sleeps=1, systemd_run="failing")
     state = root / "state with space"
     first, second = fake_loop(state, "term_9"), fake_loop(state, "term_9")
@@ -1235,8 +1297,10 @@ def test_wake_start() -> None:
         root, env = loop_harness(codes=[0], clock=[0, 180], max_sleeps=1)
         state = root / "state with space"
         state.chmod(0o555)
+        before = time.monotonic()
         result = run_start(root, env, "term_9")
         state.chmod(0o755)
+        check(time.monotonic() - before < 10, "early service death should not wait for startup timeout")
         check(result.returncode == 1 and bool(reports(result)[-1:]) and reports(result)[-1]["action"] == "failed",
               f"start should fail when its loop cannot record its PID, got {result.returncode} {result.stdout}")
         after = wake_status(state, "term_9")
@@ -1278,16 +1342,282 @@ def test_wake_stop() -> None:
     shutil.rmtree(state)
 
 
-def test_wake_user_scope() -> None:
+def test_wake_detachment() -> None:
+    # Vary the two halves of the isolation check independently, even without host systemd.
+    scope = runpy.run_path(str(WAKE_LOOP))["loop_scope"]
+    service = "0::/app.slice/repo-captain-wake-abcdef012345.service"
+    manager = "0::/user.slice/init.scope"
+    files = {
+        "/proc/self/cgroup": "0::/caller.scope",
+        "/proc/42/cgroup": service,
+        "/proc/42/status": "PPid:\t7\n",
+        "/proc/7/comm": "systemd\n",
+        "/proc/7/cgroup": manager,
+    }
+    with patch.object(Path, "read_text", lambda path, **kwargs: files[str(path)]):
+        check(scope(42) == "user", "detached wake service was not recognized")
+        for path, value, expected in (
+            ("/proc/self/cgroup", service, "inherited"),
+            ("/proc/self/cgroup", "1:name=systemd:/", None),
+            ("/proc/42/cgroup", "0::/app.slice/other.service", "inherited"),
+            ("/proc/42/cgroup", "0::/app.slice/repo-captain-wake-test.scope", "inherited"),
+            ("/proc/42/status", "PPid:\t1\n", "user"),
+            ("/proc/7/comm", "subreaper\n", "inherited"),
+            ("/proc/7/cgroup", "0::/app.slice/other.service", "inherited"),
+            ("/proc/7/cgroup", f"0::/user.slice/user@{os.getuid()}.service", "user"),
+        ):
+            with patch.dict(files, {path: value}):
+                check(scope(42) == expected, f"wrong detachment for {path}={value!r}")
+
+
+def user_service_available() -> bool:
+    if not sys.platform.startswith("linux") or not shutil.which("systemd-run"):
+        return False
+    return subprocess.run(
+        ["systemd-run", "--user", "--collect", "--quiet", "--service-type=exec",
+         "--property=OOMScoreAdjust=0", "--property=StandardInput=null",
+         "--property=StandardOutput=null", "--property=StandardError=null", "--wait", "true"],
+        capture_output=True, timeout=10,
+    ).returncode == 0
+
+
+def parent_pid(pid: int) -> int:
+    return int(Path(f"/proc/{pid}/status").read_text().split("PPid:")[1].split()[0])
+
+
+def start_under_subreaper(root: Path, target: str) -> None:
+    """Run only in a disposable Python child. Simulate eviction of its adopted processes."""
+    import ctypes
+
+    if ctypes.CDLL(None).prctl(36, 1, 0, 0, 0) != 0:  # PR_SET_CHILD_SUBREAPER
+        raise RuntimeError("cannot enable child subreaping")
+    me = os.getpid()
+
+    def sweep() -> None:
+        for child in Path(f"/proc/self/task/{me}/children").read_text().split():
+            os.kill(int(child), signal.SIGKILL)
+
+    orphan = int(subprocess.check_output(["sh", "-c", "sleep 30 >/dev/null 2>&1 & echo $!"]))
+    if parent_pid(orphan) != me:
+        raise RuntimeError("control orphan was not adopted")
+    sweep()
+    if os.waitstatus_to_exitcode(os.waitpid(orphan, 0)[1]) != -signal.SIGKILL:
+        raise RuntimeError("control orphan survived teardown")
+
+    result = run_start(root, dict(os.environ), target)
+    result.check_returncode()
+    pid = reports(result)[-1]["pid"]
+    parent = parent_pid(pid)
+    sweep()
+    if parent == me:
+        raise RuntimeError("wake loop was reparented to the subreaper")
+    print(pid)
+
+
+def test_wake_subreaper() -> None:
+    if not user_service_available():
+        print("pr-check: subreaper survival skipped: no systemd user service")
+        return
+    root, env = loop_harness([0], [0, 180], 1)
+    state = root / "state with space"
+    target = "term_$$"
+    try:
+        child = subprocess.run(
+            [sys.executable, "-c", "import pathlib, runpy, sys; "
+             "runpy.run_path(sys.argv[1])['start_under_subreaper'](pathlib.Path(sys.argv[2]), sys.argv[3])",
+             str(Path(__file__).resolve()), str(root), target],
+            env=env, capture_output=True, text=True, timeout=40,
+        )
+        check(child.returncode == 0, f"subreaper teardown failed: {child.stderr}")
+        if child.returncode:
+            return
+        pid = int(child.stdout)
+        status = wake_status(state, target, code=0)
+        check(status.get("status") == "running" and status.get("scope") == "user"
+              and status.get("matching") == [pid] and status.get("exit") is None,
+              f"wake loop did not survive teardown: {status}")
+        check(run_stop(state, target).returncode == 0, "stop after teardown failed")
+        wait_for_exit(pid, 5)
+        check(not (state / "wake-exit").exists(), "deliberate stop wrote an exit record")
+    finally:
+        shutil.rmtree(root)
+
+
+def check_unit_stopped(root: Path) -> None:
+    stub = root / "stub"
+    args = json.loads((stub / "argv.json").read_text())
+    unit = next(arg.removeprefix("--unit=") for arg in args if arg.startswith("--unit="))
+    check(re.fullmatch(r"repo-captain-wake-[0-9a-f]{12}\.service", unit) is not None
+          and (stub / "stopped").read_text() == unit, "timeout should stop exactly the submitted service")
+
+
+def test_wake_service_env() -> None:
+    root, env = loop_harness([0], [0, 180], 1, systemd_run="stub")
+    excluded = dict.fromkeys([
+        "INVOCATION_ID", "JOURNAL_STREAM", "NOTIFY_SOCKET", "LISTEN_FDS", "LISTEN_PID", "LISTEN_FDNAMES",
+        "SYSTEMD_EXEC_PID", "MANAGERPID", "MAINPID", "WATCHDOG_PID", "WATCHDOG_USEC", "MONITOR_UNIT",
+        "MEMORY_PRESSURE_WATCH", "MEMORY_PRESSURE_WRITE", "BASH_FUNC_foo%%", "1INVALID",
+    ], "ignored")
+    excluded.update(ESC="\x1b", MULTI="line\nbreak", DEL="\x7f", INVALID_UTF8="\udcff")
+    env.update(excluded, SENTINEL="private-value", TAB="one\ttwo")
+    # Invoke Python directly. An intervening shell may silently strip invalid names.
+    command = start_command(root, "term_9")
+    result = subprocess.run(command, env=env, capture_output=True, text=True, timeout=30)
+    args = json.loads((root / "stub" / "argv.json").read_text())
+    names = {args[i + 1] for i, arg in enumerate(args) if arg == "-E"}
+    check(result.returncode == 0 and reports(result)[-1]["scope"] == "user", "service environment rejected")
+    check({"PR_CHECK", "PR_OPERATOR", "PR_REPO", "WAKE_STATE", "WAKE_TARGET", "PATH", "SENTINEL", "TAB"} <= names
+          and not names.intersection(excluded), "missing required keys or forwarded an invalid environment key")
+    check(all("=" not in name for name in names) and not any(
+        value in arg for value in [env["SENTINEL"], command[-3], OPERATOR, env["state"]] for arg in args
+    ), "systemd-run arguments exposed environment values")
+    check({"--collect", "--user", "--service-type=exec", "--property=OOMScoreAdjust=0"} <= set(args)
+          and not any("Restart=" in arg or arg == "--scope" for arg in args), "unexpected service policy")
+    finish(root, [read_pid(Path(env["state"]))], [])
+
+    root, env = loop_harness([0], [0, 180], 1, systemd_run="stub")
+    command = start_command(root, "term_9")
+    command[-1] = "unsafe\noperator"
+    result = subprocess.run(command, env=env, capture_output=True, text=True, timeout=30)
+    check(result.returncode == 0 and reports(result)[-1]["scope"] == "inherited",
+          "unsafe required key must fall back to inherited")
+    finish(root, [read_pid(Path(env["state"]))], [])
+
+
+def has_cgroup_v2() -> bool:
     own = Path("/proc/self/cgroup")
-    if not hasattr(os, "setsid") or not own.exists():
+    return own.exists() and any(line.startswith("0::") for line in own.read_text().splitlines())
+
+
+def test_wake_unrecorded_relative_loops() -> None:
+    if not sys.platform.startswith("linux"):
+        return
+    root, env = loop_harness([0], [0, 180], 1, systemd_run="absent")
+    state = Path(env["state"])
+    relative = Path(root.name) / state.name
+    LOOP_STATES.append(relative)
+    # Identical relative arguments in another working directory name a different state.
+    (root / relative).mkdir(parents=True)
+    unrelated = fake_loop(relative, "term_9", cwd=root)
+    mine = fake_loop(relative, "term_9", cwd=root.parent)
+    procs = [mine, unrelated]
+    launched = []
+    try:
+        result = subprocess.run(start_command(Path(root.name), "term_9"), cwd=root.parent, env=env,
+                                capture_output=True, text=True, timeout=30)
+        lines = reports(result)
+        launched = [line["pid"] for line in lines[1:] if line.get("action") == "launched"]
+        check(result.returncode == 0 and [unscoped(line) for line in lines[-1:]]
+              == [{"action": "kept", "pid": mine.pid, "stopped": []}] and read_pid(state) == mine.pid,
+              f"start should adopt an unrecorded relative loop, got {result.stdout}")
+
+        other = fake_loop(relative, "term_8", cwd=root.parent)
+        service = fake_loop(state, "term_9")
+        procs.extend([other, service])
+        (state / "wake.pid").write_text("999999999\n")
+        result = run_stop(relative, "term_9", cwd=root.parent)
+        lines = reports(result)
+        check(result.returncode == 0 and len(lines) == 2 and lines[0]["status"] == "dead"
+              and sorted(lines[-1]["stopped"]) == sorted([mine.pid, other.pid, service.pid])
+              and gone(mine) and gone(other) and gone(service),
+              f"stop should find both path forms despite a stale PID, got {result.stdout}")
+        check(unrelated.poll() is None, "another directory's relative loop was stopped")
+    finally:
+        finish(root, launched, procs)
+
+
+def test_wake_relative_paths() -> None:
+    if not has_cgroup_v2():
+        print("pr-check: relative path migration skipped: no cgroup v2")
+        return
+    root, env = loop_harness([0], [0, 180], 1, systemd_run="different-dir")
+    relative = Path(root.name) / "state with space"
+    LOOP_STATES.append(relative)
+    legacy = fake_loop(relative, "term_9", cwd=root.parent)
+    try:
+        (Path(env["state"]) / "wake.pid").write_text(f"{legacy.pid}\n")
+        result = subprocess.run(start_command(Path(root.name), "term_9"), cwd=root.parent, env=env,
+                                capture_output=True, text=True, timeout=30)
+        pid = read_pid(Path(env["state"]))
+        check(result.returncode == 0 and reports(result)[-1]["action"] == "replaced" and gone(legacy)
+              and wake_status(relative, "term_9", code=0, cwd=root.parent).get("matching") == [pid],
+              "a service in a different working directory lost the caller's relative state")
+        (root / "stub" / "started").touch()
+        if pid and pid != legacy.pid:
+            wait_for_exit(pid, 10)
+        check((root / "stub" / "check.log").exists(), "the service lost the relative check script")
+    finally:
+        if legacy.poll() is None:
+            legacy.kill()
+            legacy.wait()
+        shutil.rmtree(root)
+
+
+def test_wake_legacy_scope() -> None:
+    if not user_service_available():
+        print("pr-check: legacy migration skipped: no systemd user service")
+        return
+    root, env = loop_harness([0], [0, 180], 1)
+    state = Path(env["state"])
+    legacy = fake_loop(state, "term_9", legacy=True)
+    try:
+        (state / "wake.pid").write_text(f"{legacy.pid}\n")
+        deadline = time.monotonic() + 5
+        while True:
+            status = wake_status(state, "term_9", code=None)
+            if status.get("status") == "running" or legacy.poll() is not None or time.monotonic() >= deadline:
+                break
+        group = Path(f"/proc/{legacy.pid}/cgroup").read_text()
+        check(re.search(r"/run-r[^/]+\.scope$", group) is not None and status.get("status") == "running"
+              and status.get("scope") == "inherited", f"legacy scope should report inherited: {status}")
+        result = run_start(root, env, "term_9")
+        pid = read_pid(state)
+        check(result.returncode == 0 and reports(result)[-1:] == [
+            {"action": "replaced", "scope": "user", "pid": pid, "stopped": [legacy.pid]}
+        ] and gone(legacy), "start should replace and retire the legacy scope")
+        check(wake_status(state, "term_9", code=0).get("scope") == "user", "replacement did not detach")
+    finally:
+        pid = read_pid(state)
+        finish(root, [pid] if pid != legacy.pid else [], [legacy])
+
+
+def test_wake_exit_during_replacement() -> None:
+    if not has_cgroup_v2():
+        print("pr-check: replacement race skipped: no cgroup v2")
+        return
+    for mode in ("async-timeout", "failing", "stub"):
+        root, env = loop_harness([0], [0, 0, 180], 2, systemd_run="failing")
+        state, stub = Path(env["state"]), root / "stub"
+        old = reports(run_start(root, env, "term_9"))[-1]["pid"]
+        env["SERVICE_MODE"] = mode
+        (stub / "pause").touch()
+        with subprocess.Popen(start_command(root, "term_9"), env=env, stdout=subprocess.PIPE, text=True) as start:
+            deadline = time.monotonic() + 5
+            while time.monotonic() < deadline and not (stub / "waiting").exists():
+                time.sleep(0.02)
+            check((stub / "waiting").exists(), f"{mode} did not reach the expected phase")
+            os.kill(old, signal.SIGTERM)
+            wait_for_exit(old, 3)
+            check("reason=signal-TERM" in exit_record(root), f"{mode} did not record the original exit")
+            (stub / "pause").unlink()
+            output, _ = start.communicate(timeout=30)
+        action = json.loads(output.splitlines()[-1])
+        pid = read_pid(state)
+        expected = ("replaced", "user") if mode == "stub" else ("launched", "inherited")
+        check(start.returncode == 0 and (action["action"], action["scope"]) == expected
+              and pid != old and pid == action["pid"] and wake_status(state, "term_9", code=0).get("matching") == [pid],
+              f"{mode} did not leave a working loop: {action}")
+        check(not exit_record(root), f"{mode} left the previous loop's exit record")
+        finish(root, [pid] if pid != old else [], [])
+
+
+def test_wake_user_scope() -> None:
+    if not has_cgroup_v2():
         print("pr-check: test_wake_user_scope skipped: no POSIX sessions or Linux cgroups here")
         return
-    probe = shutil.which("systemd-run") and subprocess.run(
-        ["systemd-run", "--user", "--scope", "--collect", "--quiet", "true"],
-        capture_output=True, check=False, timeout=10,
-    ).returncode == 0
-    cases = [("absent", "inherited"), ("failing", "inherited")]
+    own = Path("/proc/self/cgroup")
+    probe = user_service_available()
+    cases = [("absent", "inherited"), ("failing", "inherited"), ("async-ok", "user")]
     if probe:
         cases.append(("host", "user"))
     else:
@@ -1302,22 +1632,36 @@ def test_wake_user_scope() -> None:
         pid = launched.get("pid")
         if isinstance(pid, int):
             group = Path(f"/proc/{pid}/cgroup").read_text(encoding="utf-8")
-            if scope == "user":
-                check(group != own.read_text(encoding="utf-8"),
-                      f"a loop in its own user scope must leave the caller's cgroup, got {group!r}")
+            if systemd_run == "host":
+                check(group != own.read_text() and re.search(r"/repo-captain-wake-[0-9a-f]{12}\.service$", group)
+                      is not None, f"loop should run in its own wake service, got {group!r}")
+                parent = Path(f"/proc/{parent_pid(pid)}")
+                check((parent / "comm").read_text().strip() == "systemd", "loop did not detach to systemd")
+                score = Path(f"/proc/{pid}/oom_score_adj")
+                manager_score = parent / "oom_score_adj"
+                if score.exists() and manager_score.exists():
+                    check(int(score.read_text()) <= max(0, int(manager_score.read_text())),
+                          "service inherited a higher OOM score than its manager")
+                cmdline = Path(f"/proc/{pid}/cmdline").read_bytes().decode().split("\0")
+                check(cmdline == ["sh", "-c", loop_body(), "wake", env["state"], "term_9", ""],
+                      "systemd changed the shell command or its arguments")
+                keys = {item.partition(b"=")[0] for item in Path(f"/proc/{pid}/environ").read_bytes().split(b"\0")}
+                check(not keys.intersection({b"WAKE_STATE", b"WAKE_TARGET"}), "trampoline leaked its arguments")
+            elif systemd_run == "async-ok":
+                check(launched["action"] == "launched" and read_pid(Path(env["state"])) == pid,
+                      "start did not wait for the submitted service")
             else:
                 check(group == own.read_text(encoding="utf-8"),
                       f"without systemd-run the loop should stay in the caller's cgroup, got {group!r}")
-        if scope == "user":
+        if systemd_run == "host":
             again = reports(run_start(root, env, "term_9"))[-1:]
             check(bool(again) and again[0].get("action") == "kept" and again[0].get("scope") == "user"
                   and wake_status(root / "state with space", "term_9", code=0).get("scope") == "user",
-                  f"a loop in its own user scope should be kept and reported as such, got {again}")
+                  f"a loop in its own user service should be kept and reported as such, got {again}")
         finish(root, [pid], [])
 
-    # A user-scope launch that fails, or that hangs past start's waits and ignores USR1, falls back to the
-    # caller's scope, and the abandoned launch never becomes a second loop.
-    for systemd_run, settle in (("broken", 0), ("stubborn", 3)):
+    # Failed and abandoned launches must never become a second loop.
+    for systemd_run, settle in (("broken", 0), ("failed", 0), ("async-timeout", 0), ("stubborn", 3)):
         root, env = loop_harness(codes=[0], clock=[0, 180], max_sleeps=1, systemd_run=systemd_run)
         state = root / "state with space"
         result = run_start(root, env, "term_9")
@@ -1325,14 +1669,17 @@ def test_wake_user_scope() -> None:
         check(result.returncode == 0 and bool(launched) and launched[0]["action"] == "launched"
               and launched[0]["scope"] == "inherited",
               f"with systemd-run {systemd_run}, start should fall back to the caller's scope, got {result}")
+        if systemd_run in ("async-timeout", "stubborn"):
+            check_unit_stopped(root)
+        else:
+            check(not (root / "stub" / "stopped").exists(), "early failure waited for timeout")
         time.sleep(settle)
         pid = launched[0].get("pid") if launched else None
         late = wake_status(state, "term_9", code=None)
         check(late.get("matching") == [pid], f"with systemd-run {systemd_run}, one loop should run, got {late}")
         finish(root, late.get("matching", []) + [pid], [])
 
-    # A kept loop that shares the caller's scope, as every loop launched inside a chat does, would die with
-    # that chat's eviction, so start replaces it with a loop in its own scope.
+    # Replace an exposed loop only after the service starts.
     root, env = loop_harness(codes=[0], clock=[0, 180], max_sleeps=1, systemd_run="stub")
     state = root / "state with space"
     exposed = fake_loop(state, "term_9")
@@ -1347,16 +1694,23 @@ def test_wake_user_scope() -> None:
     check(gone(exposed), "start left the exposed loop running")
     finish(root, [line.get("pid") for line in replaced], [exposed])
 
-    # When the new scope cannot start, start keeps the exposed loop rather than leave the Captain with none.
-    root, env = loop_harness(codes=[0], clock=[0, 180], max_sleeps=1, systemd_run="broken")
-    state = root / "state with space"
-    exposed = fake_loop(state, "term_9")
-    result = run_start(root, env, "term_9")
-    check(result.returncode == 0 and reports(result)[-1:] == [{"action": "kept", "pid": exposed.pid,
-                                                                 "scope": "inherited", "stopped": []}]
-          and exposed.poll() is None and read_pid(state) == exposed.pid,
-          f"start should keep an exposed loop when its replacement cannot start, got {result}")
-    finish(root, [], [exposed])
+    for mode in ("broken", "async-timeout"):
+        root, env = loop_harness([0], [0, 180], 1, systemd_run=mode, stale_exit=True)
+        state = Path(env["state"])
+        (root / "stub" / "launch-on-stop").touch()
+        exposed = fake_loop(state, "term_9")
+        (state / "wake.pid").write_text(f"{exposed.pid}\n")
+        result = run_start(root, env, "term_9")
+        kept = {"action": "kept", "pid": exposed.pid, "scope": "inherited", "stopped": []}
+        check(result.returncode == 0 and reports(result)[-1:] == [kept] and exposed.poll() is None
+              and read_pid(state) == exposed.pid and not (state / "wake-exit").exists(),
+              f"start should keep the exposed loop on {mode}, got {result}")
+        if mode == "async-timeout":
+            check_unit_stopped(root)
+            wait_for_exit(int((root / "stub" / "late").read_text()), 3)
+            check(wake_status(state, "term_9", code=0).get("matching") == [exposed.pid],
+                  "cleanup left the late replacement running")
+        finish(root, [], [exposed])
 
 
 def main() -> int:
@@ -1389,13 +1743,20 @@ def main() -> int:
         test_wake_loop,
         test_wake_start,
         test_wake_stop,
+        test_wake_detachment,
+        test_wake_service_env,
+        test_wake_unrecorded_relative_loops,
+        test_wake_relative_paths,
+        test_wake_legacy_scope,
         test_wake_user_scope,
+        test_wake_exit_during_replacement,
+        test_wake_subreaper,
     ):
         before = len(FAILURES)
         try:
             test()
         finally:
-            # A loop in its own user scope outlives this process, so stop every one a test left behind.
+            # A loop in its own user service outlives this process, so stop every one a test left behind.
             strays = stray_loops()
             if strays:
                 FAILURES.append(f"{test.__name__} left wake loops running: {strays}")

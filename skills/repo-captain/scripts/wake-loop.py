@@ -49,17 +49,12 @@ record the signal even during a sleep, poll or send. USR1 is the deliberate
 stop and leaves no record, so retiring a duplicate cannot overwrite the
 record of the loop that stays.
 
-start launches the loop in a new session, because Codex ends a plain
-background job when the command that started it returns, and first resets
-TERM, HUP, INT and USR1 to their defaults, because a non-interactive shell
-cannot trap a signal it inherited as ignored. Where `systemd-run --user`
-works, the loop also gets its own transient user scope. When Orca evicts a
-chat session, the systemd scope its processes run in stops and takes every
-process in it, and a new session does not leave that scope. For the same
-reason start replaces a kept loop that shares another scope, launching the new
-loop before it stops the old one, so a failed launch leaves the old loop
-running. A user-scope launch that fails or hangs falls back to the caller's
-scope, which is also where the loop starts elsewhere, as on macOS.
+On Linux, start asks systemd --user to spawn a transient service. A separate
+session and even a separate systemd scope still let Orca adopt the orphaned
+loop and kill it on chat eviction. A service puts both the loop's cgroup and
+its parent outside the chat. start replaces exposed loops only once the new
+loop is running. If the service cannot start and there is no loop to keep,
+start falls back to a new session in the caller's cgroup, as on macOS.
 
 target checks the Orca session first, because a structured chat session also
 exports a structworker_* terminal handle that `orca terminal send` rejects.
@@ -70,7 +65,8 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import shutil
+import re
+import secrets
 import signal
 import subprocess
 import sys
@@ -89,8 +85,17 @@ class ScanResult(TypedDict):
 
 WAKE_LINE = "Wake: run the repo-captain wake routine."
 TIMER_FILES = ("wake.pid", "wake-exit", "wake-heartbeat", "ignore-branches")
-STARTUP_SECONDS = 2
-USER_SCOPE = ["systemd-run", "--user", "--scope", "--collect", "--quiet"]
+STARTUP_SECONDS = 10
+UNIT_PREFIX = "repo-captain-wake-"
+USER_SERVICE = [
+    "systemd-run", "--user", "--collect", "--quiet", "--service-type=exec",
+    "--property=OOMScoreAdjust=0", "--property=StandardInput=null",
+    "--property=StandardOutput=null", "--property=StandardError=null",
+]
+SYSTEMD_ENV = {
+    "INVOCATION_ID", "JOURNAL_STREAM", "NOTIFY_SOCKET", "SYSTEMD_EXEC_PID", "MANAGERPID",
+    "MAINPID", "WATCHDOG_PID", "WATCHDOG_USEC", "MEMORY_PRESSURE_WATCH", "MEMORY_PRESSURE_WRITE",
+}
 
 LOOP = r'''dir=$1 err= child=
   send="$dir/wake-send.$$"
@@ -181,7 +186,10 @@ def scan(state, target) -> ScanResult:
     )
     caller_pid = os.getppid()
     launcher_pids = {os.getpid(), caller_pid}
-    delimiter = f" wake {state} "
+    # Services use absolute paths. Legacy loops may still have the caller's
+    # relative path in argv, even when wake.pid is missing or stale.
+    relative = sys.platform.startswith("linux") and not directory.is_absolute()
+    delimiter = f" wake {absolute_path(state) if relative else state} "
     matching, other = [], []
     for line in table.splitlines():
         fields = line.split(None, 2)
@@ -192,11 +200,21 @@ def scan(state, target) -> ScanResult:
             launcher_pids.add(int(ppid))
         if not args.startswith("sh -c "):
             continue
-        command, sep, destination = args.rstrip().rpartition(delimiter)
-        if not sep or len(destination.split()) != 1:
+        args = args.rstrip()
+        command, sep, destination = args.rpartition(delimiter)
+        legacy_relative = relative and not sep
+        if legacy_relative:
+            command, sep, destination = args.rpartition(f" wake {state} ")
+        if not sep or len(destination.split()) != 1 or WAKE_LINE not in command:
             continue
-        if WAKE_LINE in command:
-            (matching if destination == target else other).append(int(candidate))
+        if legacy_relative:
+            # The same relative argument can name another Captain's state.
+            try:
+                if not (Path(f"/proc/{candidate}/cwd") / directory).samefile(directory):
+                    continue
+            except FileNotFoundError:
+                continue
+        (matching if destination == target else other).append(int(candidate))
     matching = [p for p in matching if p not in launcher_pids]
     other = [p for p in other if p not in launcher_pids]
     record = read(directory / "wake-exit")
@@ -220,19 +238,32 @@ def scan(state, target) -> ScanResult:
     }
 
 
+def cgroup(pid):
+    lines = Path(f"/proc/{pid}/cgroup").read_text(encoding="utf-8").splitlines()
+    return next((line[3:] for line in lines if line.startswith("0::")), None)
+
+
 def loop_scope(pid):
-    """`user` for a loop in its own systemd-run scope, `inherited` for one in any other, None without cgroups."""
     try:
-        caller = Path("/proc/self/cgroup").read_text(encoding="utf-8")
-        groups = Path(f"/proc/{pid}/cgroup").read_text(encoding="utf-8")
+        caller, group = cgroup("self"), cgroup(pid)
+        if not caller or not group:
+            return None
+        unit = Path(group).name
+        if group == caller or not unit.startswith(UNIT_PREFIX) or not unit.endswith(".service"):
+            return "inherited"
+        status = Path(f"/proc/{pid}/status").read_text(encoding="utf-8")
+        parent = re.search(r"^PPid:\s*(\d+)", status, re.MULTILINE)
+        if not parent:
+            return None
+        ppid = int(parent[1])
+        if ppid == 1:
+            return "user"
+        if Path(f"/proc/{ppid}/comm").read_text(encoding="utf-8").strip() == "systemd":
+            manager = cgroup(ppid)
+            if manager and Path(manager).name in ("init.scope", f"user@{os.getuid()}.service"):
+                return "user"
     except OSError:
         return None
-    unified = [line[3:] for line in groups.splitlines() if line.startswith("0::")]
-    if not unified:
-        return None
-    unit = unified[0].rsplit("/", 1)[-1]
-    if groups != caller and unit.startswith("run-") and unit.endswith(".scope"):
-        return "user"
     return "inherited"
 
 
@@ -262,48 +293,130 @@ def write_pid(state, pid):
     os.replace(tmp, Path(state) / "wake.pid")
 
 
-def user_scope_works():
-    if shutil.which("systemd-run") is None:
-        return False
+def user_service_works():
     try:
-        probe = subprocess.run([*USER_SCOPE, "true"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+        probe = subprocess.run([*USER_SERVICE, "--wait", "true"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                                stderr=subprocess.DEVNULL, timeout=10)
     except (OSError, subprocess.SubprocessError):
         return False
     return probe.returncode == 0
 
 
-def launch(state, target, check, repo, operator, scope):
-    argv = ["sh", "-c", LOOP, "wake", state, target]
-    if scope == "user":
-        # systemd-run would run sh by its full path; env keeps argv[0] `sh`.
-        argv = [*USER_SCOPE, "env", *argv]
-    for sig in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT, signal.SIGUSR1):
+def forwarded_env_names(env):
+    """D-Bus requires UTF-8 and systemd rejects control characters other than tab."""
+    names = []
+    for name, value in env.items():
+        if name in SYSTEMD_ENV or name.startswith(("LISTEN_", "MONITOR_")):
+            continue
+        if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", name) or re.search(r"[\x00-\x08\x0a-\x1f\x7f]", value):
+            continue
+        try:
+            value.encode("utf-8")
+        except UnicodeEncodeError:
+            continue
+        names.append(name)
+    return names
+
+
+def reset_signals():
+    # A shell cannot trap signals it inherited as ignored. Python also ignores PIPE.
+    for sig in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT, signal.SIGUSR1, signal.SIGPIPE):
         signal.signal(sig, signal.SIG_DFL)
+
+
+def loop_argv(state, target):
+    return ["sh", "-c", LOOP, "wake", state, target]
+
+
+def exec_loop():
+    # Keep shell text (especially $$) and arguments out of systemd's ExecStart expansion.
+    state = os.environ.pop("WAKE_STATE", "")
+    target = os.environ.pop("WAKE_TARGET", "")
+    require(state=state, target=target)
+    reset_signals()
+    os.execvp("sh", loop_argv(state, target))
+
+
+def launch(state, target, check, repo, operator, scope):
     env = dict(os.environ, PR_CHECK=check, PR_REPO=repo, PR_OPERATOR=operator)
-    return subprocess.Popen(argv, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                            stderr=subprocess.DEVNULL, start_new_session=True)
-
-
-def run_loop(state, target, check, repo, operator, scope):
-    """Launch the loop and return its PID once status reports it running, or None with no launch left."""
-    remove(state, "wake.pid", "wake-exit")
-    child = launch(state, target, check, repo, operator, scope)
-    deadline = time.monotonic() + STARTUP_SECONDS
-    while time.monotonic() < deadline:
-        found = scan(state, target)
-        if found["status"] == "running":
-            return found["pid"]
-        if child.poll() is not None:
-            return None
-        time.sleep(0.05)
-    # A launch still pending must not start a loop after this reports failure.
-    child.send_signal(signal.SIGUSR1)
+    unit = None
+    if scope == "user":
+        env.update(WAKE_STATE=state, WAKE_TARGET=target)
+        names = forwarded_env_names(env)
+        if not {"PR_CHECK", "PR_REPO", "PR_OPERATOR", "WAKE_STATE", "WAKE_TARGET"}.issubset(names):
+            return None, None
+        unit = f"{UNIT_PREFIX}{secrets.token_hex(6)}.service"
+        argv = [*USER_SERVICE, f"--unit={unit}"]
+        for name in names:
+            argv.extend(["-E", name])  # systemd-run reads the value from env, never argv
+        argv.extend(["--", sys.executable, str(Path(__file__).resolve()), "_exec"])
+    else:
+        reset_signals()
+        argv = loop_argv(state, target)
     try:
-        child.wait(timeout=5)
-    except subprocess.TimeoutExpired:
-        child.kill()
-        child.wait()
+        child = subprocess.Popen(argv, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                 stderr=subprocess.DEVNULL, start_new_session=True)
+    except OSError:
+        if unit:
+            return None, None
+        raise
+    return child, unit
+
+
+def systemctl(*args, timeout):
+    try:
+        result = subprocess.run(["systemctl", "--user", *args], capture_output=True, text=True, timeout=timeout)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return result.stdout.strip() if result.returncode == 0 else None
+
+
+def absolute_path(path):
+    return path if os.path.isabs(path) else str(Path(path).absolute())
+
+
+def run_loop(state, target, check, repo, operator, scope, existing: set[int] | None = None):
+    """Wait for a newly recorded loop. A successful service submission precedes the PID write."""
+    if sys.platform.startswith("linux") or scope == "user":
+        state = absolute_path(state)
+    if scope == "user":
+        # The service starts outside the caller's working directory.
+        check = absolute_path(check)
+    existing = existing or set()
+    remove(state, "wake.pid", "wake-exit")
+    child, unit = launch(state, target, check, repo, operator, scope)
+    if child is None:
+        return None
+    deadline = time.monotonic() + STARTUP_SECONDS
+    next_check = 0
+    while time.monotonic() < deadline:
+        code = child.poll()
+        if code is not None and (code != 0 or not unit):
+            return None
+        if unit and code == 0 and time.monotonic() >= next_check:
+            active = systemctl("show", "--property=ActiveState", "--value", unit, timeout=1)
+            if active in ("inactive", "failed"):
+                break
+            next_check = time.monotonic() + 0.25
+        found = scan(state, target)
+        if found["status"] == "running" and found["pid"] not in existing:
+            if existing and found["exit"] is not None:
+                # The old loop exited during launch. Verify the new loop again after cleanup.
+                remove(state, "wake-exit")
+                continue
+            return found["pid"]
+        time.sleep(0.05)
+    else:
+        if child.poll() is None:
+            child.send_signal(signal.SIGUSR1)
+            try:
+                child.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                child.kill()
+                child.wait()
+        if unit:
+            systemctl("stop", unit, timeout=5)
+    retire([pid for pid in scan(state, target)["matching"] if pid not in existing])
     return None
 
 
@@ -316,18 +429,20 @@ def start(state, target, check, repo, operator):
         keep = found["pid"] if found["pid"] in found["matching"] else found["matching"][0]
         stopped += retire([pid for pid in found["matching"] if pid != keep])
         scope = loop_scope(keep)
-        if scope == "inherited" and user_scope_works():
-            # The kept loop would die with the scope it shares; stop it once a loop runs in its own.
-            pid = run_loop(state, target, check, repo, operator, "user")
+        if scope == "inherited" and user_service_works():
+            pid = run_loop(state, target, check, repo, operator, "user", {keep})
             if pid is not None:
                 stopped += retire([keep])
                 report(action="replaced", pid=pid, scope="user", stopped=stopped)
                 return 0
-        write_pid(state, keep)
-        remove(state, "wake-exit")
-        report(action="kept", pid=keep, scope=scope, stopped=stopped)
-        return 0
-    scope = "user" if user_scope_works() else "inherited"
+        # The exposed loop can exit during either the probe or the replacement.
+        if scope != "inherited" or keep in scan(state, target)["matching"]:
+            write_pid(state, keep)
+            remove(state, "wake-exit")
+            report(action="kept", pid=keep, scope=scope, stopped=stopped)
+            return 0
+    else:
+        scope = "user" if user_service_works() else "inherited"
     pid = run_loop(state, target, check, repo, operator, scope)
     if pid is None and scope == "user":
         scope = "inherited"
@@ -372,7 +487,8 @@ def wake_target():
 
 def main(argv):
     parser = argparse.ArgumentParser(prog="wake-loop.py")
-    commands = parser.add_subparsers(dest="command", required=True)
+    commands = parser.add_subparsers(dest="command", required=True, metavar="{target,status,start,stop}")
+    commands.add_parser("_exec")
     commands.add_parser("target")
     status, starting, stopping = (commands.add_parser(name) for name in ("status", "start", "stop"))
     for command in (status, starting, stopping):
@@ -382,6 +498,8 @@ def main(argv):
         starting.add_argument(flag, required=True)
     stopping.add_argument("--stand-down", action="store_true")
     args = parser.parse_args(argv)
+    if args.command == "_exec":
+        return exec_loop()
     if args.command == "target":
         return wake_target()
     if args.command == "status":

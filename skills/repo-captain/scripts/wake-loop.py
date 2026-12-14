@@ -409,11 +409,16 @@ def start(state, target, check, repo, operator):
                 stopped += retire([keep])
                 report(action="replaced", pid=pid, scope="user", stopped=stopped)
                 return 0
-        write_pid(state, keep)
-        remove(state, "wake-exit")
-        report(action="kept", pid=keep, scope=scope, stopped=stopped)
-        return 0
-    scope = "user" if user_service_works() else "inherited"
+            # The exposed loop can exit while we wait for its replacement.
+            if keep not in scan(state, target)["matching"]:
+                keep = None
+        if keep is not None:
+            write_pid(state, keep)
+            remove(state, "wake-exit")
+            report(action="kept", pid=keep, scope=scope, stopped=stopped)
+            return 0
+    else:
+        scope = "user" if user_service_works() else "inherited"
     pid = run_loop(state, target, check, repo, operator, scope)
     if pid is None and scope == "user":
         scope = "inherited"

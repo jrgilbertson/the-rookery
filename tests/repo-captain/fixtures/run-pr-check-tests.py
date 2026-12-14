@@ -1506,6 +1506,31 @@ def test_wake_legacy_scope() -> None:
         finish(root, [pid] if pid != legacy.pid else [], [legacy])
 
 
+def test_wake_exit_during_replacement() -> None:
+    if not Path("/proc/self/cgroup").exists() or "0::" not in Path("/proc/self/cgroup").read_text():
+        print("pr-check: replacement race skipped: no cgroup v2")
+        return
+    root, env = loop_harness([0], [0, 180], 1, systemd_run="async-timeout")
+    state = Path(env["state"])
+    exposed = fake_loop(state, "term_9")
+    record = state / "wake.pid"
+    record.write_text(f"{exposed.pid}\n")
+    with subprocess.Popen(start_command(root, "term_9"), env=env, stdout=subprocess.PIPE, text=True) as start:
+        deadline = time.monotonic() + 5
+        while record.exists() and time.monotonic() < deadline:
+            time.sleep(0.02)
+        check(not record.exists(), "replacement never began")
+        exposed.terminate()
+        exposed.wait(timeout=3)
+        output, _ = start.communicate(timeout=30)
+    action = json.loads(output.splitlines()[-1])
+    pid = read_pid(state)
+    check(start.returncode == 0 and action == {"action": "launched", "scope": "inherited", "pid": pid, "stopped": []}
+          and wake_status(state, "term_9", code=0).get("matching") == [pid],
+          f"failed replacement claimed a dead loop was still running: {action}")
+    finish(root, [pid] if pid != exposed.pid else [], [exposed])
+
+
 def test_wake_user_scope() -> None:
     own = Path("/proc/self/cgroup")
     if not own.exists() or not re.search("^0::", own.read_text(), re.MULTILINE):
@@ -1642,6 +1667,7 @@ def main() -> int:
         test_wake_service_env,
         test_wake_legacy_scope,
         test_wake_user_scope,
+        test_wake_exit_during_replacement,
         test_wake_subreaper,
     ):
         before = len(FAILURES)

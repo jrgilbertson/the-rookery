@@ -67,7 +67,6 @@ import json
 import os
 import re
 import secrets
-import shutil
 import signal
 import subprocess
 import sys
@@ -232,7 +231,6 @@ def cgroup(pid):
 
 
 def loop_scope(pid):
-    """Only a distinct wake service with a detached parent survives chat eviction."""
     try:
         caller, group = cgroup("self"), cgroup(pid)
         if not caller or not group:
@@ -283,8 +281,6 @@ def write_pid(state, pid):
 
 
 def user_service_works():
-    if shutil.which("systemd-run") is None:
-        return False
     try:
         probe = subprocess.run([*USER_SERVICE, "--wait", "true"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                                stderr=subprocess.DEVNULL, timeout=10)
@@ -315,13 +311,17 @@ def reset_signals():
         signal.signal(sig, signal.SIG_DFL)
 
 
+def loop_argv(state, target):
+    return ["sh", "-c", LOOP, "wake", state, target]
+
+
 def exec_loop():
     # Keep shell text (especially $$) and arguments out of systemd's ExecStart expansion.
     state = os.environ.pop("WAKE_STATE", "")
     target = os.environ.pop("WAKE_TARGET", "")
     require(state=state, target=target)
     reset_signals()
-    os.execvp("sh", ["sh", "-c", LOOP, "wake", state, target])
+    os.execvp("sh", loop_argv(state, target))
 
 
 def launch(state, target, check, repo, operator, scope):
@@ -339,7 +339,7 @@ def launch(state, target, check, repo, operator, scope):
         argv.extend(["--", sys.executable, str(Path(__file__).resolve()), "_exec"])
     else:
         reset_signals()
-        argv = ["sh", "-c", LOOP, "wake", state, target]
+        argv = loop_argv(state, target)
     try:
         child = subprocess.Popen(argv, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                                  stderr=subprocess.DEVNULL, start_new_session=True)
@@ -381,7 +381,6 @@ def run_loop(state, target, check, repo, operator, scope, existing: set[int] | N
             return found["pid"]
         time.sleep(0.05)
     else:
-        # Stop submissions first, then the unit, before looking for a late PID.
         if child.poll() is None:
             child.send_signal(signal.SIGUSR1)
             try:
@@ -405,7 +404,6 @@ def start(state, target, check, repo, operator):
         stopped += retire([pid for pid in found["matching"] if pid != keep])
         scope = loop_scope(keep)
         if scope == "inherited" and user_service_works():
-            # Keep the exposed loop until its replacement has recorded its PID.
             pid = run_loop(state, target, check, repo, operator, "user", {keep})
             if pid is not None:
                 stopped += retire([keep])

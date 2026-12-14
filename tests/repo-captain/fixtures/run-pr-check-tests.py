@@ -803,8 +803,6 @@ if sys.argv[0].endswith("systemctl"):
         sys.exit(2)
     sys.exit(0)
 
-if mode == "failing":
-    sys.exit(1)
 (stub / "argv.json").write_text(json.dumps(args))
 while args and args[0].startswith("-"):
     flag = args.pop(0)
@@ -816,8 +814,16 @@ while args and args[0].startswith("-"):
         ("--unit=", "--service-type=", "--property=")
     ):
         sys.exit(2)
+if (stub / "pause").exists() and (mode == "failing" or args != ["true"]):
+    (stub / "waiting").touch()
+    while (stub / "pause").exists():
+        time.sleep(0.01)
+if mode == "failing":
+    sys.exit(1)
 if args == ["true"]:
     sys.exit(0)
+if mode == "different-dir":
+    os.chdir(stub)
 if mode == "broken":
     sys.exit(1)
 if mode == "stubborn":
@@ -1478,6 +1484,38 @@ def test_wake_service_env() -> None:
     finish(root, [read_pid(Path(env["state"]))], [])
 
 
+def has_cgroup_v2() -> bool:
+    own = Path("/proc/self/cgroup")
+    return own.exists() and any(line.startswith("0::") for line in own.read_text().splitlines())
+
+
+def test_wake_relative_paths() -> None:
+    if not has_cgroup_v2():
+        print("pr-check: relative path migration skipped: no cgroup v2")
+        return
+    root, env = loop_harness([0], [0, 180], 1, systemd_run="different-dir")
+    relative = Path(root.name) / "state with space"
+    LOOP_STATES.append(relative)
+    legacy = fake_loop(relative, "term_9")
+    try:
+        (Path(env["state"]) / "wake.pid").write_text(f"{legacy.pid}\n")
+        result = subprocess.run(start_command(Path(root.name), "term_9"), cwd=root.parent, env=env,
+                                capture_output=True, text=True, timeout=30)
+        pid = read_pid(Path(env["state"]))
+        check(result.returncode == 0 and reports(result)[-1]["action"] == "replaced" and gone(legacy)
+              and wake_status(relative, "term_9", code=0, cwd=root.parent).get("matching") == [pid],
+              "a service in a different working directory lost the caller's relative state")
+        (root / "stub" / "started").touch()
+        if pid and pid != legacy.pid:
+            wait_for_exit(pid, 10)
+        check((root / "stub" / "check.log").exists(), "the service lost the relative check script")
+    finally:
+        if legacy.poll() is None:
+            legacy.kill()
+            legacy.wait()
+        shutil.rmtree(root)
+
+
 def test_wake_legacy_scope() -> None:
     if not user_service_available():
         print("pr-check: legacy migration skipped: no systemd user service")
@@ -1507,35 +1545,40 @@ def test_wake_legacy_scope() -> None:
 
 
 def test_wake_exit_during_replacement() -> None:
-    if not Path("/proc/self/cgroup").exists() or "0::" not in Path("/proc/self/cgroup").read_text():
+    if not has_cgroup_v2():
         print("pr-check: replacement race skipped: no cgroup v2")
         return
-    root, env = loop_harness([0], [0, 180], 1, systemd_run="async-timeout")
-    state = Path(env["state"])
-    exposed = fake_loop(state, "term_9")
-    record = state / "wake.pid"
-    record.write_text(f"{exposed.pid}\n")
-    with subprocess.Popen(start_command(root, "term_9"), env=env, stdout=subprocess.PIPE, text=True) as start:
-        deadline = time.monotonic() + 5
-        while record.exists() and time.monotonic() < deadline:
-            time.sleep(0.02)
-        check(not record.exists(), "replacement never began")
-        exposed.terminate()
-        exposed.wait(timeout=3)
-        output, _ = start.communicate(timeout=30)
-    action = json.loads(output.splitlines()[-1])
-    pid = read_pid(state)
-    check(start.returncode == 0 and action == {"action": "launched", "scope": "inherited", "pid": pid, "stopped": []}
-          and wake_status(state, "term_9", code=0).get("matching") == [pid],
-          f"failed replacement claimed a dead loop was still running: {action}")
-    finish(root, [pid] if pid != exposed.pid else [], [exposed])
+    for mode in ("async-timeout", "failing", "stub"):
+        root, env = loop_harness([0], [0, 0, 180], 2, systemd_run="failing")
+        state, stub = Path(env["state"]), root / "stub"
+        old = reports(run_start(root, env, "term_9"))[-1]["pid"]
+        env["SERVICE_MODE"] = mode
+        (stub / "pause").touch()
+        with subprocess.Popen(start_command(root, "term_9"), env=env, stdout=subprocess.PIPE, text=True) as start:
+            deadline = time.monotonic() + 5
+            while time.monotonic() < deadline and not (stub / "waiting").exists():
+                time.sleep(0.02)
+            check((stub / "waiting").exists(), f"{mode} did not reach the expected phase")
+            os.kill(old, signal.SIGTERM)
+            wait_for_exit(old, 3)
+            check("reason=signal-TERM" in exit_record(root), f"{mode} did not record the original exit")
+            (stub / "pause").unlink()
+            output, _ = start.communicate(timeout=30)
+        action = json.loads(output.splitlines()[-1])
+        pid = read_pid(state)
+        expected = ("replaced", "user") if mode == "stub" else ("launched", "inherited")
+        check(start.returncode == 0 and (action["action"], action["scope"]) == expected
+              and pid != old and pid == action["pid"] and wake_status(state, "term_9", code=0).get("matching") == [pid],
+              f"{mode} did not leave a working loop: {action}")
+        check(not exit_record(root), f"{mode} left the previous loop's exit record")
+        finish(root, [pid] if pid != old else [], [])
 
 
 def test_wake_user_scope() -> None:
-    own = Path("/proc/self/cgroup")
-    if not own.exists() or not re.search("^0::", own.read_text(), re.MULTILINE):
+    if not has_cgroup_v2():
         print("pr-check: test_wake_user_scope skipped: no POSIX sessions or Linux cgroups here")
         return
+    own = Path("/proc/self/cgroup")
     probe = user_service_available()
     cases = [("absent", "inherited"), ("failing", "inherited"), ("async-ok", "user")]
     if probe:
@@ -1665,6 +1708,7 @@ def main() -> int:
         test_wake_stop,
         test_wake_detachment,
         test_wake_service_env,
+        test_wake_relative_paths,
         test_wake_legacy_scope,
         test_wake_user_scope,
         test_wake_exit_during_replacement,

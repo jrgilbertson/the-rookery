@@ -358,8 +358,15 @@ def systemctl(*args, timeout):
     return result.stdout.strip() if result.returncode == 0 else None
 
 
+def absolute_path(path):
+    return path if os.path.isabs(path) else str(Path(path).absolute())
+
+
 def run_loop(state, target, check, repo, operator, scope, existing: set[int] | None = None):
     """Wait for a newly recorded loop. A successful service submission precedes the PID write."""
+    if scope == "user":
+        # The service starts outside the caller's working directory.
+        state, check = absolute_path(state), absolute_path(check)
     existing = existing or set()
     remove(state, "wake.pid", "wake-exit")
     child, unit = launch(state, target, check, repo, operator, scope)
@@ -378,6 +385,10 @@ def run_loop(state, target, check, repo, operator, scope, existing: set[int] | N
             next_check = time.monotonic() + 0.25
         found = scan(state, target)
         if found["status"] == "running" and found["pid"] not in existing:
+            if existing and found["exit"] is not None:
+                # The old loop exited during launch. Verify the new loop again after cleanup.
+                remove(state, "wake-exit")
+                continue
             return found["pid"]
         time.sleep(0.05)
     else:
@@ -409,10 +420,8 @@ def start(state, target, check, repo, operator):
                 stopped += retire([keep])
                 report(action="replaced", pid=pid, scope="user", stopped=stopped)
                 return 0
-            # The exposed loop can exit while we wait for its replacement.
-            if keep not in scan(state, target)["matching"]:
-                keep = None
-        if keep is not None:
+        # The exposed loop can exit during either the probe or the replacement.
+        if scope != "inherited" or keep in scan(state, target)["matching"]:
             write_pid(state, keep)
             remove(state, "wake-exit")
             report(action="kept", pid=keep, scope=scope, stopped=stopped)
@@ -478,6 +487,10 @@ def main(argv):
         return exec_loop()
     if args.command == "target":
         return wake_target()
+    if sys.platform.startswith("linux") and args.state and not os.path.isabs(args.state):
+        # Older launchers left relative paths in argv. Keep a recorded loop discoverable.
+        if scan(args.state, args.target)["status"] not in ("running", "other-target"):
+            args.state = absolute_path(args.state)
     if args.command == "status":
         found = scan(args.state, args.target)
         report(**found)

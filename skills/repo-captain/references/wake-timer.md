@@ -105,7 +105,8 @@ renaming it to `pr-delta.read.json`.
 
 ## Inputs for start
 
-`start` also needs `repo` (read with
+`start` resolves relative state and check script paths from the caller's
+directory before launching a user service. It also needs `repo` (read with
 `gh repo view --json nameWithOwner --jq .nameWithOwner`) and `operator` (the
 operator's GitHub login). Before starting, run `python3 "$check" --repo "$repo" --operator "$operator" --state "$state"`
 once: exit 0 or 10 confirms the inputs, and on exit 10 claim and read

@@ -177,8 +177,9 @@ enforces:
   the shipped `scripts/wake-loop.py` with `orca`, `sleep`, and `date` stubs:
   its wake target, status, start deduplication, stop and stand-down, the
   launched loop's wakes, signals and exit records. Paired `systemd-run` and
-  `systemctl` stubs cover environment filtering, asynchronous startup,
-  timeout cleanup, fallback and keeping a loop when replacement fails. On
+  `systemctl` stubs cover environment filtering, relative paths, asynchronous
+  startup, timeout cleanup and fallback. They check whether the original loop
+  survives or exits during a service probe or replacement. On
   Linux with working transient systemd user services, it checks migration
   from a legacy `.scope` and proves the loop survives a
   `PR_SET_CHILD_SUBREAPER` teardown that kills a control orphan. After

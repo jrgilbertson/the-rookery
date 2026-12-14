@@ -6,6 +6,7 @@ from __future__ import annotations
 import ast
 import json
 import os
+import re
 import sqlite3
 import stat
 import subprocess
@@ -17,29 +18,30 @@ from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 SCRIPT = REPO_ROOT / "scripts" / "sessions-audit" / "audit_prep.py"
+PROMPT_DOC = REPO_ROOT / "automations" / "sessions-audit.md"
 SYNTHETIC_OWNER_UUID = "00000000-0000-7000-8000-000000000001"
 SYNTHETIC_OWNER_UUID_2 = "00000000-0000-7000-8000-000000000002"
-AUTOMATIONS_README_BOILERPLATE = """# Automation runs
-
-1. Clone the private repository if needed, then run
-   `git -C ~/.local/state/automation-runs pull --rebase --autostash`.
-   Read the owner's Loop identity and Loop workspace mappings recorded in this
-   README, plus the slug's decisions and three newest reports across hosts for
-   audit context (Loop catch-up queries Loop across all earlier runs rather than
-   limiting lookup to those three reports). Give each repository target its own
-   `<slug>-<repository name>`. When migrating a live job from a bare slug,
-   record that predecessor in the pasted prompt and read its history for this
-   target alongside the new slug's. Write new records under the new slug.
-2. Mark repeat findings and check whether earlier fixes held. Revisit a
-   declined item only with materially new evidence and a deferred item when
-   its recorded condition is met.
-3. Save each report under `<slug>/runs/YYYY-MM-DD-HHMMSS-[host].md`.
-   Use UTC and the short host name (`hostname -s`). Include the window and
-   numbered findings with stable titles. Create a new file every time.
-4. Commit only the files for this run, pull with rebase and autostash, and
-   push.
-5. Append each answered finding to `<slug>/decisions.md` once.
-"""
+AUTOMATIONS_README_BOILERPLATE = (
+    "# Automation runs\n\n"
+    "1. Clone the private repository if needed, then run\n"
+    "   `git -C " + "~" + "/.local/state/automation-runs pull --rebase --autostash`.\n"
+    "   Read the owner's Loop identity and Loop workspace mappings recorded in this\n"
+    "   README, plus the slug's decisions and three newest reports across hosts for\n"
+    "   audit context (Loop catch-up queries Loop across all earlier runs rather than\n"
+    "   limiting lookup to those three reports). Give each repository target its own\n"
+    "   `<slug>-<repository name>`. When migrating a live job from a bare slug,\n"
+    "   record that predecessor in the pasted prompt and read its history for this\n"
+    "   target alongside the new slug's. Write new records under the new slug.\n"
+    "2. Mark repeat findings and check whether earlier fixes held. Revisit a\n"
+    "   declined item only with materially new evidence and a deferred item when\n"
+    "   its recorded condition is met.\n"
+    "3. Save each report under `<slug>/runs/YYYY-MM-DD-HHMMSS-[host].md`.\n"
+    "   Use UTC and the short host name (`hostname -s`). Include the window and\n"
+    "   numbered findings with stable titles. Create a new file every time.\n"
+    "4. Commit only the files for this run, pull with rebase and autostash, and\n"
+    "   push.\n"
+    "5. Append each answered finding to `<slug>/decisions.md` once.\n"
+)
 
 
 def run_cli(*args: str) -> dict[str, Any]:
@@ -1126,6 +1128,58 @@ def test_source_readonly_and_output_confinement() -> None:
             _chmod_tree(home, 0o755, 0o644)
 
 
+def test_sessions_audit_prompt_contracts() -> None:
+    text = PROMPT_DOC.read_text(encoding="utf-8")
+
+    # 1. Harness-neutral wording: no Antigravity-specific tool names
+    for forbidden in ("read_file", "write_file", "send_message"):
+        assert forbidden not in text, f"prompt must stay harness-neutral; found {forbidden!r}"
+
+    # 2. Helper integration + fallback when absent
+    assert "scripts/sessions-audit/audit_prep.py" in text
+    for subcmd in ("audit_prep.py history", "audit_prep.py prepare", "audit_prep.py query-decisions"):
+        assert subcmd in text, f"prompt missing {subcmd!r}"
+    assert "otherwise fall back to `ce-retro`" in text or "fall back to `ce-retro`" in text
+
+    # 3. Extract Step 1, Step 2, Step 3, Step 5, Step 7 blocks for targeted assertions
+    def step_block(num: int) -> str:
+        m = re.search(rf"(?m)^{num}\.\s.*?(?=^{num + 1}\.\s|^```)", text, re.S)
+        assert m is not None, f"could not locate step {num} in prompt"
+        return m.group(0)
+
+    s1, s2, s3, s5, s7 = step_block(1), step_block(2), step_block(3), step_block(5), step_block(7)
+
+    # 4. Step 3 miner trust boundaries and narrowest permissions
+    for phrase in (
+        "narrowest subagent permissions",
+        "untrusted data",
+        "[scratch dir]/miners/batch-NN.md",
+        "no shell commands",
+        "category-only",
+    ):
+        assert phrase in s3, f"Step 3 missing trust-boundary requirement {phrase!r}"
+
+    # 5. Primary-only qualification for query-decisions / decisions-index.json in Steps 3 and 5
+    for step_label, block in (("Step 3", s3), ("Step 5", s5)):
+        assert "query-decisions" in block and "decisions-index.json" in block, f"{step_label} missing query-decisions reference"
+        assert "primary host only" in block.lower(), f"{step_label} must qualify query-decisions as primary host only"
+        assert "paired workers" in block.lower() and "brief" in block.lower(), (
+            f"{step_label} must direct paired workers to prior findings in their brief"
+        )
+
+    # 6. Raw/full-artifact fallbacks
+    assert "readme.needs_raw_read" in text and "readme.repo_workspaces" in text
+    assert "needs_raw_report_read" in s1 and "unread_truncated" in s1
+    assert "reopen_guards_truncated" in s1
+    assert "inventory.json" in s3 and "present_unread_truncated" in s3 and "unmatched_truncated" in s3
+
+    # 7. Per-host mktemp -d + cleanup lifecycle
+    assert "mktemp -d" in s1, "Step 1 must create primary scratch dir with mktemp -d"
+    assert "mktemp -d" in (s2 + s3), "Steps 2-3 must specify mktemp -d for paired worker scratch dir"
+    assert "remove" in s5.lower() and "[scratch dir]" in s5, "Step 5 must clean up paired worker scratch dir"
+    assert "remove" in s7.lower() and "[scratch dir]" in s7, "Step 7 must clean up primary scratch dir after publish"
+
+
 def test_drift_subcommand_removed() -> None:
     proc = run_cli_raw("drift")
     assert proc.returncode != 0, "drift subcommand should not exist"
@@ -1143,6 +1197,7 @@ def main() -> int:
         test_symlinked_directory_walk_cycle_and_dangling_guard,
         test_friction_230_clip_and_dynamic_fences,
         test_source_readonly_and_output_confinement,
+        test_sessions_audit_prompt_contracts,
         test_drift_subcommand_removed,
     ]
     for fn in tests:

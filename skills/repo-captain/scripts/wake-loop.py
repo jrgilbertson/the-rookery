@@ -186,7 +186,10 @@ def scan(state, target) -> ScanResult:
     )
     caller_pid = os.getppid()
     launcher_pids = {os.getpid(), caller_pid}
-    delimiter = f" wake {state} "
+    # Services use absolute paths. Legacy loops may still have the caller's
+    # relative path in argv, even when wake.pid is missing or stale.
+    relative = sys.platform.startswith("linux") and not directory.is_absolute()
+    delimiter = f" wake {absolute_path(state) if relative else state} "
     matching, other = [], []
     for line in table.splitlines():
         fields = line.split(None, 2)
@@ -197,11 +200,21 @@ def scan(state, target) -> ScanResult:
             launcher_pids.add(int(ppid))
         if not args.startswith("sh -c "):
             continue
-        command, sep, destination = args.rstrip().rpartition(delimiter)
-        if not sep or len(destination.split()) != 1:
+        args = args.rstrip()
+        command, sep, destination = args.rpartition(delimiter)
+        legacy_relative = relative and not sep
+        if legacy_relative:
+            command, sep, destination = args.rpartition(f" wake {state} ")
+        if not sep or len(destination.split()) != 1 or WAKE_LINE not in command:
             continue
-        if WAKE_LINE in command:
-            (matching if destination == target else other).append(int(candidate))
+        if legacy_relative:
+            # The same relative argument can name another Captain's state.
+            try:
+                if not (Path(f"/proc/{candidate}/cwd") / directory).samefile(directory):
+                    continue
+            except FileNotFoundError:
+                continue
+        (matching if destination == target else other).append(int(candidate))
     matching = [p for p in matching if p not in launcher_pids]
     other = [p for p in other if p not in launcher_pids]
     record = read(directory / "wake-exit")
@@ -364,9 +377,11 @@ def absolute_path(path):
 
 def run_loop(state, target, check, repo, operator, scope, existing: set[int] | None = None):
     """Wait for a newly recorded loop. A successful service submission precedes the PID write."""
+    if sys.platform.startswith("linux") or scope == "user":
+        state = absolute_path(state)
     if scope == "user":
         # The service starts outside the caller's working directory.
-        state, check = absolute_path(state), absolute_path(check)
+        check = absolute_path(check)
     existing = existing or set()
     remove(state, "wake.pid", "wake-exit")
     child, unit = launch(state, target, check, repo, operator, scope)
@@ -487,10 +502,6 @@ def main(argv):
         return exec_loop()
     if args.command == "target":
         return wake_target()
-    if sys.platform.startswith("linux") and args.state and not os.path.isabs(args.state):
-        # Older launchers left relative paths in argv. Keep a recorded loop discoverable.
-        if scan(args.state, args.target)["status"] not in ("running", "other-target"):
-            args.state = absolute_path(args.state)
     if args.command == "status":
         found = scan(args.state, args.target)
         report(**found)

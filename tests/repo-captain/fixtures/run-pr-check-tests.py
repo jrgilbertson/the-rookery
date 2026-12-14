@@ -1156,13 +1156,13 @@ def test_wake_loop() -> None:
     shutil.rmtree(root)
 
 
-def fake_loop(state: Path, target: str, *, legacy: bool = False) -> subprocess.Popen:
+def fake_loop(state: Path, target: str, *, legacy: bool = False, cwd: Path | None = None) -> subprocess.Popen:
     """Hand-spawn a loop of the shape every skill version launches: `sh -c BODY wake STATE TARGET`."""
     body = f'msg="{WAKE_LINE}"; trap "exit 0" USR1; while :; do sleep 0.1; done'
     argv = ["sh", "-c", body, "wake", str(state), target]
     if legacy:
         argv = ["systemd-run", "--user", "--scope", "--collect", "--quiet", "env", *argv]
-    return subprocess.Popen(argv, start_new_session=True)
+    return subprocess.Popen(argv, start_new_session=True, cwd=cwd)
 
 
 def gone(proc: subprocess.Popen) -> bool:
@@ -1213,9 +1213,9 @@ def finish(root: Path, pids: list, procs: list) -> None:
     shutil.rmtree(root, ignore_errors=True)
 
 
-def run_stop(state: Path, target: str, *flags: str) -> subprocess.CompletedProcess:
+def run_stop(state: Path, target: str, *flags: str, cwd: Path | None = None) -> subprocess.CompletedProcess:
     return subprocess.run([sys.executable, str(WAKE_LOOP), "stop", str(state), target, *flags],
-                          capture_output=True, text=True, check=False, timeout=30)
+                          capture_output=True, text=True, check=False, timeout=30, cwd=cwd)
 
 
 def test_wake_start() -> None:
@@ -1489,6 +1489,43 @@ def has_cgroup_v2() -> bool:
     return own.exists() and any(line.startswith("0::") for line in own.read_text().splitlines())
 
 
+def test_wake_unrecorded_relative_loops() -> None:
+    if not sys.platform.startswith("linux"):
+        return
+    root, env = loop_harness([0], [0, 180], 1, systemd_run="absent")
+    state = Path(env["state"])
+    relative = Path(root.name) / state.name
+    LOOP_STATES.append(relative)
+    # Identical relative arguments in another working directory name a different state.
+    (root / relative).mkdir(parents=True)
+    unrelated = fake_loop(relative, "term_9", cwd=root)
+    mine = fake_loop(relative, "term_9", cwd=root.parent)
+    procs = [mine, unrelated]
+    launched = []
+    try:
+        result = subprocess.run(start_command(Path(root.name), "term_9"), cwd=root.parent, env=env,
+                                capture_output=True, text=True, timeout=30)
+        lines = reports(result)
+        launched = [line["pid"] for line in lines[1:] if line.get("action") == "launched"]
+        check(result.returncode == 0 and [unscoped(line) for line in lines[-1:]]
+              == [{"action": "kept", "pid": mine.pid, "stopped": []}] and read_pid(state) == mine.pid,
+              f"start should adopt an unrecorded relative loop, got {result.stdout}")
+
+        other = fake_loop(relative, "term_8", cwd=root.parent)
+        service = fake_loop(state, "term_9")
+        procs.extend([other, service])
+        (state / "wake.pid").write_text("999999999\n")
+        result = run_stop(relative, "term_9", cwd=root.parent)
+        lines = reports(result)
+        check(result.returncode == 0 and len(lines) == 2 and lines[0]["status"] == "dead"
+              and sorted(lines[-1]["stopped"]) == sorted([mine.pid, other.pid, service.pid])
+              and gone(mine) and gone(other) and gone(service),
+              f"stop should find both path forms despite a stale PID, got {result.stdout}")
+        check(unrelated.poll() is None, "another directory's relative loop was stopped")
+    finally:
+        finish(root, launched, procs)
+
+
 def test_wake_relative_paths() -> None:
     if not has_cgroup_v2():
         print("pr-check: relative path migration skipped: no cgroup v2")
@@ -1496,7 +1533,7 @@ def test_wake_relative_paths() -> None:
     root, env = loop_harness([0], [0, 180], 1, systemd_run="different-dir")
     relative = Path(root.name) / "state with space"
     LOOP_STATES.append(relative)
-    legacy = fake_loop(relative, "term_9")
+    legacy = fake_loop(relative, "term_9", cwd=root.parent)
     try:
         (Path(env["state"]) / "wake.pid").write_text(f"{legacy.pid}\n")
         result = subprocess.run(start_command(Path(root.name), "term_9"), cwd=root.parent, env=env,
@@ -1708,6 +1745,7 @@ def main() -> int:
         test_wake_stop,
         test_wake_detachment,
         test_wake_service_env,
+        test_wake_unrecorded_relative_loops,
         test_wake_relative_paths,
         test_wake_legacy_scope,
         test_wake_user_scope,

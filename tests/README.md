@@ -179,8 +179,10 @@ enforces:
   launched loop's wakes, signals and exit records. Paired `systemd-run` and
   `systemctl` stubs cover environment filtering, relative paths, asynchronous
   startup, timeout cleanup and fallback. They check whether the original loop
-  survives or exits during a service probe or replacement. On
-  Linux with working transient systemd user services, it checks migration
+  survives or exits during a service probe or replacement. On Linux, it
+  checks that start and stop find legacy relative paths with a missing or
+  stale PID file and leave loops for other state directories alone.
+  With working Linux transient systemd user services, it checks migration
   from a legacy `.scope` and proves the loop survives a
   `PR_SET_CHILD_SUBREAPER` teardown that kills a control orphan. After
   each test it stops any wake loop still running for the test's state folders

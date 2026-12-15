@@ -1568,7 +1568,8 @@ def test_wake_legacy_scope() -> None:
             if status.get("status") == "running" or legacy.poll() is not None or time.monotonic() >= deadline:
                 break
         group = Path(f"/proc/{legacy.pid}/cgroup").read_text()
-        check(re.search(r"/run-r[^/]+\.scope$", group) is not None and status.get("status") == "running"
+        # systemd-run names the scope run-r* over systemd's private socket and run-u* over D-Bus.
+        check(re.search(r"/run-[ru][^/]+\.scope$", group) is not None and status.get("status") == "running"
               and status.get("scope") == "inherited", f"legacy scope should report inherited: {status}")
         result = run_start(root, env, "term_9")
         pid = read_pid(state)

@@ -163,70 +163,62 @@ symlink that the update lists, run `npx impeccable install --global --yes`,
 then `npx impeccable update --global`. The update should then print "Skills
 are up to date".
 
-### Temporary: Antigravity CLI (`agy`) Loop hook on Linux
+### Loop answers on Linux
 
-On macOS, add Antigravity under Agents in the Impeccable Loop app. Loop then
-writes Impeccable's server to `~/.gemini/config/mcp_config.json` and its own
-`loop-hook` entries to `~/.gemini/config/hooks.json`, and nothing below is
-needed.
+On macOS, add each agent under Agents in the Impeccable Loop app. The app wakes
+them, and nothing below is needed.
 
-A headless Linux host has no Loop app, so it has no `loop-hook`. Until
-Impeccable supports `agy` on Linux, the standalone Python 3.8+ stdlib script
-`~/.local/bin/impeccable-loop-agy-hook` wakes `agy` sessions on Loop answers.
-It is a synchronous Antigravity lifecycle hook (`SessionStart`,
-`PostToolUse`, `Stop`) that mirrors Codex's blocking-stop wakeup pattern
-against Impeccable's public `loop.list` and `loop.answer` MCP tools, and it
-keeps per-conversation state under `~/.impeccable/agy-loop-wake/`. The host
-must be signed in to Impeccable, with Loop open on your Mac.
+A headless Linux host has no Loop app. There, one user service runs
+Impeccable's own `impeccable loop listen` and passes each answer or thread
+reply to the Orca chat that asked. It works the same for Claude Code, Codex,
+and Antigravity. The host must be signed in to Impeccable.
 
-Configuration on each Linux machine using `agy`:
+The chat's ID travels at the end of the card's `question_key`, so the canonical
+global instructions need this line:
 
-1. Keep the stock `impeccable` server that Impeccable's installer writes to
-   `~/.gemini/config/mcp_config.json`. `agy` shows its tools with underscores,
-   such as `loop_post`, so no proxy is needed.
-2. Add the `"impeccable-loop"` block to `~/.gemini/config/hooks.json`:
+> When `ORCA_AGENT_SESSION_ID` is set, end every Loop `question_key` with `/`
+> and its value: Loop then wakes this chat when the card is answered or gets a
+> reply, so end your turn after posting. Keys match without that ending:
+> before reposting a card another chat posted, withdraw the old one.
 
-   ```json
-   "impeccable-loop": {
-     "SessionStart": [
-       {
-         "type": "command",
-         "command": "<HOME>/.local/bin/impeccable-loop-agy-hook SessionStart",
-         "timeout": 5
-       }
-     ],
-     "PostToolUse": [
-       {
-         "matcher": "call_mcp_tool|mcp_tool|generic|mcp_impeccable_.*|loop_.*",
-         "hooks": [
-           {
-             "type": "command",
-             "command": "<HOME>/.local/bin/impeccable-loop-agy-hook PostToolUse",
-             "timeout": 10
-           }
-         ]
-       }
-     ],
-     "Stop": [
-       {
-         "type": "command",
-         "command": "<HOME>/.local/bin/impeccable-loop-agy-hook Stop",
-         "timeout": 3600
-       }
-     ]
-   }
-   ```
+Install and start the service:
 
-3. Restart `agy acp` (or Orca).
+```bash
+mkdir -p ~/.config/systemd/user
+cat > ~/.config/systemd/user/impeccable-loop-listen.service <<'EOF'
+[Unit]
+Description=Wake Orca chats on Impeccable Loop answers
+After=network-online.target
 
-**Teardown when Impeccable supports `agy` on Linux:**
+[Service]
+ExecStart=%h/.impeccable/bin/mcp loop listen --replay --exec '\
+  out=$$(%h/.config/orca/cli/bin/orca agent send --environment local --json \
+    "orca_session_id:$${IMPECCABLE_QUESTION_KEY##*/}" \
+    "Impeccable Loop: card $$IMPECCABLE_CARD_ID was answered or got a reply. Read it with loop.answer and continue." 2>&1) || \
+  case $$out in \
+    *agent_unknown*|*agent_invalid_id*|*agent_terminal_unsupported*) ;; \
+    *) echo "$$out"; exit 1 ;; \
+  esac'
+Restart=always
+RestartSec=5
+StandardOutput=append:%h/.impeccable/loop-listen.log
 
-1. Remove the `"impeccable-loop"` block from `~/.gemini/config/hooks.json`.
-2. Delete `~/.local/bin/impeccable-loop-agy-hook` and
-   `~/.impeccable/agy-loop-wake/`.
-3. Restart `agy acp` (or Orca), remove this subsection from `MACHINE-SETUP.md`,
-   and remove its allowlisted paths from `HOME_PATH_EXAMPLES["MACHINE-SETUP.md"]`
-   in `scripts/checks/repository.py`.
+[Install]
+WantedBy=default.target
+EOF
+systemctl --user daemon-reload
+systemctl --user enable --now impeccable-loop-listen
+loginctl enable-linger
+```
+
+- **Answers given while the service is stopped still arrive.** `--replay`
+  delivers them at the next start. If Orca is down, the listener retries until
+  the send works and writes each failure to `loop-listen.log` in Impeccable's
+  home folder.
+- **Some cards wake nobody.** The service drops a card whose key does not end in
+  the ID of a chat on this Orca. That covers Impeccable Studio's artifact cards,
+  which set their own key, and agents running in a plain terminal, which
+  `orca agent send` refuses. Check those cards with `loop.answer`.
 
 ## text-to-cad
 

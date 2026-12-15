@@ -115,7 +115,9 @@ decline or deferral, when the new evidence still meets the reopen bar (never
 repost on read failure, an accepted answer, or an unverified, non-owner, or
 retracted answer; record read failures or unverified answers as per-card
 coverage gaps and handle verified accepted answers normally). Loop wakes the
-audit's chat on an answer. If Loop cannot take a card, the audit asks for that
+audit's chat on an answer; on Linux the key also ends with that chat's ID (see
+[Loop answers on Linux](../MACHINE-SETUP.md#loop-answers-on-linux)), which the
+prefix lookups below ignore. If Loop cannot take a card, the audit asks for that
 decision in its chat instead.
 
 A wake can still be missed, for example when a scheduled run's chat has ended,

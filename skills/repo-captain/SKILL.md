@@ -224,9 +224,11 @@ On a quiet wake give one line saying nothing changed, naming unadopted pull
 requests awaiting review or a verdict and reporting timer status. Save the
 full picture for catch-up. Finish after stand-down or when all eligible work,
 operator notices, state updates and timer checks are handled. Then end the
-turn with every command finished: a pull request, CI run, merge or release
-still in progress is read once and left to the next wake, never watched with
-`gh run watch`, `gh pr checks --watch`, `gh event listen` or a background wait.
+turn with every command finished, so Orca shows the Captain `done`: while a
+turn stays open, Orca holds the operator's messages and Loop answers. Read a
+pull request, CI run, merge or release that is still moving once and leave it
+to a later wake. Never wait on one with `gh run watch`, `gh pr checks --watch`,
+`gh event listen` or any command left running in the background.
 
 ## Plan and dispatch
 
@@ -446,6 +448,7 @@ Keep the wake timer running while any of these counts is nonzero:
 - pull requests queued to merge, or merged awaiting default-branch CI
 - held pull requests the Captain owns
 - unadopted pull requests awaiting the Captain's review or the operator's verdict
+- unfinished workflow runs the Captain started, such as a release
 - starts (or released workers) held by host load or an open pull request
 
 Run [scripts/wake-loop.py](scripts/wake-loop.py) as

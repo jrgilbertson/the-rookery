@@ -43,19 +43,16 @@ The timer belongs to the Captain's own session. A scheduler that starts a new
 session would be a second Captain. The wake prompt never names a pull request
 number or dispatch ID; each wake rediscovers them.
 
-Between wakes the Captain ends its turn, and Orca must show it `done`. While
-a session shows `working`, Orca holds the operator's messages, and the Steer
-that forces one through can cancel the timer. Keep exactly one recurring
-timer that the harness does not report to Orca as unfinished work, and always
-inspect and deduplicate live timers before arming a new one.
+The Captain ends its turn after every wake, as
+[Every wake](../SKILL.md#every-wake) says. While a turn stays open, the Steer
+that forces an operator message through can cancel the timer. Keep exactly one
+recurring timer that the harness does not report to Orca as unfinished work,
+and always inspect and deduplicate live timers before arming a new one.
 
 Never use Antigravity's `DurationSeconds` or any Antigravity cron, Codex's
 `clock.sleep`, or Claude Code's `CronCreate`, `/loop`, `Monitor`, or
 background shells. The detached wake loop is the only timer, and these keep
-the session `working` or run beside it. The same holds for a command left
-running past the turn to wait on GitHub, such as a watch or listener that
-Antigravity moves to a background task: the turn stays open until it ends, so
-one 40-minute `gh run watch` holds the operator's messages for 40 minutes.
+the session `working` or run beside it.
 
 ## What wakes the Captain
 
@@ -75,9 +72,11 @@ one read-only query of the repository's pull requests, and sends the wake line o
 At step 9, after this wake's posts, reread this Captain's verdict cards as
 wake step 3 does. If new answers arrived, handle them under steps 3 and 5 and
 reread again. Then `touch "$state/wake-heartbeat"` while a verdict card for a
-live hold is open (or might be, when the read was incomplete) or an unadopted
-pull request awaits the Captain's review, and `rm -f` it otherwise. A running
-worker needs no heartbeat, because Orca wakes the Captain on its
+live hold is open (or might be, when the read was incomplete), an unadopted
+pull request awaits the Captain's review, or a workflow run the Captain started
+(such as a release) has not finished, and `rm -f` it otherwise. `pr-check.py`
+reads only pull requests, so a finished release run wakes nothing on its own.
+A running worker needs no heartbeat, because Orca wakes the Captain on its
 `worker_done`, its questions and its stop escalations. A Loop answer changes
 nothing on GitHub for `pr-check.py` to see, so an open card needs the
 heartbeat. An unadopted pull request needs it because finished checks change

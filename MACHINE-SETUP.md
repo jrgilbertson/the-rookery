@@ -201,6 +201,7 @@ ExecStart=%h/.impeccable/bin/mcp loop listen --replay --exec '\
   esac'
 Restart=always
 RestartSec=5
+RuntimeMaxSec=30min
 StandardOutput=append:%h/.impeccable/loop-listen.log
 
 [Install]
@@ -211,10 +212,13 @@ systemctl --user enable --now impeccable-loop-listen
 loginctl enable-linger
 ```
 
-- **Answers given while the service is stopped still arrive.** `--replay`
-  delivers them at the next start. If Orca is down, the listener retries until
-  the send works and writes each failure to `loop-listen.log` in Impeccable's
-  home folder.
+- **A missed wake is sent again within 30 minutes.** The service restarts that
+  often, and `--replay` then sends every answer no agent has read. This covers
+  answers given while the service was stopped, and an existing chat that Orca
+  briefly reports as `agent_unknown`. A chat that has not read its answer by
+  then is woken again.
+- **If Orca is down, the listener retries until the send works.** It writes each
+  failure to `loop-listen.log` in Impeccable's home folder.
 - **Some cards wake nobody.** The service drops a card whose key does not end in
   the ID of a chat on this Orca. That covers Impeccable Studio's artifact cards,
   which set their own key, and agents running in a plain terminal, which

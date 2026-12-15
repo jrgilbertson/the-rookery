@@ -223,7 +223,10 @@ sends a message, the Captain restarts or the harness wakes it on a Loop answer.
 On a quiet wake give one line saying nothing changed, naming unadopted pull
 requests awaiting review or a verdict and reporting timer status. Save the
 full picture for catch-up. Finish after stand-down or when all eligible work,
-operator notices, state updates and timer checks are handled.
+operator notices, state updates and timer checks are handled. Then end the
+turn with every command finished: a pull request, CI run, merge or release
+still in progress is read once and left to the next wake, never watched with
+`gh run watch`, `gh pr checks --watch`, `gh event listen` or a background wait.
 
 ## Plan and dispatch
 

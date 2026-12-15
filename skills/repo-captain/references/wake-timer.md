@@ -52,7 +52,10 @@ inspect and deduplicate live timers before arming a new one.
 Never use Antigravity's `DurationSeconds` or any Antigravity cron, Codex's
 `clock.sleep`, or Claude Code's `CronCreate`, `/loop`, `Monitor`, or
 background shells. The detached wake loop is the only timer, and these keep
-the session `working` or run beside it.
+the session `working` or run beside it. The same holds for a command left
+running past the turn to wait on GitHub, such as a watch or listener that
+Antigravity moves to a background task: the turn stays open until it ends, so
+one 40-minute `gh run watch` holds the operator's messages for 40 minutes.
 
 ## What wakes the Captain
 

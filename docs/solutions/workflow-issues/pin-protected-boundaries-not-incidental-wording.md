@@ -1,7 +1,7 @@
 ---
 title: "Pin protected boundaries, not incidental wording, in prose skills"
 date: 2026-10-09
-last_updated: 2026-11-26
+last_updated: 2026-12-14
 category: workflow-issues
 module: "skills/checking-merge-readiness, skills/checking-pr-readiness"
 problem_type: workflow_issue
@@ -9,6 +9,7 @@ component: testing_framework
 severity: high
 applies_when:
   - "Rewriting or condensing a paragraph in a prose skill that carries an approval, merge, or independence guard"
+  - "Shortening a SKILL.md \"with the same behavior\" when a rule it states also lives in a reference file"
   - "Writing fixtures for a skill whose behavior lives in SKILL.md text rather than code"
   - "A skill's test suite holds many exact-sentence assertions but no assertion names the guard a reviewer would care about"
 symptoms:
@@ -88,6 +89,22 @@ had volume, and the one behavior an owner would notice had no guard.
    it.** A fresh-context reviewer of the #201 rewrite found no outright break
    but seven ambiguities, including a building session that could relay its
    own "1" to the reviewer it dispatched.
+6. **Keep a rule every turn needs in always-loaded text.** A reference file
+   loads only when its pointer's condition fires, so a fresh session may never
+   read it. Before a trim deletes a SKILL.md sentence, name each rule the
+   sentence states and where that rule still loads on every turn. A copy in a
+   reference does not count. #628 ("shorten the skill text with the same
+   behavior") deleted the last SKILL.md line saying the repo-captain timer
+   "lets the Captain end its turn so Orca shows it `done`". The full rule
+   stayed in `skills/repo-captain/references/wake-timer.md`, framed as a timer
+   ban. A Captain started 3.5 hours after #628 merged read that rule once in
+   two days and kept its turns open on `gh event listen` and `gh run watch` for
+   up to 80 minutes at a time, so Orca held the operator's messages and Loop
+   answers for up to 3 hours 25 minutes. Earlier Captains had read the deleted
+   SKILL.md line 2 and 13 times, and they saw the same `gh` hint to use `gh
+   event listen` hundreds of times without acting on it, which ruled out a new
+   trigger. #670, open at the time of writing, restores the rule with its
+   reason to SKILL.md's Every wake section.
 
 ## Why This Matters
 
@@ -104,6 +121,8 @@ pins in bulk and stop reading what each one protected.
 - When a fixture suite for a prose skill grows past a handful of text pins.
 - When a rewrite keeps a fallback ("if X is unavailable, then…") but changes
   the paragraph that told the agent how to reach the main path.
+- When a trim removes a SKILL.md sentence whose rule also appears in a
+  reference file.
 
 ## Examples
 

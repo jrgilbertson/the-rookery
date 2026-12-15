@@ -119,10 +119,8 @@ def check_home_paths(repository: Path) -> None:
     antigravity_ce_path = "~" + "/.gemini/config/plugins/compound-engineering"
     antigravity_hooks_path = "~" + "/.gemini/config/hooks.json"
     antigravity_mcp_path = "~" + "/.gemini/config/mcp_config.json"
-    antigravity_legacy_mcp_path = "~" + "/.gemini/antigravity/mcp_config.json"
     impeccable_agy_wake_dir = "~" + "/.impeccable/agy-loop-wake/"
     impeccable_agy_hook_path = "~" + "/.local/bin/impeccable-loop-agy-hook"
-    impeccable_agy_mcp_path = "~" + "/.local/bin/impeccable-mcp-agy"
     grok_path = "~" + "/.grok/AGENTS.md"
     local_path = "~" + "/.local"
     cursor_path = "~" + "/.cursor/rules/global-agents.mdc"
@@ -137,10 +135,8 @@ def check_home_paths(repository: Path) -> None:
         antigravity_ce_path,
         antigravity_hooks_path,
         antigravity_mcp_path,
-        antigravity_legacy_mcp_path,
         impeccable_agy_wake_dir,
         impeccable_agy_hook_path,
-        impeccable_agy_mcp_path,
         grok_path,
         local_path,
         cursor_path,

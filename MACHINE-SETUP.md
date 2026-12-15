@@ -163,42 +163,27 @@ symlink that the update lists, run `npx impeccable install --global --yes`,
 then `npx impeccable update --global`. The update should then print "Skills
 are up to date".
 
-### Temporary: Antigravity CLI (`agy`) Loop bridge
+### Temporary: Antigravity CLI (`agy`) Loop hook on Linux
 
-Remove this workaround once Antigravity accepts `.` in MCP tool names (or
-Impeccable ships underscore aliases) and Impeccable's `loop-hook` officially
-supports `agy` CLI sessions.
+On macOS, add Antigravity under Agents in the Impeccable Loop app. Loop then
+writes Impeccable's server to `~/.gemini/config/mcp_config.json` and its own
+`loop-hook` entries to `~/.gemini/config/hooks.json`, and nothing below is
+needed.
 
-Until then, two standalone Python 3.8+ stdlib scripts bridge Impeccable Loop on
-both local macOS and headless Linux hosts (no local `Impeccable Loop.app` is
-needed on Linux as long as the host is signed in to Impeccable and Loop is open
-on your Mac):
+A headless Linux host has no Loop app, so it has no `loop-hook`. Until
+Impeccable supports `agy` on Linux, the standalone Python 3.8+ stdlib script
+`~/.local/bin/impeccable-loop-agy-hook` wakes `agy` sessions on Loop answers.
+It is a synchronous Antigravity lifecycle hook (`SessionStart`,
+`PostToolUse`, `Stop`) that mirrors Codex's blocking-stop wakeup pattern
+against Impeccable's public `loop.list` and `loop.answer` MCP tools, and it
+keeps per-conversation state under `~/.impeccable/agy-loop-wake/`. The host
+must be signed in to Impeccable, with Loop open on your Mac.
 
-- `~/.local/bin/impeccable-mcp-agy` — stateless single-threaded stdio MCP proxy
-  that rewrites `.` to `_` on `tools/list` and `initialize` instructions (so
-  `agy` does not drop `loop.*`, `taste.*`, `inbox.*`, and `artifact.*`) and maps
-  tool names back on `tools/call`.
-- `~/.local/bin/impeccable-loop-agy-hook` — synchronous Antigravity lifecycle
-  hook (`SessionStart`, `PostToolUse`, `Stop`) mirroring Codex's blocking-stop
-  wakeup pattern against Impeccable's public `loop.list` and `loop.answer` MCP
-  tools, storing per-conversation state under `~/.impeccable/agy-loop-wake/`.
+Configuration on each Linux machine using `agy`:
 
-Configuration on each machine using `agy`:
-
-1. Register `"impeccable"` in `~/.gemini/config/mcp_config.json` (and
-   `~/.gemini/antigravity/mcp_config.json` if present) using the machine's
-   expanded `$HOME` path:
-
-   ```json
-   "impeccable": {
-     "command": "<HOME>/.local/bin/impeccable-mcp-agy",
-     "disabled": false,
-     "env": {
-       "IMPECCABLE_ACCOUNT_URL": "https://api.impeccable.style"
-     }
-   }
-   ```
-
+1. Keep the stock `impeccable` server that Impeccable's installer writes to
+   `~/.gemini/config/mcp_config.json`. `agy` shows its tools with underscores,
+   such as `loop_post`, so no proxy is needed.
 2. Add the `"impeccable-loop"` block to `~/.gemini/config/hooks.json`:
 
    ```json
@@ -232,18 +217,14 @@ Configuration on each machine using `agy`:
    }
    ```
 
-3. Restart `agy acp` (or Orca) so Antigravity spawns `impeccable-mcp-agy`.
+3. Restart `agy acp` (or Orca).
 
-**Teardown when official `agy` support ships (run on every machine where this
-bridge was installed — both local macOS and remote Linux hosts):**
+**Teardown when Impeccable supports `agy` on Linux:**
 
 1. Remove the `"impeccable-loop"` block from `~/.gemini/config/hooks.json`.
-2. Switch `"impeccable"` in `~/.gemini/config/mcp_config.json` (and
-   `~/.gemini/antigravity/mcp_config.json` if present) back to Impeccable's
-   official MCP command or re-run Impeccable's installer.
-3. Delete `~/.local/bin/impeccable-mcp-agy`,
-   `~/.local/bin/impeccable-loop-agy-hook`, and `~/.impeccable/agy-loop-wake/`.
-4. Restart `agy acp` (or Orca), remove this subsection from `MACHINE-SETUP.md`,
+2. Delete `~/.local/bin/impeccable-loop-agy-hook` and
+   `~/.impeccable/agy-loop-wake/`.
+3. Restart `agy acp` (or Orca), remove this subsection from `MACHINE-SETUP.md`,
    and remove its allowlisted paths from `HOME_PATH_EXAMPLES["MACHINE-SETUP.md"]`
    in `scripts/checks/repository.py`.
 

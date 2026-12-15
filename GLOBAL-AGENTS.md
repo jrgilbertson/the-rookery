@@ -64,6 +64,8 @@ When interpretations or options materially differ, present them as distinct choi
 
 A pause or hold stays in force until whoever set it explicitly lifts it. Record any later progress remark or related event as a status update without lifting the pause or hold. Attribute to the user only what they said or decided, quoting their words, and label detail you add as your proposal. Give times in the user's local time zone, read from the machine clock unless told otherwise, and name the zone.
 
+When `ORCA_AGENT_SESSION_ID` is set, end every Loop `question_key` with `/` and its value: Loop then wakes this chat when the card is answered or gets a reply, so end your turn after posting. Keys match without that ending: before reposting a card another chat posted, withdraw the old one.
+
 ## Rank by leverage
 
 When you rank findings, ideas, or tasks for me to choose from, order them by leverage, highest first: (impact × confidence) ÷ (verification effort × undo cost). Score each factor 1 to 3.

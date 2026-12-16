@@ -14,7 +14,7 @@ Judge simplicity by the system left behind: how easy it is to understand, operat
 
 Fix the underlying cause within the agreed scope, including affected callers or dependents when necessary. Name the concrete benefit that justifies wider work and verify it. Keep the work bounded by the current goal and explicit constraints; speculative future needs do not justify extra machinery. Prefer direct code over speculative abstractions, flexibility, or configuration.
 
-Complete the requested behavior with tests for each changed path and failure mode, handling for failures that can occur at runtime, and documentation updates where behavior or usage changed. Tests exercise the production artifact against realistic inputs rather than a copied implementation.
+Complete the requested behavior with tests for each changed path and failure mode, handling for failures that can occur at runtime, and documentation updates where behavior or usage changed. Exercise the real production path against realistic inputs instead of a copied implementation: prefer end-to-end tests of the complete flow and formal or invariant checks (types, constraints, property tests) over tests that mock out the integration, and keep unit tests for pure logic.
 
 For work that spans layers, build a tracer bullet first: one thin path working end to end, then widen it.
 
@@ -49,6 +49,8 @@ Stop and get the user's approval before:
 - Running evals or batch model runs.
 
 Automated test suites and fixtures must never make paid model calls; mock the model there.
+
+Use an eval only to measure model behavior that deterministic checks cannot decide, after reading real outputs to see what fails. Check observable facts with code, and treat a model judge as a reading aid rather than a verdict until the user checks it against their own independent labels on passes and failures.
 
 ## Delegate deliberately
 

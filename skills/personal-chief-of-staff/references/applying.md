@@ -41,39 +41,63 @@ order; an item whose dependency did not apply waits.
 
 For each approved item:
 
-1. Re-read the target just before writing: for an update, the note, task, or
-   record itself; for a create, the place it will be created. Use the same
-   interface the write will use. If the re-read fails or returns nothing
-   comparable, write nothing and report the item waiting.
+1. Re-read the target just before writing: for an update or a delete, the
+   note, task, or record itself; for a create, the place it will be created.
+   Use the same interface the write will use. Find a delete's target by its
+   exact identifier or path, never by a matching title or time. If the
+   re-read errors, times out, or returns nothing comparable, write nothing
+   and report the item waiting. A re-read that completes without error and
+   shows a delete's target in trash, marked cancelled, or gone is comparable:
+   go to step 3.
 2. Compare it with what was shown. Include in the expected state only the
    exact edits already applied to this target and verified in this batch.
    If the target, account, recipients, or content otherwise changed or became
    ambiguous, do not write. Show a revised item for a fresh yes. Never
    redirect an approval to a different target or account.
+
+   For a delete, also check again that it is recoverable under
+   [SKILL.md](../SKILL.md#propose-one-numbered-list). For a calendar event,
+   take a fresh read of the full record and check its title, calendar, date
+   and time, other attendees, and recurrence against the calendar rule there.
+   If any of these changed, or the item now sits somewhere else outside trash
+   (an archived email, a moved note, an event on another calendar), do not
+   delete: report **changed since approval**. Offer a revised item only when
+   the delete still qualifies under that rule; otherwise say what changed and
+   leave the delete to the user.
 3. If the target already shows the approved effect, report **already
-   satisfied** and write nothing.
+   satisfied** and write nothing. For a delete, that means the item is in
+   trash, marked cancelled, or no longer exists under its identifier. Name the
+   calendar, folder, or trash you checked, as in "gone from your Work
+   calendar." A vault note missing at its path counts only when it is in the
+   vault's trash. Otherwise report it **changed since approval**, saying it
+   may have been renamed, moved, or deleted, and do not search by name for
+   another note to delete.
 4. Otherwise write once, through the interface that owns the target. Hand
    tasks to `managing-obsidian-tasks` and issues to `managing-issues` with the
    approved item; they re-check, write, and report what happened, and you map
    each specialist's report into one of the five outcomes below.
-5. Read the target back and compare it with the approved content, character
-   for character where text was approved.
+5. Read the target back through the same interface and compare it with the
+   approved content, character for character where text was approved.
 
 Report each item with exactly one outcome, in one plain line:
 
-- **Applied:** readback shows the approved effect.
-- **Already satisfied:** the re-check showed it was already there.
+- **Applied:** readback shows the approved effect. For a delete, the item is
+  absent from where it was, in trash, or marked cancelled.
+- **Already satisfied:** the re-check showed it was already there or, for a
+  delete, already gone as step 3 defines.
 - **Changed since approval:** the target moved under you; the revised item is
-  offered again.
+  offered again, or a delete that no longer qualifies is left to the user with
+  what changed.
 - **Failed:** readback shows the effect is absent or does not match the
-  approved content; say what failed.
+  approved content, or a deleted item is still active; say what failed.
 - **Waiting:** it needs its own yes, a "send," a dependency, or a reachable
-  vault; or the write's result could not be established because the call
-  errored, timed out, or readback could not run. Give the reason. Repeat such
-  a write only after a later re-read shows the effect is absent; a similar
-  title is not proof a create happened. If the vault cannot be reached at
-  apply time, every remaining approved item waits and is offered again next
-  session.
+  vault; the re-read failed or settled nothing; or the write's result could
+  not be established because the call errored, timed out, or readback could
+  not run. Give the reason. Repeat such a write only after a later re-read
+  shows the effect is absent, which for a delete means the item is still
+  active and unchanged; a similar title is not proof a create happened. If
+  the vault cannot be reached at apply time, every remaining approved item
+  waits and is offered again next session.
 
 Mixed outcomes stand: never undo or hide an item that applied because another
 failed. A failed or waiting item blocks only itself and the items that depend

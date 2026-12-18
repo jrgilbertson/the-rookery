@@ -46,9 +46,9 @@ For each approved item:
    Use the same interface the write will use. Find a delete's target by its
    exact identifier or path, never by a matching title or time. If the
    re-read errors, times out, or returns nothing comparable, write nothing
-   and report the item waiting. A re-read that completes without error and
-   shows a delete's target in trash, marked cancelled, or gone is comparable:
-   go to step 3.
+   and report the item waiting. For a delete, an answer that the exact target
+   is in trash, marked cancelled, or not found goes to step 3 instead, even
+   when the tool returns "not found" as an error.
 2. Compare it with what was shown. Include in the expected state only the
    exact edits already applied to this target and verified in this batch.
    If the target, account, recipients, or content otherwise changed or became
@@ -59,11 +59,11 @@ For each approved item:
    [SKILL.md](../SKILL.md#propose-one-numbered-list). For a calendar event,
    take a fresh read of the full record and check its title, calendar, date
    and time, other attendees, and recurrence against the calendar rule there.
-   If any of these changed, or the item now sits somewhere else outside trash
-   (an archived email, a moved note, an event on another calendar), do not
-   delete: report **changed since approval**. Offer a revised item only when
-   the delete still qualifies under that rule; otherwise say what changed and
-   leave the delete to the user.
+   If recoverability is no longer confirmed, any of these changed, or the item
+   now sits somewhere else outside trash (an archived email, a moved note, an
+   event on another calendar), do not delete: report **changed since
+   approval**. Offer a revised item only when the delete still qualifies under
+   that rule; otherwise say what changed and leave the delete to the user.
 3. If the target already shows the approved effect, report **already
    satisfied** and write nothing. For a delete, that means the item is in
    trash, marked cancelled, or no longer exists under its identifier. Name the
@@ -82,7 +82,7 @@ For each approved item:
 Report each item with exactly one outcome, in one plain line:
 
 - **Applied:** readback shows the approved effect. For a delete, the item is
-  absent from where it was, in trash, or marked cancelled.
+  in trash, marked cancelled, or not found where it was.
 - **Already satisfied:** the re-check showed it was already there or, for a
   delete, already gone as step 3 defines.
 - **Changed since approval:** the target moved under you; the revised item is

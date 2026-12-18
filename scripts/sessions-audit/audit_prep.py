@@ -128,6 +128,7 @@ MAX_REPORT_UNREAD = 20
 REPORT_UNREAD_KEYWORDS = ("unread", "carry-forward", "carried forward", "outstanding")
 ASSISTANT_FRICTION_CLIP = 230
 ASSISTANT_OUTCOME_CLIP = 150
+AGY_NO_TRANSCRIPT_REASON = "no_jsonl_transcript_file"
 AGY_STEP_TYPES = frozenset({"SYSTEM_MESSAGE", "USER_INPUT", "PLANNER_RESPONSE", "GENERIC"})
 ASSISTANT_AUTH_OR_API_ERR_RE = re.compile(
     r"(?:OAuth token has expired|authentication_error|API Error:\s*40[13]|"
@@ -171,6 +172,8 @@ SELF_OR_RETRO_MARKERS = (
     "Look back over an agent session in this repo",
 )
 EXCLUSION_HEAD_CHARS = 1200
+# Eval markers include a plain tool name, so they count only near the start of a prompt.
+EVAL_HEAD_CHARS = 190
 EVAL_MARKERS = ("You are grading a skill evaluation", "promptfoo", "SKILL_EVAL_HARNESS")
 GROK_NON_SESSION_STEMS = frozenset({"prompt_history", "rewind_points", "events", "updates"})
 GROK_TRANSCRIPT_STEM = "chat_history"
@@ -1215,7 +1218,6 @@ def _safe_sorted_iterdir(path: Path) -> list[Path]:
 
 
 def _unique_dirs(paths: Iterable[Path]) -> list[Path]:
-    """Existing directories in order, counting paths that resolve to the same place once."""
     by_real: dict[str, Path] = {}
     for p in paths:
         if p.is_dir():
@@ -1260,7 +1262,7 @@ def detect_exclusion_reason(
     head = ORCA_PREAMBLE_RE.sub("", (first_user_text or "").lstrip(), count=1)[:EXCLUSION_HEAD_CHARS]
     if any(m in head for m in SELF_OR_RETRO_MARKERS):
         return "excluded_audit_or_miner"
-    if any(m in head for m in EVAL_MARKERS):
+    if any(m in head[:EVAL_HEAD_CHARS] for m in EVAL_MARKERS):
         return "excluded_synthetic_eval"
     return None
 
@@ -2573,7 +2575,7 @@ def _collect_antigravity_sessions(
             if tpath is None:
                 if last_dt is None or last_dt <= state.until_dt:
                     state.present_unread.append(
-                        {"path": str(st / "conversations" / f"{cid}.db"), "harness": "antigravity", "session_id": cid, "reason": "no_jsonl_transcript_file"}
+                        {"path": str(st / "conversations" / f"{cid}.db"), "harness": "antigravity", "session_id": cid, "reason": AGY_NO_TRANSCRIPT_REASON}
                     )
                 continue
             if not real_t:
@@ -2764,7 +2766,7 @@ def _prune_antigravity_stubs(state: _PrepareState) -> None:
     settled = set(state.read_antigravity_ids)
     kept: list[dict[str, str]] = []
     for row in state.present_unread:
-        if row["harness"] == "antigravity" and row["reason"] == "no_jsonl_transcript_file":
+        if row["harness"] == "antigravity" and row["reason"] == AGY_NO_TRANSCRIPT_REASON:
             if row["session_id"] in settled:
                 continue
             settled.add(row["session_id"])

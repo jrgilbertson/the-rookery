@@ -1941,6 +1941,9 @@ def test_paired_audit_workers_are_excluded() -> None:
         _codex_transcript(codex, "codex-paired-kid", "Read one batch", parent="codex-paired")
         _claude_transcript(home / ".claude" / "projects", "claude-late", _orca_worker_prompt(late_marker))
         _codex_transcript(codex, "codex-ordinary", _orca_worker_prompt(ordinary))
+        # Eval markers include a plain tool name, so they count only where a prompt opens.
+        _codex_transcript(codex, "codex-eval", "You are grading a skill evaluation.")
+        _codex_transcript(codex, "codex-mentions-eval", "Fix the release notes. " * 10 + "Then update the promptfoo config.")
         _agy_transcript(orca / "agy-sessions" / "paired", "agy-a-paired", _orca_worker_prompt(paired))
         _agy_transcript(orca / "agy-sessions" / "paired", "agy-b-kid", "Read one batch")
         _agy_transcript(orca / "agy-sessions" / "late", "agy-late", _orca_worker_prompt(late_marker))
@@ -1964,10 +1967,11 @@ def test_paired_audit_workers_are_excluded() -> None:
         _agy_transcript(orca / "agy-sessions" / "quiet", "agy-b-quiet-kid", "Read one batch")
 
         res, bundles, inv = _prepare(home, root / "out")
-        assert res["counts"]["eligible_parent_sessions"] == 2, (res["counts"], bundles)
-        assert "ERROR: codex-ordinary failed" in bundles and "ERROR: agy-ordinary failed" in bundles, bundles
+        assert res["counts"]["eligible_parent_sessions"] == 3, (res["counts"], bundles)
+        for sid in ("codex-ordinary", "agy-ordinary", "codex-mentions-eval"):
+            assert f"ERROR: {sid} failed" in bundles, (sid, bundles)
         assert "[orca-worker task_fixture] Fix flaky migration check" in bundles, bundles
-        assert inv["excluded_summary"] == {"excluded_audit_or_miner": 6, "parent_excluded": 4}, inv["excluded_summary"]
+        assert inv["excluded_summary"] == {"excluded_audit_or_miner": 6, "parent_excluded": 4, "excluded_synthetic_eval": 1}, inv["excluded_summary"]
 
 
 def _grok_session(
@@ -1985,7 +1989,7 @@ def _grok_session(
     ]
     for i, result in enumerate(results):
         rows.append({"type": "assistant", "content": f"Step {i} done", "tool_calls": [{"id": f"c{i}", "name": "run_terminal_command", "arguments": "{}"}]})
-        rows.append({"type": "tool_result", "tool_call_id": f"c{i}", "content": result})
+        rows.append({"type": "tool_result", "tool_call_id": f"c{i}", "content": result, **({"is_error": True} if result.startswith("flagged") else {})})
     _write_jsonl(path, rows, mtime=mtime)
     for state_file in ("events", "rewind_points", "updates", "prompt_history"):
         _write_jsonl(session_dir / f"{state_file}.jsonl", [{"role": "user", "timestamp": "2026-12-14T09:00:00Z", "content": f"{state_file} noise"}])
@@ -2008,7 +2012,7 @@ def test_grok_chat_history_sessions() -> None:
         root = Path(tmp)
         home = root / "home"
         store = home / ".grok" / "sessions"
-        failures = ["exit: 1\nFAIL parser test", "Error: path does not exist", "exit: -1\nkilled", "Exit code: 2\nlint", "Process exited with code 3\ntypes"]
+        failures = ["exit: 1\nFAIL parser test", "Error: path does not exist", "exit: -1\nkilled", "Exit code: 2\nlint", "Process exited with code 3\ntypes", "flagged by the harness"]
         quiet = ["exit: 0\nok", "1: if failed:\n2:     exit 1\nexit: 1 is documented here"]
         _grok_session(store, sid(1), "Fix the parser", failures + quiet * 5, summary(sid(1), in_window))
         _grok_session(store, sid(2), "Summarize the docs", quiet, summary(sid(2), in_window))
@@ -2016,6 +2020,12 @@ def test_grok_chat_history_sessions() -> None:
         _grok_session(store, sid(3), "No summary", ["exit: 1\nno-summary boom"], None)
         _grok_session(store, sid(4), "Broken summary", ["exit: 1\nbroken-summary boom"], "{")
         _grok_session(store, sid(5), "Odd summary", ["exit: 1\nodd-summary boom"], {"info": [], "head_branch": 7, "last_active_at": {}})
+        # Older summary keys: another ID, root, and branch key, and times without `last_active_at`.
+        _grok_session(
+            store, "dir-a", "Older keys", ["exit: 1\nupdated-at boom"],
+            {"session_id": sid(11), "git_root_dir": "/work/repo-old", "branch": "feat/old", "created_at": before, "updated_at": in_window}, mtime=before_ts,
+        )
+        _grok_session(store, "dir-b", "Oldest keys", ["exit: 1\ncreated-at boom"], {"id": sid(12), "cwd": "/work/repo-old", "created_at": in_window}, mtime=before_ts)
         # The recorded activity time decides the window, whatever the file time says.
         _grok_session(store, sid(6), "Stale", ["exit: 1\nstale boom"], summary(sid(6), before))
         _grok_session(store, sid(7), "Touched early", ["exit: 1\nold-mtime boom"], summary(sid(7), in_window), mtime=before_ts)
@@ -2030,18 +2040,20 @@ def test_grok_chat_history_sessions() -> None:
         res, bundles, inv = _prepare(home, root / "out", "--unread-file", str(unread))
 
         assert f"## `{sid(1)}` (grok) `/work/repo-grok` (feat/grok) | kids=0" in bundles, bundles
-        assert "tools=run_terminal_command:15x" in bundles, bundles
+        assert "tools=run_terminal_command:16x" in bundles, bundles
         assert "[user] Fix the parser" in bundles and "[assistant] Step 0 done" in bundles, bundles
         assert f"| `{sid(2)}` | grok | 0 |" in bundles and "| Summarize the docs |" in bundles, bundles
-        for detail in ("FAIL parser test", "path does not exist", "killed", "no-summary boom", "broken-summary boom", "odd-summary boom", "old-mtime boom"):
+        for detail in ("FAIL parser test", "path does not exist", "killed", "no-summary boom", "broken-summary boom", "odd-summary boom", "old-mtime boom", "flagged by the harness", "updated-at boom", "created-at boom"):
             assert detail in bundles, (detail, bundles)
         for n in (3, 4, 5):
             assert f"## `{sid(n)}` (grok) `unknown` | kids=0" in bundles, (n, bundles)
+        assert f"## `{sid(11)}` (grok) `/work/repo-old` (feat/old) | kids=0" in bundles, bundles
+        assert f"## `{sid(12)}` (grok) `/work/repo-old` | kids=0" in bundles, bundles
         assert f"## `{sid(10)}` (inherited) `/work/repo-grok` (feat/grok) | kids=0" in bundles, bundles
         for absent in ("noise", "stale boom", "later boom", "audit boom", "chat_history"):
             assert absent not in bundles, (absent, bundles)
-        assert res["harness_status"]["grok"] == {"status": "searched", "stores": 1, "found": 6}, res["harness_status"]
-        assert res["counts"]["total_in_window_errors"] == len(failures) + 5, res["counts"]
+        assert res["harness_status"]["grok"] == {"status": "searched", "stores": 1, "found": 8}, res["harness_status"]
+        assert res["counts"]["total_in_window_errors"] == len(failures) + 7, res["counts"]
         assert inv["excluded_summary"] == {"excluded_audit_or_miner": 1}, inv["excluded_summary"]
         assert inv["present_unread"] == [], inv["present_unread"]
         jc = res["orca_journal_crosscheck"]

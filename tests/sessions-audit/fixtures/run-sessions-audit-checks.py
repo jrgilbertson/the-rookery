@@ -1970,6 +1970,84 @@ def test_paired_audit_workers_are_excluded() -> None:
         assert inv["excluded_summary"] == {"excluded_audit_or_miner": 6, "parent_excluded": 4}, inv["excluded_summary"]
 
 
+def _grok_session(
+    sessions: Path, sid: str, prompt: str, results: list[str], summary: dict[str, Any] | str | None, *, mtime: float = DEFAULT_FIXTURE_MTIME
+) -> Path:
+    """Write one Grok session directory. Its transcript rows carry no timestamps, as in Grok's own files."""
+    session_dir = sessions / "work-repo" / sid
+    path = session_dir / "chat_history.jsonl"
+    rows: list[dict[str, Any]] = [
+        {"type": "system", "content": "system noise"},
+        {"type": "assistant", "content": None, "tool_calls": 7},
+        {"type": "user", "content": [{"type": "text", "text": "<user_info>\nuser info noise\n</user_info>\n<rules>rules noise</rules>"}]},
+        {"type": "user", "synthetic_reason": "system_reminder", "content": [{"type": "text", "text": "synthetic noise"}]},
+        {"type": "user", "prompt_index": 0, "content": [{"type": "text", "text": f"<user_query>\n{prompt}\n</user_query>"}]},
+    ]
+    for i, result in enumerate(results):
+        rows.append({"type": "assistant", "content": f"Step {i} done", "tool_calls": [{"id": f"c{i}", "name": "run_terminal_command", "arguments": "{}"}]})
+        rows.append({"type": "tool_result", "tool_call_id": f"c{i}", "content": result})
+    _write_jsonl(path, rows, mtime=mtime)
+    for state_file in ("events", "rewind_points", "updates", "prompt_history"):
+        _write_jsonl(session_dir / f"{state_file}.jsonl", [{"role": "user", "timestamp": "2026-12-14T09:00:00Z", "content": f"{state_file} noise"}])
+    if summary is not None:
+        (session_dir / "summary.json").write_text(summary if isinstance(summary, str) else json.dumps(summary), encoding="utf-8")
+    return path
+
+
+def test_grok_chat_history_sessions() -> None:
+    in_window, before, after = "2026-12-14T09:30:00Z", "2026-12-13T09:00:00Z", "2026-12-14T12:00:00Z"
+    before_ts = datetime(2026, 12, 13, 9, 0, 0, tzinfo=timezone.utc).timestamp()
+
+    def sid(n: int) -> str:
+        return f"00000000-0000-7000-8000-{n:012d}"
+
+    def summary(session_id: str, last_active_at: str, **extra: Any) -> dict[str, Any]:
+        return {"info": {"id": session_id, "cwd": "/work/repo-grok"}, "head_branch": "feat/grok", "created_at": before, "last_active_at": last_active_at, **extra}
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        home = root / "home"
+        store = home / ".grok" / "sessions"
+        failures = ["exit: 1\nFAIL parser test", "Error: path does not exist", "exit: -1\nkilled", "Exit code: 2\nlint", "Process exited with code 3\ntypes"]
+        quiet = ["exit: 0\nok", "1: if failed:\n2:     exit 1\nexit: 1 is documented here"]
+        _grok_session(store, sid(1), "Fix the parser", failures + quiet * 5, summary(sid(1), in_window))
+        _grok_session(store, sid(2), "Summarize the docs", quiet, summary(sid(2), in_window))
+        # Missing, malformed, and wrongly typed summaries fall back to the directory name and file time.
+        _grok_session(store, sid(3), "No summary", ["exit: 1\nno-summary boom"], None)
+        _grok_session(store, sid(4), "Broken summary", ["exit: 1\nbroken-summary boom"], "{")
+        _grok_session(store, sid(5), "Odd summary", ["exit: 1\nodd-summary boom"], {"info": [], "head_branch": 7, "last_active_at": {}})
+        # The recorded activity time decides the window, whatever the file time says.
+        _grok_session(store, sid(6), "Stale", ["exit: 1\nstale boom"], summary(sid(6), before))
+        _grok_session(store, sid(7), "Touched early", ["exit: 1\nold-mtime boom"], summary(sid(7), in_window), mtime=before_ts)
+        _grok_session(store, sid(8), "Later", ["exit: 1\nlater boom"], summary(sid(8), after))
+        _grok_session(store, sid(9), _orca_worker_prompt("# Paired-Host Sessions Audit"), ["exit: 1\naudit boom"], summary(sid(9), in_window))
+        # An inherited transcript outside every store is read whatever its age.
+        inherited = _grok_session(root / "carried", sid(10), "Carried over", ["exit: 1\ncarried boom"], summary(sid(10), before), mtime=before_ts)
+        unread = root / "unread.txt"
+        unread.write_text(f"{inherited}\n", encoding="utf-8")
+        _orca_journal(_linux_orca(home), {"o-1": sid(1), "o-stem": "chat_history"}).close()
+
+        res, bundles, inv = _prepare(home, root / "out", "--unread-file", str(unread))
+
+        assert f"## `{sid(1)}` (grok) `/work/repo-grok` (feat/grok) | kids=0" in bundles, bundles
+        assert "tools=run_terminal_command:15x" in bundles, bundles
+        assert "[user] Fix the parser" in bundles and "[assistant] Step 0 done" in bundles, bundles
+        assert f"| `{sid(2)}` | grok | 0 |" in bundles and "| Summarize the docs |" in bundles, bundles
+        for detail in ("FAIL parser test", "path does not exist", "killed", "no-summary boom", "broken-summary boom", "odd-summary boom", "old-mtime boom"):
+            assert detail in bundles, (detail, bundles)
+        for n in (3, 4, 5):
+            assert f"## `{sid(n)}` (grok) `unknown` | kids=0" in bundles, (n, bundles)
+        assert f"## `{sid(10)}` (inherited) `/work/repo-grok` (feat/grok) | kids=0" in bundles, bundles
+        for absent in ("noise", "stale boom", "later boom", "audit boom", "chat_history"):
+            assert absent not in bundles, (absent, bundles)
+        assert res["harness_status"]["grok"] == {"status": "searched", "stores": 1, "found": 6}, res["harness_status"]
+        assert res["counts"]["total_in_window_errors"] == len(failures) + 5, res["counts"]
+        assert inv["excluded_summary"] == {"excluded_audit_or_miner": 1}, inv["excluded_summary"]
+        assert inv["present_unread"] == [], inv["present_unread"]
+        jc = res["orca_journal_crosscheck"]
+        assert [u["orca_session_id"] for u in jc["unmatched_sample"]] == ["o-stem"], jc
+
+
 def test_drift_subcommand_removed() -> None:
     proc = run_cli_raw("drift")
     assert proc.returncode != 0, "drift subcommand should not exist"
@@ -1993,6 +2071,7 @@ def main() -> int:
         test_pr_review_hardening_regressions,
         test_macos_and_dual_root_orca_discovery,
         test_paired_audit_workers_are_excluded,
+        test_grok_chat_history_sessions,
         test_drift_subcommand_removed,
     ]
     for fn in tests:

@@ -172,7 +172,12 @@ SELF_OR_RETRO_MARKERS = (
 )
 EXCLUSION_HEAD_CHARS = 1200
 EVAL_MARKERS = ("You are grading a skill evaluation", "promptfoo", "SKILL_EVAL_HARNESS")
-GROK_NON_SESSION_STEMS = frozenset({"prompt_history", "chat_history", "rewind_points", "events", "updates"})
+GROK_NON_SESSION_STEMS = frozenset({"prompt_history", "rewind_points", "events", "updates"})
+GROK_TRANSCRIPT_STEM = "chat_history"
+# Grok opens a tool result with its exit status or an error label. Anchoring to the
+# start keeps file contents that only mention an exit code from counting as errors.
+GROK_RESULT_EXIT_RE = re.compile(r"\s*(?:exit:|Exit code:|Process exited with code)\s*(-?\d+)")
+GROK_RESULT_ERROR_RE = re.compile(r"\s*(?:Error|ERROR):")
 
 
 def utc_now() -> datetime:
@@ -1671,10 +1676,51 @@ def _join_response_item_text(content: Any) -> str:
     return " ".join(c.get("text", "") for c in content if isinstance(c, dict) and isinstance(c.get("text"), str)).strip()
 
 
+def _file_session_id(transcript_path: Path) -> str:
+    """Session ID implied by a transcript's path. Grok names the directory, not the file."""
+    return transcript_path.parent.name if transcript_path.stem == GROK_TRANSCRIPT_STEM else transcript_path.stem
+
+
+def _load_grok_summary_meta(transcript_path: Path) -> tuple[str, str, str, datetime | None]:
+    """Session ID, cwd, branch, and last activity from the `summary.json` beside a Grok transcript."""
+    if transcript_path.stem != GROK_TRANSCRIPT_STEM:
+        return "", "", "", None
+    try:
+        raw = _as_dict(json.loads(transcript_path.with_name("summary.json").read_text(encoding="utf-8", errors="replace")))
+    except (OSError, ValueError):
+        raw = {}
+    info = _as_dict(raw.get("info"))
+
+    def first_text(*values: Any) -> str:
+        return next((v for v in values if isinstance(v, str) and v), "")
+
+    activity = (parse_timestamp(raw.get(k)) for k in ("last_active_at", "updated_at", "created_at"))
+    return (
+        first_text(info.get("id"), raw.get("session_id"), raw.get("id"), _file_session_id(transcript_path)),
+        first_text(info.get("cwd"), raw.get("git_root_dir"), raw.get("cwd")),
+        first_text(raw.get("head_branch"), raw.get("branch")),
+        next((ts for ts in activity if ts is not None), None),
+    )
+
+
+def _is_grok_row(obj: dict[str, Any], otype: Any) -> bool:
+    """Grok keeps `content` on the row itself, where Claude nests it under `message`."""
+    return otype in ("user", "assistant", "tool_result") and "message" not in obj
+
+
+def _grok_user_text(obj: dict[str, Any]) -> str:
+    """Text the user typed, or "" for context Grok injects as a user row."""
+    text = "" if obj.get("synthetic_reason") else _extract_text_blocks(obj.get("content"))
+    return "" if text.lstrip().startswith("<user_info>") else text
+
+
 def _iter_generic_user_preview_texts(
     obj: dict[str, Any], otype: Any, msg_dict: dict[str, Any], pl_dict: dict[str, Any]
 ) -> Iterator[str]:
-    if otype == "user":
+    if _is_grok_row(obj, otype):
+        if otype == "user":
+            yield _grok_user_text(obj)
+    elif otype == "user":
         mc = msg_dict.get("content")
         if isinstance(mc, str):
             yield mc
@@ -1802,7 +1848,24 @@ def _handle_generic_event(
     def rec_err(detail: str) -> None:
         state.record_error(f"[{ts_s}] [FAILED]", detail)
 
-    if otype == "user":
+    if _is_grok_row(obj, otype):
+        if otype == "user":
+            add_user(_grok_user_text(obj))
+            return
+        text = _extract_text_blocks(obj.get("content"))
+        if otype == "assistant":
+            add_asst(text)
+            calls = obj.get("tool_calls")
+            for call in calls if isinstance(calls, list) else []:
+                if isinstance(call, dict):
+                    state.add_tool(str(call.get("name") or "?"))
+            return
+        exit_m = GROK_RESULT_EXIT_RE.match(text)
+        if exit_m and int(exit_m.group(1)) != 0:
+            rec_err(f"exit={exit_m.group(1)}: {extract_error_excerpt(text, 155)}")
+        elif obj.get("is_error") or GROK_RESULT_ERROR_RE.match(text):
+            rec_err(extract_error_excerpt(text or "tool_result error"))
+    elif otype == "user":
         mc = msg_dict.get("content")
         if isinstance(mc, str):
             add_user(mc)
@@ -2610,19 +2673,22 @@ def _collect_generic_sessions(state: _PrepareState, stores: dict[str, list[Path]
                 if real_f in state.seen_files:
                     continue
                 is_inh = real_f in state.inherited
-                if not is_inh and fp_st.st_mtime < state.since_ts:
+                grok_id, grok_cwd, grok_branch, grok_active = _load_grok_summary_meta(fp)
+                active_ts = grok_active.timestamp() if grok_active else fp_st.st_mtime
+                if not is_inh and active_ts < state.since_ts:
                     skipped_generic.append((harness, fp))
                     continue
                 state.seen_files.add(real_f)
                 eff_since = state.unbounded_since if is_inh else state.since_dt
-                allow_untimed = is_inh or (state.since_ts <= fp_st.st_mtime <= state.until_ts)
+                allow_untimed = is_inh or (state.since_ts <= active_ts <= state.until_ts)
                 try:
                     ext = extract_generic_jsonl_windowed(fp, eff_since, state.until_dt, allow_untimed=allow_untimed)
                 except OSError as exc:
                     h_errors.append((real_f, exc))
                     continue
-                sid = ext.get("canonical_id") or fp.stem
-                state.discovered.update((sid, fp.stem))
+                file_sid = _file_session_id(fp)
+                sid = grok_id or ext.get("canonical_id") or file_sid
+                state.discovered.update((sid, file_sid))
                 if _record_if_unusable_transcript(
                     ext, state.present_unread, path=real_f, harness=harness, is_inherited=is_inh, record_malformed=allow_untimed
                 ):
@@ -2632,7 +2698,8 @@ def _collect_generic_sessions(state: _PrepareState, stores: dict[str, list[Path]
                 if not is_inh and ext["in_window_steps"] == 0:
                     continue
                 pid = _resolve_generic_parent_id(harness, fp, ext.get("meta_parent_id"))
-                state.place_session(_make_session_entry(sid, harness, real_f, pid, ext))
+                cwd, branch = grok_cwd or ext["cwd"], grok_branch or ext["branch"]
+                state.place_session(_make_session_entry(sid, harness, real_f, pid, ext, cwd=cwd, branch=branch))
                 found += 1
         for err_path, err_exc in h_errors:
             state.present_unread.append({"path": err_path, "harness": harness, "reason": f"read_error: {err_exc}"})
@@ -2662,20 +2729,20 @@ def _collect_inherited_sessions(state: _PrepareState) -> None:
                 else:
                     sid = p.stem
                 inh_harness = "antigravity"
-                inh_cwd: str | None = ""
-                inh_branch: str | None = ""
+                inh_cwd = inh_branch = ""
                 inh_pid: str | None = None
             else:
                 ext = extract_generic_jsonl_windowed(p, state.unbounded_since, state.until_dt, allow_untimed=True)
-                sid = ext.get("canonical_id") or p.stem
+                grok_id, grok_cwd, grok_branch, _ = _load_grok_summary_meta(p)
+                sid = grok_id or ext.get("canonical_id") or p.stem
                 inh_harness = "inherited"
-                inh_cwd = ext.get("cwd", "")
-                inh_branch = ext.get("branch", "")
+                inh_cwd = grok_cwd or ext["cwd"]
+                inh_branch = grok_branch or ext["branch"]
                 inh_pid = ext.get("meta_parent_id")
         except OSError as exc:
             state.present_unread.append({"path": raw_p, "harness": "inherited", "reason": f"read_error: {exc}"})
             continue
-        state.discovered.update((sid, p.stem))
+        state.discovered.update((sid, _file_session_id(p)))
         if _record_if_unusable_transcript(
             ext, state.present_unread, path=raw_p, harness=inh_harness, is_inherited=True, record_malformed=True
         ):
@@ -2695,7 +2762,7 @@ def _fold_session_ancestry(state: _PrepareState, skipped_generic: list[tuple[str
             parent_of[k["session_id"]] = pid
 
     if skipped_generic and state.children_by_parent:
-        skipped_entries = [(sh, sfp, sfp.stem) for sh, sfp in skipped_generic]
+        skipped_entries = [(sh, sfp, _file_session_id(sfp)) for sh, sfp in skipped_generic]
         stem_index: dict[str, list[int]] = defaultdict(list)
         for idx, (_sh, _sfp, stem) in enumerate(skipped_entries):
             stem_index[stem].append(idx)

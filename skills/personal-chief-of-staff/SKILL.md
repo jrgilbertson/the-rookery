@@ -102,10 +102,52 @@ Tag new playbooks `playbook` and keep them outside the template directory.
 Start with `## Scope` and follow the vault's playbook template.
 
 Before proposing to delete a vault note or an outside source item, confirm that
-the deletion moves it somewhere it can be restored (such as the vault's or
-mailbox's trash). If it would delete permanently, or you cannot tell, say so
-and ask—or label a permanent delete as a step for the user—instead of proposing
-the deletion.
+the deletion moves it somewhere it can be restored, such as the vault's or
+mailbox's trash. Only two things confirm that:
+
+- the tool or interface itself says the deletion moves the item to
+  recoverable trash; or
+- for an outside source, its entry in the sources playbook says that deleting
+  that kind of item there moves it to recoverable trash, naming where it can
+  be restored from and any limits, such as standalone versus recurring events
+  or owned versus shared calendars. One plain line is enough.
+
+The numbered item says which of the two confirmed it and, when that source
+states it, where the item can be restored.
+
+The playbook entry confirms nothing for an item reached through a different
+account or connector than it names, or one whose kind, calendar, or scope the
+line excludes or does not mention. Nor is a deletion confirmed when the tool
+and the playbook contradict each other, such as a tool warning that the
+deletion is permanent, or when the tool offers several delete actions and none
+says it goes to trash. When nothing confirms it, say so and ask, or label
+deleting the item as a step for the user, instead of proposing the deletion.
+Never use a permanent or purge delete option.
+
+Before proposing to delete a calendar event, read its full record, not a
+summary list. The numbered item states the exact title, the calendar (and the
+account when there are several), the date and time with time zone or all-day,
+the number of other attendees, and whether the event is standalone or one
+occurrence of a series. Propose the deletion only when that read returned
+without error and shows both:
+
+- **No other attendees.** Everyone on the event except the user counts,
+  including rooms, resources, and groups. An organizer counts too, unless it
+  is the user or one of the user's own calendars; a secondary calendar is
+  often the organizer of its own events. An empty or missing attendee list
+  means zero only when the interface is known to return attendees: its
+  description or output schema names the field, or another event read through
+  it carried the field. Attendees marked hidden, omitted, or truncated confirm
+  nothing.
+- **A standalone event.** The record has no recurrence rule and no link to a
+  series, through an interface known in the same way to return both. One
+  occurrence of a series also qualifies when the interface and the numbered
+  item both show that the deletion removes exactly that occurrence, and
+  recoverability is confirmed for a single occurrence. Never propose deleting
+  a series, or an occurrence "and following."
+
+When either fails, say which fact blocked it and label deleting the event as a
+step for the user.
 
 ## Approve only from the user's own reply
 

@@ -220,12 +220,13 @@ sends a message, the Captain restarts or the harness wakes it on a Loop answer.
    open pull request, brainstorms and automations included. Delete nothing.
 9. **Refresh the heartbeat** and manage [Wake timer](#wake-timer).
 
-**Answer or hold every worker question before the turn ends.** Once this
-session goes idle, Orca tells a worker whose question is still open to decide
-for itself, which can carry it past an approval gate. When the charter, the
-overlap check or an earlier operator answer settles the question, run
-`orca orchestration reply --id <message_id> --body '<answer>'`. When the
-operator must decide, hold the worker before you post the question:
+**Answer or hold every worker question before the turn ends**, and each one
+already open before step 4, which would restart a worker that exited while
+waiting. Once this session goes idle, Orca tells a worker whose question is
+still open to decide for itself, which can carry it past an approval gate. When
+the charter, the overlap check or an earlier operator answer settles the
+question, run `orca orchestration reply --id <message_id> --body '<answer>'`.
+When the operator must decide, hold the worker before you post the question:
 
 ```sh
 orca orchestration send --to dispatch:<dispatch_id> --thread-id <message_id> \

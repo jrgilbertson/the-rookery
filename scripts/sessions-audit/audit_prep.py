@@ -167,8 +167,10 @@ SELF_OR_RETRO_MARKERS = (
     "Review AI sessions across the configured hosts and repositories",
     "You are reading a batch of a coding agent's session transcripts",
     "Sessions audit paired-host worker",
+    "Paired-Host Sessions Audit",
     "Look back over an agent session in this repo",
 )
+EXCLUSION_HEAD_CHARS = 1200
 EVAL_MARKERS = ("You are grading a skill evaluation", "promptfoo", "SKILL_EVAL_HARNESS")
 GROK_NON_SESSION_STEMS = frozenset({"prompt_history", "chat_history", "rewind_points", "events", "updates"})
 
@@ -1250,7 +1252,7 @@ def detect_exclusion_reason(
 ) -> str | None:
     if session_id in exclude_ids or file_real in exclude_paths:
         return "excluded_self_or_worker"
-    head = (first_user_text or "")[:1200]
+    head = ORCA_PREAMBLE_RE.sub("", (first_user_text or "").lstrip(), count=1)[:EXCLUSION_HEAD_CHARS]
     if any(m in head for m in SELF_OR_RETRO_MARKERS):
         return "excluded_audit_or_miner"
     if any(m in head for m in EVAL_MARKERS):
@@ -1547,17 +1549,17 @@ def _extract_agy_user_body(step: dict[str, Any]) -> str | None:
 def _probe_antigravity_header(transcript_path: Path) -> tuple[int, str, str]:
     parsed = 0
     first_ts: datetime | None = None
-    first_preview = ""
+    first_head = ""
     for step in _iter_jsonl_dicts(transcript_path):
         parsed += 1
         if first_ts is None:
             first_ts = parse_timestamp(step.get("created_at"))
-        if not first_preview and step.get("type") == "USER_INPUT":
+        if not first_head and step.get("type") == "USER_INPUT":
             if body := _extract_agy_user_body(step):
-                first_preview = clip(body, 190)
-        if first_ts is not None and first_preview:
+                first_head = clip(body, EXCLUSION_HEAD_CHARS)
+        if first_ts is not None and first_head:
             break
-    return parsed, (iso_utc(first_ts) if first_ts else ""), first_preview
+    return parsed, (iso_utc(first_ts) if first_ts else ""), first_head
 
 
 def extract_antigravity_windowed(
@@ -1569,7 +1571,7 @@ def extract_antigravity_windowed(
     allow_untimed: bool = True,
 ) -> dict[str, Any]:
     state = _WindowedExtractState()
-    first_preview = ""
+    first_head = ""
     first_ts: datetime | None = None
     trunc_refs: list[tuple[int, int, str]] = []
 
@@ -1588,10 +1590,10 @@ def extract_antigravity_windowed(
         in_range = allow_untimed if ts is None else (since_dt <= ts <= until_dt)
 
         user_body: str | None = None
-        if kind == "USER_INPUT" and (not first_preview or in_range):
+        if kind == "USER_INPUT" and (not first_head or in_range):
             user_body = _extract_agy_user_body(step)
-            if user_body and not first_preview:
-                first_preview = clip(user_body, 190)
+            if user_body and not first_head:
+                first_head = clip(user_body, EXCLUSION_HEAD_CHARS)
 
         if not state.accept_timestamp(ts, since_dt, until_dt, allow_untimed):
             continue
@@ -1629,7 +1631,8 @@ def extract_antigravity_windowed(
     return state.build_result(
         since_dt,
         {
-            "first_user_preview": first_preview,
+            "first_user_head": first_head,
+            "first_user_preview": clip(first_head, 190),
             "first_ts": iso_utc(first_ts) if first_ts else "",
             "truncated_error_steps": [sidx for _, sidx, _ in trunc_refs[:15]],
             "full_transcript_path": str(full_path) if full_path is not None else None,
@@ -1726,12 +1729,12 @@ def _extract_generic_session_meta(
 
 
 def _probe_generic_header(transcript_path: Path) -> tuple[str, str, str]:
-    canonical_id = meta_parent_id = first_preview = ""
+    canonical_id = meta_parent_id = first_head = ""
     with transcript_path.open("r", encoding="utf-8", errors="replace") as fh:
         for raw in fh:
             if not raw.strip():
                 continue
-            if first_preview and "session" not in raw and "\\u" not in raw:
+            if first_head and "session" not in raw and "\\u" not in raw:
                 continue
             try:
                 obj = json.loads(raw)
@@ -1743,15 +1746,15 @@ def _probe_generic_header(transcript_path: Path) -> tuple[str, str, str]:
             cid, _, _, mpid = _extract_generic_session_meta(obj, otype)
             canonical_id = canonical_id or cid
             meta_parent_id = meta_parent_id or mpid
-            if not first_preview:
+            if not first_head:
                 for cand in _iter_generic_user_preview_texts(obj, otype, _as_dict(obj.get("message")), _as_dict(obj.get("payload"))):
                     body = _clean_generic_user_text(cand)
                     if body:
-                        first_preview = clip(body, 190)
+                        first_head = clip(body, EXCLUSION_HEAD_CHARS)
                         break
-            if canonical_id and meta_parent_id and first_preview:
+            if canonical_id and meta_parent_id and first_head:
                 break
-    return canonical_id, meta_parent_id, first_preview
+    return canonical_id, meta_parent_id, first_head
 
 
 def _consume_assistant_blocks(
@@ -1928,7 +1931,7 @@ def extract_generic_jsonl_windowed(
     transcript_path: Path, since_dt: datetime, until_dt: datetime, *, allow_untimed: bool = True
 ) -> dict[str, Any]:
     state = _WindowedExtractState()
-    first_preview = cwd_found = branch_found = canonical_id = meta_parent_id = ""
+    first_head = cwd_found = branch_found = canonical_id = meta_parent_id = ""
 
     for obj in state.iter_records(transcript_path):
         otype = obj.get("type")
@@ -1941,11 +1944,11 @@ def extract_generic_jsonl_windowed(
         ts = parse_timestamp(obj.get("timestamp") or obj.get("created_at") or obj.get("time"))
         msg_dict: dict[str, Any] | None = None
         pl_dict: dict[str, Any] | None = None
-        if not first_preview:
+        if not first_head:
             msg_dict, pl_dict = _as_dict(obj.get("message")), _as_dict(obj.get("payload"))
             for cand in _iter_generic_user_preview_texts(obj, otype, msg_dict, pl_dict):
                 if body := _clean_generic_user_text(cand):
-                    first_preview = clip(body, 190)
+                    first_head = clip(body, EXCLUSION_HEAD_CHARS)
                     break
 
         if not state.accept_timestamp(ts, since_dt, until_dt, allow_untimed):
@@ -1961,7 +1964,8 @@ def extract_generic_jsonl_windowed(
         {
             "canonical_id": canonical_id,
             "meta_parent_id": meta_parent_id,
-            "first_user_preview": first_preview,
+            "first_user_head": first_head,
+            "first_user_preview": clip(first_head, 190),
             "cwd": cwd_found,
             "branch": branch_found,
             "truncated_error_steps": [],
@@ -2347,8 +2351,8 @@ class _PrepareState:
         self.children_by_parent: dict[str, list[dict[str, Any]]] = defaultdict(list)
         self.extra_parent_of: dict[str, str] = {}
 
-    def is_excluded(self, sid: str, harness: str, preview: str, real_file: str) -> bool:
-        ex_r = detect_exclusion_reason(sid, preview, self.exclude_ids, self.exclude_paths, real_file)
+    def is_excluded(self, sid: str, harness: str, first_user_head: str, real_file: str) -> bool:
+        ex_r = detect_exclusion_reason(sid, first_user_head, self.exclude_ids, self.exclude_paths, real_file)
         if ex_r:
             self.excluded.append({"session_id": sid, "harness": harness, "reason": ex_r})
             return True
@@ -2538,7 +2542,7 @@ def _collect_antigravity_sessions(
                 continue
             if not rm.get("parent_conversation_id"):
                 root_candidates.append((ext.get("first_ts") or "9999", cid))
-            if state.is_excluded(cid, "antigravity", ext["first_user_preview"], real_t):
+            if state.is_excluded(cid, "antigravity", ext["first_user_head"], real_t):
                 excluded_in_store += 1
                 continue
             if not is_inh and ext["in_window_steps"] == 0:
@@ -2563,7 +2567,7 @@ def _collect_antigravity_sessions(
                 checked_sk.add(scid)
                 stpath, srm = skipped_by_cid[scid]
                 try:
-                    sparsed, sfirst_ts, spreview = _probe_antigravity_header(stpath)
+                    sparsed, sfirst_ts, shead = _probe_antigravity_header(stpath)
                 except OSError:
                     continue
                 if sparsed == 0:
@@ -2571,7 +2575,7 @@ def _collect_antigravity_sessions(
                 spid = srm.get("parent_conversation_id")
                 if not spid:
                     root_candidates.append((sfirst_ts or "9999", scid))
-                if state.is_excluded(scid, "antigravity", spreview, safe_real(stpath)):
+                if state.is_excluded(scid, "antigravity", shead, safe_real(stpath)):
                     excluded_in_store += 1
                 elif isinstance(spid, str) and spid:
                     state.extra_parent_of[scid] = spid
@@ -2623,7 +2627,7 @@ def _collect_generic_sessions(state: _PrepareState, stores: dict[str, list[Path]
                     ext, state.present_unread, path=real_f, harness=harness, is_inherited=is_inh, record_malformed=allow_untimed
                 ):
                     continue
-                if state.is_excluded(sid, harness, ext["first_user_preview"], real_f):
+                if state.is_excluded(sid, harness, ext["first_user_head"], real_f):
                     continue
                 if not is_inh and ext["in_window_steps"] == 0:
                     continue
@@ -2676,7 +2680,7 @@ def _collect_inherited_sessions(state: _PrepareState) -> None:
             ext, state.present_unread, path=raw_p, harness=inh_harness, is_inherited=True, record_malformed=True
         ):
             continue
-        if state.is_excluded(sid, inh_harness, ext["first_user_preview"], real_p):
+        if state.is_excluded(sid, inh_harness, ext["first_user_head"], real_p):
             continue
         state.place_session(_make_session_entry(sid, inh_harness, real_p, inh_pid, ext, cwd=inh_cwd, branch=inh_branch))
 
@@ -2716,13 +2720,13 @@ def _fold_session_ancestry(state: _PrepareState, skipped_generic: list[tuple[str
             for sh, sfp, stem in candidates:
                 real_sf = safe_real(sfp)
                 try:
-                    scid, smpid, spreview = _probe_generic_header(sfp)
+                    scid, smpid, shead = _probe_generic_header(sfp)
                 except OSError:
                     continue
                 ssid = scid or stem
                 if ssid != want_pid and stem != want_pid:
                     continue
-                if state.is_excluded(ssid, sh, spreview, real_sf):
+                if state.is_excluded(ssid, sh, shead, real_sf):
                     base_excluded.update((ssid, want_pid))
                 else:
                     spid = _resolve_generic_parent_id(sh, sfp, smpid)

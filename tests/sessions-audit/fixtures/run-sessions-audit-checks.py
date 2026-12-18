@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import ast
+import importlib.util
 import json
 import os
 import re
@@ -14,6 +15,7 @@ import sys
 import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
+from types import ModuleType
 from typing import Any
 
 
@@ -1894,6 +1896,80 @@ def test_macos_and_dual_root_orca_discovery() -> None:
         assert res["orca_journal_crosscheck"]["status"] == "absent", res["orca_journal_crosscheck"]
 
 
+def _load_audit_prep() -> ModuleType:
+    sys.dont_write_bytecode = True  # keep the import from leaving a __pycache__ in scripts/sessions-audit
+    spec = importlib.util.spec_from_file_location("audit_prep_under_test", SCRIPT)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _orca_worker_prompt(task: str) -> str:
+    """A worker's first message: a preamble longer than 4,300 characters, then the task."""
+    rules = "Report through the coordinator and keep each change small.\n" * 80
+    prompt = f"You are working inside Orca, a multi-agent IDE. You are a dispatched worker.\nYour task ID is: task_fixture\n{rules}=== TASK ===\n{task}"
+    assert prompt.index("=== TASK ===") > 4300
+    return prompt
+
+
+def test_paired_audit_workers_are_excluded() -> None:
+    paired = "# Paired-Host Sessions Audit\nPrepare this host's share of the audit."
+    late_marker = "Background for this run. " * 10 + "Sessions audit paired-host worker"
+    assert late_marker.index("Sessions audit") == 250
+    ordinary = "Fix flaky migration check"
+
+    # 1. Direct calls on raw text.
+    detect = _load_audit_prep().detect_exclusion_reason
+    for text, expected in (
+        (_orca_worker_prompt(paired), "excluded_audit_or_miner"),
+        ("\n  " + _orca_worker_prompt(paired), "excluded_audit_or_miner"),
+        (_orca_worker_prompt(late_marker), "excluded_audit_or_miner"),
+        (paired, "excluded_audit_or_miner"),
+        (_orca_worker_prompt(ordinary), None),
+        (_orca_worker_prompt(ordinary + " " * 1200 + paired), None),
+    ):
+        assert detect("sid", text, set(), set(), "") == expected, (expected, text[-120:])
+
+    # 2. prepare excludes the workers and their subagents in every extractor, and keeps ordinary workers.
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        home = root / "home"
+        orca = _linux_orca(home)
+        codex = home / ".codex" / "sessions"
+        _codex_transcript(codex, "codex-paired", _orca_worker_prompt(paired))
+        _codex_transcript(codex, "codex-paired-kid", "Read one batch", parent="codex-paired")
+        _claude_transcript(home / ".claude" / "projects", "claude-late", _orca_worker_prompt(late_marker))
+        _codex_transcript(codex, "codex-ordinary", _orca_worker_prompt(ordinary))
+        _agy_transcript(orca / "agy-sessions" / "paired", "agy-a-paired", _orca_worker_prompt(paired))
+        _agy_transcript(orca / "agy-sessions" / "paired", "agy-b-kid", "Read one batch")
+        _agy_transcript(orca / "agy-sessions" / "late", "agy-late", _orca_worker_prompt(late_marker))
+        _agy_transcript(orca / "agy-sessions" / "ordinary", "agy-ordinary", _orca_worker_prompt(ordinary))
+
+        # Quiet roots last touched before the window reach exclusion through the header probes.
+        before_window = datetime(2026, 12, 13, 10, 0, 0, tzinfo=timezone.utc).timestamp()
+        quiet_codex = codex / "2026" / "12" / "13" / "quiet-codex.jsonl"
+        _write_jsonl(
+            quiet_codex,
+            [{"type": "event_msg", "timestamp": "2026-12-13T09:00:00Z", "payload": {"type": "user_message", "message": _orca_worker_prompt(late_marker)}}],
+            mtime=before_window,
+        )
+        _codex_transcript(codex, "codex-quiet-kid", "Read one batch", parent="quiet-codex")
+        quiet_agy = _agy_transcript(orca / "agy-sessions" / "quiet", "agy-a-quiet", "replaced below")
+        _write_jsonl(
+            quiet_agy,
+            [{"step_index": 0, "type": "USER_INPUT", "created_at": "2026-12-13T09:00:00Z", "content": f"<USER_REQUEST>{_orca_worker_prompt(late_marker)}</USER_REQUEST>"}],
+            mtime=before_window,
+        )
+        _agy_transcript(orca / "agy-sessions" / "quiet", "agy-b-quiet-kid", "Read one batch")
+
+        res, bundles, inv = _prepare(home, root / "out")
+        assert res["counts"]["eligible_parent_sessions"] == 2, (res["counts"], bundles)
+        assert "ERROR: codex-ordinary failed" in bundles and "ERROR: agy-ordinary failed" in bundles, bundles
+        assert "[orca-worker task_fixture] Fix flaky migration check" in bundles, bundles
+        assert inv["excluded_summary"] == {"excluded_audit_or_miner": 6, "parent_excluded": 4}, inv["excluded_summary"]
+
+
 def test_drift_subcommand_removed() -> None:
     proc = run_cli_raw("drift")
     assert proc.returncode != 0, "drift subcommand should not exist"
@@ -1916,6 +1992,7 @@ def main() -> int:
         test_cli_help_and_decisions_multiformat_and_raw_fallback,
         test_pr_review_hardening_regressions,
         test_macos_and_dual_root_orca_discovery,
+        test_paired_audit_workers_are_excluded,
         test_drift_subcommand_removed,
     ]
     for fn in tests:

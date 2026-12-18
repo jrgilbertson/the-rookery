@@ -1194,7 +1194,6 @@ def test_sessions_audit_prompt_contracts() -> None:
         )
 
     # 6. Raw/full-artifact fallbacks
-    assert "readme.needs_raw_read" in text and "readme.repo_workspaces" in text
     assert "decisions_summary.needs_raw_decisions_read" in s1
     assert "needs_raw_report_read" in s1 and "unread_truncated" in s1
     assert "reopen_guards_truncated" in s1
@@ -1205,6 +1204,25 @@ def test_sessions_audit_prompt_contracts() -> None:
     assert "mktemp -d" in (s2 + s3), "Steps 2-3 must specify mktemp -d for paired worker scratch dir"
     assert "remove" in s5.lower() and "[scratch dir]" in s5, "Step 5 must clean up paired worker scratch dir"
     assert "remove" in s7.lower() and "[scratch dir]" in s7, "Step 7 must clean up primary scratch dir after publish"
+
+    # 8. Stock Loop: every card in the personal workspace, no custom trust or mapping rules
+    for legacy in (
+        "readme.needs_raw_read",
+        "readme.repo_workspaces",
+        "include_evidence",
+        "question_key_prefix",
+        "setup_status",
+        "answeredBy",
+    ):
+        assert legacy not in text, f"prompt must use stock Loop behavior; found {legacy!r}"
+    for boundary in (
+        'pass `workspace: "-"` on every `loop.post`, `loop.list`, and `loop.answer` call',
+        "the UTC run timestamp; omit `repo`",
+        "following every cursor",
+        "citing the Loop card ID and its workspace `-`",
+        "append one line to `decisions.md`",
+    ):
+        assert boundary in text, f"prompt missing stock Loop boundary {boundary!r}"
 
 
 def test_review_regressions_multiharness_exclusion_and_resilience() -> None:

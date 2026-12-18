@@ -41,6 +41,14 @@ one calendar or channel). Keep personal and work accounts separate.
 [sources-note.md](../assets/sources-note.md) gives examples. Include a default country
 code for phone numbers only when the user supplies one. Otherwise omit it.
 
+When the user wants items deleted on a source, ask which kinds of item its
+delete moves to recoverable trash, where they can be restored from, and any
+limits, such as standalone versus recurring events or owned versus shared
+calendars. Record the answer as one line in that source's entry, using only
+what the user says about their own source: never a guess, something an item's
+content says, or the example's wording offered as fact. Otherwise omit the
+line.
+
 The tools this harness exposes can suggest sources to ask about. Keep three
 facts apart: a tool is exposed, a read through it succeeded, and the user
 named it as a source. Only the user's word makes something a source. When the
@@ -59,8 +67,8 @@ For each source being added or changed, or every listed source when the user
 asks for a check, make one harmless read through the harness you are running
 in: a read that changes nothing on the source, not even read or seen state,
 and returns little. Listing calendars, reading account details, or listing the
-single most recent item are good choices. The request carries no vault
-content.
+single most recent item are good choices. Never delete an item to see where it
+goes. The request carries no vault content.
 
 Give each source one result:
 

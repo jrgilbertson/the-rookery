@@ -74,7 +74,9 @@ Every brief carries:
   when the operator says so. Ask the Captain with
   `orca orchestration ask` first when the charter may already settle the
   question (scope, overlap, or an earlier operator decision), and whenever
-  Loop can't take it. Run `ce-pov` before asking the operator to choose
+  Loop can't take it. If Orca says the Captain stopped and to decide for
+  yourself, that is not an answer: end the turn and keep waiting for the
+  Captain's reply. Run `ce-pov` before asking the operator to choose
   between technical approaches, adopt a tool or pattern, or weigh a
   consequential tradeoff, but not for simple approvals, missing facts, or
   open product scoping. A product or UX recommendation names the established

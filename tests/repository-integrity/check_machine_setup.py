@@ -14,17 +14,21 @@ from pathlib import Path
 REPOSITORY = Path(__file__).resolve().parents[2]
 DOCUMENT = (REPOSITORY / "MACHINE-SETUP.md").read_text()
 SCRIPT = REPOSITORY / "scripts/check-machine-setup.py"
-DIRECTORY = "/tmp/playwright-mcp"
 HEADER = "x-posthog-mcp-consumer"
+HEADERS = {HEADER: "plugin-learn"}
 TEXT_TO_CAD_INSTALL = "curl -fsSL https://texttocad.dev/install.sh | sh"
 # Keep the shipped Codex examples intact and omit servers outside this fixture.
 CODEX_SECTION = DOCUMENT.split("## Codex MCP servers\n", 1)[1].split("\n## ", 1)[0]
 MANIFEST = "\n".join(
     line for line in CODEX_SECTION.splitlines()
     if not line.startswith("codex mcp add ")
-    or line.startswith(("codex mcp add playwright ", "codex mcp add posthog "))
+    or line.startswith("codex mcp add posthog ")
 )
 ANTIGRAVITY_SECTION = DOCUMENT.split("## Antigravity MCP servers\n", 1)[1].split("\n## ", 1)[0]
+# Run the shipped script unchanged, as it would run on the given platform.
+RUN_ON_PLATFORM = (
+    "import runpy, sys; sys.platform = sys.argv[1]; runpy.run_path(sys.argv[2], run_name='__main__')"
+)
 
 
 class MachineSetupTest(unittest.TestCase):
@@ -34,9 +38,13 @@ class MachineSetupTest(unittest.TestCase):
         self.root = Path(temporary.name)
         (self.root / "MACHINE-SETUP.md").write_text(MANIFEST)
         for harness in (".agents", ".claude"):
-            skill = self.root / harness / "skills/impeccable/SKILL.md"
-            skill.parent.mkdir(parents=True)
-            skill.touch()
+            for name in ("impeccable", "playwright-cli"):
+                skill = self.root / harness / "skills" / name / "SKILL.md"
+                skill.parent.mkdir(parents=True)
+                skill.touch()
+        self.playwright_config = self.root / ".playwright/cli.config.json"
+        self.playwright_config.parent.mkdir()
+        self.playwright_config.write_text('{"browser": {"browserName": "chromium"}}')
         self.bin = self.root / "bin"
         self.bin.mkdir()
         for cli, output in {
@@ -45,6 +53,7 @@ class MachineSetupTest(unittest.TestCase):
             "gh": "",
             "typescript-language-server": "",
             "pyright-langserver": "",
+            "playwright-cli": "",
         }.items():
             self.stub_cli(cli, output)
 
@@ -67,15 +76,10 @@ class MachineSetupTest(unittest.TestCase):
         config.write_text(json.dumps({"mcpServers": servers}))
 
     def check_machine(
-        self, args, *, command="npx", headers=None, posthog_enabled=True, expected_error="",
-        script=SCRIPT, cwd=None, codex_plugins=None,
+        self, *, headers=HEADERS, posthog_enabled=True, expected_error="",
+        script=SCRIPT, cwd=None, codex_plugins=None, platform="linux",
     ):
         servers = [
-            {
-                "name": "playwright",
-                "enabled": True,
-                "transport": {"type": "stdio", "command": command, "args": args},
-            },
             {
                 "name": "posthog",
                 "enabled": posthog_enabled,
@@ -88,8 +92,9 @@ class MachineSetupTest(unittest.TestCase):
         ]
         self.stub_cli("codex", json.dumps(servers), plugins=codex_plugins)
         result = subprocess.run(
-            [sys.executable, str(script)], text=True, capture_output=True,
-            cwd=cwd or self.root, env={"HOME": str(self.root), "PATH": str(self.bin)}, timeout=10,
+            [sys.executable, "-c", RUN_ON_PLATFORM, platform, str(script)],
+            text=True, capture_output=True, cwd=cwd or self.root,
+            env={"HOME": str(self.root), "PATH": str(self.bin)}, timeout=10,
         )
         self.assertEqual(result.returncode, 1 if expected_error else 0)
         # Compare the entire diagnostic without echoing header values on failure.
@@ -98,33 +103,60 @@ class MachineSetupTest(unittest.TestCase):
         self.assertTrue(result.stderr == "", "unexpected machine check stderr")
 
     def test_valid_settings(self):
-        for command, args, header in (
-            ("npx", ["@playwright/mcp@latest", "--output-dir", DIRECTORY], HEADER),
-            ("pnpm", ["--silent", "dlx", "@playwright/mcp", "--output-dir=" + DIRECTORY], HEADER.upper()),
-            ("playwright-mcp", ["--output-dir=/elsewhere", "--output-dir", DIRECTORY], HEADER),
-        ):
-            with self.subTest(command=command):
-                self.check_machine(args, command=command, headers={header: "plugin-learn"})
+        for header in (HEADER, HEADER.upper()):
+            with self.subTest(header=header):
+                self.check_machine(headers={header: "plugin-learn"})
 
-    def test_playwright_drift(self):
-        for args in (
-            [],
-            ["--output-dir", "/elsewhere"],
-            ["--output-dir", DIRECTORY, "--output-dir=/elsewhere"],
-            ["--output-dir", DIRECTORY, "--output-dir", "/elsewhere"],
-            ["--output-dir", DIRECTORY, "--output-dir"],
+    def test_matching_machine_prints_nothing_on_each_platform(self):
+        for platform in ("linux", "darwin"):
+            with self.subTest(platform=platform):
+                self.check_machine(platform=platform)
+
+    def test_missing_playwright_cli(self):
+        # The check always expects Playwright CLI, so the manifest must keep its install steps.
+        for line in (
+            "npm install -g --prefix ~" + "/.local @playwright/cli@latest",
+            "npm install -g @playwright/cli@latest",
+            "playwright-cli install --skills=agents --global",
         ):
-            with self.subTest(args=args):
-                self.check_machine(
-                    ["@playwright/mcp@latest", *args], headers={HEADER: "plugin-learn"},
-                    expected_error=f"Codex MCP server playwright: expected --output-dir {DIRECTORY}",
-                )
+            self.assertIn(line, DOCUMENT.splitlines())
+        (self.bin / "playwright-cli").unlink()
+        self.check_machine(expected_error="Missing Playwright CLI: playwright-cli")
+
+    def test_missing_playwright_skill(self):
+        for harness, label in ((".agents", "Codex/Antigravity"), (".claude", "Claude Code")):
+            with self.subTest(harness=harness):
+                skill = self.root / harness / "skills/playwright-cli/SKILL.md"
+                skill.unlink()
+                self.check_machine(expected_error=f"Missing {label} skill: playwright-cli")
+                skill.touch()
+
+    def test_dangling_claude_playwright_skill_link(self):
+        link = self.root / ".claude/skills/playwright-cli"
+        shutil.rmtree(link)
+        link.symlink_to("../../.agents/skills/playwright-cli")
+        with self.subTest(target="present"):
+            self.check_machine()
+        with self.subTest(target="missing"):
+            link.unlink()
+            link.symlink_to("../../.agents/skills/missing")
+            self.check_machine(expected_error="Missing Claude Code skill: playwright-cli")
+
+    def test_playwright_config_selects_chromium_on_linux_only(self):
+        error = "Playwright CLI: expected browserName chromium in .playwright/cli.config.json"
+        for config in ("{}", '{"browser": {"browserName": "firefox"}}'):
+            with self.subTest(config=config):
+                self.playwright_config.write_text(config)
+                self.check_machine(expected_error=error)
+        self.playwright_config.unlink()
+        with self.subTest(config=None, platform="linux"):
+            self.check_machine(expected_error=error)
+        with self.subTest(config=None, platform="darwin"):
+            self.check_machine(platform="darwin")
 
     def test_expected_values_follow_the_manifest(self):
-        manifest = MANIFEST.replace(DIRECTORY, "/tmp/custom-output").replace("plugin-learn", "fixture")
-        (self.root / "MACHINE-SETUP.md").write_text(manifest)
-        self.check_machine(["@playwright/mcp", "--output-dir", "/tmp/custom-output"],
-                           headers={HEADER: "fixture"})
+        (self.root / "MACHINE-SETUP.md").write_text(MANIFEST.replace("plugin-learn", "fixture"))
+        self.check_machine(headers={HEADER: "fixture"})
 
     def test_manifest_falls_back_to_repository_root(self):
         # Install the script in the fixture repository and run it from a directory
@@ -134,13 +166,11 @@ class MachineSetupTest(unittest.TestCase):
         shutil.copy2(SCRIPT, script)
         elsewhere = self.root / "elsewhere"
         elsewhere.mkdir()
-        manifest = MANIFEST.replace(DIRECTORY, "/tmp/custom-output")
-        (self.root / "MACHINE-SETUP.md").write_text(manifest)
-        self.check_machine(["@playwright/mcp", "--output-dir", "/tmp/custom-output"],
-                           headers={HEADER: "plugin-learn"}, script=script, cwd=elsewhere)
+        (self.root / "MACHINE-SETUP.md").write_text(MANIFEST.replace("plugin-learn", "fixture"))
+        self.check_machine(headers={HEADER: "fixture"}, script=script, cwd=elsewhere)
 
     def test_disabled_posthog(self):
-        self.check_machine(["@playwright/mcp", "--output-dir", DIRECTORY], posthog_enabled=False,
+        self.check_machine(posthog_enabled=False,
                            expected_error="Missing Codex MCP server: posthog")
 
     def test_posthog_drift_keeps_header_values_private(self):
@@ -153,7 +183,7 @@ class MachineSetupTest(unittest.TestCase):
         ):
             with self.subTest(keys=list(headers or {})):
                 self.check_machine(
-                    ["@playwright/mcp@latest", "--output-dir", DIRECTORY], headers=headers,
+                    headers=headers,
                     expected_error=f"Codex MCP server posthog: missing or incorrect {HEADER} header",
                 )
 
@@ -182,11 +212,9 @@ class MachineSetupTest(unittest.TestCase):
         (self.root / "MACHINE-SETUP.md").write_text(MANIFEST + "\n" + ANTIGRAVITY_SECTION)
         # Antigravity stores HTTP servers under serverUrl and stdio servers under command.
         servers = self.antigravity_servers()
-        settings = {"args": ["@playwright/mcp", "--output-dir", DIRECTORY],
-                    "headers": {HEADER: "plugin-learn"}}
         with self.subTest(registered="all"):
             self.write_agy_mcp_config(servers)
-            self.check_machine(**settings)
+            self.check_machine()
         with self.subTest(registered="some"):
             livekit_cloud = servers["livekit-cloud"]
             assert isinstance(livekit_cloud, dict)
@@ -194,7 +222,7 @@ class MachineSetupTest(unittest.TestCase):
             del servers["shadcn"]
             self.write_agy_mcp_config(servers)
             self.check_machine(
-                **settings, expected_error="\n".join((
+                expected_error="\n".join((
                     "Missing Antigravity MCP server: livekit-cloud",
                     "Missing Antigravity MCP server: shadcn",
                 )),
@@ -202,8 +230,6 @@ class MachineSetupTest(unittest.TestCase):
 
     def test_antigravity_posthog_header_accepts_case_insensitive_keys(self):
         (self.root / "MACHINE-SETUP.md").write_text(MANIFEST + "\n" + ANTIGRAVITY_SECTION)
-        settings = {"args": ["@playwright/mcp", "--output-dir", DIRECTORY],
-                    "headers": {HEADER: "plugin-learn"}}
         for key in (HEADER, HEADER.upper()):
             with self.subTest(key=key):
                 servers = self.antigravity_servers(posthog_entry={
@@ -211,12 +237,10 @@ class MachineSetupTest(unittest.TestCase):
                     "headers": {key: "plugin-learn"},
                 })
                 self.write_agy_mcp_config(servers)
-                self.check_machine(**settings)
+                self.check_machine()
 
     def test_antigravity_posthog_drift_keeps_header_values_private(self):
         (self.root / "MACHINE-SETUP.md").write_text(MANIFEST + "\n" + ANTIGRAVITY_SECTION)
-        settings = {"args": ["@playwright/mcp", "--output-dir", DIRECTORY],
-                    "headers": {HEADER: "plugin-learn"}}
         unrelated = {"Authorization": "unrelated-fixture-marker"}
         cases: list[tuple[str, object]] = [
             ("omitted", {"serverUrl": "https://posthog.example.invalid/mcp"}),
@@ -244,7 +268,6 @@ class MachineSetupTest(unittest.TestCase):
                 servers["posthog"] = posthog_entry
                 self.write_agy_mcp_config(servers)
                 self.check_machine(
-                    **settings,
                     expected_error=f"Antigravity MCP server posthog: missing or incorrect {HEADER} header",
                 )
 
@@ -256,34 +279,28 @@ class MachineSetupTest(unittest.TestCase):
         })
         self.write_agy_mcp_config(servers)
         self.check_machine(
-            ["@playwright/mcp", "--output-dir", DIRECTORY], headers={HEADER: "plugin-learn"},
             expected_error="Missing Antigravity MCP server: posthog",
         )
 
     def test_antigravity_expected_header_follows_the_manifest(self):
         agy_section = ANTIGRAVITY_SECTION.replace("plugin-learn", "fixture")
         (self.root / "MACHINE-SETUP.md").write_text(MANIFEST + "\n" + agy_section)
-        settings = {"args": ["@playwright/mcp", "--output-dir", DIRECTORY],
-                    "headers": {HEADER: "plugin-learn"}}
         with self.subTest(value="fixture"):
             self.write_agy_mcp_config(self.antigravity_servers(posthog_entry={
                 "serverUrl": "https://posthog.example.invalid/mcp",
                 "headers": {HEADER: "fixture"},
             }))
-            self.check_machine(**settings)
+            self.check_machine()
         with self.subTest(value="plugin-learn"):
             self.write_agy_mcp_config(self.antigravity_servers(posthog_entry={
                 "serverUrl": "https://posthog.example.invalid/mcp",
                 "headers": {HEADER: "plugin-learn"},
             }))
             self.check_machine(
-                **settings,
                 expected_error=f"Antigravity MCP server posthog: missing or incorrect {HEADER} header",
             )
 
     def test_antigravity_header_flag_variants(self):
-        settings = {"args": ["@playwright/mcp", "--output-dir", DIRECTORY],
-                    "headers": {HEADER: "plugin-learn"}}
         cases = [
             (
                 "short-H",
@@ -324,13 +341,12 @@ class MachineSetupTest(unittest.TestCase):
                 self.write_agy_mcp_config({
                     server_name: {"serverUrl": "https://example.invalid/mcp", "headers": valid_headers},
                 })
-                self.check_machine(**settings)
+                self.check_machine()
             with self.subTest(case=label, state="drift"):
                 self.write_agy_mcp_config({
                     server_name: {"serverUrl": "https://example.invalid/mcp", "headers": wrong_headers},
                 })
                 self.check_machine(
-                    **settings,
                     expected_error=f"Antigravity MCP server {server_name}: missing or incorrect {header_name} header",
                 )
 
@@ -340,13 +356,12 @@ class MachineSetupTest(unittest.TestCase):
             self.write_agy_mcp_config({
                 "multi": {"serverUrl": "https://example.invalid/mcp", "headers": {"x-first": "one", "x-second": "two"}},
             })
-            self.check_machine(**settings)
+            self.check_machine()
         with self.subTest(case="multiple-headers", state="drift"):
             self.write_agy_mcp_config({
                 "multi": {"serverUrl": "https://example.invalid/mcp", "headers": {"x-first": "wrong"}},
             })
             self.check_machine(
-                **settings,
                 expected_error="\n".join((
                     "Antigravity MCP server multi: missing or incorrect x-first header",
                     "Antigravity MCP server multi: missing or incorrect x-second header",
@@ -356,17 +371,12 @@ class MachineSetupTest(unittest.TestCase):
     def test_antigravity_malformed_header_fails_closed(self):
         self.stub_cli("codex", json.dumps([
             {
-                "name": "playwright",
-                "enabled": True,
-                "transport": {"type": "stdio", "command": "npx", "args": ["@playwright/mcp", "--output-dir", DIRECTORY]},
-            },
-            {
                 "name": "posthog",
                 "enabled": True,
                 "transport": {
                     "type": "streamable_http",
                     "url": "https://example.invalid/mcp",
-                    "http_headers": {HEADER: "plugin-learn"},
+                    "http_headers": HEADERS,
                 },
             },
         ]))
@@ -400,7 +410,6 @@ class MachineSetupTest(unittest.TestCase):
         )
         self.write_agy_mcp_config({})
         self.check_machine(
-            ["@playwright/mcp", "--output-dir", DIRECTORY], headers={HEADER: "plugin-learn"},
             expected_error="Missing Antigravity MCP server: posthog",
         )
 
@@ -411,8 +420,6 @@ class MachineSetupTest(unittest.TestCase):
             MANIFEST + "\n```bash\n" + TEXT_TO_CAD_INSTALL + "\n```\n"
         )
         plugin = "text-to-cad@earthtojake"
-        settings = {"args": ["@playwright/mcp", "--output-dir", DIRECTORY],
-                    "headers": {HEADER: "plugin-learn"}}
         installed = {"earthtojake": json.dumps({"installed": [{"pluginId": plugin, "enabled": True}]})}
         with self.subTest(installed=True):
             self.stub_cli("claude", json.dumps([{"id": plugin, "scope": "user", "enabled": True}]))
@@ -420,12 +427,12 @@ class MachineSetupTest(unittest.TestCase):
                 {"name": "compound-engineering", "enabled": True},
                 {"name": "text-to-cad", "enabled": True},
             ]))
-            self.check_machine(**settings, codex_plugins=installed)
+            self.check_machine(codex_plugins=installed)
         with self.subTest(installed=False):
             self.stub_cli("claude", "[]")
             self.stub_cli("agy", json.dumps([{"name": "compound-engineering", "enabled": True}]))
             self.check_machine(
-                **settings, codex_plugins={"earthtojake": json.dumps({"installed": []})},
+                codex_plugins={"earthtojake": json.dumps({"installed": []})},
                 expected_error="\n".join((
                     f"Missing Claude Code plugin: {plugin}",
                     f"Missing Codex plugin: {plugin}",
@@ -438,7 +445,6 @@ class MachineSetupTest(unittest.TestCase):
             [{"id": "text-to-cad@earthtojake", "scope": "user", "enabled": True}]
         ))
         self.check_machine(
-            ["@playwright/mcp", "--output-dir", DIRECTORY], headers={HEADER: "plugin-learn"},
             expected_error="Unlisted Claude Code plugin: text-to-cad@earthtojake",
         )
 
@@ -469,8 +475,7 @@ class MachineSetupTest(unittest.TestCase):
         (self.root / ".claude.json").write_text(
             json.dumps({"mcpServers": {"livekit-cloud": {}, "livekit-docs": {}}})
         )
-        self.check_machine(["@playwright/mcp", "--output-dir", DIRECTORY],
-                           headers={HEADER: "plugin-learn"})
+        self.check_machine()
 
     def test_claude_mcp_servers_in_each_orca_profile(self):
         self.write_claude_mcp_manifest()
@@ -488,7 +493,6 @@ class MachineSetupTest(unittest.TestCase):
         self.write_orca_profile("aaaaaaaa-ffff-0000-0000-000000000000", [], registered=False)
         (self.root / ".config/orca/claude-profiles/selected-host").write_text("fixture")
         self.check_machine(
-            ["@playwright/mcp", "--output-dir", DIRECTORY], headers={HEADER: "plugin-learn"},
             expected_error="\n".join((
                 "Missing Claude Code MCP server: livekit-cloud",
                 "Missing Claude Code MCP server (Orca profile aaaaaaaa): livekit-cloud",
@@ -504,14 +508,12 @@ class MachineSetupTest(unittest.TestCase):
         self.assertIn(line, DOCUMENT.splitlines())
         (self.root / "MACHINE-SETUP.md").write_text(MANIFEST + "\n```bash\n" + line + "\n```\n")
         self.check_machine(
-            ["@playwright/mcp", "--output-dir", DIRECTORY], headers={HEADER: "plugin-learn"},
             expected_error="Missing gh extension: github/gh-stack",
         )
 
     def test_missing_language_server(self):
         (self.bin / "pyright-langserver").unlink()
         self.check_machine(
-            ["@playwright/mcp", "--output-dir", DIRECTORY], headers={HEADER: "plugin-learn"},
             expected_error="Missing language server: pyright-langserver",
         )
 

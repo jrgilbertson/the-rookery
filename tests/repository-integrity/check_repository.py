@@ -123,6 +123,9 @@ def check_home_paths(repository: Path) -> None:
     local_path = "~" + "/.local"
     cursor_path = "~" + "/.cursor/rules/global-agents.mdc"
     impeccable_skill_path = "~" + "/.agents/skills/impeccable"
+    playwright_skill_path = "~" + "/.claude/skills/playwright-cli"
+    playwright_dir = "~" + "/.playwright"
+    playwright_config_path = "~" + "/.playwright/cli.config.json"
     machine_setup_paths = (
         approved,
         codex_config_path,
@@ -137,6 +140,9 @@ def check_home_paths(repository: Path) -> None:
         local_path,
         cursor_path,
         impeccable_skill_path,
+        playwright_skill_path,
+        playwright_dir,
+        playwright_config_path,
     )
     machine_setup.write_text(
         "\n".join(f"- `{path}`" for path in machine_setup_paths)

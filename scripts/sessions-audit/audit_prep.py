@@ -25,7 +25,7 @@ import re
 import sqlite3
 import stat
 from collections import Counter, defaultdict, deque
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator, Sequence
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -128,6 +128,7 @@ MAX_REPORT_UNREAD = 20
 REPORT_UNREAD_KEYWORDS = ("unread", "carry-forward", "carried forward", "outstanding")
 ASSISTANT_FRICTION_CLIP = 230
 ASSISTANT_OUTCOME_CLIP = 150
+AGY_NO_TRANSCRIPT_REASON = "no_jsonl_transcript_file"
 AGY_STEP_TYPES = frozenset({"SYSTEM_MESSAGE", "USER_INPUT", "PLANNER_RESPONSE", "GENERIC"})
 ASSISTANT_AUTH_OR_API_ERR_RE = re.compile(
     r"(?:OAuth token has expired|authentication_error|API Error:\s*40[13]|"
@@ -167,10 +168,19 @@ SELF_OR_RETRO_MARKERS = (
     "Review AI sessions across the configured hosts and repositories",
     "You are reading a batch of a coding agent's session transcripts",
     "Sessions audit paired-host worker",
+    "Paired-Host Sessions Audit",
     "Look back over an agent session in this repo",
 )
+EXCLUSION_HEAD_CHARS = 1200
+# Eval markers include a plain tool name, so they count only near the start of a prompt.
+EVAL_HEAD_CHARS = 190
 EVAL_MARKERS = ("You are grading a skill evaluation", "promptfoo", "SKILL_EVAL_HARNESS")
-GROK_NON_SESSION_STEMS = frozenset({"prompt_history", "chat_history", "rewind_points", "events", "updates"})
+GROK_NON_SESSION_STEMS = frozenset({"prompt_history", "rewind_points", "events", "updates"})
+GROK_TRANSCRIPT_STEM = "chat_history"
+# Grok opens a tool result with its exit status or an error label. Anchoring to the
+# start keeps file contents that only mention an exit code from counting as errors.
+GROK_RESULT_EXIT_RE = re.compile(r"\s*(?:exit:|Exit code:|Process exited with code)\s*(-?\d+)")
+GROK_RESULT_ERROR_RE = re.compile(r"\s*(?:Error|ERROR):")
 
 
 def utc_now() -> datetime:
@@ -1207,29 +1217,41 @@ def _safe_sorted_iterdir(path: Path) -> list[Path]:
         return []
 
 
+def _unique_dirs(paths: Iterable[Path]) -> list[Path]:
+    by_real: dict[str, Path] = {}
+    for p in paths:
+        if p.is_dir():
+            by_real.setdefault(safe_real(p), p)
+    return list(by_real.values())
+
+
+def _orca_data_dirs(home: Path) -> list[Path]:
+    """Orca's Linux and macOS data directories. Both are checked on every host."""
+    return _unique_dirs((home / ".config" / "orca", home / "Library" / "Application Support" / "orca"))
+
+
 def default_harness_stores(home: Path) -> dict[str, list[Path]]:
     stores: dict[str, list[Path]] = {h: [] for h in ("claude", "codex", "antigravity", "cursor", "pi", "omp", "grok")}
     for h, rel in (
         ("claude", (".claude", "projects")),
         ("codex", (".codex", "sessions")),
-        ("codex", (".config", "orca", "codex-runtime-home", "sessions")),
         ("antigravity", (".gemini", "antigravity-cli")),
+        ("antigravity", (".gemini", "antigravity")),
         ("cursor", (".cursor", "projects")),
         ("pi", (".pi", "agent", "sessions")),
         ("omp", (".omp", "agent", "sessions")),
         ("grok", (".grok", "sessions")),
     ):
-        cand = home.joinpath(*rel)
-        if cand.is_dir():
-            stores[h].append(cand)
-    for prof in _safe_sorted_iterdir(home / ".config" / "orca" / "claude-profiles"):
-        cand = prof / "home" / ".claude" / "projects"
-        if cand.is_dir():
-            stores["claude"].append(cand)
-    for child in _safe_sorted_iterdir(home / ".config" / "orca" / "agy-sessions"):
-        if child.is_dir() and ((child / "conversation_summaries.db").is_file() or (child / "brain").is_dir()):
-            stores["antigravity"].append(child)
-    return stores
+        stores[h].append(home.joinpath(*rel))
+    for orca in _orca_data_dirs(home):
+        codex_home = orca / "codex-runtime-home"
+        stores["codex"] += [codex_home / "home" / "sessions", codex_home / "sessions"]
+        for prof in _safe_sorted_iterdir(orca / "claude-profiles"):
+            stores["claude"] += [prof / "home" / "projects", prof / "home" / ".claude" / "projects"]
+        for child in _safe_sorted_iterdir(orca / "agy-sessions"):
+            if (child / "conversation_summaries.db").is_file() or (child / "brain").is_dir():
+                stores["antigravity"].append(child)
+    return {h: _unique_dirs(dirs) for h, dirs in stores.items()}
 
 
 def detect_exclusion_reason(
@@ -1237,10 +1259,10 @@ def detect_exclusion_reason(
 ) -> str | None:
     if session_id in exclude_ids or file_real in exclude_paths:
         return "excluded_self_or_worker"
-    head = (first_user_text or "")[:1200]
+    head = ORCA_PREAMBLE_RE.sub("", (first_user_text or "").lstrip(), count=1)[:EXCLUSION_HEAD_CHARS]
     if any(m in head for m in SELF_OR_RETRO_MARKERS):
         return "excluded_audit_or_miner"
-    if any(m in head for m in EVAL_MARKERS):
+    if any(m in head[:EVAL_HEAD_CHARS] for m in EVAL_MARKERS):
         return "excluded_synthetic_eval"
     return None
 
@@ -1534,17 +1556,17 @@ def _extract_agy_user_body(step: dict[str, Any]) -> str | None:
 def _probe_antigravity_header(transcript_path: Path) -> tuple[int, str, str]:
     parsed = 0
     first_ts: datetime | None = None
-    first_preview = ""
+    first_head = ""
     for step in _iter_jsonl_dicts(transcript_path):
         parsed += 1
         if first_ts is None:
             first_ts = parse_timestamp(step.get("created_at"))
-        if not first_preview and step.get("type") == "USER_INPUT":
+        if not first_head and step.get("type") == "USER_INPUT":
             if body := _extract_agy_user_body(step):
-                first_preview = clip(body, 190)
-        if first_ts is not None and first_preview:
+                first_head = clip(body, EXCLUSION_HEAD_CHARS)
+        if first_ts is not None and first_head:
             break
-    return parsed, (iso_utc(first_ts) if first_ts else ""), first_preview
+    return parsed, (iso_utc(first_ts) if first_ts else ""), first_head
 
 
 def extract_antigravity_windowed(
@@ -1556,7 +1578,7 @@ def extract_antigravity_windowed(
     allow_untimed: bool = True,
 ) -> dict[str, Any]:
     state = _WindowedExtractState()
-    first_preview = ""
+    first_head = ""
     first_ts: datetime | None = None
     trunc_refs: list[tuple[int, int, str]] = []
 
@@ -1575,10 +1597,10 @@ def extract_antigravity_windowed(
         in_range = allow_untimed if ts is None else (since_dt <= ts <= until_dt)
 
         user_body: str | None = None
-        if kind == "USER_INPUT" and (not first_preview or in_range):
+        if kind == "USER_INPUT" and (not first_head or in_range):
             user_body = _extract_agy_user_body(step)
-            if user_body and not first_preview:
-                first_preview = clip(user_body, 190)
+            if user_body and not first_head:
+                first_head = clip(user_body, EXCLUSION_HEAD_CHARS)
 
         if not state.accept_timestamp(ts, since_dt, until_dt, allow_untimed):
             continue
@@ -1616,7 +1638,8 @@ def extract_antigravity_windowed(
     return state.build_result(
         since_dt,
         {
-            "first_user_preview": first_preview,
+            "first_user_head": first_head,
+            "first_user_preview": clip(first_head, 190),
             "first_ts": iso_utc(first_ts) if first_ts else "",
             "truncated_error_steps": [sidx for _, sidx, _ in trunc_refs[:15]],
             "full_transcript_path": str(full_path) if full_path is not None else None,
@@ -1655,10 +1678,51 @@ def _join_response_item_text(content: Any) -> str:
     return " ".join(c.get("text", "") for c in content if isinstance(c, dict) and isinstance(c.get("text"), str)).strip()
 
 
+def _file_session_id(transcript_path: Path) -> str:
+    """Session ID implied by a transcript's path. Grok names the directory, not the file."""
+    return transcript_path.parent.name if transcript_path.stem == GROK_TRANSCRIPT_STEM else transcript_path.stem
+
+
+def _load_grok_summary_meta(transcript_path: Path) -> tuple[str, str, str, datetime | None]:
+    """Session ID, cwd, branch, and last activity from the `summary.json` beside a Grok transcript."""
+    if transcript_path.stem != GROK_TRANSCRIPT_STEM:
+        return "", "", "", None
+    try:
+        raw = _as_dict(json.loads(transcript_path.with_name("summary.json").read_text(encoding="utf-8", errors="replace")))
+    except (OSError, ValueError):
+        raw = {}
+    info = _as_dict(raw.get("info"))
+
+    def first_text(*values: Any) -> str:
+        return next((v for v in values if isinstance(v, str) and v), "")
+
+    activity = (parse_timestamp(raw.get(k)) for k in ("last_active_at", "updated_at", "created_at"))
+    return (
+        first_text(info.get("id"), raw.get("session_id"), raw.get("id"), _file_session_id(transcript_path)),
+        first_text(info.get("cwd"), raw.get("git_root_dir"), raw.get("cwd")),
+        first_text(raw.get("head_branch"), raw.get("branch")),
+        next((ts for ts in activity if ts is not None), None),
+    )
+
+
+def _is_grok_row(obj: dict[str, Any], otype: Any) -> bool:
+    """Grok keeps `content` on the row itself, where Claude nests it under `message`."""
+    return otype in ("user", "assistant", "tool_result") and "message" not in obj
+
+
+def _grok_user_text(obj: dict[str, Any]) -> str:
+    """Text the user typed, or "" for context Grok injects as a user row."""
+    text = "" if obj.get("synthetic_reason") else _extract_text_blocks(obj.get("content"))
+    return "" if text.lstrip().startswith("<user_info>") else text
+
+
 def _iter_generic_user_preview_texts(
     obj: dict[str, Any], otype: Any, msg_dict: dict[str, Any], pl_dict: dict[str, Any]
 ) -> Iterator[str]:
-    if otype == "user":
+    if _is_grok_row(obj, otype):
+        if otype == "user":
+            yield _grok_user_text(obj)
+    elif otype == "user":
         mc = msg_dict.get("content")
         if isinstance(mc, str):
             yield mc
@@ -1713,12 +1777,12 @@ def _extract_generic_session_meta(
 
 
 def _probe_generic_header(transcript_path: Path) -> tuple[str, str, str]:
-    canonical_id = meta_parent_id = first_preview = ""
+    canonical_id = meta_parent_id = first_head = ""
     with transcript_path.open("r", encoding="utf-8", errors="replace") as fh:
         for raw in fh:
             if not raw.strip():
                 continue
-            if first_preview and "session" not in raw and "\\u" not in raw:
+            if first_head and "session" not in raw and "\\u" not in raw:
                 continue
             try:
                 obj = json.loads(raw)
@@ -1730,15 +1794,15 @@ def _probe_generic_header(transcript_path: Path) -> tuple[str, str, str]:
             cid, _, _, mpid = _extract_generic_session_meta(obj, otype)
             canonical_id = canonical_id or cid
             meta_parent_id = meta_parent_id or mpid
-            if not first_preview:
+            if not first_head:
                 for cand in _iter_generic_user_preview_texts(obj, otype, _as_dict(obj.get("message")), _as_dict(obj.get("payload"))):
                     body = _clean_generic_user_text(cand)
                     if body:
-                        first_preview = clip(body, 190)
+                        first_head = clip(body, EXCLUSION_HEAD_CHARS)
                         break
-            if canonical_id and meta_parent_id and first_preview:
+            if canonical_id and meta_parent_id and first_head:
                 break
-    return canonical_id, meta_parent_id, first_preview
+    return canonical_id, meta_parent_id, first_head
 
 
 def _consume_assistant_blocks(
@@ -1786,7 +1850,24 @@ def _handle_generic_event(
     def rec_err(detail: str) -> None:
         state.record_error(f"[{ts_s}] [FAILED]", detail)
 
-    if otype == "user":
+    if _is_grok_row(obj, otype):
+        if otype == "user":
+            add_user(_grok_user_text(obj))
+            return
+        text = _extract_text_blocks(obj.get("content"))
+        if otype == "assistant":
+            add_asst(text)
+            calls = obj.get("tool_calls")
+            for call in calls if isinstance(calls, list) else []:
+                if isinstance(call, dict):
+                    state.add_tool(str(call.get("name") or "?"))
+            return
+        exit_m = GROK_RESULT_EXIT_RE.match(text)
+        if exit_m and int(exit_m.group(1)) != 0:
+            rec_err(f"exit={exit_m.group(1)}: {extract_error_excerpt(text, 155)}")
+        elif obj.get("is_error") or GROK_RESULT_ERROR_RE.match(text):
+            rec_err(extract_error_excerpt(text or "tool_result error"))
+    elif otype == "user":
         mc = msg_dict.get("content")
         if isinstance(mc, str):
             add_user(mc)
@@ -1915,7 +1996,7 @@ def extract_generic_jsonl_windowed(
     transcript_path: Path, since_dt: datetime, until_dt: datetime, *, allow_untimed: bool = True
 ) -> dict[str, Any]:
     state = _WindowedExtractState()
-    first_preview = cwd_found = branch_found = canonical_id = meta_parent_id = ""
+    first_head = cwd_found = branch_found = canonical_id = meta_parent_id = ""
 
     for obj in state.iter_records(transcript_path):
         otype = obj.get("type")
@@ -1928,11 +2009,11 @@ def extract_generic_jsonl_windowed(
         ts = parse_timestamp(obj.get("timestamp") or obj.get("created_at") or obj.get("time"))
         msg_dict: dict[str, Any] | None = None
         pl_dict: dict[str, Any] | None = None
-        if not first_preview:
+        if not first_head:
             msg_dict, pl_dict = _as_dict(obj.get("message")), _as_dict(obj.get("payload"))
             for cand in _iter_generic_user_preview_texts(obj, otype, msg_dict, pl_dict):
                 if body := _clean_generic_user_text(cand):
-                    first_preview = clip(body, 190)
+                    first_head = clip(body, EXCLUSION_HEAD_CHARS)
                     break
 
         if not state.accept_timestamp(ts, since_dt, until_dt, allow_untimed):
@@ -1948,7 +2029,8 @@ def extract_generic_jsonl_windowed(
         {
             "canonical_id": canonical_id,
             "meta_parent_id": meta_parent_id,
-            "first_user_preview": first_preview,
+            "first_user_head": first_head,
+            "first_user_preview": clip(first_head, 190),
             "cwd": cwd_found,
             "branch": branch_found,
             "truncated_error_steps": [],
@@ -1958,7 +2040,7 @@ def extract_generic_jsonl_windowed(
 
 
 def cross_check_orca_journal(
-    orca_dir: Path,
+    orca_dirs: Path | Sequence[Path],
     since_dt: datetime,
     until_dt: datetime,
     discovered: set[str],
@@ -1966,66 +2048,76 @@ def cross_check_orca_journal(
     out_dir: Path,
     out_fd: int,
 ) -> dict[str, Any]:
-    db_path = orca_dir / "agent-session-domain.db"
-    if not db_path.is_file():
-        return {"status": "absent", "in_window_sessions": 0, "matched": 0, "unmatched_count": 0, "unmatched": []}
+    roots = [orca_dirs] if isinstance(orca_dirs, Path) else orca_dirs
+    db_paths = {safe_real(db): db for r in roots if (db := r / "agent-session-domain.db").is_file()}
     since_ms, until_ms = int(since_dt.timestamp() * 1000), int(until_dt.timestamp() * 1000)
-    in_win = matched = 0
-    unmatched: list[dict[str, Any]] = []
-    try:
-        con = _open_sqlite_ro_snapshot(db_path, out_dir, out_fd, f"orca-{os.getpid()}")
+    # Keyed by Orca session ID, so a session listed in two journals counts once with all its handles.
+    in_window: dict[str, tuple[set[str], dict[str, Any]]] = {}
+    errors: list[str] = []
+    for idx, db_path in enumerate(db_paths.values()):
         try:
-            cursor = con.execute(
-                "SELECT r.session_id, r.record_json, c.last_activity_at "
-                "FROM agent_session_records r LEFT JOIN journal_chat_state c ON c.session_id = r.session_id "
-                "WHERE c.last_activity_at IS NULL OR c.last_activity_at = 0 "
-                "OR (typeof(c.last_activity_at) IN ('integer', 'real') AND c.last_activity_at BETWEEN ? AND ?)",
-                (since_ms, until_ms),
-            )
-            for sid, rec_raw, last_act in cursor:
-                try:
-                    rec = json.loads(rec_raw)
-                except json.JSONDecodeError:
-                    continue
-                if not isinstance(rec, dict):
-                    continue
-                loc = _as_dict(rec.get("location"))
-                if loc.get("executionHostId") not in (None, "local"):
-                    continue
-                updated = last_act or rec.get("updatedAt") or rec.get("createdAt")
-                if not isinstance(updated, (int, float)) or not (since_ms <= updated <= until_ms):
-                    continue
-                handles = {sid}
-                for item in rec.get("providerHandleChain") or []:
-                    h = item.get("handle") if isinstance(item, dict) else None
-                    if isinstance(h, str) and h:
-                        handles.add(h)
-                    elif isinstance(h, dict):
-                        handles.update(
-                            v
-                            for k in ("nativeId", "sessionId", "threadId", "conversationId", "id")
-                            if isinstance(v := h.get(k), str) and v
-                        )
-                if handles & exclude_ids:
-                    continue
-                in_win += 1
-                if handles & discovered:
-                    matched += 1
-                else:
-                    unmatched.append(
-                        {
-                            "orca_session_id": sid,
-                            "provider": rec.get("provider"),
-                            "workspace_id": loc.get("workspaceId"),
-                            "updated_at_utc": iso_utc(parse_timestamp(updated) or utc_now()),
-                            "reason": "in_orca_journal_but_no_matching_local_transcript",
-                        }
+            con = _open_sqlite_ro_snapshot(db_path, out_dir, out_fd, f"orca-{idx}-{os.getpid()}")
+            try:
+                cursor = con.execute(
+                    "SELECT r.session_id, r.record_json, c.last_activity_at "
+                    "FROM agent_session_records r LEFT JOIN journal_chat_state c ON c.session_id = r.session_id "
+                    "WHERE c.last_activity_at IS NULL OR c.last_activity_at = 0 "
+                    "OR (typeof(c.last_activity_at) IN ('integer', 'real') AND c.last_activity_at BETWEEN ? AND ?)",
+                    (since_ms, until_ms),
+                )
+                for sid, rec_raw, last_act in cursor:
+                    try:
+                        rec = json.loads(rec_raw)
+                    except json.JSONDecodeError:
+                        continue
+                    if not isinstance(rec, dict):
+                        continue
+                    loc = _as_dict(rec.get("location"))
+                    if loc.get("executionHostId") not in (None, "local"):
+                        continue
+                    updated = last_act or rec.get("updatedAt") or rec.get("createdAt")
+                    if not isinstance(updated, (int, float)) or not (since_ms <= updated <= until_ms):
+                        continue
+                    handles, _ = in_window.setdefault(
+                        sid,
+                        (
+                            {sid},
+                            {
+                                "orca_session_id": sid,
+                                "provider": rec.get("provider"),
+                                "workspace_id": loc.get("workspaceId"),
+                                "updated_at_utc": iso_utc(parse_timestamp(updated) or utc_now()),
+                                "reason": "in_orca_journal_but_no_matching_local_transcript",
+                            },
+                        ),
                     )
-        finally:
-            con.close()
-    except (sqlite3.Error, OSError) as exc:
-        return {"status": f"error: {exc}", "in_window_sessions": 0, "matched": 0, "unmatched_count": 0, "unmatched": []}
-    return {"status": "checked", "in_window_sessions": in_win, "matched": matched, "unmatched_count": len(unmatched), "unmatched": unmatched}
+                    for item in rec.get("providerHandleChain") or []:
+                        h = item.get("handle") if isinstance(item, dict) else None
+                        if isinstance(h, str) and h:
+                            handles.add(h)
+                        elif isinstance(h, dict):
+                            handles.update(
+                                v
+                                for k in ("nativeId", "sessionId", "threadId", "conversationId", "id")
+                                if isinstance(v := h.get(k), str) and v
+                            )
+            finally:
+                con.close()
+        except (sqlite3.Error, OSError) as exc:
+            errors.append(str(exc))
+    eligible = [(handles, row) for handles, row in in_window.values() if not handles & exclude_ids]
+    unmatched = [row for handles, row in eligible if not handles & discovered]
+    if errors:
+        status = f"error: {'; '.join(errors)}"
+    else:
+        status = "checked" if db_paths else "absent"
+    return {
+        "status": status,
+        "in_window_sessions": len(eligible),
+        "matched": len(eligible) - len(unmatched),
+        "unmatched_count": len(unmatched),
+        "unmatched": unmatched,
+    }
 
 
 def _iter_jsonl_entries(
@@ -2303,7 +2395,7 @@ class _PrepareState:
         "since_dt", "until_dt", "since_ts", "until_ts", "unbounded_since",
         "exclude_ids", "exclude_paths", "inherited_raw", "inherited",
         "harness_status", "discovered", "seen_files", "excluded", "present_unread",
-        "raw_sessions", "children_by_parent", "extra_parent_of",
+        "raw_sessions", "children_by_parent", "extra_parent_of", "read_antigravity_ids",
     )
 
     def __init__(
@@ -2323,9 +2415,10 @@ class _PrepareState:
         self.raw_sessions: dict[str, dict[str, Any]] = {}
         self.children_by_parent: dict[str, list[dict[str, Any]]] = defaultdict(list)
         self.extra_parent_of: dict[str, str] = {}
+        self.read_antigravity_ids: set[str] = set()
 
-    def is_excluded(self, sid: str, harness: str, preview: str, real_file: str) -> bool:
-        ex_r = detect_exclusion_reason(sid, preview, self.exclude_ids, self.exclude_paths, real_file)
+    def is_excluded(self, sid: str, harness: str, first_user_head: str, real_file: str) -> bool:
+        ex_r = detect_exclusion_reason(sid, first_user_head, self.exclude_ids, self.exclude_paths, real_file)
         if ex_r:
             self.excluded.append({"session_id": sid, "harness": harness, "reason": ex_r})
             return True
@@ -2349,10 +2442,7 @@ def _resolve_stores(home: Path, store_specs: list[str] | None) -> tuple[dict[str
         if not h_key or not p.is_dir():
             return None, f"invalid or missing --store directory: {spec}"
         stores.setdefault(h_key, []).append(p.resolve())
-    for h in list(stores):
-        seen_s: set[str] = set()
-        stores[h] = [p for p in stores[h] if (rp := safe_real(p)) not in seen_s and not seen_s.add(rp)]
-    return stores, None
+    return {h: _unique_dirs(dirs) for h, dirs in stores.items()}, None
 
 
 def _load_inherited_unread(unread_file: str | None) -> tuple[list[tuple[str, str]], set[str]]:
@@ -2485,7 +2575,7 @@ def _collect_antigravity_sessions(
             if tpath is None:
                 if last_dt is None or last_dt <= state.until_dt:
                     state.present_unread.append(
-                        {"path": str(st / "conversations" / f"{cid}.db"), "harness": "antigravity", "session_id": cid, "reason": "no_jsonl_transcript_file"}
+                        {"path": str(st / "conversations" / f"{cid}.db"), "harness": "antigravity", "session_id": cid, "reason": AGY_NO_TRANSCRIPT_REASON}
                     )
                 continue
             if not real_t:
@@ -2516,9 +2606,10 @@ def _collect_antigravity_sessions(
                 ext, state.present_unread, path=real_t, harness="antigravity", is_inherited=is_inh, record_malformed=allow_untimed, session_id=cid
             ):
                 continue
+            state.read_antigravity_ids.add(cid)
             if not rm.get("parent_conversation_id"):
                 root_candidates.append((ext.get("first_ts") or "9999", cid))
-            if state.is_excluded(cid, "antigravity", ext["first_user_preview"], real_t):
+            if state.is_excluded(cid, "antigravity", ext["first_user_head"], real_t):
                 excluded_in_store += 1
                 continue
             if not is_inh and ext["in_window_steps"] == 0:
@@ -2543,7 +2634,7 @@ def _collect_antigravity_sessions(
                 checked_sk.add(scid)
                 stpath, srm = skipped_by_cid[scid]
                 try:
-                    sparsed, sfirst_ts, spreview = _probe_antigravity_header(stpath)
+                    sparsed, sfirst_ts, shead = _probe_antigravity_header(stpath)
                 except OSError:
                     continue
                 if sparsed == 0:
@@ -2551,7 +2642,7 @@ def _collect_antigravity_sessions(
                 spid = srm.get("parent_conversation_id")
                 if not spid:
                     root_candidates.append((sfirst_ts or "9999", scid))
-                if state.is_excluded(scid, "antigravity", spreview, safe_real(stpath)):
+                if state.is_excluded(scid, "antigravity", shead, safe_real(stpath)):
                     excluded_in_store += 1
                 elif isinstance(spid, str) and spid:
                     state.extra_parent_of[scid] = spid
@@ -2586,29 +2677,33 @@ def _collect_generic_sessions(state: _PrepareState, stores: dict[str, list[Path]
                 if real_f in state.seen_files:
                     continue
                 is_inh = real_f in state.inherited
-                if not is_inh and fp_st.st_mtime < state.since_ts:
+                grok_id, grok_cwd, grok_branch, grok_active = _load_grok_summary_meta(fp)
+                active_ts = grok_active.timestamp() if grok_active else fp_st.st_mtime
+                if not is_inh and active_ts < state.since_ts:
                     skipped_generic.append((harness, fp))
                     continue
                 state.seen_files.add(real_f)
                 eff_since = state.unbounded_since if is_inh else state.since_dt
-                allow_untimed = is_inh or (state.since_ts <= fp_st.st_mtime <= state.until_ts)
+                allow_untimed = is_inh or (state.since_ts <= active_ts <= state.until_ts)
                 try:
                     ext = extract_generic_jsonl_windowed(fp, eff_since, state.until_dt, allow_untimed=allow_untimed)
                 except OSError as exc:
                     h_errors.append((real_f, exc))
                     continue
-                sid = ext.get("canonical_id") or fp.stem
-                state.discovered.update((sid, fp.stem))
+                file_sid = _file_session_id(fp)
+                sid = grok_id or ext.get("canonical_id") or file_sid
+                state.discovered.update((sid, file_sid))
                 if _record_if_unusable_transcript(
                     ext, state.present_unread, path=real_f, harness=harness, is_inherited=is_inh, record_malformed=allow_untimed
                 ):
                     continue
-                if state.is_excluded(sid, harness, ext["first_user_preview"], real_f):
+                if state.is_excluded(sid, harness, ext["first_user_head"], real_f):
                     continue
                 if not is_inh and ext["in_window_steps"] == 0:
                     continue
                 pid = _resolve_generic_parent_id(harness, fp, ext.get("meta_parent_id"))
-                state.place_session(_make_session_entry(sid, harness, real_f, pid, ext))
+                cwd, branch = grok_cwd or ext["cwd"], grok_branch or ext["branch"]
+                state.place_session(_make_session_entry(sid, harness, real_f, pid, ext, cwd=cwd, branch=branch))
                 found += 1
         for err_path, err_exc in h_errors:
             state.present_unread.append({"path": err_path, "harness": harness, "reason": f"read_error: {err_exc}"})
@@ -2638,27 +2733,45 @@ def _collect_inherited_sessions(state: _PrepareState) -> None:
                 else:
                     sid = p.stem
                 inh_harness = "antigravity"
-                inh_cwd: str | None = ""
-                inh_branch: str | None = ""
+                inh_cwd = inh_branch = ""
                 inh_pid: str | None = None
             else:
                 ext = extract_generic_jsonl_windowed(p, state.unbounded_since, state.until_dt, allow_untimed=True)
-                sid = ext.get("canonical_id") or p.stem
+                grok_id, grok_cwd, grok_branch, _ = _load_grok_summary_meta(p)
+                sid = grok_id or ext.get("canonical_id") or p.stem
                 inh_harness = "inherited"
-                inh_cwd = ext.get("cwd", "")
-                inh_branch = ext.get("branch", "")
+                inh_cwd = grok_cwd or ext["cwd"]
+                inh_branch = grok_branch or ext["branch"]
                 inh_pid = ext.get("meta_parent_id")
         except OSError as exc:
             state.present_unread.append({"path": raw_p, "harness": "inherited", "reason": f"read_error: {exc}"})
             continue
-        state.discovered.update((sid, p.stem))
+        state.discovered.update((sid, _file_session_id(p)))
         if _record_if_unusable_transcript(
             ext, state.present_unread, path=raw_p, harness=inh_harness, is_inherited=True, record_malformed=True
         ):
             continue
-        if state.is_excluded(sid, inh_harness, ext["first_user_preview"], real_p):
+        if inh_harness == "antigravity":
+            state.read_antigravity_ids.add(sid)
+        if state.is_excluded(sid, inh_harness, ext["first_user_head"], real_p):
             continue
         state.place_session(_make_session_entry(sid, inh_harness, real_p, inh_pid, ext, cwd=inh_cwd, branch=inh_branch))
+
+
+def _prune_antigravity_stubs(state: _PrepareState) -> None:
+    """Drop missing-transcript rows for conversations read elsewhere, and keep one row for each of the rest.
+
+    Runs after every store and inherited path is read, so store order does not matter.
+    """
+    settled = set(state.read_antigravity_ids)
+    kept: list[dict[str, str]] = []
+    for row in state.present_unread:
+        if row["harness"] == "antigravity" and row["reason"] == AGY_NO_TRANSCRIPT_REASON:
+            if row["session_id"] in settled:
+                continue
+            settled.add(row["session_id"])
+        kept.append(row)
+    state.present_unread = kept
 
 
 def _fold_session_ancestry(state: _PrepareState, skipped_generic: list[tuple[str, Path]]) -> None:
@@ -2671,7 +2784,7 @@ def _fold_session_ancestry(state: _PrepareState, skipped_generic: list[tuple[str
             parent_of[k["session_id"]] = pid
 
     if skipped_generic and state.children_by_parent:
-        skipped_entries = [(sh, sfp, sfp.stem) for sh, sfp in skipped_generic]
+        skipped_entries = [(sh, sfp, _file_session_id(sfp)) for sh, sfp in skipped_generic]
         stem_index: dict[str, list[int]] = defaultdict(list)
         for idx, (_sh, _sfp, stem) in enumerate(skipped_entries):
             stem_index[stem].append(idx)
@@ -2696,13 +2809,13 @@ def _fold_session_ancestry(state: _PrepareState, skipped_generic: list[tuple[str
             for sh, sfp, stem in candidates:
                 real_sf = safe_real(sfp)
                 try:
-                    scid, smpid, spreview = _probe_generic_header(sfp)
+                    scid, smpid, shead = _probe_generic_header(sfp)
                 except OSError:
                     continue
                 ssid = scid or stem
                 if ssid != want_pid and stem != want_pid:
                     continue
-                if state.is_excluded(ssid, sh, spreview, real_sf):
+                if state.is_excluded(ssid, sh, shead, real_sf):
                     base_excluded.update((ssid, want_pid))
                 else:
                     spid = _resolve_generic_parent_id(sh, sfp, smpid)
@@ -2772,6 +2885,7 @@ def _run_prepare(
     _collect_antigravity_sessions(state, stores.get("antigravity", []), out_dir, out_fd)
     skipped_generic = _collect_generic_sessions(state, stores)
     _collect_inherited_sessions(state)
+    _prune_antigravity_stubs(state)
 
     codex_arch = home / ".codex" / "archived_sessions"
     if codex_arch.is_dir():
@@ -2793,7 +2907,7 @@ def _run_prepare(
 
     batches = write_batch_bundles(eligible, out_dir, out_fd, args.max_batch_chars, args.chunk_bytes, args.chunk_lines)
     journal = cross_check_orca_journal(
-        home / ".config" / "orca", since_dt, until_dt, state.discovered, state.exclude_ids | excluded_ids, out_dir, out_fd
+        _orca_data_dirs(home), since_dt, until_dt, state.discovered, state.exclude_ids | excluded_ids, out_dir, out_fd
     )
 
     counts = {

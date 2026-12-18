@@ -1735,6 +1735,165 @@ def test_pr_review_hardening_regressions() -> None:
             os.chmod(unlistable_store, 0o755)
 
 
+WINDOW_ARGS = ("--since", "2026-12-13T11:00:00Z", "--until", "2026-12-14T11:00:00Z")
+WINDOW_TS_MS = int(DEFAULT_FIXTURE_MTIME * 1000)
+
+
+def _prepare(home: Path, out: Path, *extra: str) -> tuple[dict[str, Any], str, dict[str, Any]]:
+    """Run prepare over the shared fixture window; return its summary, bundle text, and inventory."""
+    res = run_cli("prepare", *WINDOW_ARGS, "--home-dir", str(home), "--out", str(out), *extra)
+    bundles = "\n".join(Path(fp).read_text(encoding="utf-8") for b in res["batches"] for fp in b["files"])
+    return res, bundles, json.loads(Path(res["inventory_path"]).read_text(encoding="utf-8"))
+
+
+def _agy_transcript(store: Path, cid: str, prompt: str) -> Path:
+    path = store / "brain" / cid / ".system_generated" / "logs" / "transcript.jsonl"
+    _write_jsonl(
+        path,
+        [
+            {"step_index": 0, "type": "USER_INPUT", "created_at": "2026-12-14T09:00:00Z", "content": f"<USER_REQUEST>{prompt}</USER_REQUEST>"},
+            {"step_index": 1, "type": "GENERIC", "created_at": "2026-12-14T09:01:00Z", "content": f"Command exited with code 1.\nCommand output:\nERROR: {cid} failed"},
+        ],
+    )
+    return path
+
+
+def _agy_summaries_db(store: Path, *cids: str) -> None:
+    store.mkdir(parents=True, exist_ok=True)
+    con = sqlite3.connect(store / "conversation_summaries.db")
+    con.execute("CREATE TABLE conversation_summaries (conversation_id TEXT, last_modified_time TEXT)")
+    con.executemany("INSERT INTO conversation_summaries VALUES (?, '2026-12-14T09:30:00Z')", [(c,) for c in cids])
+    con.commit()
+    con.close()
+
+
+def _codex_transcript(sessions: Path, sid: str, prompt: str, parent: str | None = None) -> None:
+    source = {"source": {"subagent": {"thread_spawn": {"parent_thread_id": parent}}}} if parent else {}
+    _write_jsonl(
+        sessions / "2026" / "12" / "14" / f"rollout-{sid}.jsonl",
+        [
+            {"type": "session_meta", "timestamp": "2026-12-14T09:00:00Z", "payload": {"id": sid, "cwd": "/work/repo", **source}},
+            {"type": "event_msg", "timestamp": "2026-12-14T09:00:01Z", "payload": {"type": "user_message", "message": prompt}},
+            {"type": "event_msg", "timestamp": "2026-12-14T09:01:00Z", "payload": {"type": "exec_command_end", "command": ["false"], "exit_code": 1, "aggregated_output": f"ERROR: {sid} failed"}},
+        ],
+    )
+
+
+def _claude_transcript(projects: Path, sid: str, prompt: str) -> None:
+    _write_jsonl(
+        projects / "work-repo" / f"{sid}.jsonl",
+        [
+            {"type": "user", "timestamp": "2026-12-14T09:00:00Z", "cwd": "/work/repo", "message": {"content": prompt}},
+            {"type": "user", "timestamp": "2026-12-14T09:01:00Z", "message": {"content": [{"type": "tool_result", "is_error": True, "content": f"ERROR: {sid} failed"}]}},
+        ],
+    )
+
+
+def _orca_journal(orca_root: Path, native_ids: dict[str, str], *, wal: bool = False) -> sqlite3.Connection:
+    """Write a journal DB mapping Orca session ID to provider session ID. The caller closes the connection."""
+    orca_root.mkdir(parents=True, exist_ok=True)
+    con = sqlite3.connect(orca_root / "agent-session-domain.db")
+    if wal:
+        con.execute("PRAGMA journal_mode=WAL")
+    con.execute("CREATE TABLE agent_session_records (session_id TEXT, record_json TEXT)")
+    con.execute("CREATE TABLE journal_chat_state (session_id TEXT, last_activity_at INT)")
+    for sid, native in native_ids.items():
+        rec = {"provider": "codex", "location": {"executionHostId": "local"}, "providerHandleChain": [{"handle": {"nativeId": native}}]}
+        con.execute("INSERT INTO agent_session_records VALUES (?, ?)", (sid, json.dumps(rec)))
+        con.execute("INSERT INTO journal_chat_state VALUES (?, ?)", (sid, WINDOW_TS_MS))
+    con.commit()
+    return con
+
+
+def _linux_orca(home: Path) -> Path:
+    return home / ".config" / "orca"
+
+
+def _mac_orca(home: Path) -> Path:
+    return home / "Library" / "Application Support" / "orca"
+
+
+def test_macos_and_dual_root_orca_discovery() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+
+        # 1. macOS-only home: every store and the journal are found with no Linux root present.
+        mac_home = root / "mac"
+        mac = _mac_orca(mac_home)
+        _agy_transcript(mac / "agy-sessions" / "hash01", "agy-mac-orca", "Fix the widget build")
+        _agy_transcript(mac_home / ".gemini" / "antigravity", "agy-mac-desktop", "Fix the desktop build")
+        _codex_transcript(mac / "codex-runtime-home" / "home" / "sessions", "codex-mac", "Fix the codex build")
+        _claude_transcript(mac / "claude-profiles" / "profile-1" / "home" / "projects", "claude-mac", "Fix the claude build")
+        _orca_journal(
+            mac,
+            {"o-1": "agy-mac-orca", "o-2": "codex-mac", "o-3": "claude-mac", "o-4": "agy-mac-desktop", "o-purged": "never-written"},
+        ).close()
+
+        res, bundles, _ = _prepare(mac_home, root / "out_mac")
+        for sid in ("agy-mac-orca", "agy-mac-desktop", "codex-mac", "claude-mac"):
+            assert f"ERROR: {sid} failed" in bundles, f"{sid} missing: {bundles}"
+        assert res["counts"]["eligible_parent_sessions"] == 4, res["counts"]
+        assert res["harness_status"]["antigravity"] == {"status": "searched", "stores": 2, "found": 2}, res["harness_status"]
+        jc = res["orca_journal_crosscheck"]
+        assert (jc["status"], jc["in_window_sessions"], jc["matched"]) == ("checked", 5, 4), jc
+        assert [u["orca_session_id"] for u in jc["unmatched_sample"]] == ["o-purged"], jc
+
+        # 2. Two real roots: distinct sessions and journals are both read, and a session listed in both
+        #    journals counts once. The Linux journal keeps its rows in a live WAL, so reusing one
+        #    snapshot name would replay that WAL over the macOS copy.
+        dual_home = root / "dual"
+        linux, mac = _linux_orca(dual_home), _mac_orca(dual_home)
+        _codex_transcript(linux / "codex-runtime-home" / "sessions", "codex-linux-legacy", "Fix the legacy codex build")
+        _claude_transcript(linux / "claude-profiles" / "profile-1" / "home" / ".claude" / "projects", "claude-linux-legacy", "Fix the legacy claude build")
+        _claude_transcript(linux / "claude-profiles" / "profile-2" / "home" / "projects", "claude-linux", "Fix the linux claude build")
+        _codex_transcript(mac / "codex-runtime-home" / "home" / "sessions", "codex-mac", "Fix the codex build")
+        linux_con = _orca_journal(linux, {"o-linux": "codex-linux-legacy", "o-shared": "claude-linux"}, wal=True)
+        try:
+            _orca_journal(mac, {"o-mac": "codex-mac", "o-shared": "claude-linux", "o-mac-purged": "never-written"}).close()
+            res, bundles, _ = _prepare(dual_home, root / "out_dual")
+        finally:
+            linux_con.close()
+        for sid in ("codex-linux-legacy", "claude-linux-legacy", "claude-linux", "codex-mac"):
+            assert f"ERROR: {sid} failed" in bundles, f"{sid} missing: {bundles}"
+        assert res["counts"]["eligible_parent_sessions"] == 4, res["counts"]
+        jc = res["orca_journal_crosscheck"]
+        assert (jc["status"], jc["in_window_sessions"], jc["matched"]) == ("checked", 4, 3), jc
+        assert [u["orca_session_id"] for u in jc["unmatched_sample"]] == ["o-mac-purged"], jc
+
+        # 3. One root symlinked to the other: each store, session, and journal row counts once.
+        link_home = root / "link"
+        linux, mac = _linux_orca(link_home), _mac_orca(link_home)
+        _codex_transcript(linux / "codex-runtime-home" / "home" / "sessions", "codex-linked", "Fix the linked build")
+        _orca_journal(linux, {"o-linked": "codex-linked"}).close()
+        mac.parent.mkdir(parents=True)
+        os.symlink(linux, mac)
+        res, _, _ = _prepare(link_home, root / "out_link")
+        assert res["harness_status"]["codex"] == {"status": "searched", "stores": 1, "found": 1}, res["harness_status"]
+        assert res["counts"]["total_in_window_errors"] == 1, res["counts"]
+        jc = res["orca_journal_crosscheck"]
+        assert (jc["status"], jc["in_window_sessions"], jc["matched"]) == ("checked", 1, 1), jc
+        assert len(list((root / "out_link" / ".sqlite-snap").glob("orca-*.db"))) == 1
+
+        # 4. A corrupt journal is reported without dropping rows from the readable one, in either root order.
+        for name, (good_root, bad_root) in {
+            "bad_mac": (_linux_orca, _mac_orca),
+            "bad_linux": (_mac_orca, _linux_orca),
+        }.items():
+            home = root / name
+            _orca_journal(good_root(home), {"o-good": "never-written"}).close()
+            bad_root(home).mkdir(parents=True)
+            (bad_root(home) / "agent-session-domain.db").write_bytes(b"not a sqlite database" * 64)
+            res, _, _ = _prepare(home, root / f"out_{name}")
+            jc = res["orca_journal_crosscheck"]
+            assert jc["status"].startswith("error:"), jc
+            assert (jc["in_window_sessions"], jc["unmatched_count"]) == (1, 1), jc
+
+        # 5. No journal in any root.
+        (root / "empty").mkdir()
+        res, _, _ = _prepare(root / "empty", root / "out_empty")
+        assert res["orca_journal_crosscheck"]["status"] == "absent", res["orca_journal_crosscheck"]
+
+
 def test_drift_subcommand_removed() -> None:
     proc = run_cli_raw("drift")
     assert proc.returncode != 0, "drift subcommand should not exist"
@@ -1756,6 +1915,7 @@ def main() -> int:
         test_review_regressions_multiharness_exclusion_and_resilience,
         test_cli_help_and_decisions_multiformat_and_raw_fallback,
         test_pr_review_hardening_regressions,
+        test_macos_and_dual_root_orca_discovery,
         test_drift_subcommand_removed,
     ]
     for fn in tests:

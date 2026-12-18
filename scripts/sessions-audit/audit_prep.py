@@ -25,7 +25,7 @@ import re
 import sqlite3
 import stat
 from collections import Counter, defaultdict, deque
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator, Sequence
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -1207,29 +1207,42 @@ def _safe_sorted_iterdir(path: Path) -> list[Path]:
         return []
 
 
+def _unique_dirs(paths: Iterable[Path]) -> list[Path]:
+    """Existing directories in order, counting paths that resolve to the same place once."""
+    by_real: dict[str, Path] = {}
+    for p in paths:
+        if p.is_dir():
+            by_real.setdefault(safe_real(p), p)
+    return list(by_real.values())
+
+
+def _orca_data_dirs(home: Path) -> list[Path]:
+    """Orca's Linux and macOS data directories. Both are checked on every host."""
+    return _unique_dirs((home / ".config" / "orca", home / "Library" / "Application Support" / "orca"))
+
+
 def default_harness_stores(home: Path) -> dict[str, list[Path]]:
     stores: dict[str, list[Path]] = {h: [] for h in ("claude", "codex", "antigravity", "cursor", "pi", "omp", "grok")}
     for h, rel in (
         ("claude", (".claude", "projects")),
         ("codex", (".codex", "sessions")),
-        ("codex", (".config", "orca", "codex-runtime-home", "sessions")),
         ("antigravity", (".gemini", "antigravity-cli")),
+        ("antigravity", (".gemini", "antigravity")),
         ("cursor", (".cursor", "projects")),
         ("pi", (".pi", "agent", "sessions")),
         ("omp", (".omp", "agent", "sessions")),
         ("grok", (".grok", "sessions")),
     ):
-        cand = home.joinpath(*rel)
-        if cand.is_dir():
-            stores[h].append(cand)
-    for prof in _safe_sorted_iterdir(home / ".config" / "orca" / "claude-profiles"):
-        cand = prof / "home" / ".claude" / "projects"
-        if cand.is_dir():
-            stores["claude"].append(cand)
-    for child in _safe_sorted_iterdir(home / ".config" / "orca" / "agy-sessions"):
-        if child.is_dir() and ((child / "conversation_summaries.db").is_file() or (child / "brain").is_dir()):
-            stores["antigravity"].append(child)
-    return stores
+        stores[h].append(home.joinpath(*rel))
+    for orca in _orca_data_dirs(home):
+        codex_home = orca / "codex-runtime-home"
+        stores["codex"] += [codex_home / "home" / "sessions", codex_home / "sessions"]
+        for prof in _safe_sorted_iterdir(orca / "claude-profiles"):
+            stores["claude"] += [prof / "home" / "projects", prof / "home" / ".claude" / "projects"]
+        for child in _safe_sorted_iterdir(orca / "agy-sessions"):
+            if (child / "conversation_summaries.db").is_file() or (child / "brain").is_dir():
+                stores["antigravity"].append(child)
+    return {h: _unique_dirs(dirs) for h, dirs in stores.items()}
 
 
 def detect_exclusion_reason(
@@ -1958,7 +1971,7 @@ def extract_generic_jsonl_windowed(
 
 
 def cross_check_orca_journal(
-    orca_dir: Path,
+    orca_dirs: Path | Sequence[Path],
     since_dt: datetime,
     until_dt: datetime,
     discovered: set[str],
@@ -1966,66 +1979,76 @@ def cross_check_orca_journal(
     out_dir: Path,
     out_fd: int,
 ) -> dict[str, Any]:
-    db_path = orca_dir / "agent-session-domain.db"
-    if not db_path.is_file():
-        return {"status": "absent", "in_window_sessions": 0, "matched": 0, "unmatched_count": 0, "unmatched": []}
+    roots = [orca_dirs] if isinstance(orca_dirs, Path) else orca_dirs
+    db_paths = {safe_real(db): db for r in roots if (db := r / "agent-session-domain.db").is_file()}
     since_ms, until_ms = int(since_dt.timestamp() * 1000), int(until_dt.timestamp() * 1000)
-    in_win = matched = 0
-    unmatched: list[dict[str, Any]] = []
-    try:
-        con = _open_sqlite_ro_snapshot(db_path, out_dir, out_fd, f"orca-{os.getpid()}")
+    # Keyed by Orca session ID, so a session listed in two journals counts once with all its handles.
+    in_window: dict[str, tuple[set[str], dict[str, Any]]] = {}
+    errors: list[str] = []
+    for idx, db_path in enumerate(db_paths.values()):
         try:
-            cursor = con.execute(
-                "SELECT r.session_id, r.record_json, c.last_activity_at "
-                "FROM agent_session_records r LEFT JOIN journal_chat_state c ON c.session_id = r.session_id "
-                "WHERE c.last_activity_at IS NULL OR c.last_activity_at = 0 "
-                "OR (typeof(c.last_activity_at) IN ('integer', 'real') AND c.last_activity_at BETWEEN ? AND ?)",
-                (since_ms, until_ms),
-            )
-            for sid, rec_raw, last_act in cursor:
-                try:
-                    rec = json.loads(rec_raw)
-                except json.JSONDecodeError:
-                    continue
-                if not isinstance(rec, dict):
-                    continue
-                loc = _as_dict(rec.get("location"))
-                if loc.get("executionHostId") not in (None, "local"):
-                    continue
-                updated = last_act or rec.get("updatedAt") or rec.get("createdAt")
-                if not isinstance(updated, (int, float)) or not (since_ms <= updated <= until_ms):
-                    continue
-                handles = {sid}
-                for item in rec.get("providerHandleChain") or []:
-                    h = item.get("handle") if isinstance(item, dict) else None
-                    if isinstance(h, str) and h:
-                        handles.add(h)
-                    elif isinstance(h, dict):
-                        handles.update(
-                            v
-                            for k in ("nativeId", "sessionId", "threadId", "conversationId", "id")
-                            if isinstance(v := h.get(k), str) and v
-                        )
-                if handles & exclude_ids:
-                    continue
-                in_win += 1
-                if handles & discovered:
-                    matched += 1
-                else:
-                    unmatched.append(
-                        {
-                            "orca_session_id": sid,
-                            "provider": rec.get("provider"),
-                            "workspace_id": loc.get("workspaceId"),
-                            "updated_at_utc": iso_utc(parse_timestamp(updated) or utc_now()),
-                            "reason": "in_orca_journal_but_no_matching_local_transcript",
-                        }
+            con = _open_sqlite_ro_snapshot(db_path, out_dir, out_fd, f"orca-{idx}-{os.getpid()}")
+            try:
+                cursor = con.execute(
+                    "SELECT r.session_id, r.record_json, c.last_activity_at "
+                    "FROM agent_session_records r LEFT JOIN journal_chat_state c ON c.session_id = r.session_id "
+                    "WHERE c.last_activity_at IS NULL OR c.last_activity_at = 0 "
+                    "OR (typeof(c.last_activity_at) IN ('integer', 'real') AND c.last_activity_at BETWEEN ? AND ?)",
+                    (since_ms, until_ms),
+                )
+                for sid, rec_raw, last_act in cursor:
+                    try:
+                        rec = json.loads(rec_raw)
+                    except json.JSONDecodeError:
+                        continue
+                    if not isinstance(rec, dict):
+                        continue
+                    loc = _as_dict(rec.get("location"))
+                    if loc.get("executionHostId") not in (None, "local"):
+                        continue
+                    updated = last_act or rec.get("updatedAt") or rec.get("createdAt")
+                    if not isinstance(updated, (int, float)) or not (since_ms <= updated <= until_ms):
+                        continue
+                    handles, _ = in_window.setdefault(
+                        sid,
+                        (
+                            {sid},
+                            {
+                                "orca_session_id": sid,
+                                "provider": rec.get("provider"),
+                                "workspace_id": loc.get("workspaceId"),
+                                "updated_at_utc": iso_utc(parse_timestamp(updated) or utc_now()),
+                                "reason": "in_orca_journal_but_no_matching_local_transcript",
+                            },
+                        ),
                     )
-        finally:
-            con.close()
-    except (sqlite3.Error, OSError) as exc:
-        return {"status": f"error: {exc}", "in_window_sessions": 0, "matched": 0, "unmatched_count": 0, "unmatched": []}
-    return {"status": "checked", "in_window_sessions": in_win, "matched": matched, "unmatched_count": len(unmatched), "unmatched": unmatched}
+                    for item in rec.get("providerHandleChain") or []:
+                        h = item.get("handle") if isinstance(item, dict) else None
+                        if isinstance(h, str) and h:
+                            handles.add(h)
+                        elif isinstance(h, dict):
+                            handles.update(
+                                v
+                                for k in ("nativeId", "sessionId", "threadId", "conversationId", "id")
+                                if isinstance(v := h.get(k), str) and v
+                            )
+            finally:
+                con.close()
+        except (sqlite3.Error, OSError) as exc:
+            errors.append(str(exc))
+    eligible = [(handles, row) for handles, row in in_window.values() if not handles & exclude_ids]
+    unmatched = [row for handles, row in eligible if not handles & discovered]
+    if errors:
+        status = f"error: {'; '.join(errors)}"
+    else:
+        status = "checked" if db_paths else "absent"
+    return {
+        "status": status,
+        "in_window_sessions": len(eligible),
+        "matched": len(eligible) - len(unmatched),
+        "unmatched_count": len(unmatched),
+        "unmatched": unmatched,
+    }
 
 
 def _iter_jsonl_entries(
@@ -2349,10 +2372,7 @@ def _resolve_stores(home: Path, store_specs: list[str] | None) -> tuple[dict[str
         if not h_key or not p.is_dir():
             return None, f"invalid or missing --store directory: {spec}"
         stores.setdefault(h_key, []).append(p.resolve())
-    for h in list(stores):
-        seen_s: set[str] = set()
-        stores[h] = [p for p in stores[h] if (rp := safe_real(p)) not in seen_s and not seen_s.add(rp)]
-    return stores, None
+    return {h: _unique_dirs(dirs) for h, dirs in stores.items()}, None
 
 
 def _load_inherited_unread(unread_file: str | None) -> tuple[list[tuple[str, str]], set[str]]:
@@ -2793,7 +2813,7 @@ def _run_prepare(
 
     batches = write_batch_bundles(eligible, out_dir, out_fd, args.max_batch_chars, args.chunk_bytes, args.chunk_lines)
     journal = cross_check_orca_journal(
-        home / ".config" / "orca", since_dt, until_dt, state.discovered, state.exclude_ids | excluded_ids, out_dir, out_fd
+        _orca_data_dirs(home), since_dt, until_dt, state.discovered, state.exclude_ids | excluded_ids, out_dir, out_fd
     )
 
     counts = {

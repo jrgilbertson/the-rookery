@@ -7,8 +7,8 @@ batch bundling out of ad-hoc agent turns. Operational drift checks remain
 with the audit agent directly.
 
 Subcommands:
-  history          Index shared run history (README, 100% of decisions.md,
-                   recent reports) into a compact stdout summary + JSON index.
+  history          Index shared run history (100% of decisions.md, recent
+                   reports) into a compact stdout summary + JSON index.
   query-decisions  Query decisions-index.json by keyword, disposition, or
                    Loop card UUID(s) without loading decisions.md.
   prepare          Discover local sessions across harnesses, cross-check Orca's
@@ -75,55 +75,6 @@ DECISION_HR_RE = re.compile(r"^[-*_]{3,}$")
 DECISION_PREAMBLE_WORD_RE = re.compile(rf"\b(?:{DISPOSITION_WORDS}|approved|rejected)\b", re.I)
 FENCE_LINE_RE = re.compile(r"^\s*(`{3,}|~{3,})")
 TABLE_SEP_CELL_RE = re.compile(r"^:?-{2,}:?$")
-URL_RE = re.compile(r"https?://\S+", re.I)
-PLACEHOLDER_RE = re.compile(r"<[^>\n]+>")
-REPO_SLUG_RE = re.compile(r"(?<![A-Za-z0-9_./-])([A-Za-z0-9][A-Za-z0-9_.-]{0,63}/[A-Za-z0-9][A-Za-z0-9_.-]{0,63})(?![A-Za-z0-9_./-])")
-WS_SLUG_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")
-RESERVED_WS_WORDS = frozenset(
-    {
-        "workspace",
-        "workspaces",
-        "loop",
-        "personal",
-        "repository",
-        "repositories",
-        "repo",
-        "repos",
-        "owner",
-        "identity",
-        "setting",
-        "settings",
-        "key",
-        "value",
-        "notes",
-        "note",
-        "target",
-        "none",
-        "tbd",
-        "unknown",
-        "missing",
-        "null",
-        "true",
-        "false",
-        "runs",
-        "slug",
-        "configured",
-        "external",
-        "stored",
-        "see",
-        "default",
-        "primary",
-        "secondary",
-        "shared",
-        "private",
-        "public",
-        "local",
-        "host",
-        "hosts",
-    }
-)
-NON_REPO_PREFIXES = frozenset({"runs", "sessions-audit", "http", "https", "file", "tmp", "var", "etc", "home", "users", "usr", "opt"})
-NON_REPO_SUFFIXES = (".md", ".json", ".jsonl", ".db", ".py", ".sh", ".txt", ".log", ".yaml", ".yml")
 MAX_REPORT_UNREAD = 20
 REPORT_UNREAD_KEYWORDS = ("unread", "carry-forward", "carried forward", "outstanding")
 ASSISTANT_FRICTION_CLIP = 230
@@ -393,47 +344,6 @@ def _open_sqlite_ro_snapshot(db_path: Path, out_dir: Path, out_fd: int, snap_pre
     return sqlite3.connect(f"{snap_db.resolve().as_uri()}?mode=ro", uri=True)
 
 
-def _is_valid_workspace_slug(raw: str) -> bool:
-    tok = raw.strip().strip("`").strip()
-    if not tok or not WS_SLUG_RE.fullmatch(tok):
-        return False
-    if UUID_RE.fullmatch(tok):
-        return False
-    low = tok.lower()
-    if low in RESERVED_WS_WORDS or low.endswith(NON_REPO_SUFFIXES):
-        return False
-    return True
-
-
-def _extract_repo_slug(text: str) -> str | None:
-    cleaned = PLACEHOLDER_RE.sub(" ", URL_RE.sub(" ", text))
-    for m in REPO_SLUG_RE.finditer(cleaned):
-        cand = m.group(1)
-        owner, name = cand.split("/", 1)
-        if owner.lower() in NON_REPO_PREFIXES or name.lower().endswith(NON_REPO_SUFFIXES):
-            continue
-        return cand
-    return None
-
-
-def _extract_workspace_slug(text: str, *, exclude: set[str] | None = None, allow_bare: bool = True) -> str | None:
-    excl = exclude or set()
-    cleaned = PLACEHOLDER_RE.sub(" ", URL_RE.sub(" ", text))
-    for tok in re.findall(r"`([^`\n]+)`", cleaned):
-        t = tok.strip()
-        if t not in excl and _is_valid_workspace_slug(t):
-            return t
-    if not allow_bare:
-        return None
-    stripped = re.sub(r"^[-*+]\s+", "", cleaned).strip()
-    if stripped and stripped not in excl and _is_valid_workspace_slug(stripped):
-        return stripped
-    m_lead = re.match(r"^([A-Za-z0-9][A-Za-z0-9_.-]{0,63})(?:\s*\([^)\n]*\))?$", stripped)
-    if m_lead and m_lead.group(1) not in excl and _is_valid_workspace_slug(m_lead.group(1)):
-        return m_lead.group(1)
-    return None
-
-
 def _split_table_row(line: str) -> list[str] | None:
     s = line.strip()
     if "|" not in s:
@@ -447,176 +357,6 @@ def _is_table_separator(cells: list[str]) -> bool:
     return bool(cells) and all(TABLE_SEP_CELL_RE.fullmatch(c.replace(" ", "")) for c in cells if c) and any(
         "-" in c for c in cells
     )
-
-
-def _is_owner_identity_label(low: str) -> bool:
-    return ("owner" in low or "answeredby" in low or "identity" in low) and "workspace" not in low
-
-
-def _classify_readme_heading(heading_text: str) -> str:
-    low = heading_text.lower()
-    if _is_owner_identity_label(low) and ("loop" in low or "identity" in low or "answeredby" in low):
-        return "owner_identity"
-    if "personal" in low and "workspace" in low:
-        return "personal_workspace"
-    if "workspace" in low or (("repository" in low or "repo" in low) and "loop" in low):
-        return "repo_workspaces"
-    return "none"
-
-
-def parse_readme_loop_config(readme_text: str) -> dict[str, Any]:
-    owner_ids: list[str] = []
-    personal_workspaces: list[str] = []
-    repo_workspaces: dict[str, str] = {}
-    unparsed_mapping_lines: list[str] = []
-
-    section = "none"
-    fence_char = ""
-    fence_len = 0
-    table_mode = ""
-    repo_col = ws_col = kv_key_col = kv_val_col = -1
-
-    def add_unique(lst: list[str], val: str) -> bool:
-        if val not in lst:
-            lst.append(val)
-        return True
-
-    def add_repo(repo: str, ws: str) -> bool:
-        repo_workspaces[repo] = ws
-        return True
-
-    def extract_owner_uuid(source: str, raw_line: str) -> bool:
-        uids = UUID_RE.findall(source)
-        if len(uids) == 1:
-            return add_unique(owner_ids, uids[0])
-        if len(uids) > 1:
-            unparsed_mapping_lines.append(clip(raw_line, 140))
-            return True
-        return False
-
-    def reset_table() -> None:
-        nonlocal table_mode, repo_col, ws_col, kv_key_col, kv_val_col
-        table_mode = ""
-        repo_col = ws_col = kv_key_col = kv_val_col = -1
-
-    def handle_table_row(s: str, cells: list[str]) -> bool:
-        nonlocal table_mode, repo_col, ws_col, kv_key_col, kv_val_col
-        if _is_table_separator(cells):
-            return True
-        if not table_mode:
-            low_cells = [c.lower() for c in cells]
-            r_idx = next((i for i, c in enumerate(low_cells) if any(k in c for k in ("repository", "repo", "target"))), -1)
-            w_idx = next((i for i, c in enumerate(low_cells) if "workspace" in c), -1)
-            k_idx = next((i for i, c in enumerate(low_cells) if any(k in c for k in ("setting", "key", "field", "item"))), -1)
-            v_idx = next((i for i, c in enumerate(low_cells) if "value" in c), -1)
-            if r_idx >= 0 and w_idx >= 0 and r_idx != w_idx:
-                table_mode, repo_col, ws_col = "repo_ws", r_idx, w_idx
-                return True
-            if k_idx >= 0 and v_idx >= 0 and k_idx != v_idx:
-                table_mode, kv_key_col, kv_val_col = "kv", k_idx, v_idx
-                return True
-            return False
-        extracted = False
-        if table_mode == "repo_ws" and max(repo_col, ws_col) < len(cells):
-            repo = _extract_repo_slug(cells[repo_col])
-            ws = _extract_workspace_slug(cells[ws_col], exclude={repo} if repo else set())
-            if repo and ws:
-                extracted = add_repo(repo, ws)
-        elif table_mode == "kv" and max(kv_key_col, kv_val_col) < len(cells):
-            k_cell, v_cell = cells[kv_key_col], cells[kv_val_col]
-            k_low = k_cell.lower()
-            if _is_owner_identity_label(k_low):
-                extracted = extract_owner_uuid(v_cell, s)
-            elif "personal" in k_low and "workspace" in k_low:
-                if ws := _extract_workspace_slug(v_cell):
-                    extracted = add_unique(personal_workspaces, ws)
-            else:
-                repo = _extract_repo_slug(k_cell)
-                ws = _extract_workspace_slug(v_cell, exclude={repo} if repo else set())
-                if repo and ws:
-                    extracted = add_repo(repo, ws)
-        if not extracted:
-            unparsed_mapping_lines.append(clip(s, 140))
-        return True
-
-    for raw_line in readme_text.splitlines():
-        fm = FENCE_LINE_RE.match(raw_line)
-        if fm:
-            marker = fm.group(1)
-            if not fence_char:
-                fence_char, fence_len = marker[0], len(marker)
-            elif marker[0] == fence_char and len(marker) >= fence_len and not raw_line[fm.end() :].strip():
-                fence_char, fence_len = "", 0
-            continue
-        if fence_char:
-            continue
-
-        s = raw_line.strip()
-        if not s or DECISION_HR_RE.match(s):
-            reset_table()
-            continue
-
-        hm = re.match(r"^#{1,6}\s+(.+?)\s*#*\s*$", s)
-        if hm:
-            reset_table()
-            section = _classify_readme_heading(hm.group(1))
-            continue
-
-        cells = _split_table_row(s)
-        if cells is None:
-            reset_table()
-        elif handle_table_row(s, cells):
-            continue
-
-        low = s.lower()
-        extracted = False
-
-        if (section == "owner_identity" and "workspace" not in low) or (_is_owner_identity_label(low) and "loop" in low):
-            extracted = extract_owner_uuid(s, s)
-
-        has_personal_kw = "personal" in low and "workspace" in low
-        if has_personal_kw or (section == "personal_workspace" and not extracted):
-            rhs_m = re.search(r"(?:->|=>|:|=)\s*(.+)$", s)
-            ws = _extract_workspace_slug(rhs_m.group(1) if rhs_m else s, allow_bare=bool(rhs_m) or not has_personal_kw)
-            if ws:
-                extracted = add_unique(personal_workspaces, ws)
-
-        if not extracted and (section == "repo_workspaces" or "workspace" in low):
-            if repo := _extract_repo_slug(s):
-                after_repo = s[s.find(repo) + len(repo) :]
-                rhs_m = re.search(r"(?:->|=>|:|=|\|)\s*(.+)$", after_repo)
-                ws = _extract_workspace_slug(
-                    rhs_m.group(1) if rhs_m else after_repo, exclude={repo}, allow_bare=bool(rhs_m)
-                )
-                if ws:
-                    extracted = add_repo(repo, ws)
-
-        if extracted:
-            continue
-        if section != "none":
-            unparsed_mapping_lines.append(clip(s, 140))
-            continue
-        has_keyword = (
-            "workspace" in low
-            or "loop identity" in low
-            or "answeredby" in low
-            or ("loop" in low and ("owner" in low or "identity" in low))
-        )
-        if not has_keyword:
-            continue
-        no_url = URL_RE.sub(" ", s)
-        delim_m = re.search(r"(->|=>|:|=|\|)", no_url)
-        if delim_m and no_url[: delim_m.start()].strip() and no_url[delim_m.end() :].strip():
-            unparsed_mapping_lines.append(clip(s, 140))
-
-    return {
-        "owner_loop_ids": owner_ids,
-        "personal_workspaces": personal_workspaces,
-        "repo_workspaces": repo_workspaces,
-        "has_owner_identity": bool(owner_ids),
-        "has_workspace_mappings": bool(personal_workspaces or repo_workspaces),
-        "unparsed_mapping_lines": unparsed_mapping_lines,
-    }
 
 
 def _match_disposition(text: str, *, allow_delim: bool = True) -> tuple[str, str] | None:
@@ -1049,29 +789,7 @@ def cmd_history(args: argparse.Namespace) -> int:
 
     try:
         slug_dir = history_dir / args.slug
-        readme_p, dec_p, runs_dir = history_dir / "README.md", slug_dir / "decisions.md", slug_dir / "runs"
-
-        if readme_p.is_file():
-            readme_text = readme_p.read_text(encoding="utf-8", errors="replace")
-            readme_info = parse_readme_loop_config(readme_text)
-            is_non_empty = bool(readme_text.strip())
-            readme_info["readme_path"] = str(readme_p)
-            readme_info["needs_raw_read"] = bool(
-                is_non_empty
-                and (
-                    not readme_info["owner_loop_ids"]
-                    or not readme_info["personal_workspaces"]
-                    or not readme_info["repo_workspaces"]
-                    or bool(readme_info["unparsed_mapping_lines"])
-                )
-            )
-        else:
-            readme_info = {
-                **parse_readme_loop_config(""),
-                "missing": True,
-                "readme_path": str(readme_p),
-                "needs_raw_read": False,
-            }
+        dec_p, runs_dir = slug_dir / "decisions.md", slug_dir / "runs"
 
         try:
             d_raw = dec_p.read_bytes()
@@ -1126,7 +844,6 @@ def cmd_history(args: argparse.Namespace) -> int:
         brief = {
             "generated_at_utc": now_iso,
             "default_24h_since_utc": iso_utc(now - timedelta(hours=24)),
-            "readme": readme_info,
             "decisions_summary": {
                 "source_bytes": dec_bytes,
                 "total_parsed": len(decisions),

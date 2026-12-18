@@ -213,11 +213,10 @@ enforces:
 - [`tests/sessions-audit/fixtures/run-sessions-audit-checks.py`](sessions-audit/fixtures/run-sessions-audit-checks.py):
   runs [`scripts/sessions-audit/audit_prep.py`](../scripts/sessions-audit/audit_prep.py)
   against synthetic run history and multi-harness transcript stores. It covers
-  inline, heading, key-value/multi-column table, boilerplate, partial, and
-  mixed README Loop-config layouts with raw-read fallback, structured prior
-  report host-window, drift-check, and unclipped unread summaries, indented
-  sub-bullet and non-bold decision parsing with unclipped search and dedicated
-  reopen guards, batch Loop card UUID and keyword queries, multi-harness UTC
+  structured prior report host-window, drift-check, and unclipped unread
+  summaries, one-line decision records, indented sub-bullet and non-bold
+  decision parsing with unclipped search and dedicated reopen guards, batch
+  Loop card UUID and keyword queries, multi-harness UTC
   window slicing, schema-safe inherited unread pre-window preservation,
   prepare truncation flags, symlinked directory traversal with cycle and
   dangling-link guards, parent/child friction parity, 230-character friction

@@ -216,12 +216,15 @@ enforces:
   structured prior report host-window, drift-check, and unclipped unread
   summaries, one-line decision records, indented sub-bullet and non-bold
   decision parsing with unclipped search and dedicated reopen guards, batch
-  Loop card UUID and keyword queries, multi-harness UTC window slicing,
-  schema-safe inherited unread pre-window preservation, prepare truncation
-  flags, symlinked directory traversal with cycle and dangling-link guards,
-  parent/child friction parity, 230-character friction clipping and dynamic
-  backtick fences, `drift` subcommand absence, harness-neutral, primary-only,
-  trust-boundary, fallback, and scratch-lifecycle prompt checks on
+  Loop card UUID and keyword queries, multi-harness UTC window slicing, Linux
+  and macOS Orca store discovery and journal cross-checks, desktop Antigravity,
+  Grok chat history with summary metadata, paired-host audit worker exclusion,
+  Antigravity unread deduplication across stores, schema-safe inherited unread
+  pre-window preservation, prepare truncation flags, symlinked directory
+  traversal with cycle and dangling-link guards, parent/child friction parity,
+  230-character friction clipping and dynamic backtick fences, `drift`
+  subcommand absence, harness-neutral, primary-only, trust-boundary, fallback,
+  and scratch-lifecycle prompt checks on
   [`automations/sessions-audit.md`](../automations/sessions-audit.md),
   descriptor-confined owner-only `--out` writes, and static AST plus read-only
   directory runtime verification.

@@ -72,11 +72,12 @@ Report mail to keep without proposing a write. Leave a message unclassified
 only when the playbook genuinely leaves the decision ambiguous or directs
 you to leave uncovered mail alone. Ask when a decision needs clarification.
 
-Deletion is exact and recoverable. Each deletion item lists every message it
-deletes and moves them only to the mailbox's trash, where they can be
-restored; say so in the item. A permanent delete is a step for the user,
-labeled as such. Each deletion item needs its own yes by number; a batch yes
-does not cover it.
+Deletion is exact and recoverable, proposed only after the deletion check in
+[SKILL.md](../SKILL.md#propose-one-numbered-list). Each deletion item lists
+every message it deletes and moves them only to the mailbox's trash, where
+they can be restored; say so in the item. A permanent delete is a step for
+the user, labeled as such. Each deletion item needs its own yes by number; a
+batch yes does not cover it.
 
 Anything that reaches another person, such as a reply, a forward, or an
 unsubscribe that sends mail, is its own item, approved per

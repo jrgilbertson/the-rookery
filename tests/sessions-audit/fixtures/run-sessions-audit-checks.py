@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import ast
+import importlib.util
 import json
 import os
 import re
@@ -14,6 +15,7 @@ import sys
 import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
+from types import ModuleType
 from typing import Any
 
 
@@ -1621,6 +1623,371 @@ def test_pr_review_hardening_regressions() -> None:
             os.chmod(unlistable_store, 0o755)
 
 
+WINDOW_ARGS = ("--since", "2026-12-13T11:00:00Z", "--until", "2026-12-14T11:00:00Z")
+WINDOW_TS_MS = int(DEFAULT_FIXTURE_MTIME * 1000)
+
+
+def _prepare(home: Path, out: Path, *extra: str) -> tuple[dict[str, Any], str, dict[str, Any]]:
+    """Run prepare over the shared fixture window; return its summary, bundle text, and inventory."""
+    res = run_cli("prepare", *WINDOW_ARGS, "--home-dir", str(home), "--out", str(out), *extra)
+    bundles = "\n".join(Path(fp).read_text(encoding="utf-8") for b in res["batches"] for fp in b["files"])
+    return res, bundles, json.loads(Path(res["inventory_path"]).read_text(encoding="utf-8"))
+
+
+def _agy_transcript(store: Path, cid: str, prompt: str) -> Path:
+    path = store / "brain" / cid / ".system_generated" / "logs" / "transcript.jsonl"
+    _write_jsonl(
+        path,
+        [
+            {"step_index": 0, "type": "USER_INPUT", "created_at": "2026-12-14T09:00:00Z", "content": f"<USER_REQUEST>{prompt}</USER_REQUEST>"},
+            {"step_index": 1, "type": "GENERIC", "created_at": "2026-12-14T09:01:00Z", "content": f"Command exited with code 1.\nCommand output:\nERROR: {cid} failed"},
+        ],
+    )
+    return path
+
+
+def _agy_summaries_db(store: Path, *cids: str) -> None:
+    store.mkdir(parents=True, exist_ok=True)
+    con = sqlite3.connect(store / "conversation_summaries.db")
+    con.execute("CREATE TABLE conversation_summaries (conversation_id TEXT, last_modified_time TEXT)")
+    con.executemany("INSERT INTO conversation_summaries VALUES (?, '2026-12-14T09:30:00Z')", [(c,) for c in cids])
+    con.commit()
+    con.close()
+
+
+def _codex_transcript(sessions: Path, sid: str, prompt: str, parent: str | None = None) -> None:
+    source = {"source": {"subagent": {"thread_spawn": {"parent_thread_id": parent}}}} if parent else {}
+    _write_jsonl(
+        sessions / "2026" / "12" / "14" / f"rollout-{sid}.jsonl",
+        [
+            {"type": "session_meta", "timestamp": "2026-12-14T09:00:00Z", "payload": {"id": sid, "cwd": "/work/repo", **source}},
+            {"type": "event_msg", "timestamp": "2026-12-14T09:00:01Z", "payload": {"type": "user_message", "message": prompt}},
+            {"type": "event_msg", "timestamp": "2026-12-14T09:01:00Z", "payload": {"type": "exec_command_end", "command": ["false"], "exit_code": 1, "aggregated_output": f"ERROR: {sid} failed"}},
+        ],
+    )
+
+
+def _claude_transcript(projects: Path, sid: str, prompt: str) -> None:
+    _write_jsonl(
+        projects / "work-repo" / f"{sid}.jsonl",
+        [
+            {"type": "user", "timestamp": "2026-12-14T09:00:00Z", "cwd": "/work/repo", "message": {"content": prompt}},
+            {"type": "user", "timestamp": "2026-12-14T09:01:00Z", "message": {"content": [{"type": "tool_result", "is_error": True, "content": f"ERROR: {sid} failed"}]}},
+        ],
+    )
+
+
+def _orca_journal(orca_root: Path, native_ids: dict[str, str], *, wal: bool = False) -> sqlite3.Connection:
+    """Write a journal DB mapping Orca session ID to provider session ID. The caller closes the connection."""
+    orca_root.mkdir(parents=True, exist_ok=True)
+    con = sqlite3.connect(orca_root / "agent-session-domain.db")
+    if wal:
+        con.execute("PRAGMA journal_mode=WAL")
+    con.execute("CREATE TABLE agent_session_records (session_id TEXT, record_json TEXT)")
+    con.execute("CREATE TABLE journal_chat_state (session_id TEXT, last_activity_at INT)")
+    for sid, native in native_ids.items():
+        rec = {"provider": "codex", "location": {"executionHostId": "local"}, "providerHandleChain": [{"handle": {"nativeId": native}}]}
+        con.execute("INSERT INTO agent_session_records VALUES (?, ?)", (sid, json.dumps(rec)))
+        con.execute("INSERT INTO journal_chat_state VALUES (?, ?)", (sid, WINDOW_TS_MS))
+    con.commit()
+    return con
+
+
+def _linux_orca(home: Path) -> Path:
+    return home / ".config" / "orca"
+
+
+def _mac_orca(home: Path) -> Path:
+    return home / "Library" / "Application Support" / "orca"
+
+
+def test_macos_and_dual_root_orca_discovery() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+
+        # 1. macOS-only home: every store and the journal are found with no Linux root present.
+        mac_home = root / "mac"
+        mac = _mac_orca(mac_home)
+        _agy_transcript(mac / "agy-sessions" / "hash01", "agy-mac-orca", "Fix the widget build")
+        _agy_transcript(mac_home / ".gemini" / "antigravity", "agy-mac-desktop", "Fix the desktop build")
+        _codex_transcript(mac / "codex-runtime-home" / "home" / "sessions", "codex-mac", "Fix the codex build")
+        _claude_transcript(mac / "claude-profiles" / "profile-1" / "home" / "projects", "claude-mac", "Fix the claude build")
+        _orca_journal(
+            mac,
+            {"o-1": "agy-mac-orca", "o-2": "codex-mac", "o-3": "claude-mac", "o-4": "agy-mac-desktop", "o-purged": "never-written"},
+        ).close()
+
+        res, bundles, _ = _prepare(mac_home, root / "out_mac")
+        for sid in ("agy-mac-orca", "agy-mac-desktop", "codex-mac", "claude-mac"):
+            assert f"ERROR: {sid} failed" in bundles, f"{sid} missing: {bundles}"
+        assert res["counts"]["eligible_parent_sessions"] == 4, res["counts"]
+        assert res["harness_status"]["antigravity"] == {"status": "searched", "stores": 2, "found": 2}, res["harness_status"]
+        jc = res["orca_journal_crosscheck"]
+        assert (jc["status"], jc["in_window_sessions"], jc["matched"]) == ("checked", 5, 4), jc
+        assert [u["orca_session_id"] for u in jc["unmatched_sample"]] == ["o-purged"], jc
+
+        # 2. Two real roots: distinct sessions and journals are both read, and a session listed in both
+        #    journals counts once. The Linux journal keeps its rows in a live WAL, so reusing one
+        #    snapshot name would replay that WAL over the macOS copy.
+        dual_home = root / "dual"
+        linux, mac = _linux_orca(dual_home), _mac_orca(dual_home)
+        _codex_transcript(linux / "codex-runtime-home" / "sessions", "codex-linux-legacy", "Fix the legacy codex build")
+        _claude_transcript(linux / "claude-profiles" / "profile-1" / "home" / ".claude" / "projects", "claude-linux-legacy", "Fix the legacy claude build")
+        _claude_transcript(linux / "claude-profiles" / "profile-2" / "home" / "projects", "claude-linux", "Fix the linux claude build")
+        _codex_transcript(mac / "codex-runtime-home" / "home" / "sessions", "codex-mac", "Fix the codex build")
+        linux_con = _orca_journal(linux, {"o-linux": "codex-linux-legacy", "o-shared": "claude-linux"}, wal=True)
+        try:
+            _orca_journal(mac, {"o-mac": "codex-mac", "o-shared": "claude-linux", "o-mac-purged": "never-written"}).close()
+            res, bundles, _ = _prepare(dual_home, root / "out_dual")
+        finally:
+            linux_con.close()
+        for sid in ("codex-linux-legacy", "claude-linux-legacy", "claude-linux", "codex-mac"):
+            assert f"ERROR: {sid} failed" in bundles, f"{sid} missing: {bundles}"
+        assert res["counts"]["eligible_parent_sessions"] == 4, res["counts"]
+        jc = res["orca_journal_crosscheck"]
+        assert (jc["status"], jc["in_window_sessions"], jc["matched"]) == ("checked", 4, 3), jc
+        assert [u["orca_session_id"] for u in jc["unmatched_sample"]] == ["o-mac-purged"], jc
+
+        # 3. One root symlinked to the other: each store, session, and journal row counts once.
+        link_home = root / "link"
+        linux, mac = _linux_orca(link_home), _mac_orca(link_home)
+        _codex_transcript(linux / "codex-runtime-home" / "home" / "sessions", "codex-linked", "Fix the linked build")
+        _orca_journal(linux, {"o-linked": "codex-linked"}).close()
+        mac.parent.mkdir(parents=True)
+        os.symlink(linux, mac)
+        res, _, _ = _prepare(link_home, root / "out_link")
+        assert res["harness_status"]["codex"] == {"status": "searched", "stores": 1, "found": 1}, res["harness_status"]
+        assert res["counts"]["total_in_window_errors"] == 1, res["counts"]
+        jc = res["orca_journal_crosscheck"]
+        assert (jc["status"], jc["in_window_sessions"], jc["matched"]) == ("checked", 1, 1), jc
+        assert len(list((root / "out_link" / ".sqlite-snap").glob("orca-*.db"))) == 1
+
+        # 4. A corrupt journal is reported without dropping rows from the readable one, in either root order.
+        for name, (good_root, bad_root) in {
+            "bad_mac": (_linux_orca, _mac_orca),
+            "bad_linux": (_mac_orca, _linux_orca),
+        }.items():
+            home = root / name
+            _orca_journal(good_root(home), {"o-good": "never-written"}).close()
+            bad_root(home).mkdir(parents=True)
+            (bad_root(home) / "agent-session-domain.db").write_bytes(b"not a sqlite database" * 64)
+            res, _, _ = _prepare(home, root / f"out_{name}")
+            jc = res["orca_journal_crosscheck"]
+            assert jc["status"].startswith("error:"), jc
+            assert (jc["in_window_sessions"], jc["unmatched_count"]) == (1, 1), jc
+
+        # 5. No journal in any root.
+        (root / "empty").mkdir()
+        res, _, _ = _prepare(root / "empty", root / "out_empty")
+        assert res["orca_journal_crosscheck"]["status"] == "absent", res["orca_journal_crosscheck"]
+
+
+def _load_audit_prep() -> ModuleType:
+    sys.dont_write_bytecode = True  # keep the import from leaving a __pycache__ in scripts/sessions-audit
+    spec = importlib.util.spec_from_file_location("audit_prep_under_test", SCRIPT)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _orca_worker_prompt(task: str) -> str:
+    """A worker's first message: a preamble longer than 4,300 characters, then the task."""
+    rules = "Report through the coordinator and keep each change small.\n" * 80
+    prompt = f"You are working inside Orca, a multi-agent IDE. You are a dispatched worker.\nYour task ID is: task_fixture\n{rules}=== TASK ===\n{task}"
+    assert prompt.index("=== TASK ===") > 4300
+    return prompt
+
+
+def test_paired_audit_workers_are_excluded() -> None:
+    paired = "# Paired-Host Sessions Audit\nPrepare this host's share of the audit."
+    late_marker = "Background for this run. " * 10 + "Sessions audit paired-host worker"
+    assert late_marker.index("Sessions audit") == 250
+    ordinary = "Fix flaky migration check"
+
+    # 1. Direct calls on raw text.
+    detect = _load_audit_prep().detect_exclusion_reason
+    for text, expected in (
+        (_orca_worker_prompt(paired), "excluded_audit_or_miner"),
+        ("\n  " + _orca_worker_prompt(paired), "excluded_audit_or_miner"),
+        (_orca_worker_prompt(late_marker), "excluded_audit_or_miner"),
+        (paired, "excluded_audit_or_miner"),
+        (_orca_worker_prompt(ordinary), None),
+        (_orca_worker_prompt(ordinary + " " * 1200 + paired), None),
+    ):
+        assert detect("sid", text, set(), set(), "") == expected, (expected, text[-120:])
+
+    # 2. prepare excludes the workers and their subagents in every extractor, and keeps ordinary workers.
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        home = root / "home"
+        orca = _linux_orca(home)
+        codex = home / ".codex" / "sessions"
+        _codex_transcript(codex, "codex-paired", _orca_worker_prompt(paired))
+        _codex_transcript(codex, "codex-paired-kid", "Read one batch", parent="codex-paired")
+        _claude_transcript(home / ".claude" / "projects", "claude-late", _orca_worker_prompt(late_marker))
+        _codex_transcript(codex, "codex-ordinary", _orca_worker_prompt(ordinary))
+        # Eval markers include a plain tool name, so they count only where a prompt opens.
+        _codex_transcript(codex, "codex-eval", "You are grading a skill evaluation.")
+        _codex_transcript(codex, "codex-mentions-eval", "Fix the release notes. " * 10 + "Then update the promptfoo config.")
+        _agy_transcript(orca / "agy-sessions" / "paired", "agy-a-paired", _orca_worker_prompt(paired))
+        _agy_transcript(orca / "agy-sessions" / "paired", "agy-b-kid", "Read one batch")
+        _agy_transcript(orca / "agy-sessions" / "late", "agy-late", _orca_worker_prompt(late_marker))
+        _agy_transcript(orca / "agy-sessions" / "ordinary", "agy-ordinary", _orca_worker_prompt(ordinary))
+
+        # Quiet roots last touched before the window reach exclusion through the header probes.
+        before_window = datetime(2026, 12, 13, 10, 0, 0, tzinfo=timezone.utc).timestamp()
+        quiet_codex = codex / "2026" / "12" / "13" / "quiet-codex.jsonl"
+        _write_jsonl(
+            quiet_codex,
+            [{"type": "event_msg", "timestamp": "2026-12-13T09:00:00Z", "payload": {"type": "user_message", "message": _orca_worker_prompt(late_marker)}}],
+            mtime=before_window,
+        )
+        _codex_transcript(codex, "codex-quiet-kid", "Read one batch", parent="quiet-codex")
+        quiet_agy = _agy_transcript(orca / "agy-sessions" / "quiet", "agy-a-quiet", "replaced below")
+        _write_jsonl(
+            quiet_agy,
+            [{"step_index": 0, "type": "USER_INPUT", "created_at": "2026-12-13T09:00:00Z", "content": f"<USER_REQUEST>{_orca_worker_prompt(late_marker)}</USER_REQUEST>"}],
+            mtime=before_window,
+        )
+        _agy_transcript(orca / "agy-sessions" / "quiet", "agy-b-quiet-kid", "Read one batch")
+
+        res, bundles, inv = _prepare(home, root / "out")
+        assert res["counts"]["eligible_parent_sessions"] == 3, (res["counts"], bundles)
+        for sid in ("codex-ordinary", "agy-ordinary", "codex-mentions-eval"):
+            assert f"ERROR: {sid} failed" in bundles, (sid, bundles)
+        assert "[orca-worker task_fixture] Fix flaky migration check" in bundles, bundles
+        assert inv["excluded_summary"] == {"excluded_audit_or_miner": 6, "parent_excluded": 4, "excluded_synthetic_eval": 1}, inv["excluded_summary"]
+
+
+def _grok_session(
+    sessions: Path, sid: str, prompt: str, results: list[str], summary: dict[str, Any] | str | None, *, mtime: float = DEFAULT_FIXTURE_MTIME
+) -> Path:
+    """Write one Grok session directory. Its transcript rows carry no timestamps, as in Grok's own files."""
+    session_dir = sessions / "work-repo" / sid
+    path = session_dir / "chat_history.jsonl"
+    rows: list[dict[str, Any]] = [
+        {"type": "system", "content": "system noise"},
+        {"type": "assistant", "content": None, "tool_calls": 7},
+        {"type": "user", "content": [{"type": "text", "text": "<user_info>\nuser info noise\n</user_info>\n<rules>rules noise</rules>"}]},
+        {"type": "user", "synthetic_reason": "system_reminder", "content": [{"type": "text", "text": "synthetic noise"}]},
+        {"type": "user", "prompt_index": 0, "content": [{"type": "text", "text": f"<user_query>\n{prompt}\n</user_query>"}]},
+    ]
+    for i, result in enumerate(results):
+        rows.append({"type": "assistant", "content": f"Step {i} done", "tool_calls": [{"id": f"c{i}", "name": "run_terminal_command", "arguments": "{}"}]})
+        rows.append({"type": "tool_result", "tool_call_id": f"c{i}", "content": result, **({"is_error": True} if result.startswith("flagged") else {})})
+    _write_jsonl(path, rows, mtime=mtime)
+    for state_file in ("events", "rewind_points", "updates", "prompt_history"):
+        _write_jsonl(session_dir / f"{state_file}.jsonl", [{"role": "user", "timestamp": "2026-12-14T09:00:00Z", "content": f"{state_file} noise"}])
+    if summary is not None:
+        (session_dir / "summary.json").write_text(summary if isinstance(summary, str) else json.dumps(summary), encoding="utf-8")
+    return path
+
+
+def test_grok_chat_history_sessions() -> None:
+    in_window, before, after = "2026-12-14T09:30:00Z", "2026-12-13T09:00:00Z", "2026-12-14T12:00:00Z"
+    before_ts = datetime(2026, 12, 13, 9, 0, 0, tzinfo=timezone.utc).timestamp()
+
+    def sid(n: int) -> str:
+        return f"00000000-0000-7000-8000-{n:012d}"
+
+    def summary(session_id: str, last_active_at: str, **extra: Any) -> dict[str, Any]:
+        return {"info": {"id": session_id, "cwd": "/work/repo-grok"}, "head_branch": "feat/grok", "created_at": before, "last_active_at": last_active_at, **extra}
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        home = root / "home"
+        store = home / ".grok" / "sessions"
+        failures = ["exit: 1\nFAIL parser test", "Error: path does not exist", "exit: -1\nkilled", "Exit code: 2\nlint", "Process exited with code 3\ntypes", "flagged by the harness"]
+        quiet = ["exit: 0\nok", "1: if failed:\n2:     exit 1\nexit: 1 is documented here"]
+        _grok_session(store, sid(1), "Fix the parser", failures + quiet * 5, summary(sid(1), in_window))
+        _grok_session(store, sid(2), "Summarize the docs", quiet, summary(sid(2), in_window))
+        # Missing, malformed, and wrongly typed summaries fall back to the directory name and file time.
+        _grok_session(store, sid(3), "No summary", ["exit: 1\nno-summary boom"], None)
+        _grok_session(store, sid(4), "Broken summary", ["exit: 1\nbroken-summary boom"], "{")
+        _grok_session(store, sid(5), "Odd summary", ["exit: 1\nodd-summary boom"], {"info": [], "head_branch": 7, "last_active_at": {}})
+        # Older summary keys: another ID, root, and branch key, and times without `last_active_at`.
+        _grok_session(
+            store, "dir-a", "Older keys", ["exit: 1\nupdated-at boom"],
+            {"session_id": sid(11), "git_root_dir": "/work/repo-old", "branch": "feat/old", "created_at": before, "updated_at": in_window}, mtime=before_ts,
+        )
+        _grok_session(store, "dir-b", "Oldest keys", ["exit: 1\ncreated-at boom"], {"id": sid(12), "cwd": "/work/repo-old", "created_at": in_window}, mtime=before_ts)
+        # The recorded activity time decides the window, whatever the file time says.
+        _grok_session(store, sid(6), "Stale", ["exit: 1\nstale boom"], summary(sid(6), before))
+        _grok_session(store, sid(7), "Touched early", ["exit: 1\nold-mtime boom"], summary(sid(7), in_window), mtime=before_ts)
+        _grok_session(store, sid(8), "Later", ["exit: 1\nlater boom"], summary(sid(8), after))
+        _grok_session(store, sid(9), _orca_worker_prompt("# Paired-Host Sessions Audit"), ["exit: 1\naudit boom"], summary(sid(9), in_window))
+        # An inherited transcript outside every store is read whatever its age.
+        inherited = _grok_session(root / "carried", sid(10), "Carried over", ["exit: 1\ncarried boom"], summary(sid(10), before), mtime=before_ts)
+        unread = root / "unread.txt"
+        unread.write_text(f"{inherited}\n", encoding="utf-8")
+        _orca_journal(_linux_orca(home), {"o-1": sid(1), "o-stem": "chat_history"}).close()
+
+        res, bundles, inv = _prepare(home, root / "out", "--unread-file", str(unread))
+
+        assert f"## `{sid(1)}` (grok) `/work/repo-grok` (feat/grok) | kids=0" in bundles, bundles
+        assert "tools=run_terminal_command:16x" in bundles, bundles
+        assert "[user] Fix the parser" in bundles and "[assistant] Step 0 done" in bundles, bundles
+        assert f"| `{sid(2)}` | grok | 0 |" in bundles and "| Summarize the docs |" in bundles, bundles
+        for detail in ("FAIL parser test", "path does not exist", "killed", "no-summary boom", "broken-summary boom", "odd-summary boom", "old-mtime boom", "flagged by the harness", "updated-at boom", "created-at boom"):
+            assert detail in bundles, (detail, bundles)
+        for n in (3, 4, 5):
+            assert f"## `{sid(n)}` (grok) `unknown` | kids=0" in bundles, (n, bundles)
+        assert f"## `{sid(11)}` (grok) `/work/repo-old` (feat/old) | kids=0" in bundles, bundles
+        assert f"## `{sid(12)}` (grok) `/work/repo-old` | kids=0" in bundles, bundles
+        assert f"## `{sid(10)}` (inherited) `/work/repo-grok` (feat/grok) | kids=0" in bundles, bundles
+        for absent in ("noise", "stale boom", "later boom", "audit boom", "chat_history"):
+            assert absent not in bundles, (absent, bundles)
+        assert res["harness_status"]["grok"] == {"status": "searched", "stores": 1, "found": 8}, res["harness_status"]
+        assert res["counts"]["total_in_window_errors"] == len(failures) + 7, res["counts"]
+        assert inv["excluded_summary"] == {"excluded_audit_or_miner": 1}, inv["excluded_summary"]
+        assert inv["present_unread"] == [], inv["present_unread"]
+        jc = res["orca_journal_crosscheck"]
+        assert [u["orca_session_id"] for u in jc["unmatched_sample"]] == ["o-stem"], jc
+
+
+def test_antigravity_unread_dedup_across_stores() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        home = root / "home"
+        # Stores are read in this order.
+        first = home / ".gemini" / "antigravity"
+        second = _mac_orca(home) / "agy-sessions" / "hash01"
+
+        _agy_summaries_db(first, "stub-first", "excluded", "inherited", "broken", "empty", "missing")
+        _agy_summaries_db(second, "read-first", "missing")
+        _agy_transcript(first, "read-first", "Fix the first build")
+        _agy_transcript(second, "stub-first", "Fix the second build")
+        # An Orca store holds one worker's tree, so the excluded root needs its own.
+        _agy_transcript(second.with_name("hash03"), "excluded", "# Paired-Host Sessions Audit")
+        inherited = _agy_transcript(root / "carried", "inherited", "Fix the carried build")
+        for cid, text in (("broken", "{\n"), ("empty", "")):
+            path = _agy_transcript(second, cid, "replaced below")
+            path.write_text(text, encoding="utf-8")
+            os.utime(path, (DEFAULT_FIXTURE_MTIME, DEFAULT_FIXTURE_MTIME))
+        # A store whose summaries cannot be read still reports that, though its transcript parses.
+        bad_db = _mac_orca(home) / "agy-sessions" / "hash02" / "conversation_summaries.db"
+        _agy_transcript(bad_db.parent, "readable", "Fix the third build")
+        bad_db.write_bytes(b"not a sqlite database" * 64)
+
+        unread = root / "unread.txt"
+        unread.write_text(f"{inherited}\n", encoding="utf-8")
+        res, bundles, inv = _prepare(home, root / "out", "--unread-file", str(unread))
+
+        got = sorted((u.get("session_id", ""), u["reason"].split(":")[0]) for u in inv["present_unread"])
+        assert got == [
+            ("", "sqlite_error"),
+            ("broken", "malformed_jsonl_transcript"),
+            ("broken", "no_jsonl_transcript_file"),
+            ("empty", "no_jsonl_transcript_file"),
+            ("missing", "no_jsonl_transcript_file"),
+        ], inv["present_unread"]
+        assert res["counts"]["present_unread_count"] == 5, res["counts"]
+        for cid in ("stub-first", "read-first", "inherited", "readable"):
+            assert f"ERROR: {cid} failed" in bundles, (cid, bundles)
+        assert "ERROR: excluded failed" not in bundles, bundles
+
+
 def test_drift_subcommand_removed() -> None:
     proc = run_cli_raw("drift")
     assert proc.returncode != 0, "drift subcommand should not exist"
@@ -1642,6 +2009,10 @@ def main() -> int:
         test_review_regressions_multiharness_exclusion_and_resilience,
         test_cli_help_and_decisions_multiformat_and_raw_fallback,
         test_pr_review_hardening_regressions,
+        test_macos_and_dual_root_orca_discovery,
+        test_paired_audit_workers_are_excluded,
+        test_grok_chat_history_sessions,
+        test_antigravity_unread_dedup_across_stores,
         test_drift_subcommand_removed,
     ]
     for fn in tests:

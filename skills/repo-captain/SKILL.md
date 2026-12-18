@@ -225,6 +225,30 @@ sends a message, the Captain restarts or the harness wakes it on a Loop answer.
    open pull request, brainstorms and automations included. Delete nothing.
 9. **Refresh the heartbeat** and manage [Wake timer](#wake-timer).
 
+**Answer or hold every worker question before the turn ends**, and each one
+already open before step 4, which would restart a worker that exited while
+waiting. Once this session goes idle, Orca tells a worker whose question is
+still open to decide for itself, which can carry it past an approval gate. When
+the charter, the overlap check or an earlier operator answer settles the
+question, run `orca orchestration reply --id <message_id> --body '<answer>'`.
+When the operator must decide, hold the worker before you post the question:
+
+```sh
+orca orchestration send --to dispatch:<dispatch_id> --thread-id <message_id> \
+  --subject 'Asking the user' \
+  --body '<what you are asking>. This is not the answer; wait for my reply.'
+```
+
+If the hold fails, stop the worker with `worker-stop`, keeping its worktree
+and brief. Either way, put `<message_id>` in the card's `question_key`
+(`r123-ask-<message_id>`) and, before posting, record that key as the wait
+beside the brief in `state.md`, so nothing restarts the worker before the
+operator answers. Leave a held worker waiting, even when Orca reports that it
+stopped without `worker_done`. When the operator answers, `reply` to that
+`<message_id>`, or add the answer to the brief if the worker has exited or been
+stopped; then clear the wait so step 4 can restart it. Orca counts only the
+current Captain's hold, so after a takeover hold each open question again.
+
 On a quiet wake give one line saying nothing changed, naming unadopted pull
 requests awaiting review or a verdict and reporting timer status. Save the
 full picture for catch-up. Finish after stand-down or when all eligible work,
@@ -287,7 +311,8 @@ the new direction. Never park a worker: release one waiting on something outside
 its own pull request (another merge, the operator, the host-load gate) with
 `worker-stop`, keeping its worktree and brief, and record the condition beside
 the brief in `state.md` for step 4. A worker running `ce-babysit-pr` on its own
-pull request, or awaiting an answer on its own Loop card, is not parked.
+pull request, awaiting an answer on its own Loop card, or held on a question
+you took to the operator under [Every wake](#every-wake) is not parked.
 
 **Place work** under
 [references/briefs.md](references/briefs.md#worktree-placement) (only the

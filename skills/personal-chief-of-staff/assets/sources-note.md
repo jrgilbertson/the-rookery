@@ -30,7 +30,11 @@ For this example account, my default country code is +1 (US).
 ### Work calendar
 
 I use the calendar connector for riley@example.org to read tomorrow's meetings
-on my primary calendar.
+on my primary calendar and to delete events I no longer need.
+
+For this example calendar, deleting a standalone event moves it to that
+calendar's trash, where I can restore it. Recurring events and shared
+calendars are not covered.
 
 ### Meeting notes
 

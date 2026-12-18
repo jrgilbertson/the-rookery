@@ -2048,6 +2048,48 @@ def test_grok_chat_history_sessions() -> None:
         assert [u["orca_session_id"] for u in jc["unmatched_sample"]] == ["o-stem"], jc
 
 
+def test_antigravity_unread_dedup_across_stores() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        home = root / "home"
+        # Stores are read in this order.
+        first = home / ".gemini" / "antigravity"
+        second = _mac_orca(home) / "agy-sessions" / "hash01"
+
+        _agy_summaries_db(first, "stub-first", "excluded", "inherited", "broken", "empty", "missing")
+        _agy_summaries_db(second, "read-first", "missing")
+        _agy_transcript(first, "read-first", "Fix the first build")
+        _agy_transcript(second, "stub-first", "Fix the second build")
+        # An Orca store holds one worker's tree, so the excluded root needs its own.
+        _agy_transcript(second.with_name("hash03"), "excluded", "# Paired-Host Sessions Audit")
+        inherited = _agy_transcript(root / "carried", "inherited", "Fix the carried build")
+        for cid, text in (("broken", "{\n"), ("empty", "")):
+            path = _agy_transcript(second, cid, "replaced below")
+            path.write_text(text, encoding="utf-8")
+            os.utime(path, (DEFAULT_FIXTURE_MTIME, DEFAULT_FIXTURE_MTIME))
+        # A store whose summaries cannot be read still reports that, though its transcript parses.
+        bad_db = _mac_orca(home) / "agy-sessions" / "hash02" / "conversation_summaries.db"
+        _agy_transcript(bad_db.parent, "readable", "Fix the third build")
+        bad_db.write_bytes(b"not a sqlite database" * 64)
+
+        unread = root / "unread.txt"
+        unread.write_text(f"{inherited}\n", encoding="utf-8")
+        res, bundles, inv = _prepare(home, root / "out", "--unread-file", str(unread))
+
+        got = sorted((u.get("session_id", ""), u["reason"].split(":")[0]) for u in inv["present_unread"])
+        assert got == [
+            ("", "sqlite_error"),
+            ("broken", "malformed_jsonl_transcript"),
+            ("broken", "no_jsonl_transcript_file"),
+            ("empty", "no_jsonl_transcript_file"),
+            ("missing", "no_jsonl_transcript_file"),
+        ], inv["present_unread"]
+        assert res["counts"]["present_unread_count"] == 5, res["counts"]
+        for cid in ("stub-first", "read-first", "inherited", "readable"):
+            assert f"ERROR: {cid} failed" in bundles, (cid, bundles)
+        assert "ERROR: excluded failed" not in bundles, bundles
+
+
 def test_drift_subcommand_removed() -> None:
     proc = run_cli_raw("drift")
     assert proc.returncode != 0, "drift subcommand should not exist"
@@ -2072,6 +2114,7 @@ def main() -> int:
         test_macos_and_dual_root_orca_discovery,
         test_paired_audit_workers_are_excluded,
         test_grok_chat_history_sessions,
+        test_antigravity_unread_dedup_across_stores,
         test_drift_subcommand_removed,
     ]
     for fn in tests:

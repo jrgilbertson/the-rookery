@@ -2393,7 +2393,7 @@ class _PrepareState:
         "since_dt", "until_dt", "since_ts", "until_ts", "unbounded_since",
         "exclude_ids", "exclude_paths", "inherited_raw", "inherited",
         "harness_status", "discovered", "seen_files", "excluded", "present_unread",
-        "raw_sessions", "children_by_parent", "extra_parent_of",
+        "raw_sessions", "children_by_parent", "extra_parent_of", "read_antigravity_ids",
     )
 
     def __init__(
@@ -2413,6 +2413,7 @@ class _PrepareState:
         self.raw_sessions: dict[str, dict[str, Any]] = {}
         self.children_by_parent: dict[str, list[dict[str, Any]]] = defaultdict(list)
         self.extra_parent_of: dict[str, str] = {}
+        self.read_antigravity_ids: set[str] = set()
 
     def is_excluded(self, sid: str, harness: str, first_user_head: str, real_file: str) -> bool:
         ex_r = detect_exclusion_reason(sid, first_user_head, self.exclude_ids, self.exclude_paths, real_file)
@@ -2603,6 +2604,7 @@ def _collect_antigravity_sessions(
                 ext, state.present_unread, path=real_t, harness="antigravity", is_inherited=is_inh, record_malformed=allow_untimed, session_id=cid
             ):
                 continue
+            state.read_antigravity_ids.add(cid)
             if not rm.get("parent_conversation_id"):
                 root_candidates.append((ext.get("first_ts") or "9999", cid))
             if state.is_excluded(cid, "antigravity", ext["first_user_head"], real_t):
@@ -2747,9 +2749,27 @@ def _collect_inherited_sessions(state: _PrepareState) -> None:
             ext, state.present_unread, path=raw_p, harness=inh_harness, is_inherited=True, record_malformed=True
         ):
             continue
+        if inh_harness == "antigravity":
+            state.read_antigravity_ids.add(sid)
         if state.is_excluded(sid, inh_harness, ext["first_user_head"], real_p):
             continue
         state.place_session(_make_session_entry(sid, inh_harness, real_p, inh_pid, ext, cwd=inh_cwd, branch=inh_branch))
+
+
+def _prune_antigravity_stubs(state: _PrepareState) -> None:
+    """Drop missing-transcript rows for conversations read elsewhere, and keep one row for each of the rest.
+
+    Runs after every store and inherited path is read, so store order does not matter.
+    """
+    settled = set(state.read_antigravity_ids)
+    kept: list[dict[str, str]] = []
+    for row in state.present_unread:
+        if row["harness"] == "antigravity" and row["reason"] == "no_jsonl_transcript_file":
+            if row["session_id"] in settled:
+                continue
+            settled.add(row["session_id"])
+        kept.append(row)
+    state.present_unread = kept
 
 
 def _fold_session_ancestry(state: _PrepareState, skipped_generic: list[tuple[str, Path]]) -> None:
@@ -2863,6 +2883,7 @@ def _run_prepare(
     _collect_antigravity_sessions(state, stores.get("antigravity", []), out_dir, out_fd)
     skipped_generic = _collect_generic_sessions(state, stores)
     _collect_inherited_sessions(state)
+    _prune_antigravity_stubs(state)
 
     codex_arch = home / ".codex" / "archived_sessions"
     if codex_arch.is_dir():

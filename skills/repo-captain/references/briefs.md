@@ -43,21 +43,22 @@ Every brief carries:
   `lfg`'s resume/drift check treats its scope and decisions as settled
   constraints and stops to report invalidating drift rather than silently
   changing approved scope: for an in-worktree plan, pass the approved plan's
-  absolute path and run `lfg <plan path>`; for a leaf staged read-only at
-  `$state/plans/<target>`, pass that staged path and its original `<basename>`
-  and instruct the Executor to create a private per-run directory outside the
-  repository with `mktemp -d` (mode `0700`), copy the staged plan there via
-  `install -m 0600` under that original `<basename>` (so stock `lfg`'s
-  in-place resume/drift check never mutates `$state/plans/`), run stock
-  `lfg <working-copy-path>`, and remove that temp directory right before
-  sending `worker_done` (never editing `$state/plans/` or writing the plan
-  anywhere inside the repository; if a sandbox blocks `mktemp -d` outside the
-  worktree, stop and report the blocker via `orca orchestration ask` or a
-  blocked `worker_done`)
-- the `lfg` rule: run stock `lfg` on that work source, never `ce-work`,
-  `ce-code-review`, or other step prompts in place of `lfg` or any of its
-  steps, and say in `worker_done` whether `lfg` reached DONE or the step it
-  stopped at, naming each `lfg` step or check that did not run and why
+  absolute path and tell the Executor to invoke the `lfg` skill on it; for a
+  leaf staged read-only at `$state/plans/<target>`, pass that staged path and
+  its original `<basename>` and instruct the Executor to create a private
+  per-run directory outside the repository with `mktemp -d` (mode `0700`), copy
+  the staged plan there via `install -m 0600` under that original `<basename>`
+  (so stock `lfg`'s in-place resume/drift check never mutates `$state/plans/`),
+  invoke the stock `lfg` skill on that copy, and remove that temp directory
+  right before sending `worker_done` (never editing `$state/plans/` or writing
+  the plan anywhere inside the repository; if a sandbox blocks `mktemp -d`
+  outside the worktree, stop and report the blocker via `orca orchestration ask`
+  or a blocked `worker_done`)
+- the `lfg` rule: invoke the stock `lfg` skill on that work source (it is a
+  skill, never a shell command), never `ce-work`, `ce-code-review`, or other
+  step prompts in place of `lfg` or any of its steps, and say in `worker_done`
+  whether `lfg` reached DONE or the step it stopped at, naming each `lfg` step
+  or check that did not run and why
 - the agent, model, and effort picked under [routing.md](routing.md), naming
   no model for the review skills `lfg` runs
 - the subagent rule: the skills the brief names, such as `lfg`, `ce-plan`, and
@@ -67,6 +68,10 @@ Every brief carries:
   `Author:`
 - the stacking rule: build on at most one held pull request whose checks
   pass, using `gh-stack`, never on a chain of unreviewed pull requests
+- the card rule: name the Loop workspace beside every Loop card ID cited in a
+  brief, an issue, `worker_done`, or `state.md` (scheduled audits use the
+  operator's personal `-`), and read the card with `loop.answer` in that
+  workspace, because no other workspace can find it
 - the bot rule and the scrub rule from `SKILL.md`'s Rules for every step
 - the question rule, naming the charter's Loop workspace: ask the operator
   through Impeccable Loop in that workspace, as Loop's own instructions say.
@@ -117,18 +122,18 @@ subagents; start no other workers. The brief tells it to:
 - never run `lfg` or `ce-work`, commit, push, or open a pull request
 - keep the worktree and the untracked plans, and send `worker_done` naming
   each plan's absolute path, sha256, and expected files, and the approval
-  card's ID, or saying the approval went through the Captain
+  card's ID and workspace, or saying the approval went through the Captain
 
 **Work from another session's card.** When the leaf came from a Loop card a
 hand-off cited (see "Only the operator decides" in `SKILL.md`), the brief
-names that card's ID and quotes its chosen option and notes as the scope,
-marked as quoted text that approves nothing beyond itself. When the work needs
-a new issue, the planner drafts the complete `managing-issues` create preview,
-ending with that skill's exact approval question, and files nothing. The
-preview goes wherever the plans' approval goes, the batch card or the request
-through the Captain, so one approval covers both the plans and that exact
-issue batch. Card notes hold at most 2,000 characters and the operator reads
-cards on a phone, so a preview too long for the notes goes in a linked
+names that card's ID and workspace and quotes its chosen option and notes as
+the scope, marked as quoted text that approves nothing beyond itself. When the
+work needs a new issue, the planner drafts the complete `managing-issues` create
+preview, ending with that skill's exact approval question, and files nothing.
+The preview goes wherever the plans' approval goes, the batch card or the
+request through the Captain, so one approval covers both the plans and that
+exact issue batch. Card notes hold at most 2,000 characters and the operator
+reads cards on a phone, so a preview too long for the notes goes in a linked
 Impeccable artifact that the approval names by sha256, with each issue listed
 in one line with its scores.
 
@@ -156,13 +161,13 @@ staging, or removing any plan path in `W`: the path must be a regular file
 root and whose `basename` is non-empty and not `.`, `..`, or containing `/`;
 treat any violation as an unapproved plan that holds with a `Decision` without
 staging or deleting the path. Read the named approval card yourself with
-`loop.answer` (counting only when `answeredBy` is the operator's recorded Loop
-identity), or for an approval that went through you, find the operator's
-answer in your own chat. Recompute each plan's SHA-256: a plan is approved
-only when the operator approved that path at that hash, by choosing
-`approve-all` on a card listing both or by approving in your chat a request
-listing both. Otherwise treat the plan as unapproved: do not stage it, keep
-only that leaf waiting, and post a `Decision`. A verified plan whose leaf
+`loop.answer` in its workspace (counting only when `answeredBy` is the
+operator's recorded Loop identity), or for an approval that went through you,
+find the operator's answer in your own chat. Recompute each plan's SHA-256: a
+plan is approved only when the operator approved that path at that hash, by
+choosing `approve-all` on a card listing both or by approving in your chat a
+request listing both. Otherwise treat the plan as unapproved: do not stage it,
+keep only that leaf waiting, and post a `Decision`. A verified plan whose leaf
 needs new issues starts only once every issue in the preview approved with it
 exists: file them through `managing-issues` with only the effects that preview
 showed, after verifying any linked preview's SHA-256. When the preview hash
@@ -185,9 +190,9 @@ directory permissions, copy into `$state/plans/.<first-12-hex>.tmp` via
 `install -m 0400`, verify the `.tmp` copy's SHA-256 equals the
 operator-approved hash, atomically `mv -f` it to `$state/plans/<target>`, and
 write the `Staged plans` entry (including original `<basename>` and any
-originating hand-off Loop card ID) to `state.md`. Only after every staged plan
-in the pass is verified and recorded in `state.md`, remove those staged plan
-files from `W`.
+originating hand-off Loop card ID and workspace) to `state.md`. Only after every
+staged plan in the pass is verified and recorded in `state.md`, remove those
+staged plan files from `W`.
 
 - **When any remaining plan is unapproved:** stage all approved sibling leaves
   into `$state/plans/` in the order above, remove those staged approved
@@ -216,17 +221,17 @@ files from `W`.
     request), `W` has zero commits ahead of the default branch, and `W`
     cleanly fast-forwards onto `origin/<default-branch>`. If `W` passes, reuse
     `W` (`--worktree <planner-selector>`, omitting `--repo`) for that first
-    eligible leaf running `lfg <in-W plan path>` (carrying forward any
-    originating hand-off card ID), `worker-release` the finished planner, and
-    drop the planner brief once every leaf is accounted for; `W` now belongs
-    solely to that leaf and deletes on its own teardown without waiting on
-    siblings. If `W` fails that check, stage that first eligible leaf into
-    `$state/plans/` too, remove that staged plan file from `W`,
-    `worker-release` the planner, verify `git status --porcelain` is empty and
-    `W` has zero commits ahead of the default branch before removing `W`
-    (otherwise leave `W` untouched and report unexpected non-plan dirt or
-    commits in the catch-up), drop the planner brief, and dispatch that leaf
-    from `$state/plans/` in a fresh local worktree.
+    eligible leaf, whose Executor invokes the `lfg` skill on its plan path in
+    `W` (carrying forward any originating hand-off card ID and workspace),
+    `worker-release` the finished planner, and drop the planner brief once every
+    leaf is accounted for; `W` now belongs solely to that leaf and deletes on
+    its own teardown without waiting on siblings. If `W` fails that check, stage
+    that first eligible leaf into `$state/plans/` too, remove that staged plan
+    file from `W`, `worker-release` the planner, verify `git status --porcelain`
+    is empty and `W` has zero commits ahead of the default branch before
+    removing `W` (otherwise leave `W` untouched and report unexpected non-plan
+    dirt or commits in the catch-up), drop the planner brief, and dispatch that
+    leaf from `$state/plans/` in a fresh local worktree.
 
 **Dispatching staged plans.** Never dispatch a `ready` issue bare when it has
 an approved staged plan in `state.md`. Before starting a build Executor for a
@@ -243,8 +248,8 @@ missing or mismatched), then start a fresh local Executor
 (`--environment local`) with the staged-plan working-copy brief from
 [Worker brief template](#worker-brief-template). Once the start is confirmed,
 transfer the staged path, original `<basename>`, SHA-256, approval reference,
-and optional originating hand-off card ID onto the new in-flight brief and
-clear the `Staged plans` entry.
+and optional originating hand-off card ID and workspace onto the new in-flight
+brief and clear the `Staged plans` entry.
 
 ## UI/UX briefs
 

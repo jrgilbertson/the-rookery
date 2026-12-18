@@ -22,29 +22,6 @@ from typing import Any
 REPO_ROOT = Path(__file__).resolve().parents[3]
 SCRIPT = REPO_ROOT / "scripts" / "sessions-audit" / "audit_prep.py"
 PROMPT_DOC = REPO_ROOT / "automations" / "sessions-audit.md"
-SYNTHETIC_OWNER_UUID = "00000000-0000-7000-8000-000000000001"
-SYNTHETIC_OWNER_UUID_2 = "00000000-0000-7000-8000-000000000002"
-AUTOMATIONS_README_BOILERPLATE = (
-    "# Automation runs\n\n"
-    "1. Clone the private repository if needed, then run\n"
-    "   `git -C " + "~" + "/.local/state/automation-runs pull --rebase --autostash`.\n"
-    "   Read the owner's Loop identity and Loop workspace mappings recorded in this\n"
-    "   README, plus the slug's decisions and three newest reports across hosts for\n"
-    "   audit context (Loop catch-up queries Loop across all earlier runs rather than\n"
-    "   limiting lookup to those three reports). Give each repository target its own\n"
-    "   `<slug>-<repository name>`. When migrating a live job from a bare slug,\n"
-    "   record that predecessor in the pasted prompt and read its history for this\n"
-    "   target alongside the new slug's. Write new records under the new slug.\n"
-    "2. Mark repeat findings and check whether earlier fixes held. Revisit a\n"
-    "   declined item only with materially new evidence and a deferred item when\n"
-    "   its recorded condition is met.\n"
-    "3. Save each report under `<slug>/runs/YYYY-MM-DD-HHMMSS-[host].md`.\n"
-    "   Use UTC and the short host name (`hostname -s`). Include the window and\n"
-    "   numbered findings with stable titles. Create a new file every time.\n"
-    "4. Commit only the files for this run, pull with rebase and autostash, and\n"
-    "   push.\n"
-    "5. Append each answered finding to `<slug>/decisions.md` once.\n"
-)
 
 
 def run_cli(*args: str) -> dict[str, Any]:
@@ -79,14 +56,7 @@ def test_history_and_query_decisions() -> None:
         runs = slug / "runs"
         runs.mkdir(parents=True)
 
-        (hist / "README.md").write_text(
-            AUTOMATIONS_README_BOILERPLATE
-            + "\n"
-            + f"- Owner Loop identity: `{SYNTHETIC_OWNER_UUID}`\n"
-            + "- Personal Loop workspace: `owner-personal`\n"
-            + "- Repository `acme/widgets` Loop workspace: `acme-team`\n",
-            encoding="utf-8",
-        )
+        (hist / "README.md").write_text("# Automation runs\n\nStorage instructions only.\n", encoding="utf-8")
 
         # Build a large synthetic decisions.md (>120 KB, 300 entries) to verify 100%
         # parsing while stdout stays compact (no raw recorded_loop_card_ids dump).
@@ -120,12 +90,7 @@ def test_history_and_query_decisions() -> None:
         out = root / "out"
         brief = run_cli("history", "--history-dir", str(hist), "--out", str(out))
 
-        assert brief["readme"]["has_owner_identity"] is True
-        assert brief["readme"]["owner_loop_ids"] == [SYNTHETIC_OWNER_UUID]
-        assert brief["readme"]["personal_workspaces"] == ["owner-personal"]
-        assert brief["readme"]["repo_workspaces"] == {"acme/widgets": "acme-team"}
-        assert brief["readme"]["needs_raw_read"] is False, brief["readme"]
-        assert brief["readme"]["readme_path"] == str((hist / "README.md").resolve())
+        assert "readme" not in brief, "history must not report on the history README"
 
         ds = brief["decisions_summary"]
         assert ds["total_parsed"] == 300, f"expected 300, got {ds['total_parsed']}"
@@ -198,100 +163,58 @@ def test_history_and_query_decisions() -> None:
         assert "error" in err_payload
 
 
-def test_readme_layouts_and_raw_fallback() -> None:
+def test_one_line_decision_format() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
+        hist = root / "history"
+        slug = hist / "sessions-audit"
+        slug.mkdir(parents=True)
 
-        # 1. Heading-scoped + 3-column table + storage boilerplate + fenced decoy
-        h1 = root / "h1"
-        (h1 / "sessions-audit" / "runs").mkdir(parents=True)
-        (h1 / "README.md").write_text(
-            AUTOMATIONS_README_BOILERPLATE
-            + "\n## Owner Loop identity\n\n"
-            + f"- `{SYNTHETIC_OWNER_UUID}`\n"
-            + f"- {SYNTHETIC_OWNER_UUID_2}\n\n"
-            + "## Personal Loop workspace\n\n"
-            + "- owner-personal\n\n"
-            + "## Repository Loop workspaces\n\n"
-            + "| Repository | Loop workspace | Notes |\n"
-            + "| --- | --- | --- |\n"
-            + "| `acme/widgets` | `acme-team` | primary repo |\n"
-            + "| acme/gadgets | gadgets-ws | bare tokens |\n\n"
-            + "```markdown\n"
-            + "- Owner Loop identity: `99999999-9999-7999-8999-999999999999`\n"
-            + "- Personal Loop workspace: `decoy-personal`\n"
-            + "| decoy/repo | decoy-ws | ignored |\n"
-            + "```\n",
+        c_declined = "00000000-0000-4000-8000-800000000001"
+        c_first = "00000000-0000-4000-8000-800000000002"
+        c_second = "00000000-0000-4000-8000-800000000003"
+        c_legacy = "00000000-0000-4000-8000-800000000004"
+        (slug / "decisions.md").write_text(
+            "# Decisions\n\n"
+            # Older multi-line entry that shares the file with the one-line format
+            "## 2026-11-20 (runs/2026-11-20-110000-host-a.md)\n\n"
+            "- **Older multi-line finding** (`acme/widgets`)\n"
+            f"  - Loop card: `{c_legacy}`\n"
+            "  - Disposition: accepted\n\n"
+            # Title starts with an outcome word that differs from the recorded outcome
+            "- **Deferred jobs never run**: **declined** (2026-12-14, runs/2026-12-14-110000-host-a.md, "
+            f"Loop card {c_declined}, acme/widgets#12). Reopen only if a job misses two runs.\n"
+            # Two answered cards on one line, outcome words in the title and the closing clause
+            "- **acme/widgets: closed threads reopen**: **deferred** (2026-12-15, runs/2026-12-15-110000-host-a.md, "
+            f"Loop card {c_first}, {c_second}, acme/widgets#13). Reopen once the upstream fix is accepted.\n"
+            # Decided in chat, so there is no card ID
+            "- **Expired sign-in on host-a**: **already-fixed** (2026-12-15, runs/2026-12-15-110000-host-a.md, chat).\n",
             encoding="utf-8",
         )
-        b1 = run_cli("history", "--history-dir", str(h1), "--out", str(root / "o1"))
-        r1 = b1["readme"]
-        assert r1["owner_loop_ids"] == [SYNTHETIC_OWNER_UUID, SYNTHETIC_OWNER_UUID_2], r1
-        assert r1["personal_workspaces"] == ["owner-personal"], r1
-        assert r1["repo_workspaces"] == {"acme/widgets": "acme-team", "acme/gadgets": "gadgets-ws"}, r1
-        assert r1["needs_raw_read"] is False, r1
-        assert r1["readme_path"] == str((h1 / "README.md").resolve())
 
-        # 2. Key-value table layout
-        h2 = root / "h2"
-        (h2 / "sessions-audit" / "runs").mkdir(parents=True)
-        (h2 / "README.md").write_text(
-            "# Automation runs\n\n"
-            "| Setting | Value |\n"
-            "| --- | --- |\n"
-            f"| Owner Loop identity | `{SYNTHETIC_OWNER_UUID}` |\n"
-            "| Personal Loop workspace | `owner-personal` |\n"
-            "| Repository `acme/widgets` workspace | `acme-team` |\n",
-            encoding="utf-8",
-        )
-        b2 = run_cli("history", "--history-dir", str(h2), "--out", str(root / "o2"))
-        r2 = b2["readme"]
-        assert r2["owner_loop_ids"] == [SYNTHETIC_OWNER_UUID], r2
-        assert r2["personal_workspaces"] == ["owner-personal"], r2
-        assert r2["repo_workspaces"] == {"acme/widgets": "acme-team"}, r2
-        assert r2["needs_raw_read"] is False, r2
+        brief = run_cli("history", "--history-dir", str(hist), "--out", str(root / "out"))
+        ds = brief["decisions_summary"]
+        assert ds["needs_raw_decisions_read"] is False, ds
+        assert ds["total_parsed"] == 4, ds
+        assert ds["by_disposition"] == {"accepted": 1, "declined": 1, "deferred": 1, "already-fixed": 1}, ds
 
-        # 3. Partial-category README (personal parses, repo uses unrecognized prose)
-        h3 = root / "h3"
-        (h3 / "sessions-audit" / "runs").mkdir(parents=True)
-        (h3 / "README.md").write_text(
-            "# Automation runs\n\n"
-            f"- Owner Loop identity: `{SYNTHETIC_OWNER_UUID}`\n"
-            "- Personal Loop workspace: `owner-personal`\n"
-            "- Repository workspaces are stored in the team handbook.\n",
-            encoding="utf-8",
-        )
-        b3 = run_cli("history", "--history-dir", str(h3), "--out", str(root / "o3"))
-        r3 = b3["readme"]
-        assert r3["personal_workspaces"] == ["owner-personal"], r3
-        assert r3["repo_workspaces"] == {}, r3
-        assert r3["needs_raw_read"] is True, r3
-        assert r3["readme_path"] == str((h3 / "README.md").resolve())
+        index = json.loads(Path(ds["full_index_path"]).read_text(encoding="utf-8"))
+        assert index["recorded_loop_card_ids"] == [c_declined, c_first, c_second, c_legacy], index
+        records = {r["title"]: r for r in index["records"]}
+        for title, disposition, date, run_timestamp, card_ids in (
+            ("Deferred jobs never run", "declined", "2026-12-14", "2026-12-14-110000", [c_declined]),
+            ("acme/widgets: closed threads reopen", "deferred", "2026-12-15", "2026-12-15-110000", [c_first, c_second]),
+            ("Expired sign-in on host-a", "already-fixed", "2026-12-15", "2026-12-15-110000", []),
+        ):
+            rec = records[title]
+            assert rec["disposition"] == disposition, rec
+            assert rec["date"] == date, rec
+            assert rec["run_timestamp"] == run_timestamp, rec
+            assert sorted(rec["loop_card_ids"]) == card_ids, rec
 
-        # 4. Mixed-format README (1 recognized repo + 1 unrecognized mapping-bearing line)
-        h4 = root / "h4"
-        (h4 / "sessions-audit" / "runs").mkdir(parents=True)
-        (h4 / "README.md").write_text(
-            "# Automation runs\n\n"
-            f"- Owner Loop identity: `{SYNTHETIC_OWNER_UUID}`\n"
-            "- Personal Loop workspace: `owner-personal`\n"
-            "- Repository `acme/widgets` Loop workspace: `acme-team`\n"
-            "- Secondary repo workspace: configured via external vault\n",
-            encoding="utf-8",
-        )
-        b4 = run_cli("history", "--history-dir", str(h4), "--out", str(root / "o4"))
-        r4 = b4["readme"]
-        assert r4["repo_workspaces"] == {"acme/widgets": "acme-team"}, r4
-        assert r4["needs_raw_read"] is True, r4
-        assert r4["readme_path"] == str((h4 / "README.md").resolve())
-
-        # 5. Missing README sets missing: true and needs_raw_read: false
-        h5 = root / "h5"
-        (h5 / "sessions-audit" / "runs").mkdir(parents=True)
-        b5 = run_cli("history", "--history-dir", str(h5), "--out", str(root / "o5"))
-        r5 = b5["readme"]
-        assert r5.get("missing") is True, r5
-        assert r5["needs_raw_read"] is False, r5
+        # The owner's reopen condition stays searchable for later runs.
+        reopen = run_cli("query-decisions", "--index", ds["full_index_path"], "--query", "misses two runs")
+        assert [m["title"] for m in reopen["matches"]] == ["Deferred jobs never run"], reopen
 
 
 def test_decisions_subbullets_dispositions_and_reopen_guards() -> None:
@@ -300,12 +223,6 @@ def test_decisions_subbullets_dispositions_and_reopen_guards() -> None:
         hist = root / "history"
         slug = hist / "sessions-audit"
         (slug / "runs").mkdir(parents=True)
-        (hist / "README.md").write_text(
-            f"- Owner Loop identity: `{SYNTHETIC_OWNER_UUID}`\n"
-            "- Personal Loop workspace: `owner-personal`\n"
-            "- Repository `acme/widgets` Loop workspace: `acme-team`\n",
-            encoding="utf-8",
-        )
 
         card_tight = "00000000-0000-4000-8000-100000000001"
         card_loose = "00000000-0000-4000-8000-100000000002"
@@ -401,12 +318,6 @@ def test_report_summary_host_drift_and_unclipped_unread() -> None:
         hist = root / "history"
         runs = hist / "sessions-audit" / "runs"
         runs.mkdir(parents=True)
-        (hist / "README.md").write_text(
-            f"- Owner Loop identity: `{SYNTHETIC_OWNER_UUID}`\n"
-            "- Personal Loop workspace: `owner-personal`\n"
-            "- Repository `acme/widgets` Loop workspace: `acme-team`\n",
-            encoding="utf-8",
-        )
 
         long_path = (
             "/var/archive/synthetic-host-store/deeply/nested/workspace/segment-alpha/"
@@ -1050,12 +961,6 @@ def test_source_readonly_and_output_confinement() -> None:
         root = Path(tmp)
         hist = root / "ro_history"
         (hist / "sessions-audit" / "runs").mkdir(parents=True)
-        (hist / "README.md").write_text(
-            f"- Owner Loop identity: `{SYNTHETIC_OWNER_UUID}`\n"
-            "- Personal Loop workspace: `owner-personal`\n"
-            "- Repository `acme/widgets` Loop workspace: `acme-team`\n",
-            encoding="utf-8",
-        )
         (hist / "sessions-audit" / "decisions.md").write_text(
             "- **Item 1**: **accepted** (Loop card `00000000-0000-4000-8000-000000000010`).\n",
             encoding="utf-8",
@@ -1196,7 +1101,6 @@ def test_sessions_audit_prompt_contracts() -> None:
         )
 
     # 6. Raw/full-artifact fallbacks
-    assert "readme.needs_raw_read" in text and "readme.repo_workspaces" in text
     assert "decisions_summary.needs_raw_decisions_read" in s1
     assert "needs_raw_report_read" in s1 and "unread_truncated" in s1
     assert "reopen_guards_truncated" in s1
@@ -1207,6 +1111,25 @@ def test_sessions_audit_prompt_contracts() -> None:
     assert "mktemp -d" in (s2 + s3), "Steps 2-3 must specify mktemp -d for paired worker scratch dir"
     assert "remove" in s5.lower() and "[scratch dir]" in s5, "Step 5 must clean up paired worker scratch dir"
     assert "remove" in s7.lower() and "[scratch dir]" in s7, "Step 7 must clean up primary scratch dir after publish"
+
+    # 8. Stock Loop: every card in the personal workspace, no custom trust or mapping rules
+    for legacy in (
+        "readme.needs_raw_read",
+        "readme.repo_workspaces",
+        "include_evidence",
+        "question_key_prefix",
+        "setup_status",
+        "answeredBy",
+    ):
+        assert legacy not in text, f"prompt must use stock Loop behavior; found {legacy!r}"
+    for boundary in (
+        'pass `workspace: "-"` on every `loop.post`, `loop.list`, and `loop.answer` call',
+        "the UTC run timestamp; omit `repo`",
+        "following every cursor",
+        "citing the Loop card ID and its workspace `-`",
+        "append one line to `decisions.md`",
+    ):
+        assert boundary in text, f"prompt missing stock Loop boundary {boundary!r}"
 
 
 def test_review_regressions_multiharness_exclusion_and_resilience() -> None:
@@ -1383,12 +1306,6 @@ def test_cli_help_and_decisions_multiformat_and_raw_fallback() -> None:
         hist = root / "hist_multi"
         slug = hist / "sessions-audit"
         (slug / "runs").mkdir(parents=True)
-        (hist / "README.md").write_text(
-            f"- Owner Loop identity: `{SYNTHETIC_OWNER_UUID}`\n"
-            "- Personal Loop workspace: `owner-personal`\n"
-            "- Repository `acme/widgets` Loop workspace: `acme-team`\n",
-            encoding="utf-8",
-        )
         c_num1 = "00000000-0000-4000-8000-300000000001"
         c_num2 = "00000000-0000-4000-8000-300000000002"
         c_tbl1 = "00000000-0000-4000-8000-300000000003"
@@ -1452,12 +1369,6 @@ def test_cli_help_and_decisions_multiformat_and_raw_fallback() -> None:
         hist_raw = root / "hist_raw"
         slug_raw = hist_raw / "sessions-audit"
         (slug_raw / "runs").mkdir(parents=True)
-        (hist_raw / "README.md").write_text(
-            f"- Owner Loop identity: `{SYNTHETIC_OWNER_UUID}`\n"
-            "- Personal Loop workspace: `owner-personal`\n"
-            "- Repository `acme/widgets` Loop workspace: `acme-team`\n",
-            encoding="utf-8",
-        )
         c_dropped = "00000000-0000-4000-8000-400000000099"
         (slug_raw / "decisions.md").write_text(
             "# Decisions\n\n"
@@ -1483,22 +1394,12 @@ def test_pr_review_hardening_regressions() -> None:
         (unrelated_out / "README.txt").write_text("unrelated file", encoding="utf-8")
         hist = root / "hist"
         (hist / "sessions-audit" / "runs").mkdir(parents=True)
-        ws_uuid = "00000000-0000-4000-8000-555555555555"
-        owner_uuid_2 = "00000000-0000-4000-8000-666666666666"
-        (hist / "README.md").write_text(
-            "| Setting | Value |\n"
-            "| --- | --- |\n"
-            f"| Owner Loop identity | `{SYNTHETIC_OWNER_UUID}` |\n"
-            f"| Owner's personal workspace | `owner-personal` ({ws_uuid}) |\n"
-            "| `acme/widgets` | `acme-team` |\n",
-            encoding="utf-8",
-        )
         refused = run_cli_raw("history", "--history-dir", str(hist), "--out", str(unrelated_out))
         assert refused.returncode != 0 and "error" in json.loads(refused.stdout)
         assert stat.S_IMODE(unrelated_out.stat().st_mode) == 0o755, oct(unrelated_out.stat().st_mode)
 
-        # 2. README workspace UUIDs stay out of owner_loop_ids; explicit Disposition beats bold rationale;
-        #    unindented card-ID after blank line sets needs_raw_decisions_read; table data row with check/time kept.
+        # 2. Explicit Disposition beats bold rationale; unindented card-ID after blank line
+        #    sets needs_raw_decisions_read; table data row with check/time kept.
         card_rationale = "00000000-0000-4000-8000-700000000001"
         card_unindented = "00000000-0000-4000-8000-700000000002"
         (hist / "sessions-audit" / "decisions.md").write_text(
@@ -1527,26 +1428,11 @@ def test_pr_review_hardening_regressions() -> None:
             encoding="utf-8",
         )
         brief = run_cli("history", "--history-dir", str(hist), "--out", str(root / "out_h"))
-        assert brief["readme"]["owner_loop_ids"] == [SYNTHETIC_OWNER_UUID], brief["readme"]
-        assert ws_uuid not in brief["readme"]["owner_loop_ids"], brief["readme"]
         assert brief["decisions_summary"]["by_disposition"].get("declined") == 2, brief["decisions_summary"]
         assert brief["decisions_summary"]["needs_raw_decisions_read"] is True, brief["decisions_summary"]
         assert brief["decisions_summary"]["unparsed_uuid_count"] == 1, brief["decisions_summary"]
         rep = brief["newest_reports"][0]
         assert any("/logs/check.jsonl" in u for u in rep["unread_mentions"]), rep["unread_mentions"]
-
-        # Multi-UUID owner identity line in README must trigger needs_raw_read
-        hist_multi_uid = root / "hist_multi_uid"
-        (hist_multi_uid / "sessions-audit" / "runs").mkdir(parents=True)
-        (hist_multi_uid / "README.md").write_text(
-            "## Owner identity\n"
-            f"- Primary `{SYNTHETIC_OWNER_UUID}` and secondary `{owner_uuid_2}`\n"
-            "- Personal Loop workspace: `owner-personal`\n"
-            "- Repository `acme/widgets` Loop workspace: `acme-team`\n",
-            encoding="utf-8",
-        )
-        b_multi = run_cli("history", "--history-dir", str(hist_multi_uid), "--out", str(root / "out_muid"))
-        assert b_multi["readme"]["needs_raw_read"] is True, b_multi["readme"]
 
         # 3. Malformed rows (message: ["legacy"], non-string content, null in full log),
         #    malformed-only current + inherited JSONL, post-until untimed Cursor exclusion,
@@ -2110,7 +1996,7 @@ def test_drift_subcommand_removed() -> None:
 def main() -> int:
     tests = [
         test_history_and_query_decisions,
-        test_readme_layouts_and_raw_fallback,
+        test_one_line_decision_format,
         test_decisions_subbullets_dispositions_and_reopen_guards,
         test_report_summary_host_drift_and_unclipped_unread,
         test_prepare_window_slicing_folding_journal_and_signal_bundling,

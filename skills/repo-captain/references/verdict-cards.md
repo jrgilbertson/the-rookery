@@ -89,10 +89,11 @@ Without a recorded Loop identity, ask once in the Captain's chat for it and
 record it in the operator's words; meanwhile take verdicts only from chat and
 GitHub. A chat verdict needs an explicit choice for this exact review.
 
-Immediately before posting, reread the answer, the hold and the trusted
-comments. A newer operator verdict wins, and a matching verdict already on
-GitHub is used as it stands. Before transcribing `merge`, check the base
-branch's full timeline since the review: any retarget needs a fresh hold
+Immediately before posting, reread the answer with `loop.answer` (it must still
+be the card's current answer, with the operator's `answeredBy`), the hold and
+the trusted comments. A newer operator verdict wins, and a matching verdict
+already on GitHub is used as it stands. Before transcribing `merge`, check the
+base branch's full timeline since the review: any retarget needs a fresh hold
 unless the reviewed parent merged into the new base.
 
 Post the contract's three-line `Verdict:` comment with `merge` or `request

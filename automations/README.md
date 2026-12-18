@@ -109,9 +109,10 @@ Loop wakes the audit's chat on an answer; on Linux the key also ends with that
 chat's ID (see [Loop answers on Linux](../MACHINE-SETUP.md#loop-answers-on-linux)).
 A wake can still be missed, for example when a scheduled run's chat has ended,
 so each run starts by listing the job's cards with `loop.list` and its `from`,
-following every cursor because a page holds 50 cards, oldest first. It reads each
-answered card whose ID is not in `decisions.md` with `loop.answer` and acts on it
-before new audit work.
+following every cursor because a page holds 50 cards, oldest first. It keeps the
+cards whose key starts with `<history slug>:`, because two long slugs can share
+a sender. Of those, it reads each answered card whose ID is not in `decisions.md`
+with `loop.answer` and acts on it before new audit work.
 
 Hand accepted repository work to the owning repository's Captain before
 recording the decision. Cite the Loop card ID and its workspace, `-`, because a

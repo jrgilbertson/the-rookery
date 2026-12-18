@@ -34,7 +34,7 @@ Use Phase 2 only to gather data. Follow its query order, strategy metrics, and o
 
 Sync <private history repository> at ~/.local/state/automation-runs using its README. Stop if sync fails. Read <target slug>/decisions.md and that slug's three newest reports across hosts.
 Loop cards for this job live in the owner's personal workspace: pass workspace: "-" on every loop.post, loop.list, and loop.answer call.
-Before new work, list this job's cards with loop.list (from is <target slug> cut to 40 characters), following every cursor because pages run oldest first, read each answered card whose ID is not in decisions.md with loop.answer, and act on it as below.
+Before new work, list this job's cards with loop.list (from is <target slug> cut to 40 characters), following every cursor because pages run oldest first, keep the cards whose key starts with <target slug>:, read each answered card whose ID is not in decisions.md with loop.answer, and act on it as below.
 Cover UTC [last saved scheduled end, run time minus 15 minutes). Look past manual reports for that start. If no scheduled report exists, start 24 hours before this window's end.
 Exclude internal and test traffic with <external-traffic filter>. Skip sources that cannot apply it. If none can measure external activity, report the gap in chat and stop.
 

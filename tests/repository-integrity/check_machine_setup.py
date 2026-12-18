@@ -16,6 +16,7 @@ DOCUMENT = (REPOSITORY / "MACHINE-SETUP.md").read_text()
 SCRIPT = REPOSITORY / "scripts/check-machine-setup.py"
 HEADER = "x-posthog-mcp-consumer"
 HEADERS = {HEADER: "plugin-learn"}
+MACOS_ORCA = "Library/Application Support/orca"
 TEXT_TO_CAD_INSTALL = "curl -fsSL https://texttocad.dev/install.sh | sh"
 # Keep the shipped Codex examples intact and omit servers outside this fixture.
 CODEX_SECTION = DOCUMENT.split("## Codex MCP servers\n", 1)[1].split("\n## ", 1)[0]
@@ -459,9 +460,9 @@ class MachineSetupTest(unittest.TestCase):
             MANIFEST + "\n```bash\n" + "\n".join(lines) + "\n```\n"
         )
 
-    def write_orca_profile(self, profile_id, servers, *, registered=True):
+    def write_orca_profile(self, profile_id, servers, *, registered=True, orca=".config/orca"):
         """Create an Orca Claude profile; ``servers=None`` leaves out its .claude.json."""
-        profile = self.root / ".config/orca/claude-profiles" / profile_id
+        profile = self.root / orca / "claude-profiles" / profile_id
         (profile / "home").mkdir(parents=True)
         if registered:
             (profile / "profile.json").write_text("{}")
@@ -501,6 +502,40 @@ class MachineSetupTest(unittest.TestCase):
                 "Missing Claude Code MCP server (Orca profile dddddddd): livekit-cloud",
                 "Missing Claude Code MCP server (Orca profile dddddddd): livekit-docs",
             )),
+        )
+
+    def write_impeccable_mcp_manifest(self):
+        [line] = [line for line in DOCUMENT.splitlines()
+                  if line.startswith("claude mcp add --scope user --transport stdio impeccable ")]
+        (self.root / "MACHINE-SETUP.md").write_text(MANIFEST + "\n```bash\n" + line + "\n```\n")
+        (self.root / ".claude.json").write_text(json.dumps({"mcpServers": {"impeccable": {}}}))
+
+    def test_impeccable_mcp_server_in_profiles_in_both_orca_locations(self):
+        self.write_impeccable_mcp_manifest()
+        self.write_orca_profile("aaaaaaaa-0000-0000-0000-000000000001", ["impeccable"])
+        self.write_orca_profile("bbbbbbbb-0000-0000-0000-000000000002", ["impeccable"], orca=MACOS_ORCA)
+        with self.subTest(registered="all"):
+            self.check_machine()
+        self.write_orca_profile("cccccccc-0000-0000-0000-000000000003", [])
+        self.write_orca_profile("dddddddd-0000-0000-0000-000000000004", [], orca=MACOS_ORCA)
+        with self.subTest(registered="some"):
+            self.check_machine(
+                expected_error="\n".join((
+                    "Missing Claude Code MCP server (Orca profile cccccccc): impeccable",
+                    "Missing Claude Code MCP server (Orca profile dddddddd): impeccable",
+                )),
+            )
+
+    def test_macos_orca_profiles_without_home_or_registration(self):
+        self.write_impeccable_mcp_manifest()
+        unstarted = self.root / MACOS_ORCA / "claude-profiles/aaaaaaaa-0000-0000-0000-000000000001"
+        unstarted.mkdir(parents=True)
+        (unstarted / "profile.json").write_text("{}")
+        self.write_orca_profile(
+            "bbbbbbbb-0000-0000-0000-000000000002", [], registered=False, orca=MACOS_ORCA,
+        )
+        self.check_machine(
+            expected_error="Missing Claude Code MCP server (Orca profile aaaaaaaa): impeccable",
         )
 
     def test_missing_gh_extension(self):

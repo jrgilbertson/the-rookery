@@ -226,7 +226,8 @@ expected_claude_mcp = {args[1] for args in documented("claude mcp add --scope us
 # holds profile.json) as CLAUDE_CONFIG_DIR, so each home has its own user MCP servers.
 claude_homes = [(home, "Claude Code MCP server")] + [
     (profile.parent / "home", f"Claude Code MCP server (Orca profile {profile.parent.name[:8]})")
-    for profile in sorted(home.glob(".config/orca/claude-profiles/*/profile.json"))
+    for orca in (".config/orca", "Library/Application Support/orca")  # Linux, macOS
+    for profile in sorted(home.glob(f"{orca}/claude-profiles/*/profile.json"))
     if profile.is_file()
 ]
 for claude_home, label in claude_homes:

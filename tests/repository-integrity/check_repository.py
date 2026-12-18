@@ -123,6 +123,7 @@ def check_home_paths(repository: Path) -> None:
     local_path = "~" + "/.local"
     cursor_path = "~" + "/.cursor/rules/global-agents.mdc"
     impeccable_skill_path = "~" + "/.agents/skills/impeccable"
+    impeccable_launcher_path = "~" + "/.agents/skills/impeccable/scripts/impeccable"
     playwright_skill_path = "~" + "/.claude/skills/playwright-cli"
     playwright_dir = "~" + "/.playwright"
     playwright_config_path = "~" + "/.playwright/cli.config.json"
@@ -140,6 +141,7 @@ def check_home_paths(repository: Path) -> None:
         local_path,
         cursor_path,
         impeccable_skill_path,
+        impeccable_launcher_path,
         playwright_skill_path,
         playwright_dir,
         playwright_config_path,

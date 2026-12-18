@@ -360,7 +360,15 @@ claude mcp add --scope user --transport http livekit-cloud https://api.livekit.c
 claude mcp add --scope user --transport http livekit-docs https://docs.livekit.io/mcp
 claude mcp add --scope user --transport stdio shadcn -- npx shadcn@latest mcp
 claude mcp add --scope user --transport stdio gemini-docs -- uvx --from git+https://github.com/philschmid/gemini-api-docs-mcp gemini-docs-mcp
+claude mcp add --scope user --transport stdio impeccable -- ~/.agents/skills/impeccable/scripts/impeccable mcp
 ```
+
+Impeccable may already have registered its own server. The last command then
+reports that `impeccable` exists and changes nothing.
+
+Each Orca Claude profile has its own configuration and needs these servers too.
+Run the same commands with `CLAUDE_CONFIG_DIR` set to the profile's `home`
+directory.
 
 ## Codex MCP servers
 
@@ -445,12 +453,13 @@ exits with status 1. It checks that:
   in Codex and Antigravity, enabled; Codex's PostHog `x-posthog-mcp-consumer`
   header and Antigravity's documented MCP headers (including PostHog's
   `x-posthog-mcp-consumer` header) match the documented settings. Claude Code
-  servers are also checked in each registered Orca Claude profile: a directory under `.config/orca/claude-profiles` in your
-  home directory that holds `profile.json`. Orca runs Claude Code with that
-  directory's `home` as its configuration directory, so the check reads
-  `home/.claude.json` there and names the profile by the first 8 characters of
-  its directory name. The check reads the configuration without starting
-  servers.
+  servers are also checked in each registered Orca Claude profile: a directory
+  that holds `profile.json` under `.config/orca/claude-profiles` (Linux) or
+  `Library/Application Support/orca/claude-profiles` (macOS) in your home
+  directory. Orca runs Claude Code with that directory's `home` as its
+  configuration directory, so the check reads `home/.claude.json` there and
+  names the profile by the first 8 characters of its directory name. The check
+  reads the configuration without starting servers.
 - Every listed `gh` extension (such as `github/gh-stack`) is installed.
 
 What the script leaves out:

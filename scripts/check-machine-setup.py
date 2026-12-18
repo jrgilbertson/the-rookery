@@ -7,6 +7,7 @@ from pathlib import Path
 import shlex
 import shutil
 import subprocess
+import sys
 
 home = Path.home()
 # Prefer the working directory's manifest so fixtures can supply their own.
@@ -23,24 +24,11 @@ def documented(prefix):
 text_to_cad = any(line.startswith("curl -fsSL https://texttocad.dev/install.sh |") for line in lines)
 text_to_cad_plugins = {"text-to-cad@earthtojake"} if text_to_cad else set()
 
-def playwright_output_dir(args):
-    value = None
-    for i, arg in enumerate(args):
-        if arg == "--output-dir":
-            value = args[i + 1] if i + 1 < len(args) else None
-        elif arg.startswith("--output-dir="):
-            value = arg.partition("=")[2]
-    return value
-
 def codex_mcp_errors(servers):
     enabled = {s["name"]: s["transport"] for s in servers if s["enabled"]}
-    for name, *setup in sorted(documented("codex mcp add ")):
+    for name, *_ in sorted(documented("codex mcp add ")):
         if name not in enabled:
             yield f"Missing Codex MCP server: {name}"
-        elif name == "playwright":
-            expected = playwright_output_dir(setup)
-            if not expected or playwright_output_dir(enabled[name].get("args") or []) != expected:
-                yield f"Codex MCP server {name}: expected --output-dir {expected}"
         elif name == "posthog":
             header = "x-posthog-mcp-consumer"
             [[expected]] = documented(f"http_headers.{header} = ")
@@ -184,7 +172,7 @@ expected_skills = {name for args in documented("npx skills add ")
 locked_skills = set(skill_lock.get("skills", {}))
 report("skill", expected_skills, locked_skills, show_extra=True)
 
-skills_to_check = (expected_skills & locked_skills) | {"impeccable"}
+skills_to_check = (expected_skills & locked_skills) | {"impeccable", "playwright-cli"}
 for harness, skill_dir in (("Codex/Antigravity", ".agents/skills"), ("Claude Code", ".claude/skills")):
     present = {name for name in skills_to_check
                if (home / skill_dir / name / "SKILL.md").is_file()}
@@ -214,6 +202,14 @@ for server in ("typescript-language-server", "pyright-langserver"):
     if not shutil.which(server):
         drift(f"Missing language server: {server}")
 
+if not shutil.which("playwright-cli"):
+    drift("Missing Playwright CLI: playwright-cli")
+# On macOS the CLI uses the installed Google Chrome, so only Linux needs the config file.
+if sys.platform == "linux":
+    playwright_config = config_json(home / ".playwright/cli.config.json")
+    if (playwright_config.get("browser") or {}).get("browserName") != "chromium":
+        drift("Playwright CLI: expected browserName chromium in .playwright/cli.config.json")
+
 claude_ce = claude_user_plugins.get("compound-engineering@compound-engineering-plugin")
 agy_ce = agy_enabled_plugins.get("compound-engineering")
 if claude_ce and agy_ce:
@@ -230,7 +226,8 @@ expected_claude_mcp = {args[1] for args in documented("claude mcp add --scope us
 # holds profile.json) as CLAUDE_CONFIG_DIR, so each home has its own user MCP servers.
 claude_homes = [(home, "Claude Code MCP server")] + [
     (profile.parent / "home", f"Claude Code MCP server (Orca profile {profile.parent.name[:8]})")
-    for profile in sorted(home.glob(".config/orca/claude-profiles/*/profile.json"))
+    for orca in (".config/orca", "Library/Application Support/orca")
+    for profile in sorted(home.glob(f"{orca}/claude-profiles/*/profile.json"))
     if profile.is_file()
 ]
 for claude_home, label in claude_homes:

@@ -247,6 +247,40 @@ report when it fails. Set `DO_NOT_TRACK=1` for one run
 On Linux, `cad` needs the system OpenGL library, `libGL.so.1`. On Debian and
 Ubuntu, install the `libgl1` package.
 
+## Playwright CLI
+
+Agents drive a browser through Microsoft's
+[Playwright CLI](https://github.com/microsoft/playwright-cli) and the skill that
+ships with it, not through Playwright MCP, so no harness loads browser tool
+schemas into every session.
+
+On Linux, install the CLI and its own Chromium. The config file makes Chromium
+the default; without it, `playwright-cli open` looks for Google Chrome and
+fails. Ubuntu may also need the
+[AppArmor profile](#linux-headless-chromium-apparmor).
+
+```bash
+npm install -g --prefix ~/.local @playwright/cli@latest
+playwright-cli install-browser chromium
+mkdir -p ~/.playwright
+echo '{"browser": {"browserName": "chromium"}}' > ~/.playwright/cli.config.json
+```
+
+On macOS, the CLI uses the installed Google Chrome, so it needs no config file:
+
+```bash
+npm install -g @playwright/cli@latest
+```
+
+On both, install the skill once for Codex and Antigravity, and link Claude Code
+to the same copy. After updating the CLI, run the first command again so the
+skill matches it:
+
+```bash
+playwright-cli install --skills=agents --global
+ln -sfn ../../.agents/skills/playwright-cli ~/.claude/skills/playwright-cli
+```
+
 ## Claude Code plugins
 
 Add the Compound Engineering marketplace. The official marketplace is built
@@ -255,7 +289,6 @@ into Claude Code. These commands install the plugins in user scope.
 ```bash
 claude plugin marketplace add EveryInc/compound-engineering-plugin
 claude plugin install compound-engineering@compound-engineering-plugin
-claude plugin install playwright@claude-plugins-official
 claude plugin install pyright-lsp@claude-plugins-official
 claude plugin install security-guidance@claude-plugins-official
 claude plugin install supabase@claude-plugins-official
@@ -327,7 +360,15 @@ claude mcp add --scope user --transport http livekit-cloud https://api.livekit.c
 claude mcp add --scope user --transport http livekit-docs https://docs.livekit.io/mcp
 claude mcp add --scope user --transport stdio shadcn -- npx shadcn@latest mcp
 claude mcp add --scope user --transport stdio gemini-docs -- uvx --from git+https://github.com/philschmid/gemini-api-docs-mcp gemini-docs-mcp
+claude mcp add --scope user --transport stdio impeccable -- ~/.agents/skills/impeccable/scripts/impeccable mcp
 ```
+
+Impeccable may already have registered its own server. The last command then
+reports that `impeccable` exists and changes nothing.
+
+Each Orca Claude profile has its own configuration and needs these servers too.
+Run the same commands with `CLAUDE_CONFIG_DIR` set to the profile's `home`
+directory.
 
 ## Codex MCP servers
 
@@ -344,11 +385,7 @@ codex mcp add posthog --url https://mcp.posthog.com/mcp
 codex mcp add shadcn -- npx shadcn@latest mcp
 codex mcp add lennysdata --url https://mcp.lennysdata.com/mcp
 codex mcp add openaiDeveloperDocs --url https://developers.openai.com/mcp
-codex mcp add playwright -- npx @playwright/mcp@latest --output-dir /tmp/playwright-mcp
 ```
-
-Passing `--output-dir /tmp/playwright-mcp` keeps Playwright MCP screenshots and
-console logs out of repository working trees.
 
 `codex mcp add` has no `--header` flag, so after adding `posthog` (and signing
 in via OAuth), add the static consumer header under `[mcp_servers.posthog]` in
@@ -406,27 +443,29 @@ the machine matches this manifest. Any line it prints is drift, and it then
 exits with status 1. It checks that:
 
 - Every listed skill is in the skills CLI lock, with no unlisted skills managed by the skills CLI.
-- `SKILL.md` exists in the shared `.agents/skills` (Codex and Antigravity) and `.claude/skills` (Claude Code) global skill directories for each listed locked skill and for Impeccable.
+- `SKILL.md` exists in the shared `.agents/skills` (Codex and Antigravity) and `.claude/skills` (Claude Code) global skill directories for each listed locked skill, for Impeccable, and for Playwright CLI.
 - Every listed Claude Code user plugin is enabled, with no extra enabled Claude Code user plugins (built-in `@builtin` plugins are ignored).
 - Every listed Codex plugin and Antigravity's `compound-engineering` plugin are enabled, and Antigravity's `compound-engineering` version matches Claude Code's installed version.
 - When the text-to-cad installer is listed, its plugin is enabled in Claude Code, Codex, and Antigravity.
 - `typescript-language-server` and `pyright-langserver` are on `PATH`.
+- `playwright-cli` is on `PATH` and, on Linux only, `.playwright/cli.config.json` in your home directory sets `browser.browserName` to `chromium`.
 - Every listed Claude Code, Codex, and Antigravity MCP server is registered and,
-  in Codex and Antigravity, enabled; Codex's Playwright `--output-dir` and
-  PostHog `x-posthog-mcp-consumer` header, and Antigravity's documented MCP
-  headers (including PostHog's `x-posthog-mcp-consumer` header), match the
-  documented settings. Claude Code servers are also checked in each registered
-  Orca Claude profile: a directory under `.config/orca/claude-profiles` in your
-  home directory that holds `profile.json`. Orca runs Claude Code with that
-  directory's `home` as its configuration directory, so the check reads
-  `home/.claude.json` there and names the profile by the first 8 characters of
-  its directory name. The check reads the configuration without starting
-  servers.
+  in Codex and Antigravity, enabled; Codex's PostHog `x-posthog-mcp-consumer`
+  header and Antigravity's documented MCP headers (including PostHog's
+  `x-posthog-mcp-consumer` header) match the documented settings. Claude Code
+  servers are also checked in each registered Orca Claude profile: a directory
+  that holds `profile.json` under `.config/orca/claude-profiles` (Linux) or
+  `Library/Application Support/orca/claude-profiles` (macOS) in your home
+  directory. Orca runs Claude Code with that directory's `home` as its
+  configuration directory, so the check reads `home/.claude.json` there and
+  names the profile by the first 8 characters of its directory name. The check
+  reads the configuration without starting servers.
 - Every listed `gh` extension (such as `github/gh-stack`) is installed.
 
 What the script leaves out:
 
 - Global agent instructions and shell environment variables (such as `GH_PROMPT_DISABLED`) are not checked.
+- The script does not check that Playwright CLI's Chromium is installed.
 - Extra Codex plugins, Codex MCP servers, Antigravity plugins, Antigravity MCP servers, and `gh` extensions are allowed because they can come from the harness or local configuration.
 
 ```bash

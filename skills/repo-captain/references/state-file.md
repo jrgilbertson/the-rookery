@@ -26,9 +26,9 @@ rewrite it from live facts and the surviving records.
   `Staged plans` or `In-flight briefs` record references it).
 - **In-flight briefs and amendments**, each recording the worker's branch or
   worktree or Orca dispatch ID, the merge-order prerequisite its pull request
-  waits on, if any, the condition a released worker waits on, if any, the
-  originating hand-off Loop card ID and workspace when the work came from a
-  card another session cited, the staged plan path, original `<basename>`,
+  waits on, if any, the condition a released or held worker waits on, if any,
+  the originating hand-off Loop card ID and workspace when the work came from
+  a card another session cited, the staged plan path, original `<basename>`,
   verified SHA-256, and approval reference when built from `$state/plans/`, and
   a quality bounce, kept across head changes until the pull request is held or
   closed. Before any Step 4 mechanical retry (`--retry-of`), bounce, or rework

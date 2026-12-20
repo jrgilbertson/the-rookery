@@ -122,6 +122,15 @@ SELF_OR_RETRO_MARKERS = (
     "Paired-Host Sessions Audit",
     "Look back over an agent session in this repo",
 )
+SELF_OR_RETRO_MARKERS_LOWER = tuple(m.lower() for m in SELF_OR_RETRO_MARKERS)
+PAIRED_AUDIT_HEADER_RE = re.compile(
+    r"(?:^(?:\[orca-worker(?:\s+[^\]]+)?\]\s*)?(?:#+\s*)?|\s#+\s+)"
+    r"(?:"
+    r"sessions[- ]audit(?:\s*[:—–-]\s*|\s+)paired(?:[- ]host)?\s+worker"
+    r"|paired[- ]host(?:\s+worker)?(?:\s*[:—–-]\s*|\s+)sessions[- ]audit"
+    r")\b",
+    re.I,
+)
 EXCLUSION_HEAD_CHARS = 1200
 # Eval markers include a plain tool name, so they count only near the start of a prompt.
 EVAL_HEAD_CHARS = 190
@@ -977,7 +986,8 @@ def detect_exclusion_reason(
     if session_id in exclude_ids or file_real in exclude_paths:
         return "excluded_self_or_worker"
     head = ORCA_PREAMBLE_RE.sub("", (first_user_text or "").lstrip(), count=1)[:EXCLUSION_HEAD_CHARS]
-    if any(m in head for m in SELF_OR_RETRO_MARKERS):
+    head_lower = head.lower()
+    if any(m in head_lower for m in SELF_OR_RETRO_MARKERS_LOWER) or PAIRED_AUDIT_HEADER_RE.search(head):
         return "excluded_audit_or_miner"
     if any(m in head[:EVAL_HEAD_CHARS] for m in EVAL_MARKERS):
         return "excluded_synthetic_eval"

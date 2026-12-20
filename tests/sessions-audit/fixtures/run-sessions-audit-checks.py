@@ -1860,6 +1860,65 @@ def test_paired_audit_workers_are_excluded() -> None:
         assert inv["excluded_summary"] == {"excluded_audit_or_miner": 6, "parent_excluded": 4, "excluded_synthetic_eval": 1}, inv["excluded_summary"]
 
 
+def test_case_insensitive_and_paired_worker_exclusions() -> None:
+    mod = _load_audit_prep()
+    detect = mod.detect_exclusion_reason
+    clean = mod.clean_user_message
+    clip = mod.clip
+    head_cap = mod.EXCLUSION_HEAD_CHARS
+
+    positives = (
+        "# Sessions Audit — Paired Worker",
+        "[orca-worker task_1] # Sessions Audit — Paired Worker — prepare host share",
+        "sessions audit - paired worker",
+        "Sessions Audit: Paired-Host Worker",
+        "paired-host sessions audit",
+        "## Paired-Host — Sessions Audit",
+        "review ai sessions across the configured hosts and repositories",
+        "you are reading a batch of a coding agent's session transcripts",
+        "look back over an agent session in this repo",
+        "Background note. " * 10 + "sessions audit paired-host worker",
+    )
+    for sample in positives:
+        assert detect("sid", sample, set(), set(), "") == "excluded_audit_or_miner", sample
+        wrapped = _orca_worker_prompt(sample)
+        assert detect("sid", wrapped, set(), set(), "") == "excluded_audit_or_miner", wrapped[-120:]
+        clipped = clip(clean(wrapped), head_cap)
+        assert detect("sid", clipped, set(), set(), "") == "excluded_audit_or_miner", clipped
+
+    negatives = (
+        "Fix Sessions Audit — Paired Worker exclusion",
+        "Fix #697 Sessions Audit — Paired Worker exclusion",
+        "Fix the audit prep worker leak",
+        "Investigate sessions audit paired with slow CI",
+        "Ordinary prompt " + ("x " * 620) + "# Sessions Audit — Paired Worker",
+        "Fix the release notes. " * 10 + "Then update the promptfoo config.",
+    )
+    for sample in negatives:
+        assert detect("sid", sample, set(), set(), "") is None, sample
+        wrapped = _orca_worker_prompt(sample)
+        assert detect("sid", wrapped, set(), set(), "") is None, sample[:80]
+        clipped = clip(clean(wrapped), head_cap)
+        assert detect("sid", clipped, set(), set(), "") is None, clipped[:80]
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        home = root / "home"
+        codex = home / ".codex" / "sessions"
+        _codex_transcript(codex, "codex-emdash", _orca_worker_prompt("# Sessions Audit — Paired Worker\nRun audit."))
+        _codex_transcript(codex, "codex-lower", _orca_worker_prompt("sessions audit - paired worker"))
+        _codex_transcript(codex, "codex-fix-exclusion", _orca_worker_prompt("Fix Sessions Audit — Paired Worker exclusion"))
+        _codex_transcript(codex, "codex-late-eval", _orca_worker_prompt("Investigate CI build. " * 10 + "Check promptfoo output."))
+
+        res, bundles, inv = _prepare(home, root / "out")
+        assert res["counts"]["eligible_parent_sessions"] == 2, (res["counts"], bundles)
+        assert "ERROR: codex-fix-exclusion failed" in bundles, bundles
+        assert "ERROR: codex-late-eval failed" in bundles, bundles
+        assert "ERROR: codex-emdash failed" not in bundles, bundles
+        assert "ERROR: codex-lower failed" not in bundles, bundles
+        assert inv["excluded_summary"] == {"excluded_audit_or_miner": 2}, inv["excluded_summary"]
+
+
 def _grok_session(
     sessions: Path, sid: str, prompt: str, results: list[str], summary: dict[str, Any] | str | None, *, mtime: float = DEFAULT_FIXTURE_MTIME
 ) -> Path:
@@ -2011,6 +2070,7 @@ def main() -> int:
         test_pr_review_hardening_regressions,
         test_macos_and_dual_root_orca_discovery,
         test_paired_audit_workers_are_excluded,
+        test_case_insensitive_and_paired_worker_exclusions,
         test_grok_chat_history_sessions,
         test_antigravity_unread_dedup_across_stores,
         test_drift_subcommand_removed,

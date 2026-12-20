@@ -439,7 +439,7 @@ def _wins(point: Combined, field: list[Combined]) -> int:
 
 def _typical_cost(point: Combined) -> float:
     """The geometric mean of a setting's raw costs, for breaking ties toward the cheaper one."""
-    return statistics.fmean(math.log(cost) for _, _, cost in point.raw) if point.raw else math.inf
+    return statistics.geometric_mean(cost for _, _, cost in point.raw) if point.raw else math.inf
 
 
 def best_value_effort(points: list[Combined]) -> str | None:
@@ -910,13 +910,18 @@ def _spots(radii: tuple[int, ...], angles: tuple[int, ...]) -> list[tuple[float,
 
 
 LINE_LABEL_SPOTS = _spots((14, 30, 46, 62, 78, 94, 110, 126), (0, -30, 30, -60, 60, -90, 90, 180, -150, 150, -120, 120))
+LEADER_MIN_REACH = 16  # px; a label closer than this to its point gets no leader line
 
 
-def _crosses(x: float, y: float, box: tuple[float, float, float, float], other: tuple[float, float, float, float]) -> bool:
-    """Whether the leader from a point at (x, y) to the nearest edge of box would run through the other box."""
+def _leader_end(x: float, y: float, box: tuple[float, float, float, float]) -> tuple[float, float] | None:
+    """Where a leader from a point at (x, y) meets its label's box, or None when the label sits close enough to need none."""
     near_x, near_y = min(max(x, box[0]), box[2]), min(max(y, box[1]), box[3])
-    if math.hypot(near_x - x, near_y - y) <= 16:
-        return False  # close labels get no leader
+    return (near_x, near_y) if math.hypot(near_x - x, near_y - y) > LEADER_MIN_REACH else None
+
+
+def _crosses(x: float, y: float, end: tuple[float, float], other: tuple[float, float, float, float]) -> bool:
+    """Whether the leader from a point at (x, y) to end would run through the other box."""
+    near_x, near_y = end
     steps = max(1, int(math.hypot(near_x - x, near_y - y) / 2))
     return any(other[0] <= x + (near_x - x) * i / steps <= other[2] and other[1] <= y + (near_y - y) * i / steps <= other[3]
                for i in range(steps + 1))
@@ -1081,7 +1086,8 @@ def _panel(x0: float, y0: float, width: float, height: float, scale: Scale,
             on_ink = sum(1 for ix, iy in ink_points if box[0] - 2 <= ix <= box[2] + 2 and box[1] - 2 <= iy <= box[3] + 2)
             on_block = sum(1 for other in blocked if box[0] < other[2] and other[0] < box[2] and box[1] < other[3] and other[1] < box[3])
             outside = box[0] < frame[0] or box[2] > frame[2] or box[1] < frame[1] or box[3] > frame[3]
-            crossed = sum(1 for other in placed if _crosses(x, y, box, other)) if leader else 0
+            end = _leader_end(x, y, box) if leader else None
+            crossed = sum(1 for other in placed if _crosses(x, y, end, other)) if end else 0
             penalty = 25 * on_ink + 1000 * (on_block + crossed) + (400 if outside else 0) + reach
             if best is None or penalty < best[0]:
                 best = (penalty, box, anchor, x + dx, base)
@@ -1089,8 +1095,9 @@ def _panel(x0: float, y0: float, width: float, height: float, scale: Scale,
         _, box, anchor, tx, ty = best
         blocked.append(box)
         placed.append(box)
-        near_x, near_y = min(max(x, box[0]), box[2]), min(max(y, box[1]), box[3])
-        if leader and math.hypot(near_x - x, near_y - y) > 16:
+        end = _leader_end(x, y, box) if leader else None
+        if end:
+            near_x, near_y = end
             out.append(f'<line class="leader" x1="{x:.1f}" y1="{y:.1f}" x2="{near_x:.1f}" y2="{near_y:.1f}" stroke="{GRAPHITE}" stroke-width="0.8"/>')
             steps = int(math.hypot(near_x - x, near_y - y) / 4)
             ink_points.extend((x + (near_x - x) * i / steps, y + (near_y - y) * i / steps) for i in range(2, steps))

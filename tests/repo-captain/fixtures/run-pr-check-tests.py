@@ -673,18 +673,15 @@ def loop_body() -> str:
 
 def test_wake_snippets_lint() -> None:
     blocks = re.findall(r"```sh\n(.*?)```", WAKE_DOC.read_text(encoding="utf-8"), re.DOTALL)
-    # The loop body keeps empty assignments such as `err=`, which SC1007 flags.
-    for name, block, ignored in [("loop body", loop_body(), "SC2154,SC2034,SC1007")] + [
-        (f"wake-timer.md sh block {index}", block, "SC2154,SC2034") for index, block in enumerate(blocks)
+    for name, block, ignored in [("loop body", loop_body(), "")] + [
+        (f"wake-timer.md sh block {index}", block, "SC2154") for index, block in enumerate(blocks)
     ]:
         for argv in (["bash", "-n"], ["sh", "-n"]):
             result = subprocess.run([*argv, "-c", block], capture_output=True, text=True, check=False)
             check(result.returncode == 0, f"{' '.join(argv)} rejects {name}: {result.stderr}")
         if shutil.which("shellcheck"):
-            result = subprocess.run(
-                ["shellcheck", "-s", "sh", "-S", "warning", "-e", ignored, "-"], input=block,
-                capture_output=True, text=True, check=False,
-            )
+            argv = ["shellcheck", "-s", "sh", "-S", "warning", *(["-e", ignored] if ignored else []), "-"]
+            result = subprocess.run(argv, input=block, capture_output=True, text=True, check=False)
             check(result.returncode == 0, f"shellcheck rejects {name}: {result.stdout}")
     check(WAKE_LINE in loop_body(), "the loop must send the generic wake line")
     check("--now" not in loop_body(), "chat wake must not steer with --now")

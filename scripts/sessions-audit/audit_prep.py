@@ -1294,13 +1294,8 @@ class _WindowedExtractState:
 
 def _extract_agy_user_body(step: dict[str, Any]) -> str | None:
     c = _extract_text_blocks(step.get("content"))
-    m = re.search(r"<USER_REQUEST>(.*?)</USER_REQUEST>", c, re.S)
-    if m:
-        raw_b = m.group(1).strip()
-    elif "<USER_REQUEST>" in c:
-        raw_b = c.partition("<USER_REQUEST>")[2].strip()
-    else:
-        raw_b = c.strip()
+    _, sep, tail = c.partition("<USER_REQUEST>")
+    raw_b = (tail.partition("</USER_REQUEST>")[0] if sep else c).strip()
     if raw_b and not is_static_harness_injection(raw_b):
         return clean_user_message(raw_b)
     return None
@@ -1883,6 +1878,96 @@ def _index_eligible_entries(eligible_sessions: Sequence[dict[str, Any]]) -> dict
     return by_handle
 
 
+def _collect_db_failed_turns(
+    con: sqlite3.Connection,
+    local_cands: list[str],
+    since_ms: int,
+    until_ms: int,
+    failed_turns_by_sid: dict[str, dict[tuple[Any, Any], int | float]],
+) -> None:
+    if not local_cands:
+        return
+    ji_cols = {r[1] for r in con.execute("PRAGMA table_info(journal_items)")}
+    if not JOURNAL_ITEMS_REQUIRED_COLS.issubset(ji_cols):
+        return
+    payload_expr = (
+        "CASE WHEN typeof(turn_completed_at) IN ('integer', 'real') AND turn_completed_at > 0 "
+        "THEN NULL ELSE payload_json END"
+        if "payload_json" in ji_cols
+        else "NULL"
+    )
+    for start in range(0, len(local_cands), JOURNAL_QUERY_CHUNK_SIZE):
+        chunk = local_cands[start : start + JOURNAL_QUERY_CHUNK_SIZE]
+        placeholders = ",".join("?" for _ in chunk)
+        j_cur = con.execute(
+            f"SELECT session_id, epoch, item_id, turn_completed_at, {payload_expr} "
+            f"FROM journal_items "
+            f"WHERE session_id IN ({placeholders}) AND queue_failed_outcome = 1 AND hidden = 0 "
+            f"AND (turn_completed_at IS NULL OR typeof(turn_completed_at) NOT IN ('integer', 'real') "
+            f"OR turn_completed_at <= 0 OR turn_completed_at BETWEEN ? AND ?)",
+            (*chunk, since_ms, until_ms),
+        )
+        for jsid, epoch, item_id, completed_at, payload_raw in j_cur:
+            ts_ms = _journal_failed_turn_ts_ms(completed_at, payload_raw)
+            if ts_ms is None or not (since_ms <= ts_ms <= until_ms):
+                continue
+            turn_key = (epoch, item_id)
+            prev_ts = failed_turns_by_sid[jsid].get(turn_key)
+            if prev_ts is None or ts_ms > prev_ts:
+                failed_turns_by_sid[jsid][turn_key] = ts_ms
+
+
+def _attach_journal_failed_turns(
+    failed_turns_by_sid: dict[str, dict[tuple[Any, Any], int | float]],
+    session_handles: dict[str, set[str]],
+    session_meta: dict[str, dict[str, Any]],
+    excluded_sids: set[str],
+    exclude_ids: set[str],
+    eligible_sessions: Sequence[dict[str, Any]],
+) -> tuple[int, int, list[dict[str, Any]]]:
+    active_sids = [
+        sid
+        for sid in sorted(failed_turns_by_sid)
+        if sid not in excluded_sids and not (session_handles.get(sid, {sid}) & exclude_ids)
+    ]
+    if not active_sids:
+        return 0, 0, []
+    entry_by_handle = _index_eligible_entries(eligible_sessions)
+    failed_turns_count = 0
+    unattached_failed: list[dict[str, Any]] = []
+    for sid in active_sids:
+        turns = failed_turns_by_sid[sid]
+        turn_count = len(turns)
+        latest_utc = iso_utc(parse_timestamp(max(turns.values())) or utc_now())
+        failed_turns_count += turn_count
+
+        matched_entries: list[dict[str, Any]] = []
+        seen_entry_ids: set[int] = set()
+        for h in sorted(session_handles.get(sid, {sid})):
+            ent = entry_by_handle.get(h)
+            if ent is not None and id(ent) not in seen_entry_ids:
+                seen_entry_ids.add(id(ent))
+                matched_entries.append(ent)
+        if matched_entries:
+            for ent in matched_entries:
+                ent["journal_failed_turns"] = ent.get("journal_failed_turns", 0) + turn_count
+                prev_utc = ent.get("journal_failed_latest_utc") or ""
+                if latest_utc > prev_utc:
+                    ent["journal_failed_latest_utc"] = latest_utc
+        else:
+            meta = session_meta.get(sid, {})
+            unattached_failed.append(
+                {
+                    "orca_session_id": sid,
+                    "provider": meta.get("provider"),
+                    "workspace_id": meta.get("workspace_id"),
+                    "failed_turns": turn_count,
+                    "latest_failed_at_utc": latest_utc,
+                }
+            )
+    return len(active_sids), failed_turns_count, unattached_failed
+
+
 def cross_check_orca_journal(
     orca_dirs: Path | Sequence[Path],
     since_dt: datetime,
@@ -1901,6 +1986,7 @@ def cross_check_orca_journal(
     in_window: dict[str, tuple[set[str], dict[str, Any]]] = {}
     session_handles: dict[str, set[str]] = {}
     session_meta: dict[str, dict[str, Any]] = {}
+    excluded_sids: set[str] = set()
     failed_turns_by_sid: dict[str, dict[tuple[Any, Any], int | float]] = defaultdict(dict)
     errors: list[str] = []
     for idx, db_path in enumerate(db_paths.values()):
@@ -1926,6 +2012,9 @@ def cross_check_orca_journal(
                     if loc.get("executionHostId") not in (None, "local"):
                         continue
                     rec_handles = _extract_orca_handles(sid, rec)
+                    if sid in excluded_sids or (rec_handles & exclude_ids):
+                        excluded_sids.add(sid)
+                        continue
                     session_handles.setdefault(sid, set()).update(rec_handles)
                     session_meta.setdefault(
                         sid,
@@ -1951,73 +2040,21 @@ def cross_check_orca_journal(
                     )
                     handles.update(rec_handles)
 
-                if local_cands:
-                    ji_cols = {r[1] for r in con.execute("PRAGMA table_info(journal_items)")}
-                    if JOURNAL_ITEMS_REQUIRED_COLS.issubset(ji_cols):
-                        payload_col = "payload_json" if "payload_json" in ji_cols else "NULL"
-                        for start in range(0, len(local_cands), JOURNAL_QUERY_CHUNK_SIZE):
-                            chunk = local_cands[start : start + JOURNAL_QUERY_CHUNK_SIZE]
-                            placeholders = ",".join("?" for _ in chunk)
-                            j_cur = con.execute(
-                                f"SELECT session_id, epoch, item_id, turn_completed_at, {payload_col} "
-                                f"FROM journal_items "
-                                f"WHERE session_id IN ({placeholders}) AND queue_failed_outcome = 1 AND hidden = 0",
-                                chunk,
-                            )
-                            for jsid, epoch, item_id, completed_at, payload_raw in j_cur:
-                                ts_ms = _journal_failed_turn_ts_ms(completed_at, payload_raw)
-                                if ts_ms is None or not (since_ms <= ts_ms <= until_ms):
-                                    continue
-                                turn_key = (epoch, item_id)
-                                prev_ts = failed_turns_by_sid[jsid].get(turn_key)
-                                if prev_ts is None or ts_ms > prev_ts:
-                                    failed_turns_by_sid[jsid][turn_key] = ts_ms
+                _collect_db_failed_turns(con, local_cands, since_ms, until_ms, failed_turns_by_sid)
             finally:
                 con.close()
         except (sqlite3.Error, OSError) as exc:
             errors.append(str(exc))
 
-    eligible = [(handles, row) for handles, row in in_window.values() if not handles & exclude_ids]
+    eligible = [
+        (handles, row)
+        for sid, (handles, row) in in_window.items()
+        if sid not in excluded_sids and not (handles & exclude_ids)
+    ]
     unmatched = [row for handles, row in eligible if not handles & discovered]
-
-    entry_by_handle = _index_eligible_entries(eligible_sessions)
-    failed_turn_sessions = 0
-    failed_turns_count = 0
-    unattached_failed: list[dict[str, Any]] = []
-    for sid in sorted(failed_turns_by_sid):
-        handles = session_handles.get(sid, {sid})
-        if handles & exclude_ids:
-            continue
-        turns = failed_turns_by_sid[sid]
-        turn_count = len(turns)
-        latest_utc = iso_utc(parse_timestamp(max(turns.values())) or utc_now())
-        failed_turn_sessions += 1
-        failed_turns_count += turn_count
-
-        matched_entries: list[dict[str, Any]] = []
-        seen_entry_ids: set[int] = set()
-        for h in sorted(handles):
-            ent = entry_by_handle.get(h)
-            if ent is not None and id(ent) not in seen_entry_ids:
-                seen_entry_ids.add(id(ent))
-                matched_entries.append(ent)
-        if matched_entries:
-            for ent in matched_entries:
-                ent["journal_failed_turns"] = ent.get("journal_failed_turns", 0) + turn_count
-                prev_utc = ent.get("journal_failed_latest_utc") or ""
-                if latest_utc > prev_utc:
-                    ent["journal_failed_latest_utc"] = latest_utc
-        else:
-            meta = session_meta.get(sid, {})
-            unattached_failed.append(
-                {
-                    "orca_session_id": sid,
-                    "provider": meta.get("provider"),
-                    "workspace_id": meta.get("workspace_id"),
-                    "failed_turns": turn_count,
-                    "latest_failed_at_utc": latest_utc,
-                }
-            )
+    failed_turn_sessions, failed_turns_count, unattached_failed = _attach_journal_failed_turns(
+        failed_turns_by_sid, session_handles, session_meta, excluded_sids, exclude_ids, eligible_sessions
+    )
 
     if errors:
         status = f"error: {'; '.join(errors)}"

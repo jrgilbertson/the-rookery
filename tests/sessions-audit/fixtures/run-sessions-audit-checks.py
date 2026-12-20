@@ -2008,12 +2008,12 @@ def test_antigravity_truncated_first_user_resolution_and_fallbacks() -> None:
         orca = _linux_orca(home)
         before_window = datetime(2026, 12, 13, 10, 0, 0, tzinfo=timezone.utc).timestamp()
 
-        # 1. AE1: In-window truncated step-0 paired worker + in-window child -> both excluded.
+        # 1. In-window truncated step-0 paired worker + in-window child -> both excluded.
         s_inwin = orca / "agy-sessions" / "trunc-inwin"
         write_truncated_agy(s_inwin, "agy-a-paired-trunc", _orca_worker_prompt("# Sessions Audit — Paired Worker\nPrepare host share."))
         _agy_transcript(s_inwin, "agy-b-paired-child", "Read batch 1")
 
-        # 2. AE2: Pre-window truncated step-0 paired worker (mtime < since) + in-window child -> excluded via header probe.
+        # 2. Pre-window truncated step-0 paired worker (mtime < since) + in-window child -> excluded via header probe.
         s_prewin = orca / "agy-sessions" / "trunc-prewin"
         write_truncated_agy(
             s_prewin,
@@ -2101,7 +2101,7 @@ def test_unanswered_inputs_promote_to_signal() -> None:
         orca = _linux_orca(home)
         codex = home / ".codex" / "sessions"
 
-        # 1. AE4: Single-event Antigravity dispatch promotes with signal=unanswered-user-input;
+        # 1. Single-event Antigravity dispatch promotes with signal=unanswered-user-input;
         #    replied Antigravity session stays in Clean Zero-Signal Sessions.
         _write_jsonl(
             orca / "agy-sessions" / "s-dead-dispatch" / "brain" / "agy-dead-dispatch" / ".system_generated" / "logs" / "transcript.jsonl",
@@ -2259,7 +2259,7 @@ def test_orca_journal_failed_turns_surface_as_signal() -> None:
                 ],
             )
 
-        # 1. AE3: Clean replied Antigravity session with in-window turn_completed_at failure.
+        # 1. Clean replied Antigravity session with in-window turn_completed_at failure.
         write_clean_agy(linux / "agy-sessions" / "jf-1", "agy-jf-direct", "Run scheduled sync")
         # 2. Clean replied Antigravity session with NULL turn_completed_at -> payload_json body.completedAt fallback
         #    AND post-window last_activity_at (> until_ms), plus 2 distinct turns across dual roots (with 1 dup).

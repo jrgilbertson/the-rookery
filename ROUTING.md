@@ -169,10 +169,10 @@ The method runs in four steps, from what is measured to what is judged. A refres
 
 1. **The base.** Three active full-coverage suites from three operators (`FrontierCode`, `AA Index without coding`, and `CursorBench`) measure quality and cost at several effort settings across coding and general work. A script puts them on one scale, finds each model's best-value effort, and computes the coding rows directly from data.
 2. **Role inputs.** Captain combines Base quality equally with its configured non-base `captain_suites` (`AA-Briefcase` and `AA Omniscience Non-Hallucination`), Design/taste and Writing each average their standardized preference sources, and related coding suites check the coding rows. I record each input with its source and the date I read it.
-3. **The practitioner view.** I run a structured three-pass `/last30days` scan of public posts for what people who use these models report. A report doesn't change a row by itself. It informs my judgment, and an adjustment that rests on one says so.
+3. **The practitioner view.** I run a structured three-pass `/last30days` scan of public posts for what people who use these models report. A report doesn't change a row by itself. It informs my judgment, and an override that rests on one says so.
 4. **My judgment.** I make the final call. Suites can be gamed or badly built, and my own use is evidence. My judgment can override the measurements. When it does, the cell carries an asterisk (\*), and the reasons say what would change my mind.
 
-Each change to a row is an **adjustment**: one line that says from what, to what, which input or judgment justifies it, and what would reverse it. A row with no adjustment follows the method.
+Each change to a row is an **override**: one line that says from what, to what, which input or judgment justifies it, and what would reverse it. A row with no override follows the method.
 
 ### The rules
 

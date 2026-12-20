@@ -4,7 +4,8 @@
   repository, and that Captains never hash-lock that working file; the
   Captain's SHA-256 checks still cover the staged `$state/plans/` copy. The
   `lfg` rule now tells Executors to stay through `ce-babysit-pr` until CI and
-  initial review settle and `lfg` reaches DONE, overriding Orca's startup note
-  to send `worker_done` while CI or a review is pending. Before, briefs that
+  initial review settle (and, on an `lfg` run, until `lfg` reaches DONE),
+  overriding Orca's startup note to send `worker_done` while CI or a review is
+  pending. Before, briefs that
   locked the plan's hash paused builds at `lfg`'s first step, and Executors
   that followed Orca's note exited while a check was still running.

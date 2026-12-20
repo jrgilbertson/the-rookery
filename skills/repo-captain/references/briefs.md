@@ -38,27 +38,30 @@ Every brief carries:
 
 - the leaf and the file list the overlap check uses (for a planned leaf, the
   files its plan names), marking `(heavy)` each file the plan or the issue's
-  Scope says it restructures, moves, or rewrites, plus its Verification; for
-  a planned leaf, state that the plan is already operator-approved so stock
-  `lfg`'s resume/drift check treats its scope and decisions as settled
-  constraints and stops to report invalidating drift rather than silently
-  changing approved scope: for an in-worktree plan, pass the approved plan's
-  absolute path and tell the Executor to invoke the `lfg` skill on it; for a
-  leaf staged read-only at `$state/plans/<target>`, pass that staged path and
-  its original `<basename>` and instruct the Executor to create a private
-  per-run directory outside the repository with `mktemp -d` (mode `0700`), copy
-  the staged plan there via `install -m 0600` under that original `<basename>`
-  (so stock `lfg`'s in-place resume/drift check never mutates `$state/plans/`),
-  invoke the stock `lfg` skill on that copy, and remove that temp directory
-  right before sending `worker_done` (never editing `$state/plans/` or writing
-  the plan anywhere inside the repository; if a sandbox blocks `mktemp -d`
-  outside the worktree, stop and report the blocker via `orca orchestration ask`
-  or a blocked `worker_done`)
+  Scope says it restructures, moves, or rewrites, plus its Verification
+- for a planned leaf, its plan as the work source. The plan is
+  operator-approved, so stock `lfg` treats its scope and decisions as settled
+  constraints and stops to report drift that invalidates them. `ce-plan`
+  resumes the plan path it is given in place and reports that same path, so
+  no copy of the plan is written inside the repository. Never hash-lock that
+  working file, which `ce-plan` may update: the Captain's SHA-256 checks cover
+  the staged `$state/plans/` copy and a planner's plan before its build
+  starts. Pass an in-worktree plan's absolute path. For a plan staged
+  read-only at `$state/plans/<target>`, pass that path and its original
+  `<basename>`: the Executor copies it under that `<basename>` with
+  `install -m 0600` into a private `mktemp -d` directory (mode `0700`) outside
+  the repository, runs `lfg` on the copy, never edits `$state/plans/`, and
+  removes the directory right before `worker_done`. If a sandbox blocks
+  `mktemp -d` there, it stops and reports through `orca orchestration ask` or
+  a blocked `worker_done`
 - the `lfg` rule: invoke the stock `lfg` skill on that work source (it is a
   skill, never a shell command), never `ce-work`, `ce-code-review`, or other
-  step prompts in place of `lfg` or any of its steps, and say in `worker_done`
-  whether `lfg` reached DONE or the step it stopped at, naming each `lfg` step
-  or check that did not run and why
+  step prompts in place of `lfg` or any of its steps, and stay through
+  `ce-babysit-pr` until CI and initial review settle (and, on an `lfg` run,
+  until `lfg` reaches DONE), overriding Orca's startup note to send
+  `worker_done` while waiting on CI or a review. `worker_done` says whether
+  `lfg` reached DONE or the step it stopped at, naming each `lfg` step or
+  check that did not run and why
 - the agent, model, and effort picked under [routing.md](routing.md), naming
   no model for the review skills `lfg` runs
 - the subagent rule: the skills the brief names, such as `lfg`, `ce-plan`, and

@@ -108,12 +108,13 @@ least as well. ROUTING.md calls it "the frontier".
 What people who use the models report, gathered from recent public posts each
 time the recommendations are refreshed. A report does not change a
 recommendation on its own. It informs the maintainer's judgment, and an
-adjustment that relies on one says so.
+override that relies on one says so.
 
 ### Judgment
 
-The maintainer's own call, made last. It can override the measurements when
-the adjustment says so and names what would change it.
+The maintainer's call, made last, to override a row's measured pick or effort
+in ROUTING.md (marked *). Each override states what changed, what backs it,
+and what would reverse it.
 
 ### Rationed
 
@@ -128,11 +129,6 @@ A recorded fact that bears on a role the base does not measure: a Captain
 composite suite, a related benchmark, a preference ranking, or vendor
 rationing and system-card notes. Each one names its source and the date it was
 read.
-
-### Adjustment
-
-A written departure from the base in a role's recommendation. It says what
-changed from what, which role input justifies it, and what would reverse it.
 
 ## Fleet coordination
 

@@ -307,6 +307,8 @@ def check_report() -> None:
     lone = [S("P", "low", ("s", 50, 1.0)), S("O", "low", ("t", 90, 0.1))]
     check([p.model for p in ev.order(lone)] == ["O", "P"], "settings with no shared suite should still all be listed")
     # 10% more quality is worth up to 1.1 ** 5, about 61% more cost: a step just inside is taken, one just past is not.
+    failed = [S("K", "low", ("s", 50, 1.0), ("t", 0, 1.0)), S("K", "medium", ("s", 40, 1.0), ("t", 50, 1.0))]
+    check(ev.best_value_effort(failed) == "medium", "a zero score should count as the worst result on its suite, not as a missing one")
     check(ev.best_value_effort([S("K", "low", ("s", 50, 1.0)), S("K", "medium", ("s", 55, 1.64))]) == "low", "a step costing just over 1.1 ** 5 should not be taken")
     check(ev.best_value_effort([S("K", "low", ("s", 50, 1.0)), S("K", "medium", ("s", 55, 1.58))]) == "medium", "a step costing just under 1.1 ** 5 should be taken")
     check(ev.best_value_effort([S("K", "low", ("s", 50, 1.0)), S("K", "medium", ("s", 50, 1.0)), S("K", "high", ("s", 55, 1.35))]) == "high",

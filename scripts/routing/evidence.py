@@ -397,7 +397,7 @@ def combine(data: Data) -> tuple[list[Combined], dict[str, int]]:
     scaled, priced = scales.quality, scales.cost
     raw: dict[tuple[str, str], list[tuple[str, float, float]]] = {}
     for result in data.results:
-        if data.suites[result.suite] and result.cost is not None and result.score > 0:
+        if data.suites[result.suite] and result.cost is not None:
             raw.setdefault(result.setting, []).append((result.suite, result.score, result.cost))
     combined = []
     for model in sorted({model for suite in scaled.values() for model in suite}):
@@ -419,17 +419,33 @@ def _mean_by_effort(cells: list[dict[str, float]]) -> dict[str, float]:
     return {e: statistics.fmean(values[e] for values in cells if e in values) for e in efforts}
 
 
+def _score_ratio(new: float, old: float) -> float:
+    """ln(new / old) for two suite scores, where a zero score is the worst result there is: any
+    score beats it without limit, and two zeros tie."""
+    if new == old:
+        return 0.0
+    if old == 0:
+        return math.inf
+    if new == 0:
+        return -math.inf
+    return math.log(new / old)
+
+
 def value_gain(a: Combined, b: Combined) -> float | None:
     """How much better value setting b is than setting a, judged on raw suite scores and costs.
 
     Over the base suites that priced both settings, it averages ln(b's score / a's score) minus
     ln(b's cost / a's cost) / BEST_VALUE_N. Above zero, b's extra quality is worth its extra cost,
-    or its saving is worth the quality it gives up. None when no suite priced both.
+    or its saving is worth the quality it gives up. None when no suite priced both, or when each
+    setting scored zero on a suite the other passed, so neither can be called better.
     """
     theirs = {suite: (score, cost) for suite, score, cost in b.raw}
-    gains = [math.log(theirs[suite][0] / score) - math.log(theirs[suite][1] / cost) / BEST_VALUE_N
+    gains = [_score_ratio(theirs[suite][0], score) - math.log(theirs[suite][1] / cost) / BEST_VALUE_N
              for suite, score, cost in a.raw if suite in theirs]
-    return statistics.fmean(gains) if gains else None
+    if not gains:
+        return None
+    gain = statistics.fmean(gains)
+    return None if math.isnan(gain) else gain
 
 
 def _wins(point: Combined, field: list[Combined]) -> int:

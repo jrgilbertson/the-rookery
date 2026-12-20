@@ -2094,6 +2094,346 @@ def test_antigravity_truncated_first_user_resolution_and_fallbacks() -> None:
             os.chmod(unreadable_full, 0o644)
 
 
+def test_unanswered_inputs_promote_to_signal() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        home = root / "home"
+        orca = _linux_orca(home)
+        codex = home / ".codex" / "sessions"
+
+        # 1. AE4: Single-event Antigravity dispatch promotes with signal=unanswered-user-input;
+        #    replied Antigravity session stays in Clean Zero-Signal Sessions.
+        _write_jsonl(
+            orca / "agy-sessions" / "s-dead-dispatch" / "brain" / "agy-dead-dispatch" / ".system_generated" / "logs" / "transcript.jsonl",
+            [
+                {"step_index": 0, "type": "USER_INPUT", "created_at": "2026-12-14T09:00:00Z", "content": "<USER_REQUEST>Run nightly checks</USER_REQUEST>"},
+            ],
+        )
+        _write_jsonl(
+            orca / "agy-sessions" / "s-replied" / "brain" / "agy-replied-clean" / ".system_generated" / "logs" / "transcript.jsonl",
+            [
+                {"step_index": 0, "type": "USER_INPUT", "created_at": "2026-12-14T09:00:00Z", "content": "<USER_REQUEST>Summarize changelog</USER_REQUEST>"},
+                {"step_index": 1, "type": "PLANNER_RESPONSE", "created_at": "2026-12-14T09:01:00Z", "content": "Summary ready."},
+            ],
+        )
+
+        # 2. Dead in-window wake tick with zero replies/tools promotes to signal.
+        _write_jsonl(
+            orca / "agy-sessions" / "s-dead-wake" / "brain" / "agy-dead-wake" / ".system_generated" / "logs" / "transcript.jsonl",
+            [
+                {"step_index": 0, "type": "USER_INPUT", "created_at": "2026-12-14T09:10:00Z", "content": "<USER_REQUEST>Wake: run the repo-captain wake routine</USER_REQUEST>"},
+            ],
+        )
+
+        # 3. Session with a tool call (no assistant text, no error) stays clean.
+        _write_jsonl(
+            orca / "agy-sessions" / "s-tool-only" / "brain" / "agy-tool-only" / ".system_generated" / "logs" / "transcript.jsonl",
+            [
+                {"step_index": 0, "type": "USER_INPUT", "created_at": "2026-12-14T09:15:00Z", "content": "<USER_REQUEST>Check status</USER_REQUEST>"},
+                {"step_index": 1, "type": "GENERIC", "created_at": "2026-12-14T09:16:00Z", "tool_calls": [{"name": "run_command"}], "content": "Command exited with code 0."},
+            ],
+        )
+
+        # 4. Session with a transcript error (no assistant text) does not get signal=unanswered-user-input.
+        _agy_transcript(orca / "agy-sessions" / "s-errored", "agy-errored-only", "Run broken build")
+
+        # 5. Sessions with only SYSTEM_MESSAGE or session_meta stay clean (not unanswered_user_input).
+        _write_jsonl(
+            orca / "agy-sessions" / "s-sys-only" / "brain" / "agy-system-only" / ".system_generated" / "logs" / "transcript.jsonl",
+            [
+                {"step_index": 0, "type": "SYSTEM_MESSAGE", "created_at": "2026-12-14T09:20:00Z", "content": "System bootstrap"},
+            ],
+        )
+        _write_jsonl(
+            codex / "2026" / "12" / "14" / "rollout-meta-only.jsonl",
+            [
+                {"type": "session_meta", "timestamp": "2026-12-14T09:21:00Z", "payload": {"id": "codex-meta-only", "cwd": "/work/repo"}},
+            ],
+        )
+
+        # 6. Pruned out-of-window session (untimed user input + only pre-window timed event) resets counters.
+        _write_jsonl(
+            codex / "2026" / "12" / "14" / "rollout-pruned-old.jsonl",
+            [
+                {"type": "session_meta", "timestamp": "2026-12-12T09:00:00Z", "payload": {"id": "codex-pruned-old", "cwd": "/work/repo"}},
+                {"type": "event_msg", "payload": {"type": "user_message", "message": "Untimed prompt in old file"}},
+            ],
+        )
+
+        # 7. Folded child with unanswered user input promotes its clean parent.
+        _write_jsonl(
+            codex / "2026" / "12" / "14" / "rollout-parent-clean.jsonl",
+            [
+                {"type": "session_meta", "timestamp": "2026-12-14T09:30:00Z", "payload": {"id": "codex-parent-clean", "cwd": "/work/repo"}},
+                {"type": "event_msg", "timestamp": "2026-12-14T09:30:01Z", "payload": {"type": "user_message", "message": "Delegate task"}},
+                {"type": "event_msg", "timestamp": "2026-12-14T09:31:00Z", "payload": {"type": "agent_message", "message": "Delegated."}},
+            ],
+        )
+        _write_jsonl(
+            codex / "2026" / "12" / "14" / "rollout-child-dead.jsonl",
+            [
+                {
+                    "type": "session_meta",
+                    "timestamp": "2026-12-14T09:30:10Z",
+                    "payload": {"id": "codex-child-dead", "cwd": "/work/repo", "source": {"subagent": {"thread_spawn": {"parent_thread_id": "codex-parent-clean"}}}},
+                },
+                {"type": "event_msg", "timestamp": "2026-12-14T09:30:11Z", "payload": {"type": "user_message", "message": "Dead child prompt"}},
+            ],
+        )
+
+        res, bundles, _ = _prepare(home, root / "out")
+        assert res["counts"]["eligible_parent_sessions"] == 8, (res["counts"], bundles)
+        assert res["counts"]["signal_parent_sessions"] == 4, (res["counts"], bundles)
+        assert res["counts"]["clean_parent_sessions"] == 4, (res["counts"], bundles)
+
+        clean_sec = bundles.split("## Clean Zero-Signal Sessions")[1]
+        signal_sec = bundles.split("## Clean Zero-Signal Sessions")[0]
+
+        for sig_id in ("agy-dead-dispatch", "agy-dead-wake", "agy-errored-only", "codex-parent-clean"):
+            assert f"## `{sig_id}`" in signal_sec, (sig_id, signal_sec)
+        for clean_id in ("agy-replied-clean", "agy-tool-only", "agy-system-only", "codex-meta-only"):
+            assert f"| `{clean_id}` |" in clean_sec, (clean_id, clean_sec)
+        assert "codex-pruned-old" not in bundles, bundles
+
+        def section_for(sid: str) -> str:
+            part = signal_sec.split(f"## `{sid}`")[1]
+            return part.split("\n---\n")[0]
+
+        assert "signal=unanswered-user-input" in section_for("agy-dead-dispatch")
+        assert "signal=unanswered-user-input" in section_for("agy-dead-wake")
+        assert "signal=unanswered-user-input" not in section_for("agy-errored-only")
+        parent_block = section_for("codex-parent-clean")
+        parent_hdr, child_part = parent_block.split("### Child `codex-child-dead`")
+        assert "signal=unanswered-user-input" not in parent_hdr
+        assert "signal=unanswered-user-input" in child_part
+
+
+def test_orca_journal_failed_turns_surface_as_signal() -> None:
+    def create_journal_db(
+        orca_root: Path,
+        records: list[tuple[str, dict[str, Any], int | None]],
+        items: list[tuple[str, int, str, int, int, int | None, str | None]] | None,
+        *,
+        wal: bool = False,
+    ) -> None:
+        orca_root.mkdir(parents=True, exist_ok=True)
+        con = sqlite3.connect(orca_root / "agent-session-domain.db")
+        if wal:
+            con.execute("PRAGMA journal_mode=WAL")
+        con.execute("CREATE TABLE agent_session_records (session_id TEXT PRIMARY KEY, record_json TEXT)")
+        con.execute("CREATE TABLE journal_chat_state (session_id TEXT PRIMARY KEY, last_activity_at INTEGER)")
+        for sid, rec, last_act in records:
+            con.execute("INSERT INTO agent_session_records VALUES (?, ?)", (sid, json.dumps(rec)))
+            if last_act is not None:
+                con.execute("INSERT INTO journal_chat_state VALUES (?, ?)", (sid, last_act))
+        if items is not None:
+            con.execute(
+                "CREATE TABLE journal_items ("
+                "session_id TEXT, epoch INTEGER, item_id TEXT, "
+                "queue_failed_outcome INTEGER, hidden INTEGER, "
+                "turn_completed_at INTEGER, payload_json TEXT)"
+            )
+            con.executemany("INSERT INTO journal_items VALUES (?, ?, ?, ?, ?, ?, ?)", items)
+        con.commit()
+        con.close()
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        home = root / "home"
+        linux = _linux_orca(home)
+        mac = _mac_orca(home)
+        codex = home / ".codex" / "sessions"
+
+        t_in_1 = int(datetime(2026, 12, 14, 9, 30, 0, tzinfo=timezone.utc).timestamp() * 1000)
+        t_in_2 = int(datetime(2026, 12, 14, 9, 45, 0, tzinfo=timezone.utc).timestamp() * 1000)
+        t_in_3 = int(datetime(2026, 12, 14, 10, 15, 0, tzinfo=timezone.utc).timestamp() * 1000)
+        t_before = int(datetime(2026, 12, 13, 10, 0, 0, tzinfo=timezone.utc).timestamp() * 1000)
+        t_after = int(datetime(2026, 12, 14, 12, 0, 0, tzinfo=timezone.utc).timestamp() * 1000)
+
+        def write_clean_agy(store: Path, cid: str, prompt: str) -> None:
+            _write_jsonl(
+                store / "brain" / cid / ".system_generated" / "logs" / "transcript.jsonl",
+                [
+                    {"step_index": 0, "type": "USER_INPUT", "created_at": "2026-12-14T09:00:00Z", "content": f"<USER_REQUEST>{prompt}</USER_REQUEST>"},
+                    {"step_index": 1, "type": "PLANNER_RESPONSE", "created_at": "2026-12-14T09:01:00Z", "content": "Completed normally."},
+                ],
+            )
+
+        # 1. AE3: Clean replied Antigravity session with in-window turn_completed_at failure.
+        write_clean_agy(linux / "agy-sessions" / "jf-1", "agy-jf-direct", "Run scheduled sync")
+        # 2. Clean replied Antigravity session with NULL turn_completed_at -> payload_json body.completedAt fallback
+        #    AND post-window last_activity_at (> until_ms), plus 2 distinct turns across dual roots (with 1 dup).
+        write_clean_agy(linux / "agy-sessions" / "jf-2", "agy-jf-fallback", "Run follow-up sync")
+        # 3. Clean parent + folded child where ONLY the child has a journal failed turn;
+        #    must sort ahead of a friction-only session and an unanswered-input session.
+        _write_jsonl(
+            codex / "2026" / "12" / "14" / "rollout-jf-parent.jsonl",
+            [
+                {"type": "session_meta", "timestamp": "2026-12-14T09:00:00Z", "payload": {"id": "codex-jf-parent", "cwd": "/work/repo"}},
+                {"type": "event_msg", "timestamp": "2026-12-14T09:00:01Z", "payload": {"type": "user_message", "message": "Coordinate workers"}},
+                {"type": "event_msg", "timestamp": "2026-12-14T09:05:00Z", "payload": {"type": "agent_message", "message": "All set."}},
+            ],
+        )
+        _write_jsonl(
+            codex / "2026" / "12" / "14" / "rollout-jf-child.jsonl",
+            [
+                {
+                    "type": "session_meta",
+                    "timestamp": "2026-12-14T09:01:00Z",
+                    "payload": {"id": "codex-jf-child", "cwd": "/work/repo", "source": {"subagent": {"thread_spawn": {"parent_thread_id": "codex-jf-parent"}}}},
+                },
+                {"type": "event_msg", "timestamp": "2026-12-14T09:01:01Z", "payload": {"type": "user_message", "message": "Check deployment"}},
+                {"type": "event_msg", "timestamp": "2026-12-14T09:02:00Z", "payload": {"type": "agent_message", "message": "Done."}},
+            ],
+        )
+        # 4. Friction-only session (longer rendered text) and unanswered-input session (must sort AFTER journal-failed).
+        _write_jsonl(
+            codex / "2026" / "12" / "14" / "rollout-friction-only.jsonl",
+            [
+                {"type": "session_meta", "timestamp": "2026-12-14T09:00:00Z", "payload": {"id": "codex-friction-only", "cwd": "/work/repo"}},
+                {"type": "event_msg", "timestamp": "2026-12-14T09:00:01Z", "payload": {"type": "user_message", "message": "Investigate slow queue " + ("detail " * 20)}},
+                {"type": "event_msg", "timestamp": "2026-12-14T09:01:00Z", "payload": {"type": "agent_message", "message": "Hit a timeout and needed a rerun to recover."}},
+                {"type": "event_msg", "timestamp": "2026-12-14T09:02:00Z", "payload": {"type": "agent_message", "message": "Applied a workaround after the second timeout."}},
+            ],
+        )
+        _write_jsonl(
+            linux / "agy-sessions" / "jf-unanswered" / "brain" / "agy-unanswered-sort" / ".system_generated" / "logs" / "transcript.jsonl",
+            [
+                {"step_index": 0, "type": "USER_INPUT", "created_at": "2026-12-14T09:00:00Z", "content": "<USER_REQUEST>Dead single dispatch</USER_REQUEST>"},
+            ],
+        )
+        # 5. Ignored/excluded/zero-in-window sessions:
+        #    - Excluded audit session with a failed journal turn -> ignored
+        write_clean_agy(linux / "agy-sessions" / "jf-excl", "agy-jf-excl", "# Sessions Audit — Paired Worker")
+        #    - Pre-window transcript with 0 in-window steps (discovered because mtime is in window, but all steps pre-window) -> unattached!
+        _write_jsonl(
+            linux / "agy-sessions" / "jf-zero-steps" / "brain" / "agy-zero-steps" / ".system_generated" / "logs" / "transcript.jsonl",
+            [
+                {"step_index": 0, "type": "USER_INPUT", "created_at": "2026-12-12T09:00:00Z", "content": "<USER_REQUEST>Old step only</USER_REQUEST>"},
+            ],
+        )
+        #    - Clean session whose only failed journal turns are hidden=1 or out-of-window -> stays clean!
+        write_clean_agy(linux / "agy-sessions" / "jf-stays-clean", "agy-jf-stays-clean", "Routine doc tweak")
+        #    - Non-Antigravity session matched by _file_session_id (distinct from canonical session_id)
+        #      with payload_json observedAt fallback (when turn_completed_at and body.completedAt are absent)
+        _write_jsonl(
+            codex / "2026" / "12" / "14" / "rollout-file-sid-match.jsonl",
+            [
+                {"type": "session_meta", "timestamp": "2026-12-14T09:00:00Z", "payload": {"id": "codex-canonical-sid", "cwd": "/work/repo"}},
+                {"type": "event_msg", "timestamp": "2026-12-14T09:00:01Z", "payload": {"type": "user_message", "message": "Check file-sid attachment"}},
+                {"type": "event_msg", "timestamp": "2026-12-14T09:01:00Z", "payload": {"type": "agent_message", "message": "Done."}},
+            ],
+        )
+
+        def mk_rec(provider: str, native: str, *, host: str = "local", updated: int = t_in_1) -> dict[str, Any]:
+            return {
+                "provider": provider,
+                "location": {"executionHostId": host, "workspaceId": "ws-test"},
+                "providerHandleChain": [{"handle": {"nativeId": native}}],
+                "updatedAt": updated,
+            }
+
+        linux_records: list[tuple[str, dict[str, Any], int | None]] = [
+            ("o-jf-direct", mk_rec("antigravity", "agy-jf-direct"), t_in_1),
+            ("o-jf-fallback", mk_rec("antigravity", "agy-jf-fallback", updated=t_after), t_after),
+            ("o-jf-child", mk_rec("codex", "codex-jf-child"), t_in_1),
+            ("o-jf-excl", mk_rec("antigravity", "agy-jf-excl"), t_in_1),
+            ("o-jf-remote", mk_rec("antigravity", "agy-jf-stays-clean", host="remote-host"), t_in_1),
+            ("o-jf-filtered", mk_rec("antigravity", "agy-jf-stays-clean"), t_in_1),
+            ("o-jf-zero-steps", mk_rec("antigravity", "agy-zero-steps"), t_in_1),
+            ("o-jf-filesid", mk_rec("codex", "rollout-file-sid-match"), t_in_1),
+        ]
+        linux_items: list[tuple[str, int, str, int, int, int | None, str | None]] = [
+            ("o-jf-direct", 1, "item-1", 1, 0, t_in_1, None),
+            # Fallback timestamp in payload_json body.completedAt + second distinct turn
+            ("o-jf-fallback", 1, "item-a", 1, 0, None, json.dumps({"body": {"completedAt": t_in_2}})),
+            ("o-jf-fallback", 2, "item-b", 1, 0, t_in_3, None),
+            # Child failure
+            ("o-jf-child", 1, "item-c", 1, 0, t_in_2, None),
+            # File-session-id match with payload_json observedAt fallback
+            ("o-jf-filesid", 1, "item-fs", 1, 0, None, json.dumps({"observedAt": t_in_1})),
+            # Excluded session failure -> must be ignored
+            ("o-jf-excl", 1, "item-e", 1, 0, t_in_1, None),
+            # Remote host failure -> must be ignored
+            ("o-jf-remote", 1, "item-r", 1, 0, t_in_1, None),
+            # Hidden=1 and out-of-window failures -> must be ignored
+            ("o-jf-filtered", 1, "item-h", 1, 1, t_in_1, None),
+            ("o-jf-filtered", 1, "item-old", 1, 0, t_before, None),
+            ("o-jf-filtered", 1, "item-new", 1, 0, t_after, None),
+            # Unattached because transcript has in_window_steps == 0
+            ("o-jf-zero-steps", 1, "item-z", 1, 0, t_in_1, None),
+        ]
+        # Add 10 more unattached failed sessions with no transcripts -> 11 total unattached (>10 triggers truncation).
+        for i in range(10):
+            osid = f"o-jf-unattached-{i:02d}"
+            linux_records.append((osid, mk_rec("antigravity", f"missing-native-{i:02d}"), t_in_1))
+            linux_items.append((osid, 1, f"item-u-{i}", 1, 0, t_in_1, None))
+
+        # macOS root repeats o-jf-fallback item-a (must dedup to 2 total turns, not 3!).
+        mac_records = [("o-jf-fallback", mk_rec("antigravity", "agy-jf-fallback", updated=t_after), t_after)]
+        mac_items = [("o-jf-fallback", 1, "item-a", 1, 0, None, json.dumps({"body": {"completedAt": t_in_2}}))]
+
+        create_journal_db(linux, linux_records, linux_items, wal=True)
+        create_journal_db(mac, mac_records, mac_items, wal=False)
+        linux_files_before = sorted(p.name for p in linux.iterdir())
+        assert "agent-session-domain.db-shm" not in linux_files_before
+
+        res, bundles, inv = _prepare(home, root / "out")
+
+        # WAL source dir must remain sidecar-free
+        assert sorted(p.name for p in linux.iterdir()) == linux_files_before
+
+        # Transcript error_count must stay 0 across all sessions (no inflation from journal failures)
+        assert res["counts"]["total_in_window_errors"] == 0, res["counts"]
+        assert res["counts"]["sessions_with_errors"] == 0, res["counts"]
+        assert res["counts"]["eligible_parent_sessions"] == 7, (res["counts"], bundles)
+        assert res["counts"]["signal_parent_sessions"] == 6, (res["counts"], bundles)
+        assert res["counts"]["clean_parent_sessions"] == 1, (res["counts"], bundles)
+
+        jc = res["orca_journal_crosscheck"]
+        assert jc["status"] == "checked", jc
+        # 4 attached (direct, fallback, child, filesid) + 11 unattached (zero-steps + 10 missing) = 15 sessions, 16 turns
+        assert jc["failed_turn_sessions"] == 15, jc
+        assert jc["failed_turns_count"] == 16, jc
+        assert jc["unattached_failed_count"] == 11, jc
+        assert jc["unattached_failed_truncated"] is True, jc
+        assert len(jc["unattached_failed_sample"]) == 10, jc
+        inv_jc = inv["orca_journal_crosscheck"]
+        assert len(inv_jc["unattached_failed"]) == 11, inv_jc
+        assert any(u["orca_session_id"] == "o-jf-zero-steps" and u["failed_turns"] == 1 for u in inv_jc["unattached_failed"]), inv_jc
+
+        signal_sec, clean_sec = bundles.split("## Clean Zero-Signal Sessions")
+        assert "| `agy-jf-stays-clean` |" in clean_sec, clean_sec
+        assert "agy-jf-excl" not in bundles, bundles
+
+        # Check rendered journal_failed metadata & timestamps
+        assert "journal_failed=1 (2026-12-14T09:30:00Z)" in signal_sec, signal_sec
+        assert "journal_failed=2 (2026-12-14T10:15:00Z)" in signal_sec, signal_sec
+
+        # Folded child journal_failed attaches to child without putting journal_failed= on parent header
+        parent_block = signal_sec.split("## `codex-jf-parent`")[1].split("\n---\n")[0]
+        parent_hdr, child_part = parent_block.split("### Child `codex-jf-child`")
+        assert "journal_failed=" not in parent_hdr, parent_hdr
+        assert "journal_failed=1 (2026-12-14T09:45:00Z)" in child_part, child_part
+
+        # Sorting: all journal-failed parents (including child-failed and file-sid-matched) sort ahead of friction-only and unanswered
+        for jf_id in ("agy-jf-direct", "agy-jf-fallback", "codex-jf-parent", "codex-canonical-sid"):
+            jf_pos = signal_sec.index(f"## `{jf_id}`")
+            assert jf_pos < signal_sec.index("## `codex-friction-only`"), (jf_id, signal_sec)
+            assert jf_pos < signal_sec.index("## `agy-unanswered-sort`"), (jf_id, signal_sec)
+
+        # Legacy DB without journal_items table passes cleanly with zero failed turns
+        legacy_home = root / "legacy"
+        create_journal_db(_linux_orca(legacy_home), [("o-legacy", mk_rec("codex", "missing"), t_in_1)], items=None)
+        res_legacy, _, _ = _prepare(legacy_home, root / "out_legacy")
+        jc_legacy = res_legacy["orca_journal_crosscheck"]
+        assert jc_legacy["status"] == "checked", jc_legacy
+        assert jc_legacy["failed_turn_sessions"] == 0, jc_legacy
+        assert jc_legacy["failed_turns_count"] == 0, jc_legacy
+        assert jc_legacy["unattached_failed_count"] == 0, jc_legacy
+        assert jc_legacy["unattached_failed_truncated"] is False, jc_legacy
+
+
 def _grok_session(
     sessions: Path, sid: str, prompt: str, results: list[str], summary: dict[str, Any] | str | None, *, mtime: float = DEFAULT_FIXTURE_MTIME
 ) -> Path:
@@ -2247,6 +2587,8 @@ def main() -> int:
         test_paired_audit_workers_are_excluded,
         test_case_insensitive_and_paired_worker_exclusions,
         test_antigravity_truncated_first_user_resolution_and_fallbacks,
+        test_unanswered_inputs_promote_to_signal,
+        test_orca_journal_failed_turns_surface_as_signal,
         test_grok_chat_history_sessions,
         test_antigravity_unread_dedup_across_stores,
         test_drift_subcommand_removed,

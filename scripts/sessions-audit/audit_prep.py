@@ -1167,12 +1167,14 @@ def _iter_jsonl_dicts(path: Path) -> Iterator[dict[str, Any]]:
 
 class _WindowedExtractState:
     __slots__ = (
-        "pre_win", "in_win", "error_count", "total_lines", "parsed_records", "malformed_lines",
+        "pre_win", "in_win", "error_count", "user_steps", "assistant_steps",
+        "total_lines", "parsed_records", "malformed_lines",
         "timed_total", "timed_in_win", "untimed_steps", "events", "error_sigs", "tool_counts", "pending",
     )
 
     def __init__(self) -> None:
-        self.pre_win = self.in_win = self.error_count = self.total_lines = self.parsed_records = self.malformed_lines = 0
+        self.pre_win = self.in_win = self.error_count = self.user_steps = self.assistant_steps = 0
+        self.total_lines = self.parsed_records = self.malformed_lines = 0
         self.timed_total = self.timed_in_win = self.untimed_steps = 0
         self.events: list[tuple[str, str, bool]] = []
         self.error_sigs: Counter[str] = Counter()
@@ -1221,6 +1223,7 @@ class _WindowedExtractState:
 
     def add_user(self, prefix: str, body: str) -> None:
         self.flush_tools()
+        self.user_steps += 1
         kind = "wake" if WAKE_ROUTINE_RE.match(body) else "user"
         self.events.append((kind, f"{prefix} {clip(body, 90 if kind == 'wake' else 220)}", kind == "user"))
 
@@ -1228,6 +1231,7 @@ class _WindowedExtractState:
         txt = raw_text.strip()
         if txt:
             self.flush_tools()
+            self.assistant_steps += 1
             clipped, is_fric = _clip_assistant(txt)
             self.events.append(("assistant", f"{prefix} {clipped}", is_fric))
 
@@ -1245,6 +1249,8 @@ class _WindowedExtractState:
         if self.timed_total > 0 and self.timed_in_win == 0:
             self.in_win = 0
             self.error_count = 0
+            self.user_steps = 0
+            self.assistant_steps = 0
             self.events = []
             self.error_sigs.clear()
             self.tool_counts.clear()
@@ -1257,6 +1263,13 @@ class _WindowedExtractState:
             "event_timestamps"
             if self.timed_in_win > 0
             else ("file_mtime_only" if self.untimed_steps > 0 and self.in_win > 0 else "none")
+        )
+        unanswered = (
+            self.in_win > 0
+            and self.user_steps > 0
+            and self.assistant_steps == 0
+            and not self.tool_counts
+            and self.error_count == 0
         )
         return {
             **extras,
@@ -1271,6 +1284,7 @@ class _WindowedExtractState:
             "pre_window_steps": self.pre_win,
             "in_window_steps": self.in_win,
             "error_count": self.error_count,
+            "unanswered_user_input": unanswered,
             "friction_hits": friction_hits,
             "high_tools": [(k, v) for k, v in self.tool_counts.most_common(5) if v >= 15],
             "top_errors": self.error_sigs.most_common(6),
@@ -1800,6 +1814,75 @@ def extract_generic_jsonl_windowed(
     )
 
 
+JOURNAL_ITEMS_REQUIRED_COLS = frozenset(
+    {"session_id", "epoch", "item_id", "queue_failed_outcome", "hidden", "turn_completed_at"}
+)
+JOURNAL_QUERY_CHUNK_SIZE = 500
+
+
+def _extract_orca_handles(sid: str, rec: dict[str, Any]) -> set[str]:
+    handles = {sid}
+    for item in rec.get("providerHandleChain") or []:
+        h = item.get("handle") if isinstance(item, dict) else None
+        if isinstance(h, str) and h:
+            handles.add(h)
+        elif isinstance(h, dict):
+            handles.update(
+                v
+                for k in ("nativeId", "sessionId", "threadId", "conversationId", "id")
+                if isinstance(v := h.get(k), str) and v
+            )
+    return handles
+
+
+def _as_epoch_ms(value: Any) -> int | float | None:
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return value if value > 0 else None
+    if isinstance(value, str):
+        raw = value.strip()
+        if raw.isdigit():
+            parsed = int(raw)
+            return parsed if parsed > 0 else None
+    return None
+
+
+def _journal_failed_turn_ts_ms(completed_at: Any, payload_raw: Any) -> int | float | None:
+    ts_ms = _as_epoch_ms(completed_at)
+    if ts_ms is not None:
+        return ts_ms
+    if not isinstance(payload_raw, str) or not payload_raw.strip():
+        return None
+    try:
+        payload = json.loads(payload_raw)
+    except json.JSONDecodeError:
+        return None
+    if not isinstance(payload, dict):
+        return None
+    body = _as_dict(payload.get("body"))
+    for cand in (body.get("completedAt"), payload.get("observedAt"), body.get("startedAt"), body.get("requestedAt")):
+        ts_ms = _as_epoch_ms(cand)
+        if ts_ms is not None:
+            return ts_ms
+    return None
+
+
+def _index_eligible_entries(eligible_sessions: Sequence[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    by_handle: dict[str, dict[str, Any]] = {}
+    all_entries: list[dict[str, Any]] = []
+    for sess in eligible_sessions:
+        all_entries.append(sess)
+        all_entries.extend(sess.get("children", []))
+    for entry in all_entries:
+        if sid := entry.get("session_id"):
+            by_handle[sid] = entry
+    for entry in all_entries:
+        if entry.get("harness") != "antigravity" and (fpath := entry.get("file")):
+            file_sid = _file_session_id(Path(fpath))
+            if file_sid and file_sid != entry.get("session_id"):
+                by_handle.setdefault(file_sid, entry)
+    return by_handle
+
+
 def cross_check_orca_journal(
     orca_dirs: Path | Sequence[Path],
     since_dt: datetime,
@@ -1808,12 +1891,17 @@ def cross_check_orca_journal(
     exclude_ids: set[str],
     out_dir: Path,
     out_fd: int,
+    *,
+    eligible_sessions: Sequence[dict[str, Any]] = (),
 ) -> dict[str, Any]:
     roots = [orca_dirs] if isinstance(orca_dirs, Path) else orca_dirs
     db_paths = {safe_real(db): db for r in roots if (db := r / "agent-session-domain.db").is_file()}
     since_ms, until_ms = int(since_dt.timestamp() * 1000), int(until_dt.timestamp() * 1000)
     # Keyed by Orca session ID, so a session listed in two journals counts once with all its handles.
     in_window: dict[str, tuple[set[str], dict[str, Any]]] = {}
+    session_handles: dict[str, set[str]] = {}
+    session_meta: dict[str, dict[str, Any]] = {}
+    failed_turns_by_sid: dict[str, dict[tuple[Any, Any], int | float]] = defaultdict(dict)
     errors: list[str] = []
     for idx, db_path in enumerate(db_paths.values()):
         try:
@@ -1823,9 +1911,10 @@ def cross_check_orca_journal(
                     "SELECT r.session_id, r.record_json, c.last_activity_at "
                     "FROM agent_session_records r LEFT JOIN journal_chat_state c ON c.session_id = r.session_id "
                     "WHERE c.last_activity_at IS NULL OR c.last_activity_at = 0 "
-                    "OR (typeof(c.last_activity_at) IN ('integer', 'real') AND c.last_activity_at BETWEEN ? AND ?)",
-                    (since_ms, until_ms),
+                    "OR (typeof(c.last_activity_at) IN ('integer', 'real') AND c.last_activity_at >= ?)",
+                    (since_ms,),
                 )
+                local_cands: list[str] = []
                 for sid, rec_raw, last_act in cursor:
                     try:
                         rec = json.loads(rec_raw)
@@ -1836,13 +1925,21 @@ def cross_check_orca_journal(
                     loc = _as_dict(rec.get("location"))
                     if loc.get("executionHostId") not in (None, "local"):
                         continue
+                    rec_handles = _extract_orca_handles(sid, rec)
+                    session_handles.setdefault(sid, set()).update(rec_handles)
+                    session_meta.setdefault(
+                        sid,
+                        {"provider": rec.get("provider"), "workspace_id": loc.get("workspaceId")},
+                    )
+                    local_cands.append(sid)
+
                     updated = last_act or rec.get("updatedAt") or rec.get("createdAt")
-                    if not isinstance(updated, (int, float)) or not (since_ms <= updated <= until_ms):
+                    if not isinstance(updated, (int, float)) or isinstance(updated, bool) or not (since_ms <= updated <= until_ms):
                         continue
                     handles, _ = in_window.setdefault(
                         sid,
                         (
-                            {sid},
+                            set(),
                             {
                                 "orca_session_id": sid,
                                 "provider": rec.get("provider"),
@@ -1852,22 +1949,76 @@ def cross_check_orca_journal(
                             },
                         ),
                     )
-                    for item in rec.get("providerHandleChain") or []:
-                        h = item.get("handle") if isinstance(item, dict) else None
-                        if isinstance(h, str) and h:
-                            handles.add(h)
-                        elif isinstance(h, dict):
-                            handles.update(
-                                v
-                                for k in ("nativeId", "sessionId", "threadId", "conversationId", "id")
-                                if isinstance(v := h.get(k), str) and v
+                    handles.update(rec_handles)
+
+                if local_cands:
+                    ji_cols = {r[1] for r in con.execute("PRAGMA table_info(journal_items)")}
+                    if JOURNAL_ITEMS_REQUIRED_COLS.issubset(ji_cols):
+                        payload_col = "payload_json" if "payload_json" in ji_cols else "NULL"
+                        for start in range(0, len(local_cands), JOURNAL_QUERY_CHUNK_SIZE):
+                            chunk = local_cands[start : start + JOURNAL_QUERY_CHUNK_SIZE]
+                            placeholders = ",".join("?" for _ in chunk)
+                            j_cur = con.execute(
+                                f"SELECT session_id, epoch, item_id, turn_completed_at, {payload_col} "
+                                f"FROM journal_items "
+                                f"WHERE session_id IN ({placeholders}) AND queue_failed_outcome = 1 AND hidden = 0",
+                                chunk,
                             )
+                            for jsid, epoch, item_id, completed_at, payload_raw in j_cur:
+                                ts_ms = _journal_failed_turn_ts_ms(completed_at, payload_raw)
+                                if ts_ms is None or not (since_ms <= ts_ms <= until_ms):
+                                    continue
+                                turn_key = (epoch, item_id)
+                                prev_ts = failed_turns_by_sid[jsid].get(turn_key)
+                                if prev_ts is None or ts_ms > prev_ts:
+                                    failed_turns_by_sid[jsid][turn_key] = ts_ms
             finally:
                 con.close()
         except (sqlite3.Error, OSError) as exc:
             errors.append(str(exc))
+
     eligible = [(handles, row) for handles, row in in_window.values() if not handles & exclude_ids]
     unmatched = [row for handles, row in eligible if not handles & discovered]
+
+    entry_by_handle = _index_eligible_entries(eligible_sessions)
+    failed_turn_sessions = 0
+    failed_turns_count = 0
+    unattached_failed: list[dict[str, Any]] = []
+    for sid in sorted(failed_turns_by_sid):
+        handles = session_handles.get(sid, {sid})
+        if handles & exclude_ids:
+            continue
+        turns = failed_turns_by_sid[sid]
+        turn_count = len(turns)
+        latest_utc = iso_utc(parse_timestamp(max(turns.values())) or utc_now())
+        failed_turn_sessions += 1
+        failed_turns_count += turn_count
+
+        matched_entries: list[dict[str, Any]] = []
+        seen_entry_ids: set[int] = set()
+        for h in sorted(handles):
+            ent = entry_by_handle.get(h)
+            if ent is not None and id(ent) not in seen_entry_ids:
+                seen_entry_ids.add(id(ent))
+                matched_entries.append(ent)
+        if matched_entries:
+            for ent in matched_entries:
+                ent["journal_failed_turns"] = ent.get("journal_failed_turns", 0) + turn_count
+                prev_utc = ent.get("journal_failed_latest_utc") or ""
+                if latest_utc > prev_utc:
+                    ent["journal_failed_latest_utc"] = latest_utc
+        else:
+            meta = session_meta.get(sid, {})
+            unattached_failed.append(
+                {
+                    "orca_session_id": sid,
+                    "provider": meta.get("provider"),
+                    "workspace_id": meta.get("workspace_id"),
+                    "failed_turns": turn_count,
+                    "latest_failed_at_utc": latest_utc,
+                }
+            )
+
     if errors:
         status = f"error: {'; '.join(errors)}"
     else:
@@ -1878,6 +2029,10 @@ def cross_check_orca_journal(
         "matched": len(eligible) - len(unmatched),
         "unmatched_count": len(unmatched),
         "unmatched": unmatched,
+        "failed_turn_sessions": failed_turn_sessions,
+        "failed_turns_count": failed_turns_count,
+        "unattached_failed_count": len(unattached_failed),
+        "unattached_failed": unattached_failed,
     }
 
 
@@ -1940,9 +2095,20 @@ def _is_antigravity_jsonl(path: Path) -> bool:
 
 
 def _entry_has_signal(entry: dict[str, Any]) -> bool:
-    if entry["error_count"] > 0 or entry.get("friction_hits", 0) >= 2:
+    if (
+        entry["error_count"] > 0
+        or entry.get("journal_failed_turns", 0) > 0
+        or entry.get("unanswered_user_input")
+        or entry.get("friction_hits", 0) >= 2
+    ):
         return True
     return any(cnt >= 25 for _, cnt in (entry.get("high_tools") or []))
+
+
+def _session_journal_failed_turns(sess: dict[str, Any]) -> int:
+    return sess.get("journal_failed_turns", 0) + sum(
+        c.get("journal_failed_turns", 0) for c in sess.get("children", [])
+    )
 
 
 def session_has_signal(sess: dict[str, Any]) -> bool:
@@ -1959,6 +2125,11 @@ def _code_fence_block(text: str, info: str = "text") -> str:
 
 def _format_entry_meta(entry: dict[str, Any]) -> list[str]:
     meta: list[str] = []
+    if jfail := entry.get("journal_failed_turns", 0):
+        latest = entry.get("journal_failed_latest_utc") or ""
+        meta.append(f"journal_failed={jfail} ({latest})" if latest else f"journal_failed={jfail}")
+    if entry.get("unanswered_user_input"):
+        meta.append("signal=unanswered-user-input")
     if entry.get("high_tools"):
         meta.append("tools=" + ",".join(f"{n}:{c}x" for n, c in entry["high_tools"]))
     if entry.get("top_errors"):
@@ -2037,10 +2208,11 @@ def write_batch_bundles(
     bundles_dir = out_dir / "batches"
     bundles_fd = _open_private_subdir(out_fd, "batches")
     try:
-        sig_list = sorted(
-            [s for s in sessions if s["has_signal"]],
-            key=lambda s: (s["error_count"] == 0, -s["error_count"], -len(s["rendered"]), s["session_id"]),
-        )
+        def _signal_sort_key(s: dict[str, Any]) -> tuple[bool, int, int, str]:
+            total_failures = s["error_count"] + _session_journal_failed_turns(s)
+            return (total_failures == 0, -total_failures, -len(s["rendered"]), s["session_id"])
+
+        sig_list = sorted([s for s in sessions if s["has_signal"]], key=_signal_sort_key)
         clean_list = [s for s in sessions if not s["has_signal"]]
 
         batches: list[list[dict[str, Any]]] = []
@@ -2662,14 +2834,21 @@ def _run_prepare(
 
     excluded_ids = {e["session_id"] for e in state.excluded}
     eligible = list(state.raw_sessions.values())
+    journal = cross_check_orca_journal(
+        _orca_data_dirs(home),
+        since_dt,
+        until_dt,
+        state.discovered,
+        state.exclude_ids | excluded_ids,
+        out_dir,
+        out_fd,
+        eligible_sessions=eligible,
+    )
     for s in eligible:
         s["has_signal"] = session_has_signal(s)
         s["rendered"] = render_session_block(s) if s["has_signal"] else ""
 
     batches = write_batch_bundles(eligible, out_dir, out_fd, args.max_batch_chars, args.chunk_bytes, args.chunk_lines)
-    journal = cross_check_orca_journal(
-        _orca_data_dirs(home), since_dt, until_dt, state.discovered, state.exclude_ids | excluded_ids, out_dir, out_fd
-    )
 
     counts = {
         "eligible_parent_sessions": len(eligible),
@@ -2718,6 +2897,11 @@ def _run_prepare(
                     "unmatched_count": journal["unmatched_count"],
                     "unmatched_sample": journal["unmatched"][:10],
                     "unmatched_truncated": len(journal["unmatched"]) > 10,
+                    "failed_turn_sessions": journal["failed_turn_sessions"],
+                    "failed_turns_count": journal["failed_turns_count"],
+                    "unattached_failed_count": journal["unattached_failed_count"],
+                    "unattached_failed_sample": journal["unattached_failed"][:10],
+                    "unattached_failed_truncated": len(journal["unattached_failed"]) > 10,
                 },
                 "present_unread_sample": state.present_unread[:10],
                 "present_unread_truncated": len(state.present_unread) > 10,

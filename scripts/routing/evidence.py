@@ -442,10 +442,9 @@ def value_gain(a: Combined, b: Combined) -> float | None:
     theirs = {suite: (score, cost) for suite, score, cost in b.raw}
     gains = [_score_ratio(theirs[suite][0], score) - math.log(theirs[suite][1] / cost) / BEST_VALUE_N
              for suite, score, cost in a.raw if suite in theirs]
-    if not gains:
+    if not gains or (math.inf in gains and -math.inf in gains):
         return None
-    gain = statistics.fmean(gains)
-    return None if math.isnan(gain) else gain
+    return statistics.fmean(gains)
 
 
 def _wins(point: Combined, field: list[Combined]) -> int:

@@ -304,11 +304,17 @@ def check_report() -> None:
     z = S("Z", "low", ("u", 50, 1.0), ("s", 60, 1.0))
     check([p.model for p in ev.order([z, y, x])] == ["X", "Y", "Z"],
           "a cycle should be broken by the most wins, then by model name, never by a standardized score")
+    check(not charting_moves(ev.order([x, y, z]), ev.order([x, z]), "Y"),
+          "a circle's order may change with the charted set, so the independence check should hold only its efforts")
+    check(charting_moves(ev.order([x, y]), ev.order([y]) + [x], "Z"),
+          "without a circle, the independence check should still catch a changed order")
     lone = [S("P", "low", ("s", 50, 1.0)), S("O", "low", ("t", 90, 0.1))]
     check([p.model for p in ev.order(lone)] == ["O", "P"], "settings with no shared suite should still all be listed")
     # 10% more quality is worth up to 1.1 ** 5, about 61% more cost: a step just inside is taken, one just past is not.
     failed = [S("K", "low", ("s", 50, 1.0), ("t", 0, 1.0)), S("K", "medium", ("s", 40, 1.0), ("t", 50, 1.0))]
     check(ev.best_value_effort(failed) == "medium", "a zero score should count as the worst result on its suite, not as a missing one")
+    split = [S("K", "low", ("s", 0, 1.0), ("t", 50, 1.0)), S("K", "medium", ("s", 50, 1.0), ("t", 0, 1.0))]
+    check(ev.value_gain(*split) is None, "two settings that each scored zero on a suite the other passed should get no verdict")
     check(ev.best_value_effort([S("K", "low", ("s", 50, 1.0)), S("K", "medium", ("s", 55, 1.64))]) == "low", "a step costing just over 1.1 ** 5 should not be taken")
     check(ev.best_value_effort([S("K", "low", ("s", 50, 1.0)), S("K", "medium", ("s", 55, 1.58))]) == "medium", "a step costing just under 1.1 ** 5 should be taken")
     check(ev.best_value_effort([S("K", "low", ("s", 50, 1.0)), S("K", "medium", ("s", 50, 1.0)), S("K", "high", ("s", 55, 1.35))]) == "high",
@@ -848,28 +854,42 @@ def check_charts() -> None:
               f"an unmeetable frontier suite minimum should fail the charts command: {first!r}")
 
 
+def charting_moves(full: list, without: list, left_out: str) -> bool:
+    """Whether leaving left_out off the chart moved another model's best-value effort or its place in the value order.
+
+    full and without are candidates() lists. When each setting in full beats every setting after it, any subset keeps
+    that order, so the whole order must hold. A circle, possible only when suite coverage differs, is broken by most
+    wins, which depends on who else is charted; there only the best-value efforts must hold.
+    """
+    ev = _load_evidence()
+    expected = [(row.model, row.effort) for row in full if row.model != left_out]
+    actual = [(row.model, row.effort) for row in without]
+    if all(ev._beats(a, b) for i, a in enumerate(full) for b in full[i + 1:]):
+        return actual != expected
+    return sorted(actual) != sorted(expected)
+
+
 def charting_independence_problems(data_dir: Path) -> list[str]:
     """Charting a model must never move another model's best-value effort or its place in the value order.
 
-    Leaves each charted model out in turn, which also covers adding it, and compares every other model's
-    best-value effort and place in the report's candidates order with the full chart.
+    Leaves each charted model out in turn, which also covers adding it, and compares the rest with the full chart.
     """
     ev = _load_evidence()
     data = ev.load(data_dir)
 
-    def candidates(models: list[dict[str, str]]) -> list[tuple[str, str]]:
+    def candidates(models: list[dict[str, str]]) -> list:
         charted = dataclasses.replace(data, models=models)
         combined, _ = ev.combine(charted)
-        return [(row.model, row.effort) for row in ev.candidates(charted, combined)]
+        return ev.candidates(charted, combined)
 
     full = candidates(data.models)
     problems = []
     for left_out in data.models:
         without = candidates([entry for entry in data.models if entry is not left_out])
-        expected = [pick for pick in full if pick[0] != left_out["model"]]
-        if without != expected:
+        if charting_moves(full, without, left_out["model"]):
             problems.append(f"{data_dir.name}: charting {left_out['model']} changes the other models' best-value efforts "
-                            f"or order: with it {expected}, without it {without}")
+                            f"or order: with it {[(r.model, r.effort) for r in full]}, "
+                            f"without it {[(r.model, r.effort) for r in without]}")
     return problems
 
 

@@ -1,47 +1,36 @@
 # Machine setup
 
-This file documents my full personal machine manifest: the global agent
-instructions, ~80 skills, plugins, MCP servers, and three-harness
-(`claude`, `codex`, and `agy`) verification script I keep in sync across my
-machines. If you want a minimal single-harness setup with only the Rookery
-skills you need, start with [README.md#install](README.md#install) instead.
+This is my new-machine manifest: the global agent instructions, skills,
+plugins, MCP servers, and host tools I set up on every machine for Claude Code,
+Codex, and Antigravity. An agent or a person can work through it top to bottom.
+For a minimal single-harness setup with only the Rookery skills you need, start
+with [README.md#install](README.md#install) instead.
 
-The install commands below use each source's current version.
+The install commands use each source's current version.
 
 ## Global agent instructions
 
-Keep one canonical global instructions file on each machine (for example,
-`~/.codex/AGENTS.md`) and point every harness you use to it, so changes stay in
-one place instead of drifting across tools. [GLOBAL-AGENTS.md](GLOBAL-AGENTS.md)
-is a published reference copy; agents in this repository do not load it
-directly. A second machine keeps its own canonical file current from
-`git pull`; see [Sync with the published copy](#sync-with-the-published-copy).
+Keep one canonical global instructions file, `~/.codex/AGENTS.md`, and connect
+every harness to it so changes stay in one place.
+[GLOBAL-AGENTS.md](GLOBAL-AGENTS.md) is the published reference copy; agents in
+this repository do not load it directly.
 
 | Harness | Global instructions path | How to connect |
 |---|---|---|
-| Codex | `~/.codex/AGENTS.md` | Canonical file: a regular file, or a symlink to one outside any repository checkout, never a symlink into a clone |
+| Codex | `~/.codex/AGENTS.md` | Canonical file: a regular file, or a symlink to one outside any repository checkout |
 | Claude Code | `~/.claude/CLAUDE.md` | Single `@~/.codex/AGENTS.md` import line; in Orca, also symlink each profile's `CLAUDE.md` to it |
 | Antigravity | `~/.gemini/config/AGENTS.md` | Symlink to the canonical file |
 | Grok | `~/.grok/AGENTS.md` | Symlink to the canonical file |
 | Cursor | `~/.cursor/rules/global-agents.mdc` | `.mdc` rule with `alwaysApply: true` YAML frontmatter (sync or wrap the canonical file) |
 
-Connect Claude Code with the import line, not a symlink. Impeccable writes its
-own instruction block into Codex's `~/.codex/AGENTS.md`, but Claude Code gets
-those lines from Impeccable's `SessionStart` hook instead, so Impeccable deletes
-the block from `CLAUDE.md` whenever it refreshes its settings. Through a symlink,
-that deletes the block from the canonical file, and every harness that reads it
-loses the block. The import line leaves Impeccable nothing to delete, and Loop
-still reports Claude Code as connected. Orca leaves a symlinked profile
-`CLAUDE.md` alone.
-
-If `~/.claude/CLAUDE.md` is already a symlink from an earlier setup, remove the
-symlink (not its target) before writing the import line; writing through the
-link overwrites the canonical file with a self-import. If `~/.claude/CLAUDE.md`
-is a regular file with standalone Claude-only instructions, keep them and add
-`@~/.codex/AGENTS.md` to the file instead of replacing it:
+Connect Claude Code with the import line. Impeccable deletes its instruction
+block from `CLAUDE.md` whenever it refreshes its settings, because Claude Code
+gets those lines from Impeccable's `SessionStart` hook; through a symlink that
+deletion would hit the canonical file every other harness reads. Orca leaves a
+symlinked profile `CLAUDE.md` alone. Appending keeps any Claude-only
+instructions already in the file:
 
 ```bash
-if [ -L ~/.claude/CLAUDE.md ]; then rm ~/.claude/CLAUDE.md; fi
 printf '%s\n' '@~/.codex/AGENTS.md' >> ~/.claude/CLAUDE.md
 ```
 
@@ -49,62 +38,43 @@ printf '%s\n' '@~/.codex/AGENTS.md' >> ~/.claude/CLAUDE.md
 
 [`scripts/sync-global-agents.sh`](scripts/sync-global-agents.sh) keeps
 `GLOBAL-AGENTS.md` and each machine's canonical file in step, leaving out
-Impeccable's machine-local block (see [Impeccable](#impeccable)). Every machine
-opts in the same way, once per clone:
+Impeccable's machine-local block (see [Impeccable](#impeccable)). On a new
+machine, copy the published guidance into place, then opt in once per clone.
+`cp -n` keeps an existing file; `--install` then updates it or prints a diff of
+text that was never published.
 
 ```bash
+mkdir -p "$(dirname ~/.codex/AGENTS.md)" && cp -n GLOBAL-AGENTS.md ~/.codex/AGENTS.md
 git config rookery.globalAgentsSource ~/.codex/AGENTS.md
 lefthook install
 ```
 
-On the machine where you edit guidance, run the script with no arguments after
-a change and ship `GLOBAL-AGENTS.md` as its own small PR; the pre-push check
-fails while the published copy is stale. On every opted-in machine, the
-`post-merge` hook runs `scripts/sync-global-agents.sh --install` after each
-`git pull`. It writes main's copy (`origin/main`, or `HEAD` on `main` when a
-clone has no `origin/main`) into `~/.codex/AGENTS.md` and puts that machine's
-own Impeccable block back where the pointer line is. A local file that matches
-an older published copy counts as out of date and is updated, so a published
-rule you delete only locally can come back if what remains matches an older
-copy; publish the deletion to make it stick. When the local
-file holds text outside the block that no published copy contains, it prints a
-diff and leaves the file alone. Git runs `post-merge` only when a pull merges
-or fast-forwards the current branch. After a pull that only fetches (a feature
-branch already up to date with its upstream) or a `git pull --rebase`, run
-`scripts/sync-global-agents.sh --install` by hand.
+- **Publishing.** On the machine where you edit guidance, run the script with
+  no arguments after a change and ship `GLOBAL-AGENTS.md` as its own small PR;
+  the pre-push check fails while the published copy is stale.
+- **Installing.** The `post-merge` hook runs
+  `scripts/sync-global-agents.sh --install` after each `git pull` that merges
+  or fast-forwards the current branch. It writes main's copy (`origin/main`, or
+  `HEAD` on `main` when a clone has no `origin/main`) into the canonical file
+  and puts that machine's Impeccable block back on the pointer line. After a
+  fetch-only pull or a `git pull --rebase`, run it by hand.
+- **Older copies.** A local file that matches an older published copy is
+  updated, so a published rule deleted only locally can come back; publish the
+  deletion to make it stick. When the local file holds unpublished text outside
+  the block, the script prints a diff and leaves the file alone.
+- **Impeccable installed later.** Impeccable adds its block apart from the
+  pointer line, and the script refuses to sync until you move the block, from
+  its start line through its end line, onto the pointer line. Impeccable
+  updates it in place from then on.
+- **Outside the checkout.** The canonical file stays outside every repository
+  clone; the script refuses a symlink into the clone, where Impeccable's
+  rewrites would land in the tracked copy.
 
-To set up a new machine with no `~/.codex/AGENTS.md` yet, copy the published
-guidance into place, then opt in as above. `cp -n` never replaces an existing
-file; a machine that already has one keeps it, and `--install` then updates it
-or prints a diff of the text that was never published:
-
-```bash
-mkdir -p "$(dirname ~/.codex/AGENTS.md)" && cp -n GLOBAL-AGENTS.md ~/.codex/AGENTS.md
-```
-
-If Impeccable
-is installed after that, it adds its block apart from the pointer line, and
-the script refuses to sync until you move the block, from its start line
-through its end line, onto the pointer line. Impeccable updates the block in
-place from then on.
-
-Keep `~/.codex/AGENTS.md` out of the checkout. Through a symlink into the
-clone, Impeccable's rewrites would land in the tracked copy, so the script
-refuses one. To convert a machine set up that way, replace the link with a
-regular copy of its current content. Only after that succeeds, discard
-Impeccable's edits to the clone's copy, staged or not, so the pull can update
-it. Then pull and install. Each step runs only if the one before it worked:
-
-```bash
-tmp=$(mktemp) && cp ~/.codex/AGENTS.md "$tmp" && chmod 644 "$tmp" && mv "$tmp" ~/.codex/AGENTS.md &&
-  git restore --source=HEAD --staged --worktree -- GLOBAL-AGENTS.md &&
-  git pull &&
-  scripts/sync-global-agents.sh --install
-```
-
-## Install with the skills CLI
+## Skills
 
 Each line installs the listed skills from one source for the whole machine.
+Impeccable, Playwright CLI, and text-to-cad install their own skills; see
+their sections below.
 
 ```bash
 npx skills add ai-evals-course/evals-skills -g -y --skill build-review-interface error-discovery eval-audit evals-start evaluate-rag generate-synthetic-data validate-evaluator write-code-eval write-judge-prompt
@@ -134,34 +104,164 @@ queries agents write. I leave telemetry on. Its only switch,
 `DISABLE_TELEMETRY=1`, also turns off Claude Code's feature flags, which
 `/skill-doctor` needs.
 
+## Plugins
+
+| Plugin | Claude Code | Codex | Antigravity |
+|---|---|---|---|
+| Compound Engineering | `compound-engineering@compound-engineering-plugin` | `compound-engineering@compound-engineering-plugin` | `compound-engineering`, linked to Claude Code's copy |
+| Pyright LSP | `pyright-lsp@claude-plugins-official` | | |
+| Security guidance | `security-guidance@claude-plugins-official` | | |
+| Supabase | `supabase@claude-plugins-official` | | |
+| TypeScript LSP | `typescript-lsp@claude-plugins-official` | | |
+| Vercel | `vercel@claude-plugins-official` | | |
+| text-to-cad | `text-to-cad@earthtojake` | `text-to-cad@earthtojake` | `text-to-cad` |
+
+The [text-to-cad installer](#text-to-cad) installs its plugin in all three
+harnesses. Install the rest per harness.
+
+Claude Code has the official marketplace built in; add Compound Engineering's
+and install in user scope:
+
+```bash
+claude plugin marketplace add EveryInc/compound-engineering-plugin
+claude plugin install compound-engineering@compound-engineering-plugin
+claude plugin install pyright-lsp@claude-plugins-official
+claude plugin install security-guidance@claude-plugins-official
+claude plugin install supabase@claude-plugins-official
+claude plugin install typescript-lsp@claude-plugins-official
+claude plugin install vercel@claude-plugins-official
+```
+
+The two LSP plugins only connect Claude Code to a language server, so install
+the servers too. The prefix puts them on a `PATH` folder that survives Node
+version changes:
+
+```bash
+npm install -g --prefix ~/.local typescript-language-server typescript pyright
+```
+
+Codex leaves out PostHog's `posthog@posthog` plugin (`PostHog/ai-plugin`). It
+bundles a local shell hook whose content hash drifts whenever Codex refreshes
+its plugin cache, stalling headless Codex workers on startup for hook review.
+Codex reaches PostHog through the [MCP server](#mcp-servers) instead.
+
+```bash
+codex plugin marketplace add EveryInc/compound-engineering-plugin
+codex plugin add compound-engineering@compound-engineering-plugin
+```
+
+Antigravity (`agy plugin`) has no update command or marketplace auto-update.
+On machines with Claude Code, link its plugin to Claude Code's auto-updating
+marketplace checkout:
+
+```bash
+mkdir -p ~/.gemini/config/plugins
+ln -s ~/.claude/plugins/marketplaces/compound-engineering-plugin ~/.gemini/config/plugins/compound-engineering
+agy plugin validate ~/.gemini/config/plugins/compound-engineering
+```
+
+On machines without Claude Code, install a standalone copy, and to update it
+run `agy plugin uninstall compound-engineering` and install again:
+
+```bash
+agy plugin install https://github.com/EveryInc/compound-engineering-plugin
+```
+
+## MCP servers
+
+| Server | URL or command | Claude Code | Codex | Antigravity |
+|---|---|---|---|---|
+| `ai-elements` | `https://registry.ai-sdk.dev/api/mcp` | Added | Added | |
+| `gemini-docs` | `uvx --from git+https://github.com/philschmid/gemini-api-docs-mcp gemini-docs-mcp` | Added | Added | |
+| `impeccable` | `~/.agents/skills/impeccable/scripts/impeccable mcp` | Added | | |
+| `lennysdata` | `https://mcp.lennysdata.com/mcp` | | Added | |
+| `linear` | `https://mcp.linear.app/mcp` | claude.ai connector | ChatGPT linked app | Added |
+| `livekit-cloud` | `https://api.livekit.cloud/mcp` | Added | Added | Added |
+| `livekit-docs` | `https://docs.livekit.io/mcp` | Added | Added | Added |
+| `openaiDeveloperDocs` | `https://developers.openai.com/mcp` | | Added | |
+| `posthog` | `https://mcp.posthog.com/mcp` | claude.ai connector | Added, with header | Added, with header |
+| `shadcn` | `npx shadcn@latest mcp` | Added | Added | Added |
+| `supabase` | Bundled | Supabase plugin | ChatGPT linked app | |
+| `vercel` | Bundled | Vercel plugin | ChatGPT linked app | |
+
+The stdio commands need `npx` and `uvx`. Account connectors (claude.ai
+connectors for Claude Code, ChatGPT linked apps for Codex) sign in once and
+follow the account to every machine, so a server a connector supplies is not
+added again. Antigravity has neither, so it adds Linear and PostHog directly.
+
+PostHog's `x-posthog-mcp-consumer: plugin-learn` header lets
+`learn posthog:instrument-product-analytics` work for
+[automations/analytics-gap-audit.md](automations/analytics-gap-audit.md).
+
+Claude Code:
+
+```bash
+claude mcp add --scope user --transport http ai-elements https://registry.ai-sdk.dev/api/mcp
+claude mcp add --scope user --transport http livekit-cloud https://api.livekit.cloud/mcp
+claude mcp add --scope user --transport http livekit-docs https://docs.livekit.io/mcp
+claude mcp add --scope user --transport stdio shadcn -- npx shadcn@latest mcp
+claude mcp add --scope user --transport stdio gemini-docs -- uvx --from git+https://github.com/philschmid/gemini-api-docs-mcp gemini-docs-mcp
+claude mcp add --scope user --transport stdio impeccable -- ~/.agents/skills/impeccable/scripts/impeccable mcp
+```
+
+If Impeccable already registered its own server, the last command reports that
+`impeccable` exists and changes nothing. Each Orca Claude profile has its own
+configuration and needs these servers too: run the same commands with
+`CLAUDE_CONFIG_DIR` set to the profile's `home` directory, under
+`.config/orca/claude-profiles/*/home` (Linux) or
+`Library/Application Support/orca/claude-profiles/*/home` (macOS) in your home
+directory.
+
+Codex:
+
+```bash
+codex mcp add ai-elements --url https://registry.ai-sdk.dev/api/mcp
+codex mcp add gemini-docs -- uvx --from git+https://github.com/philschmid/gemini-api-docs-mcp gemini-docs-mcp
+codex mcp add livekit-cloud --url https://api.livekit.cloud/mcp
+codex mcp add livekit-docs --url https://docs.livekit.io/mcp
+codex mcp add posthog --url https://mcp.posthog.com/mcp
+codex mcp add shadcn -- npx shadcn@latest mcp
+codex mcp add lennysdata --url https://mcp.lennysdata.com/mcp
+codex mcp add openaiDeveloperDocs --url https://developers.openai.com/mcp
+```
+
+`codex mcp add` has no `--header` flag, so after adding `posthog` and signing
+in with OAuth, set the header in `~/.codex/config.toml`:
+
+```toml
+[mcp_servers.posthog]
+url = "https://mcp.posthog.com/mcp"
+http_headers.x-posthog-mcp-consumer = "plugin-learn"
+```
+
+Antigravity:
+
+```bash
+agy mcp add linear https://mcp.linear.app/mcp
+agy mcp add --header "x-posthog-mcp-consumer: plugin-learn" posthog https://mcp.posthog.com/mcp
+agy mcp add livekit-cloud https://api.livekit.cloud/mcp
+agy mcp add livekit-docs https://docs.livekit.io/mcp
+agy mcp add shadcn npx shadcn@latest mcp
+```
+
 ## Impeccable
 
 [Impeccable](https://github.com/pbakaus/impeccable) has its own installer and
-updater:
+updater. Use them, not `npx skills add`: the installer writes a separate copy
+for each harness with that harness's command syntax and frontmatter, and
+`npx impeccable update` updates only those copies.
 
 ```bash
 npx impeccable install --global
 npx impeccable update --global
 ```
 
-Every machine that runs `npx impeccable install --global` writes its own
-instruction block into `~/.codex/AGENTS.md`, between the
-`<!-- impeccable start -->` and `<!-- impeccable end -->` lines, and rewrites
-it on each update. The published [GLOBAL-AGENTS.md](GLOBAL-AGENTS.md) carries
-only a one-line pointer in its place: the sync script leaves the block out when
-it publishes or checks the copy, and puts each machine's own block back when it
-installs the copy (see [Sync with the published copy](#sync-with-the-published-copy)).
-
-Install Impeccable only this way, never with `npx skills add`. Its installer
-writes a separate copy for each harness, with that harness's command syntax
-and frontmatter. `npx skills add` instead symlinks every harness folder to
-`~/.agents/skills/impeccable`, so Claude Code loads the Codex copy, and
-`npx impeccable update` then reports "Linked skills found", suggests
-`git submodule update --remote`, and updates only the copied folders. To
-repair a machine set up that way, remove each `~/<harness>/skills/impeccable`
-symlink that the update lists, run `npx impeccable install --global --yes`,
-then `npx impeccable update --global`. The update should then print "Skills
-are up to date".
+Each machine's install writes its own instruction block into
+`~/.codex/AGENTS.md`, between the `<!-- impeccable start -->` and
+`<!-- impeccable end -->` lines, and rewrites it on each update. The published
+[GLOBAL-AGENTS.md](GLOBAL-AGENTS.md) carries a one-line pointer in its place;
+the [sync script](#sync-with-the-published-copy) leaves the block out when it
+publishes and puts each machine's own block back when it installs.
 
 ### Loop answers on Linux
 
@@ -228,13 +328,10 @@ loginctl enable-linger
 ## text-to-cad
 
 [text-to-cad](https://github.com/earthtojake/text-to-cad) has its own
-installer. It installs `uv` if it is missing, installs or updates the `cad`
-command, and runs `cad plugin install`. That command installs or updates the
-plugin in every agent app it finds: `text-to-cad@earthtojake` in Claude Code
-and Codex, and `text-to-cad` in Antigravity. The plugin brings text-to-cad's
-skills, so they are not in the skills CLI list above. The installer also turns
-on the plugin's automatic updates; run it again to update `cad` and the plugin
-at once.
+installer. It installs `uv` if missing, installs or updates the `cad` command,
+and runs `cad plugin install`, which installs or updates the plugin (and its
+skills) in every agent app it finds. It also turns on the plugin's automatic
+updates; run it again to update `cad` and the plugin at once.
 
 ```bash
 curl -fsSL https://texttocad.dev/install.sh | sh
@@ -282,195 +379,16 @@ playwright-cli install --skills=agents --global
 ln -sfn ../../.agents/skills/playwright-cli ~/.claude/skills/playwright-cli
 ```
 
-## Claude Code plugins
-
-Add the Compound Engineering marketplace. The official marketplace is built
-into Claude Code. These commands install the plugins in user scope.
-
-```bash
-claude plugin marketplace add EveryInc/compound-engineering-plugin
-claude plugin install compound-engineering@compound-engineering-plugin
-claude plugin install pyright-lsp@claude-plugins-official
-claude plugin install security-guidance@claude-plugins-official
-claude plugin install supabase@claude-plugins-official
-claude plugin install typescript-lsp@claude-plugins-official
-claude plugin install vercel@claude-plugins-official
-```
-
-The two language server plugins only connect Claude Code to a language server.
-They do nothing until the servers themselves are on the `PATH`, so install
-those too. The prefix puts them in a folder that is already on the `PATH` and
-does not change when the Node version does.
-
-```bash
-npm install -g --prefix ~/.local typescript-language-server typescript pyright
-```
-
-## Codex plugins
-
-PostHog's `posthog@posthog` plugin (`PostHog/ai-plugin`) is left out on purpose.
-It bundles a local shell hook whose content hash drifts whenever Codex refreshes
-its plugin cache, stalling headless Codex workers on startup for hook review.
-Codex connects to PostHog directly through the HTTP MCP server below instead.
-
-```bash
-codex plugin marketplace add EveryInc/compound-engineering-plugin
-codex plugin add compound-engineering@compound-engineering-plugin
-```
-
-## Antigravity plugins
-
-Antigravity (`agy plugin`) has no built-in `update` command or marketplace
-auto-update, so a standalone install stays pinned at the version cloned at
-install time and can silently drift behind Claude Code.
-
-On machines with Claude Code, symlink Antigravity's Compound Engineering plugin
-to Claude Code's auto-updating marketplace checkout, which ships a root-native
-`plugin.json` and `skills/` bundle that passes `agy plugin validate`. If you
-previously installed a standalone copy, run
-`agy plugin uninstall compound-engineering` first so `ln -s` does not place the
-symlink inside the existing directory.
-
-```bash
-mkdir -p ~/.gemini/config/plugins
-ln -s ~/.claude/plugins/marketplaces/compound-engineering-plugin ~/.gemini/config/plugins/compound-engineering
-agy plugin validate ~/.gemini/config/plugins/compound-engineering
-```
-
-On machines without Claude Code, install the standalone copy directly and
-reinstall (`agy plugin uninstall compound-engineering`, then install again)
-when you want to update:
-
-```bash
-agy plugin install https://github.com/EveryInc/compound-engineering-plugin
-```
-
-## Claude Code MCP servers
-
-Run these in addition to installing the plugins, which register their bundled
-servers. The stdio commands require `npx` and `uvx`.
-
-Linear and PostHog are left out on purpose. Claude Code gets both from the
-claude.ai account's connectors, which sign in once for every machine, so a
-Linear plugin or a user-scope PostHog server here would load the same tools a
-second time.
-
-```bash
-claude mcp add --scope user --transport http ai-elements https://registry.ai-sdk.dev/api/mcp
-claude mcp add --scope user --transport http livekit-cloud https://api.livekit.cloud/mcp
-claude mcp add --scope user --transport http livekit-docs https://docs.livekit.io/mcp
-claude mcp add --scope user --transport stdio shadcn -- npx shadcn@latest mcp
-claude mcp add --scope user --transport stdio gemini-docs -- uvx --from git+https://github.com/philschmid/gemini-api-docs-mcp gemini-docs-mcp
-claude mcp add --scope user --transport stdio impeccable -- ~/.agents/skills/impeccable/scripts/impeccable mcp
-```
-
-Impeccable may already have registered its own server. The last command then
-reports that `impeccable` exists and changes nothing.
-
-Each Orca Claude profile has its own configuration and needs these servers too.
-Run the same commands with `CLAUDE_CONFIG_DIR` set to the profile's `home`
-directory.
-
-## Codex MCP servers
-
-Linear, Supabase, and Vercel are left out on purpose because Codex gets them
-from the apps linked to the ChatGPT account, which follow the account to Codex
-desktop and the CLI.
-
-```bash
-codex mcp add ai-elements --url https://registry.ai-sdk.dev/api/mcp
-codex mcp add gemini-docs -- uvx --from git+https://github.com/philschmid/gemini-api-docs-mcp gemini-docs-mcp
-codex mcp add livekit-cloud --url https://api.livekit.cloud/mcp
-codex mcp add livekit-docs --url https://docs.livekit.io/mcp
-codex mcp add posthog --url https://mcp.posthog.com/mcp
-codex mcp add shadcn -- npx shadcn@latest mcp
-codex mcp add lennysdata --url https://mcp.lennysdata.com/mcp
-codex mcp add openaiDeveloperDocs --url https://developers.openai.com/mcp
-```
-
-`codex mcp add` has no `--header` flag, so after adding `posthog` (and signing
-in via OAuth), add the static consumer header under `[mcp_servers.posthog]` in
-`~/.codex/config.toml` so `learn posthog:instrument-product-analytics` works for
-[automations/analytics-gap-audit.md](automations/analytics-gap-audit.md):
-
-```toml
-[mcp_servers.posthog]
-url = "https://mcp.posthog.com/mcp"
-http_headers.x-posthog-mcp-consumer = "plugin-learn"
-```
-
-## Antigravity MCP servers
-
-Antigravity has no `claude.ai` connectors or ChatGPT linked apps, so Linear and
-PostHog are registered directly with `agy mcp add`. The `x-posthog-mcp-consumer`
-header keeps `learn posthog:instrument-product-analytics` working for
-[automations/analytics-gap-audit.md](automations/analytics-gap-audit.md), giving
-Claude Code (connector), Codex (HTTP MCP), and Antigravity (HTTP MCP) consistent
-PostHog access across machines. The LiveKit and shadcn servers match the Claude
-Code and Codex lists; the `shadcn` stdio command requires `npx`. Extra
-Antigravity MCP servers from local configuration are allowed by the check below,
-just like Codex MCP servers.
-
-```bash
-agy mcp add linear https://mcp.linear.app/mcp
-agy mcp add --header "x-posthog-mcp-consumer: plugin-learn" posthog https://mcp.posthog.com/mcp
-agy mcp add livekit-cloud https://api.livekit.cloud/mcp
-agy mcp add livekit-docs https://docs.livekit.io/mcp
-agy mcp add shadcn npx shadcn@latest mcp
-```
-
 ## GitHub CLI
 
-Install the `gh-stack` extension used for stacked pull requests:
+Install the `gh-stack` extension for stacked pull requests, and set
+`GH_PROMPT_DISABLED=1` in non-interactive and agent shell environments (your
+shell profile or service environment) so `gh` fails fast instead of waiting on
+a prompt:
 
 ```bash
 gh extension install github/gh-stack
-```
-
-Set `GH_PROMPT_DISABLED=1` in non-interactive and agent shell environments (for
-example, in your shell profile or service environment) so `gh` fails fast
-instead of hanging on interactive prompts:
-
-```bash
 export GH_PROMPT_DISABLED=1
-```
-
-## Check a machine against this list
-
-Run [`scripts/check-machine-setup.py`](scripts/check-machine-setup.py) from the
-repository root with Python 3.9 or later, all three harness CLIs (`claude`,
-`codex`, and `agy`), and `gh`. It prints nothing and exits with status 0 when
-the machine matches this manifest. Any line it prints is drift, and it then
-exits with status 1. It checks that:
-
-- Every listed skill is in the skills CLI lock, with no unlisted skills managed by the skills CLI.
-- `SKILL.md` exists in the shared `.agents/skills` (Codex and Antigravity) and `.claude/skills` (Claude Code) global skill directories for each listed locked skill, for Impeccable, and for Playwright CLI.
-- Every listed Claude Code user plugin is enabled, with no extra enabled Claude Code user plugins (built-in `@builtin` plugins are ignored).
-- Every listed Codex plugin and Antigravity's `compound-engineering` plugin are enabled, and Antigravity's `compound-engineering` version matches Claude Code's installed version.
-- When the text-to-cad installer is listed, its plugin is enabled in Claude Code, Codex, and Antigravity.
-- `typescript-language-server` and `pyright-langserver` are on `PATH`.
-- `playwright-cli` is on `PATH` and, on Linux only, `.playwright/cli.config.json` in your home directory sets `browser.browserName` to `chromium`.
-- Every listed Claude Code, Codex, and Antigravity MCP server is registered and,
-  in Codex and Antigravity, enabled; Codex's PostHog `x-posthog-mcp-consumer`
-  header and Antigravity's documented MCP headers (including PostHog's
-  `x-posthog-mcp-consumer` header) match the documented settings. Claude Code
-  servers are also checked in each registered Orca Claude profile: a directory
-  that holds `profile.json` under `.config/orca/claude-profiles` (Linux) or
-  `Library/Application Support/orca/claude-profiles` (macOS) in your home
-  directory. Orca runs Claude Code with that directory's `home` as its
-  configuration directory, so the check reads `home/.claude.json` there and
-  names the profile by the first 8 characters of its directory name. The check
-  reads the configuration without starting servers.
-- Every listed `gh` extension (such as `github/gh-stack`) is installed.
-
-What the script leaves out:
-
-- Global agent instructions and shell environment variables (such as `GH_PROMPT_DISABLED`) are not checked.
-- The script does not check that Playwright CLI's Chromium is installed.
-- Extra Codex plugins, Codex MCP servers, Antigravity plugins, Antigravity MCP servers, and `gh` extensions are allowed because they can come from the harness or local configuration.
-
-```bash
-python3 scripts/check-machine-setup.py
 ```
 
 ## Optional host-specific setup
@@ -478,13 +396,11 @@ python3 scripts/check-machine-setup.py
 ### Linux headless Chromium (AppArmor)
 
 Playwright browser checks, such as `ce-test-browser` and `impeccable`, launch
-Playwright's bundled headless Chromium. On Ubuntu 24.04 and later Linux hosts
-where AppArmor restricts unprivileged user namespaces
-(`kernel.apparmor_restrict_unprivileged_userns=1`), Chromium's sandbox fails
-at startup unless an AppArmor profile grants `userns` to the Playwright
-Chromium binaries.
-
-Create `/etc/apparmor.d/playwright-chromium` with a portable user-cache glob:
+Playwright's bundled headless Chromium. On Ubuntu 24.04 and later, where
+AppArmor restricts unprivileged user namespaces
+(`kernel.apparmor_restrict_unprivileged_userns=1`), Chromium's sandbox fails at
+startup unless an AppArmor profile grants `userns` to the Playwright Chromium
+binaries. Create `/etc/apparmor.d/playwright-chromium`:
 
 ```text
 # Allow Playwright's bundled Chromium to use unprivileged user namespaces on Ubuntu 24.04+
@@ -496,12 +412,11 @@ profile playwright-chromium /home/*/.cache/ms-playwright/**/chrome* flags=(uncon
 }
 ```
 
-Load the profile with:
+Load it:
 
 ```bash
 sudo apparmor_parser -r /etc/apparmor.d/playwright-chromium
 ```
 
-If Playwright browsers live under a custom `PLAYWRIGHT_BROWSERS_PATH` outside
-the default user cache directory, adjust the binary path glob in the profile to
-match that location.
+If `PLAYWRIGHT_BROWSERS_PATH` puts the browsers outside the default user
+cache, change the profile's binary path glob to match.

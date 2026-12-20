@@ -73,9 +73,9 @@ get the latest changes to your installed skills.
 [Release Snapshots](GLOSSARY.md#release-snapshot) are immutable historical
 checkpoints with release notes; they are not install pins.
 
-[Machine setup](MACHINE-SETUP.md) is my full personal machine manifest (Claude
-Code, Codex, and Antigravity, plus ~80 skills, plugins, MCP servers, and a
-drift-check script). Treat it as a reference, not a prerequisite.
+[Machine setup](MACHINE-SETUP.md) is my new-machine manifest for Claude Code,
+Codex, and Antigravity: global instructions, ~80 skills, plugins, MCP servers,
+and host tools. Treat it as a reference, not a prerequisite.
 
 ## The workflows
 

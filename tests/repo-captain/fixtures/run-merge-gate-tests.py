@@ -522,21 +522,45 @@ def test_every_reason() -> None:
           f"a check that trips every denial lists each reason, missing {missing}: {code} {out}")
 
 
+def test_operator_handles() -> None:
+    """Any login GitHub hands back is matched verbatim, whatever GitHub's username rules."""
+    long_emu = "a" * 35 + "_enterprise"
+    for login in ("user_corp", long_emu, "app[bot]", "a--b", "first.last", "a", "User_Corp"):
+        body = f"Summary.\n\nOwner: repo-captain · Author: ce-work · Operator: {login}\n"
+        pr = pull(author={"login": login}, body=body, comments=conn([comment(verdict("merge"), login)]))
+        code, out, _ = run(["check", REPO, "7", HEAD, "--operator", login], [main_reply(pr)])
+        check(code == 0 and out.get("allow") is True and out.get("owner") == "trusted"
+              and (out.get("verdict") or {}).get("state") == "merge-current",
+              f"check should trust operator {login!r} and read its verdict: {code} {out}")
+    for login, receipt in (("user_corp", verdict("merge")), (long_emu, verdict("merge")), ("app[bot]", fleet("auto-merge"))):
+        reply = data({"pullRequest": {"state": "MERGED", "headRefOid": HEAD, "comments": conn([comment(receipt, login)])}})
+        code, out, _ = run(["authority", REPO, "7", "--operator", login], [reply])
+        check(code == 0 and out.get("authority") is True, f"authority should pass for operator {login!r}: {code} {out}")
+
+    body = "Summary.\n\nOwner: repo-captain · Author: ce-work · Operator: user_corp\n"
+    pr = pull(author={"login": "user_corp"}, body=body)
+    code, out, _ = run(["check", REPO, "7", HEAD, "--operator", "User_Corp"], [main_reply(pr)])
+    check(code == 3 and out.get("owner") == "none", f"the operator login keeps its exact case: {code} {out}")
+
+
 def test_arguments() -> None:
     for bad in (
         ["check", REPO, "7", HEAD],
         ["check", REPO, "7", "abc1234", "--operator", OP],
-        ["check", REPO, "7", HEAD, "--operator", "$(id)"],
-        ["check", REPO, "7", HEAD, "--operator", "-bad"],
-        ["check", REPO, "7", HEAD, "--operator", "a--b"],
-        ["check", REPO, "7", HEAD, "--operator", "a" * 40],
         ["check", "octo", "7", HEAD, "--operator", OP],
         ["authority", REPO, "7"],
         ["authority", REPO, "x", "--operator", OP],
-        ["authority", REPO, "7", "--operator", "$(id)"],
     ):
         code, _, calls = run(bad, [])
         check(code == 2 and not calls, f"{bad} should be refused before any read: {code} {calls}")
+
+    unsafe = ("", "-bad", "_corp", "[bot]", ".bad", "octo op", " octo", "octo ", "octo\top", "octo\n", "\nocto",
+              "$(id)", "`id`", "octo;id", "octo|id", "octoé", "octo\u00a0op")
+    for command in (["check", REPO, "7", HEAD], ["authority", REPO, "7"]):
+        # The --operator=VALUE form hands a leading `-` to the login check instead of argparse.
+        for operator in (["--operator", "-bad"], *(["--operator=" + login] for login in unsafe)):
+            code, _, calls = run([*command, *operator], [])
+            check(code == 2 and not calls, f"{[*command, *operator]} should be refused before any read: {code} {calls}")
 
 
 def test_source() -> None:
@@ -557,7 +581,8 @@ def test_source() -> None:
           "merge-gate.py names a write command")
 
 
-TESTS = [test_checks, test_red_main, test_parity, test_owner, test_verdicts, test_authority, test_every_reason, test_arguments, test_source]
+TESTS = [test_checks, test_red_main, test_parity, test_owner, test_verdicts, test_authority, test_every_reason,
+         test_operator_handles, test_arguments, test_source]
 
 
 def main() -> int:

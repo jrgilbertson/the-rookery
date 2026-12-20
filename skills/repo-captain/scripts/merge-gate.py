@@ -458,7 +458,9 @@ def repo_arg(value: str) -> tuple[str, str]:
 
 
 def login_arg(value: str) -> str:
-    if re.fullmatch(r"[A-Za-z0-9](?:-?[A-Za-z0-9]){0,38}", value):
+    # GitHub's replies stay the source of truth for login rules; the operator is only
+    # ever compared for exact equality, so refuse just what is unsafe as a handle.
+    if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._\[\]-]*", value):
         return value
     raise argparse.ArgumentTypeError("give the operator's GitHub login")
 

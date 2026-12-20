@@ -86,16 +86,17 @@ its ceiling.
 
 ### Order
 
-How settings are listed. A setting that is at least as good for no more cost
-comes first. Otherwise, a higher-scoring setting comes first only when it
-costs at most 20% more for each point of quality it adds.
+How settings are listed. A setting comes first when it is better value than
+another over the benchmark suites both were priced on, where 1% more quality is
+worth up to 5% more cost. When settings beat each other in a circle, the one
+that beats the most others comes first.
 
 ### Best-Value Effort
 
-The effort level to stop at for one model: the last level before the next step
-up costs too much for what it adds. A step's price is how much more it costs,
-in percent, for each point of quality it adds. Levels that a cheaper level of
-the same model beats are set aside first.
+The one effort level of a model that is better value than every other level of
+that model, where 1% more quality is worth up to 5% more cost, compounding. It
+compares each suite's raw scores and costs, so charting another model can't
+move it. It is one best for the whole model, not the last step up worth taking.
 
 ### Pareto Frontier
 
@@ -108,12 +109,13 @@ least as well. ROUTING.md calls it "the frontier".
 What people who use the models report, gathered from recent public posts each
 time the recommendations are refreshed. A report does not change a
 recommendation on its own. It informs the maintainer's judgment, and an
-adjustment that relies on one says so.
+override that relies on one says so.
 
 ### Judgment
 
-The maintainer's own call, made last. It can override the measurements when
-the adjustment says so and names what would change it.
+The maintainer's call, made last, to override a row's measured pick or effort
+in ROUTING.md (marked *). Each override states what changed, what backs it,
+and what would reverse it.
 
 ### Rationed
 
@@ -128,11 +130,6 @@ A recorded fact that bears on a role the base does not measure: a Captain
 composite suite, a related benchmark, a preference ranking, or vendor
 rationing and system-card notes. Each one names its source and the date it was
 read.
-
-### Adjustment
-
-A written departure from the base in a role's recommendation. It says what
-changed from what, which role input justifies it, and what would reverse it.
 
 ## Fleet coordination
 

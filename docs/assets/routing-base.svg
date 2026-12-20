@@ -19,7 +19,7 @@
 <text x="342.0" y="108.0" font-family="Baskerville,Georgia,serif" font-size="12" fill="#042458" class="legend">Max</text>
 <circle class="knee-halo" cx="396.1" cy="104.0" r="8.5" fill="#042458" fill-opacity=".14"/>
 <circle class="key-knee" cx="396.1" cy="104.0" r="8.5" fill="none" stroke="#042458" stroke-width="1"/>
-<text x="410.1" y="108.0" font-family="Baskerville,Georgia,serif" font-size="12" fill="#042458" class="legend">Best-value effort: the last step costing at most 20% more per point</text>
+<text x="410.1" y="108.0" font-family="Baskerville,Georgia,serif" font-size="12" fill="#042458" class="legend">Best-value effort: 1% more quality is worth up to 5% more cost</text>
 <g transform="translate(0,26)">
 <line x1="112.7" x2="112.7" y1="146.0" y2="656.0" stroke="#47577A" stroke-opacity=".16"/>
 <text x="112.7" y="673.0" font-family="Baskerville,Georgia,serif" font-size="12" fill="#47577A" text-anchor="middle">0.1×</text>
@@ -55,12 +55,12 @@
 <line x1="383.1" x2="409.1" y1="132.0" y2="132.0" stroke="#050505" stroke-width="2" stroke-linecap="round"/>
 <text x="415.1" y="136.0" font-family="Baskerville,Georgia,serif" font-size="12" fill="#042458" class="legend">xAI</text>
 <circle class="knee-halo" cx="596.5" cy="285.4" r="11" fill="#C15F3C" fill-opacity=".14"/>
-<circle class="knee-halo" cx="666.8" cy="251.0" r="11" fill="#C15F3C" fill-opacity=".14"/>
+<circle class="knee-halo" cx="559.3" cy="313.9" r="11" fill="#C15F3C" fill-opacity=".14"/>
 <circle class="knee-halo" cx="576.1" cy="341.8" r="11" fill="#C15F3C" fill-opacity=".14"/>
 <circle class="knee-halo" cx="400.5" cy="290.4" r="11" fill="#0E8F6E" fill-opacity=".14"/>
-<circle class="knee-halo" cx="303.8" cy="295.4" r="11" fill="#0E8F6E" fill-opacity=".14"/>
-<circle class="knee-halo" cx="625.5" cy="206.0" r="11" fill="#2F6FDB" fill-opacity=".14"/>
-<circle class="knee-halo" cx="691.4" cy="226.5" r="11" fill="#2F6FDB" fill-opacity=".14"/>
+<circle class="knee-halo" cx="249.0" cy="322.2" r="11" fill="#0E8F6E" fill-opacity=".14"/>
+<circle class="knee-halo" cx="494.6" cy="277.6" r="11" fill="#2F6FDB" fill-opacity=".14"/>
+<circle class="knee-halo" cx="664.0" cy="243.5" r="11" fill="#2F6FDB" fill-opacity=".14"/>
 <circle class="knee-halo" cx="522.7" cy="299.4" r="11" fill="#2F6FDB" fill-opacity=".14"/>
 <circle class="knee-halo" cx="674.7" cy="441.2" r="11" fill="#050505" fill-opacity=".14"/>
 <polyline class="series" data-model="Fable 5.2" data-suites="3" points="564.1,312.6 596.5,285.4 749.5,227.5 852.3,200.8 1016.8,185.7" fill="none" stroke="#C15F3C" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
@@ -113,20 +113,20 @@
 <polygon class="point" data-effort="high" data-x="737.6" data-y="449.5" points="737.6,443.9 743.0,453.5 732.2,453.5" fill="#050505" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
 <polygon class="point" data-effort="xhigh" data-x="789.5" data-y="429.6" points="789.5,423.6 794.7,429.6 789.5,435.6 784.3,429.6" fill="#050505" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
 <circle class="knee" data-model="Fable 5.2" cx="596.5" cy="285.4" r="11" fill="none" stroke="#C15F3C" stroke-width="1"/>
-<circle class="knee" data-model="Opus 5.5" cx="666.8" cy="251.0" r="11" fill="none" stroke="#C15F3C" stroke-width="1"/>
+<circle class="knee" data-model="Opus 5.5" cx="559.3" cy="313.9" r="11" fill="none" stroke="#C15F3C" stroke-width="1"/>
 <circle class="knee" data-model="Sonnet 5.5" cx="576.1" cy="341.8" r="11" fill="none" stroke="#C15F3C" stroke-width="1"/>
 <circle class="knee" data-model="GPT-6.3 Astra" cx="400.5" cy="290.4" r="11" fill="none" stroke="#0E8F6E" stroke-width="1"/>
-<circle class="knee" data-model="GPT-6.2 Sol" cx="303.8" cy="295.4" r="11" fill="none" stroke="#0E8F6E" stroke-width="1"/>
-<circle class="knee" data-model="Gemini 4 Neon" cx="625.5" cy="206.0" r="11" fill="none" stroke="#2F6FDB" stroke-width="1"/>
-<circle class="knee" data-model="Gemini 4 Carbon" cx="691.4" cy="226.5" r="11" fill="none" stroke="#2F6FDB" stroke-width="1"/>
+<circle class="knee" data-model="GPT-6.2 Sol" cx="249.0" cy="322.2" r="11" fill="none" stroke="#0E8F6E" stroke-width="1"/>
+<circle class="knee" data-model="Gemini 4 Neon" cx="494.6" cy="277.6" r="11" fill="none" stroke="#2F6FDB" stroke-width="1"/>
+<circle class="knee" data-model="Gemini 4 Carbon" cx="664.0" cy="243.5" r="11" fill="none" stroke="#2F6FDB" stroke-width="1"/>
 <circle class="knee" data-model="Gemini 4 Hydrogen" cx="522.7" cy="299.4" r="11" fill="none" stroke="#2F6FDB" stroke-width="1"/>
 <circle class="knee" data-model="Grok 4.7" cx="674.7" cy="441.2" r="11" fill="none" stroke="#050505" stroke-width="1"/>
 <text x="709.9" y="185.5" font-family="Baskerville,Georgia,serif" font-size="13" fill="#042458" text-anchor="start" font-weight="600" class="line-label">GPT-6.3 Astra (3)</text>
 <text x="1030.8" y="190.0" font-family="Baskerville,Georgia,serif" font-size="13" fill="#042458" text-anchor="start" font-weight="600" class="line-label">Fable 5.2 (3)</text>
-<line class="leader" x1="724.3" y1="197.1" x2="745.3" y2="165.6" stroke="#47577A" stroke-width="0.8"/>
-<text x="747.3" y="161.6" font-family="Baskerville,Georgia,serif" font-size="13" fill="#042458" text-anchor="start" font-weight="600" class="line-label">Gemini 4 Neon (3)</text>
-<line class="leader" x1="691.4" y1="226.5" x2="712.4" y2="257.6" stroke="#47577A" stroke-width="0.8"/>
-<text x="714.4" y="270.6" font-family="Baskerville,Georgia,serif" font-size="13" fill="#042458" text-anchor="start" font-weight="600" class="line-label">Gemini 4 Carbon (3)</text>
+<line class="leader" x1="724.3" y1="197.1" x2="753.3" y2="242.1" stroke="#47577A" stroke-width="0.8"/>
+<text x="755.3" y="255.1" font-family="Baskerville,Georgia,serif" font-size="13" fill="#042458" text-anchor="start" font-weight="600" class="line-label">Gemini 4 Neon (3)</text>
+<line class="leader" x1="691.4" y1="226.5" x2="662.4" y2="181.1" stroke="#47577A" stroke-width="0.8"/>
+<text x="660.4" y="177.1" font-family="Baskerville,Georgia,serif" font-size="13" fill="#042458" text-anchor="end" font-weight="600" class="line-label">Gemini 4 Carbon (3)</text>
 <text x="800.5" y="233.1" font-family="Baskerville,Georgia,serif" font-size="13" fill="#042458" text-anchor="start" font-weight="600" class="line-label">Opus 5.5 (3)</text>
 <text x="377.7" y="251.3" font-family="Baskerville,Georgia,serif" font-size="13" fill="#042458" text-anchor="end" font-weight="600" class="line-label">GPT-6.2 Sol (3)</text>
 <line class="leader" x1="635.7" y1="265.7" x2="672.7" y2="324.6" stroke="#47577A" stroke-width="0.8"/>

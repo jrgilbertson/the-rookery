@@ -53,8 +53,10 @@ RESULT_COLUMNS = (
 ROLE_INPUT_COLUMNS = ("role", "source", "url", "date_read", "says")
 MODEL_COLUMNS = ("name", "model", "maker", "status", "note")
 EFFORT_COLUMNS = ("label", "effort", "sources")
-# The most extra cost, in percent, worth paying for each added point of combined quality.
-BEST_VALUE_STEP_LIMIT = 20.0
+# N in "1% more quality is worth up to N% more cost", compounding: doubling the cost must buy
+# 2 ** (1 / N) times the quality, about 15% more at N = 5. It sets each model's best-value effort
+# and the value order between models, both judged on raw suite scores and costs.
+BEST_VALUE_N = 5.0
 
 
 def escape(text: str) -> str:
@@ -334,6 +336,7 @@ class Combined:
     quality: float
     cost: float | None
     suites: int
+    raw: tuple[tuple[str, float, float], ...] = ()  # (suite, score, cost) for each base suite that priced this setting
 
 
 def _cost(point: Combined) -> float:
@@ -392,6 +395,10 @@ def combine(data: Data) -> tuple[list[Combined], dict[str, int]]:
     """
     scales = scale(data)
     scaled, priced = scales.quality, scales.cost
+    raw: dict[tuple[str, str], list[tuple[str, float, float]]] = {}
+    for result in data.results:
+        if data.suites[result.suite] and result.cost is not None and result.score > 0:
+            raw.setdefault(result.setting, []).append((result.suite, result.score, result.cost))
     combined = []
     for model in sorted({model for suite in scaled.values() for model in suite}):
         quality = _mean_by_effort([suite[model] for suite in scaled.values() if model in suite])
@@ -401,6 +408,7 @@ def combine(data: Data) -> tuple[list[Combined], dict[str, int]]:
             combined.append(Combined(
                 model, effort, 50 + 10 * quality[effort],
                 math.exp(cost[effort]) if effort in cost else None, tested,
+                tuple(sorted(raw.get((model, effort), []))),
             ))
     return combined, scales.reference
 
@@ -411,67 +419,66 @@ def _mean_by_effort(cells: list[dict[str, float]]) -> dict[str, float]:
     return {e: statistics.fmean(values[e] for values in cells if e in values) for e in efforts}
 
 
-def _dominates(a: Combined, b: Combined) -> bool:
-    """Whether a scores at least as well as b for no more cost, and is not the same point."""
-    a_cost, b_cost = _cost(a), _cost(b)
-    return a.quality >= b.quality and a_cost <= b_cost and (a.quality > b.quality or a_cost < b_cost)
+def value_gain(a: Combined, b: Combined) -> float | None:
+    """How much better value setting b is than setting a, judged on raw suite scores and costs.
+
+    Over the base suites that priced both settings, it averages ln(b's score / a's score) minus
+    ln(b's cost / a's cost) / BEST_VALUE_N. Above zero, b's extra quality is worth its extra cost,
+    or its saving is worth the quality it gives up. None when no suite priced both.
+    """
+    theirs = {suite: (score, cost) for suite, score, cost in b.raw}
+    gains = [math.log(theirs[suite][0] / score) - math.log(theirs[suite][1] / cost) / BEST_VALUE_N
+             for suite, score, cost in a.raw if suite in theirs]
+    return statistics.fmean(gains) if gains else None
+
+
+def _wins(point: Combined, field: list[Combined]) -> int:
+    """How many other settings in field this setting is better value than."""
+    return sum(1 for other in field if other is not point and (gain := value_gain(other, point)) is not None and gain > 0)
+
+
+def _typical_cost(point: Combined) -> float:
+    """The geometric mean of a setting's raw costs, for breaking ties toward the cheaper one."""
+    return statistics.fmean(math.log(cost) for _, _, cost in point.raw) if point.raw else math.inf
 
 
 def best_value_effort(points: list[Combined]) -> str | None:
-    """The effort to stop at: the last one before a step up costs too much for what it adds.
+    """The model's one best-value effort: the effort that is better value than every other effort.
 
-    Efforts that a cheaper effort of the same model beats are left out first.
-    Then, climbing by cost, it is the last effort reached before a step raises
-    cost by more than BEST_VALUE_STEP_LIMIT percent per added point. A model
-    with no priced effort has none; one with a single priced effort stops there.
+    Each pair of efforts is compared by value_gain over the suites both were priced on. When
+    efforts cover different suites, no effort may beat all the others; then the one with the most
+    wins is taken, and a tie goes to the cheaper. A model with no priced effort has none.
     """
     priced = [point for point in _by_effort(points) if point.cost is not None]
     if not priced:
         return None
-    kept = [point for point in priced if not any(_dominates(other, point) for other in priced)]
-    by_position = {(point.cost, point.quality): point for point in reversed(kept)}
-    kept = sorted(by_position.values(), key=_cost)
-    stop = kept[0]
-    for point in kept[1:]:
-        if _step_price(stop, point) > BEST_VALUE_STEP_LIMIT:
-            break
-        stop = point
-    return stop.effort
-
-
-def _step_price(lower: Combined, higher: Combined) -> float:
-    """Percent more cost for each added point, going from lower to higher quality."""
-    return 100 * (_cost(higher) / _cost(lower) - 1) / (higher.quality - lower.quality)
+    return min(priced, key=lambda point: (-_wins(point, priced), _typical_cost(point))).effort
 
 
 def _beats(a: Combined, b: Combined) -> bool:
-    """Whether setting a should be listed ahead of setting b.
+    """Whether setting a should be listed ahead of setting b: a is better value over the suites both share.
 
-    A setting at least as good for no more cost goes first. Otherwise the
-    better-scoring one goes first only when its step price is within
-    BEST_VALUE_STEP_LIMIT; past that, the cheaper one goes first.
+    Two settings with no shared suite don't beat each other, and an exact tie goes to the model
+    named first.
     """
-    a_cost, b_cost = _cost(a), _cost(b)
-    if a.quality >= b.quality and a_cost <= b_cost:
-        return (a.quality, -a_cost) != (b.quality, -b_cost) or a.model < b.model
-    if b.quality >= a.quality and b_cost <= a_cost:
+    gain = value_gain(b, a)
+    if gain is None:
         return False
-    if a.quality > b.quality:
-        return _step_price(b, a) <= BEST_VALUE_STEP_LIMIT
-    return _step_price(a, b) > BEST_VALUE_STEP_LIMIT
+    return gain > 0 or (gain == 0 and a.model < b.model)
 
 
 def order(settings: list[Combined]) -> list[Combined]:
     """List settings so each goes ahead of every setting after it, by _beats.
 
-    When no remaining setting goes ahead of all the others, the best-scoring
-    one goes next.
+    When no remaining setting goes ahead of all the others, as when settings share no suite or
+    beat each other in a circle, the one that beats the most remaining settings goes next, then
+    the one whose model is named first.
     """
     left = [row for row in settings if row.cost is not None]
     ordered = []
     while left:
         winners = [row for row in left if all(_beats(row, other) for other in left if other is not row)]
-        pick = winners[0] if winners else max(left, key=lambda row: (row.quality, -_cost(row)))
+        pick = winners[0] if winners else min(left, key=lambda row: (-_wins(row, left), row.model))
         ordered.append(pick)
         left.remove(pick)
     return ordered
@@ -544,7 +551,7 @@ def vendor_rows(data: Data, combined: list[Combined],
       ordered across providers by (-score, cost, model).
     - Executor (hard): each provider's highest-quality best-value model (allowing rationed),
       ordered across providers by (-quality, cost, model).
-    - Executor (routine): each provider's best 20%-value unrationed model (via order()),
+    - Executor (routine): each provider's first unrationed best-value model in value order (via order()),
       ordered across providers by order().
     """
     providers = {entry["model"]: entry["provider"] for entry in data.models if entry["status"] == "current"}
@@ -640,6 +647,13 @@ def best_value_settings(combined: list[Combined]) -> set[tuple[str, str]]:
     return {(model, effort) for model, effort in picks.items() if effort}
 
 
+def candidates(data: Data, combined: list[Combined]) -> list[Combined]:
+    """The charted models at their best-value efforts, in value order."""
+    charted = {entry["model"] for entry in data.models}
+    marked = best_value_settings(combined)
+    return order([row for row in combined if row.model in charted and (row.model, row.effort) in marked])
+
+
 def _relative(cost: float | None) -> str:
     return "missing" if cost is None else f"{cost:.2f}"
 
@@ -682,7 +696,7 @@ def report(data: Data) -> list[str]:
         )))
 
     providers = {entry["model"]: entry["provider"] for entry in data.models}
-    ordered_candidates = order([row for row in combined if row.model in providers and (row.model, row.effort) in marked])
+    ordered_candidates = candidates(data, combined)
     lines += ["# candidates", "\t".join(("model", "provider", "effort", "combined_quality", "relative_cost", "suites"))]
     for pick in ordered_candidates:
         lines.append("\t".join((
@@ -743,9 +757,7 @@ def markdown_tables(data: Data, combined: list[Combined], pref_rows: list[Prefer
     by_key = {(result.suite, result.model, result.effort): result.score for result in data.results}
 
     if ordered_candidates is None:
-        providers = {entry["model"]: entry["provider"] for entry in data.models}
-        marked = best_value_settings(combined)
-        ordered_candidates = order([row for row in combined if row.model in providers and (row.model, row.effort) in marked])
+        ordered_candidates = candidates(data, combined)
     base_suites = data.base
     base_rows = [
         [
@@ -900,6 +912,16 @@ def _spots(radii: tuple[int, ...], angles: tuple[int, ...]) -> list[tuple[float,
 LINE_LABEL_SPOTS = _spots((14, 30, 46, 62, 78, 94, 110, 126), (0, -30, 30, -60, 60, -90, 90, 180, -150, 150, -120, 120))
 
 
+def _crosses(x: float, y: float, box: tuple[float, float, float, float], other: tuple[float, float, float, float]) -> bool:
+    """Whether the leader from a point at (x, y) to the nearest edge of box would run through the other box."""
+    near_x, near_y = min(max(x, box[0]), box[2]), min(max(y, box[1]), box[3])
+    if math.hypot(near_x - x, near_y - y) <= 16:
+        return False  # close labels get no leader
+    steps = max(1, int(math.hypot(near_x - x, near_y - y) / 2))
+    return any(other[0] <= x + (near_x - x) * i / steps <= other[2] and other[1] <= y + (near_y - y) * i / steps <= other[3]
+               for i in range(steps + 1))
+
+
 def _marker(effort: str, x: float, y: float, ink: str) -> str:
     """One data point, drawn in the shape that names its effort."""
     ring = f'stroke="{PAPER}" stroke-width="1.6" stroke-linejoin="round"'
@@ -950,7 +972,7 @@ def _effort_key(efforts: list[str], y: float, frontier: bool = False) -> list[st
         out.append(_text(x + 16, y + 4, "On the frontier: scores higher than every cheaper setting shown", 12, NAVY, **{"class": "legend"}))
         return out
     out += _best_value_mark(x, y, NAVY, 8.5, 'class="key-knee"')
-    out.append(_text(x + 14, y + 4, f"Best-value effort: the last step costing at most {BEST_VALUE_STEP_LIMIT:g}% more per point", 12, NAVY, **{"class": "legend"}))
+    out.append(_text(x + 14, y + 4, f"Best-value effort: 1% more quality is worth up to {BEST_VALUE_N:g}% more cost", 12, NAVY, **{"class": "legend"}))
     return out
 
 
@@ -1046,6 +1068,7 @@ def _panel(x0: float, y0: float, width: float, height: float, scale: Scale,
 
     out += rings
     frame = (x0 + left + 2, y0 + top + 2, x0 + width - 4, y0 + height - bottom - 2)
+    placed: list[tuple[float, float, float, float]] = []  # the label boxes drawn so far
 
     def place(x: float, y: float, text: str, text_size: float, spots, leader: bool, **attributes: str) -> None:
         """Put a label at the nearest spot clear of lines, markers, and other labels."""
@@ -1058,12 +1081,14 @@ def _panel(x0: float, y0: float, width: float, height: float, scale: Scale,
             on_ink = sum(1 for ix, iy in ink_points if box[0] - 2 <= ix <= box[2] + 2 and box[1] - 2 <= iy <= box[3] + 2)
             on_block = sum(1 for other in blocked if box[0] < other[2] and other[0] < box[2] and box[1] < other[3] and other[1] < box[3])
             outside = box[0] < frame[0] or box[2] > frame[2] or box[1] < frame[1] or box[3] > frame[3]
-            penalty = 25 * on_ink + 1000 * on_block + (400 if outside else 0) + reach
+            crossed = sum(1 for other in placed if _crosses(x, y, box, other)) if leader else 0
+            penalty = 25 * on_ink + 1000 * (on_block + crossed) + (400 if outside else 0) + reach
             if best is None or penalty < best[0]:
                 best = (penalty, box, anchor, x + dx, base)
         assert best is not None
         _, box, anchor, tx, ty = best
         blocked.append(box)
+        placed.append(box)
         near_x, near_y = min(max(x, box[0]), box[2]), min(max(y, box[1]), box[3])
         if leader and math.hypot(near_x - x, near_y - y) > 16:
             out.append(f'<line class="leader" x1="{x:.1f}" y1="{y:.1f}" x2="{near_x:.1f}" y2="{near_y:.1f}" stroke="{GRAPHITE}" stroke-width="0.8"/>')

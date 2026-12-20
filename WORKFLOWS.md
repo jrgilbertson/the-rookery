@@ -39,7 +39,7 @@ My shared instructions live at `~/.codex/AGENTS.md`. Each harness links to, impo
 
 [GLOBAL-AGENTS.md](GLOBAL-AGENTS.md) is a published copy for reference. Agents in this repository do not load it. An agent that changes global guidance edits `~/.codex/AGENTS.md` and ships the synced copy as its own small PR right away, never inside other work. The copy leaves out the instruction block Impeccable writes on each machine, and other machines pull it back into their own `~/.codex/AGENTS.md` after `git pull`. [`scripts/sync-global-agents.sh`](scripts/sync-global-agents.sh) documents how the copy is kept current.
 
-[MACHINE-SETUP.md](MACHINE-SETUP.md) lists the global instructions paths, skills, plugins, and MCP servers I set up on every machine, with install commands and a drift check.
+[MACHINE-SETUP.md](MACHINE-SETUP.md) lists the global instructions paths, skills, plugins, and MCP servers I set up on every machine, with install commands.
 
 The skills work in VS Code, Claude Cowork, Cursor, Codex, Gemini CLI, and other compatible tools. I use [Orca](https://github.com/stablyai/orca) to run several agent tools side by side in one project.
 

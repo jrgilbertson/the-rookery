@@ -122,7 +122,6 @@ def check_home_paths(repository: Path) -> None:
     grok_path = "~" + "/.grok/AGENTS.md"
     local_path = "~" + "/.local"
     cursor_path = "~" + "/.cursor/rules/global-agents.mdc"
-    impeccable_skill_path = "~" + "/.agents/skills/impeccable"
     impeccable_launcher_path = "~" + "/.agents/skills/impeccable/scripts/impeccable"
     playwright_skill_path = "~" + "/.claude/skills/playwright-cli"
     playwright_dir = "~" + "/.playwright"
@@ -140,7 +139,6 @@ def check_home_paths(repository: Path) -> None:
         grok_path,
         local_path,
         cursor_path,
-        impeccable_skill_path,
         impeccable_launcher_path,
         playwright_skill_path,
         playwright_dir,
@@ -175,6 +173,7 @@ def check_home_paths(repository: Path) -> None:
         "~" + "/.cursor/rules/other.mdc",
         "~" + "/.gemini/config/plugins/other-plugin",
         "~" + "/.claude/plugins/marketplaces/other-plugin",
+        "~" + "/.agents/skills/impeccable",
     ):
         machine_setup.write_text(f"`{approved}` and `{unreviewed}`\n", encoding="utf-8")
         rejected_setup = run_checker(repository)

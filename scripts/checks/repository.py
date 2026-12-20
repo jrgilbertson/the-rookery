@@ -77,7 +77,6 @@ HOME_PATH = re.compile(
 HOME_PATH_EXAMPLES = {
     "evals/active-learning/records/2026-11-25-opus-5-5-active-learning/single-note-with_skill-round1.json": {"~" + "/.obsidian-cli.sock"},
     "MACHINE-SETUP.md": {
-        "~" + "/.agents/skills/impeccable",
         "~" + "/.agents/skills/impeccable/scripts/impeccable",
         "~" + "/.codex/AGENTS.md",
         "~" + "/.codex/config.toml",

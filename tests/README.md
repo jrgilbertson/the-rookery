@@ -194,10 +194,6 @@ enforces:
   regular `#!` scripts under `skills/<name>/scripts/` (top-level, nested, and
   multiple violations) while accepting executable `#!` scripts and
   non-executable non-shebang files.
-- [`tests/repository-integrity/check_machine_setup.py`](repository-integrity/check_machine_setup.py)
-  runs `scripts/check-machine-setup.py` against offline configurations, including
-  Playwright CLI on Linux and macOS and Orca Claude profile homes in both
-  systems' locations, and checks that any printed drift exits with status 1.
 - [`tests/repository-integrity/check_repository.py`](repository-integrity/check_repository.py):
   exercises failure paths in `repository.py`, `lint.sh`, and `fixtures.sh`
   (malformed content, tracked transient artifacts,

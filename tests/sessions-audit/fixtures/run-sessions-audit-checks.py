@@ -1919,6 +1919,181 @@ def test_case_insensitive_and_paired_worker_exclusions() -> None:
         assert inv["excluded_summary"] == {"excluded_audit_or_miner": 2}, inv["excluded_summary"]
 
 
+def test_antigravity_truncated_first_user_resolution_and_fallbacks() -> None:
+    def write_truncated_agy(
+        store: Path,
+        cid: str,
+        full_prompt: str,
+        *,
+        compact_cut: int = 3800,
+        created_at: str = "2026-12-14T09:00:00Z",
+        mtime: float = DEFAULT_FIXTURE_MTIME,
+        include_error: bool = True,
+        write_full: bool = True,
+        full_raw: str | None = None,
+        prefix_static_steps: int = 0,
+        step_index_override: Any = None,
+    ) -> tuple[Path, Path]:
+        logs = store / "brain" / cid / ".system_generated" / "logs"
+        compact_path = logs / "transcript.jsonl"
+        full_path = logs / "transcript_full.jsonl"
+        wrapped = f"<USER_REQUEST>{full_prompt}</USER_REQUEST>"
+        assert compact_cut < len(wrapped)
+        compact_rows: list[dict[str, Any]] = []
+        full_rows: list[dict[str, Any]] = []
+        static_bodies = (
+            "# AGENTS.md instructions for /work/repo\n" + ("guidance " * 50),
+            "<environment_context>\n" + ("env " * 50),
+            "Base directory for this skill: /skills/demo\n" + ("skill " * 50),
+        )
+        for i in range(prefix_static_steps):
+            body = static_bodies[i % len(static_bodies)]
+            compact_rows.append(
+                {
+                    "step_index": i,
+                    "type": "USER_INPUT",
+                    "created_at": created_at,
+                    "truncated_fields": ["content"],
+                    "content": f"<USER_REQUEST>{body[:120]}",
+                }
+            )
+            full_rows.append(
+                {
+                    "step_index": i,
+                    "type": "USER_INPUT",
+                    "created_at": created_at,
+                    "content": f"<USER_REQUEST>{body}</USER_REQUEST>",
+                }
+            )
+        user_sidx: Any = prefix_static_steps if step_index_override is None else step_index_override
+        compact_rows.append(
+            {
+                "step_index": user_sidx,
+                "type": "USER_INPUT",
+                "created_at": created_at,
+                "truncated_fields": ["content"],
+                "content": wrapped[:compact_cut],
+            }
+        )
+        full_rows.append(
+            {
+                "step_index": user_sidx,
+                "type": "USER_INPUT",
+                "created_at": created_at,
+                "content": wrapped,
+            }
+        )
+        if include_error:
+            err_sidx = prefix_static_steps + 1
+            compact_rows.append(
+                {
+                    "step_index": err_sidx,
+                    "type": "GENERIC",
+                    "created_at": "2026-12-14T09:01:00Z",
+                    "content": f"Command exited with code 1.\nCommand output:\nERROR: {cid} failed",
+                }
+            )
+        _write_jsonl(compact_path, compact_rows, mtime=mtime)
+        if full_raw is not None:
+            full_path.parent.mkdir(parents=True, exist_ok=True)
+            full_path.write_text(full_raw, encoding="utf-8")
+            os.utime(full_path, (mtime, mtime))
+        elif write_full:
+            _write_jsonl(full_path, full_rows, mtime=mtime)
+        return compact_path, full_path
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        home = root / "home"
+        orca = _linux_orca(home)
+        before_window = datetime(2026, 12, 13, 10, 0, 0, tzinfo=timezone.utc).timestamp()
+
+        # 1. AE1: In-window truncated step-0 paired worker + in-window child -> both excluded.
+        s_inwin = orca / "agy-sessions" / "trunc-inwin"
+        write_truncated_agy(s_inwin, "agy-a-paired-trunc", _orca_worker_prompt("# Sessions Audit — Paired Worker\nPrepare host share."))
+        _agy_transcript(s_inwin, "agy-b-paired-child", "Read batch 1")
+
+        # 2. AE2: Pre-window truncated step-0 paired worker (mtime < since) + in-window child -> excluded via header probe.
+        s_prewin = orca / "agy-sessions" / "trunc-prewin"
+        write_truncated_agy(
+            s_prewin,
+            "agy-a-prewin-trunc",
+            _orca_worker_prompt("# sessions audit - paired worker\nPrepare host share."),
+            created_at="2026-12-13T09:00:00Z",
+            mtime=before_window,
+            include_error=False,
+        )
+        _agy_transcript(s_prewin, "agy-b-prewin-child", "Read batch 2")
+
+        # 3. Ordinary worker with truncated step 0 -> resolves full cleaned prompt in bundle.
+        write_truncated_agy(
+            orca / "agy-sessions" / "trunc-ordinary",
+            "agy-ordinary-trunc",
+            _orca_worker_prompt("Fix the audit prep worker leak"),
+        )
+
+        # 4. Three preceding truncated static injections before the real truncated user prompt.
+        write_truncated_agy(
+            orca / "agy-sessions" / "trunc-static",
+            "agy-after-static",
+            _orca_worker_prompt("Verify static injection skip before real prompt"),
+            prefix_static_steps=3,
+        )
+
+        # 5. Fallbacks: missing full file (with unclosed <USER_REQUEST> where === TASK === survived),
+        #    unreadable full file, malformed/null full file, and boolean step_index.
+        short_orca = (
+            "You are working inside Orca, a multi-agent IDE. You are a dispatched worker.\n"
+            "Your task ID is: task_unclosed\n=== TASK ===\nUnclosed tag fallback task" + (" pad" * 20)
+        )
+        write_truncated_agy(
+            orca / "agy-sessions" / "trunc-missing-full",
+            "agy-unclosed-fallback",
+            short_orca,
+            compact_cut=short_orca.index("fallback task") + len("fallback task") + len("<USER_REQUEST>"),
+            write_full=False,
+        )
+        write_truncated_agy(
+            orca / "agy-sessions" / "trunc-null-full",
+            "agy-null-full",
+            "Compact prompt survives malformed full log" + (" pad" * 30),
+            compact_cut=55,
+            full_raw="null\n{not-json\n{\"step_index\": 99, \"type\": \"USER_INPUT\", \"content\": \"wrong\"}\n",
+        )
+        write_truncated_agy(
+            orca / "agy-sessions" / "trunc-bool-sidx",
+            "agy-bool-sidx",
+            "Compact prompt survives boolean step index" + (" pad" * 30),
+            compact_cut=55,
+            step_index_override=True,
+            full_raw='{"step_index": 1, "type": "USER_INPUT", "content": "<USER_REQUEST># Sessions Audit — Paired Worker</USER_REQUEST>"}\n',
+        )
+        _, unreadable_full = write_truncated_agy(
+            orca / "agy-sessions" / "trunc-unreadable-full",
+            "agy-unreadable-full",
+            "Compact prompt survives unreadable full log" + (" pad" * 30),
+            compact_cut=55,
+        )
+        os.chmod(unreadable_full, 0o000)
+
+        try:
+            res, bundles, inv = _prepare(home, root / "out")
+            assert res["counts"]["eligible_parent_sessions"] == 6, (res["counts"], bundles)
+            assert inv["excluded_summary"] == {"excluded_audit_or_miner": 2, "parent_excluded": 2}, inv["excluded_summary"]
+
+            for absent in ("agy-a-paired-trunc", "agy-b-paired-child", "agy-a-prewin-trunc", "agy-b-prewin-child"):
+                assert absent not in bundles, (absent, bundles)
+
+            assert "[orca-worker task_fixture] Fix the audit prep worker leak" in bundles, bundles
+            assert "[orca-worker task_fixture] Verify static injection skip before real prompt" in bundles, bundles
+            assert "[orca-worker task_unclosed] Unclosed tag fallback task" in bundles, bundles
+            assert "ERROR: agy-null-full failed" in bundles, bundles
+            assert "ERROR: agy-bool-sidx failed" in bundles, bundles
+            assert "ERROR: agy-unreadable-full failed" in bundles, bundles
+        finally:
+            os.chmod(unreadable_full, 0o644)
+
+
 def _grok_session(
     sessions: Path, sid: str, prompt: str, results: list[str], summary: dict[str, Any] | str | None, *, mtime: float = DEFAULT_FIXTURE_MTIME
 ) -> Path:
@@ -2071,6 +2246,7 @@ def main() -> int:
         test_macos_and_dual_root_orca_discovery,
         test_paired_audit_workers_are_excluded,
         test_case_insensitive_and_paired_worker_exclusions,
+        test_antigravity_truncated_first_user_resolution_and_fallbacks,
         test_grok_chat_history_sessions,
         test_antigravity_unread_dedup_across_stores,
         test_drift_subcommand_removed,

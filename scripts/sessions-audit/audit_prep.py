@@ -1114,8 +1114,8 @@ def distill_events(
     return _truncate_mega_session(final, max_chars), friction_hits, last_preview
 
 
-def _lookup_agy_full_errors(full_path: Path, wanted: set[int]) -> dict[int, str]:
-    found: dict[int, str] = {}
+def _lookup_agy_full_steps(full_path: Path, wanted: set[int]) -> dict[int, dict[str, Any]]:
+    found: dict[int, dict[str, Any]] = {}
     if not wanted:
         return found
     wanted_re = re.compile(r'"step_index"\s*:\s*(?:' + "|".join(str(i) for i in sorted(wanted)) + r")(?!\d)")
@@ -1136,12 +1136,19 @@ def _lookup_agy_full_errors(full_path: Path, wanted: set[int]) -> dict[int, str]
             if not isinstance(step, dict):
                 continue
             idx = step.get("step_index")
-            if not isinstance(idx, int) or idx not in wanted:
+            if not isinstance(idx, int) or isinstance(idx, bool) or idx not in wanted:
                 continue
-            content = str(step.get("error") or step.get("content") or "")
-            found[idx] = _format_agy_exit_error(content, 200) or extract_error_excerpt(content, 200)
+            found[idx] = step
             if len(found) == len(wanted):
                 break
+    return found
+
+
+def _lookup_agy_full_errors(full_path: Path, wanted: set[int]) -> dict[int, str]:
+    found: dict[int, str] = {}
+    for idx, step in _lookup_agy_full_steps(full_path, wanted).items():
+        content = str(step.get("error") or step.get("content") or "")
+        found[idx] = _format_agy_exit_error(content, 200) or extract_error_excerpt(content, 200)
     return found
 
 
@@ -1274,22 +1281,46 @@ class _WindowedExtractState:
 def _extract_agy_user_body(step: dict[str, Any]) -> str | None:
     c = _extract_text_blocks(step.get("content"))
     m = re.search(r"<USER_REQUEST>(.*?)</USER_REQUEST>", c, re.S)
-    raw_b = (m.group(1) if m else c).strip()
+    if m:
+        raw_b = m.group(1).strip()
+    elif "<USER_REQUEST>" in c:
+        raw_b = c.partition("<USER_REQUEST>")[2].strip()
+    else:
+        raw_b = c.strip()
     if raw_b and not is_static_harness_injection(raw_b):
         return clean_user_message(raw_b)
     return None
+
+
+def _resolve_agy_first_user_body(step: dict[str, Any], full_path: Path | None) -> str | None:
+    compact_body = _extract_agy_user_body(step)
+    if not compact_body:
+        return None
+    sidx = step.get("step_index")
+    if full_path is not None and step.get("truncated_fields") and isinstance(sidx, int) and not isinstance(sidx, bool):
+        full_step = _lookup_agy_full_steps(full_path, {sidx}).get(sidx)
+        if full_step is not None:
+            return _extract_agy_user_body(full_step) or compact_body
+    return compact_body
 
 
 def _probe_antigravity_header(transcript_path: Path) -> tuple[int, str, str]:
     parsed = 0
     first_ts: datetime | None = None
     first_head = ""
+    full_path: Path | None = None
+    full_checked = False
     for step in _iter_jsonl_dicts(transcript_path):
         parsed += 1
         if first_ts is None:
             first_ts = parse_timestamp(step.get("created_at"))
         if not first_head and step.get("type") == "USER_INPUT":
-            if body := _extract_agy_user_body(step):
+            if not full_checked and step.get("truncated_fields"):
+                full_checked = True
+                sib_full = transcript_path.with_name("transcript_full.jsonl")
+                if _stat_reg_mtime(sib_full) is not None and safe_real(sib_full) != safe_real(transcript_path):
+                    full_path = sib_full
+            if body := _resolve_agy_first_user_body(step, full_path):
                 first_head = clip(body, EXCLUSION_HEAD_CHARS)
         if first_ts is not None and first_head:
             break
@@ -1325,9 +1356,12 @@ def extract_antigravity_windowed(
 
         user_body: str | None = None
         if kind == "USER_INPUT" and (not first_head or in_range):
-            user_body = _extract_agy_user_body(step)
-            if user_body and not first_head:
-                first_head = clip(user_body, EXCLUSION_HEAD_CHARS)
+            if not first_head:
+                user_body = _resolve_agy_first_user_body(step, full_path)
+                if user_body:
+                    first_head = clip(user_body, EXCLUSION_HEAD_CHARS)
+            else:
+                user_body = _extract_agy_user_body(step)
 
         if not state.accept_timestamp(ts, since_dt, until_dt, allow_untimed):
             continue
@@ -1346,7 +1380,7 @@ def extract_antigravity_windowed(
             state.add_assistant(f"[assistant {ts_val}]", str(step["content"]))
         if failed is not None:
             ev_idx = state.record_error(f"[FAILED step {sidx} {ts_val}]", failed)
-            if step.get("truncated_fields") and isinstance(sidx, int):
+            if step.get("truncated_fields") and isinstance(sidx, int) and not isinstance(sidx, bool):
                 trunc_refs.append((ev_idx, sidx, ts_val))
 
     if state.flush_and_prune():

@@ -124,7 +124,7 @@ SELF_OR_RETRO_MARKERS = (
 )
 SELF_OR_RETRO_MARKERS_LOWER = tuple(m.lower() for m in SELF_OR_RETRO_MARKERS)
 PAIRED_AUDIT_HEADER_RE = re.compile(
-    r"(?:^(?:\[orca-worker(?:\s+[^\]]+)?\]\s*)?(?:#+\s*)?|\s#+\s+)"
+    r"(?:\A(?:\[orca-worker(?:\s+[^\]]+)?\]\s*)*(?:#+\s*)?|\n[ \t]*#+\s+)"
     r"(?:"
     r"sessions[- ]audit(?:\s*[:—–-]\s*|\s+)paired(?:[- ]host)?\s+worker"
     r"|paired[- ]host(?:\s+worker)?(?:\s*[:—–-]\s*|\s+)sessions[- ]audit"
@@ -174,6 +174,12 @@ def parse_timestamp(value: Any) -> datetime | None:
 
 def clip(text: Any, cap: int) -> str:
     cleaned = " ".join(str(text or "").split())
+    return cleaned if len(cleaned) <= cap else cleaned[:cap] + " ..."
+
+
+def _clip_exclusion_head(text: Any, cap: int = EXCLUSION_HEAD_CHARS) -> str:
+    lines = [" ".join(ln.split()) for ln in str(text or "").splitlines()]
+    cleaned = "\n".join(ln for ln in lines if ln)
     return cleaned if len(cleaned) <= cap else cleaned[:cap] + " ..."
 
 
@@ -986,10 +992,11 @@ def detect_exclusion_reason(
     if session_id in exclude_ids or file_real in exclude_paths:
         return "excluded_self_or_worker"
     head = ORCA_PREAMBLE_RE.sub("", (first_user_text or "").lstrip(), count=1)[:EXCLUSION_HEAD_CHARS]
-    head_lower = head.lower()
+    head_norm = " ".join(head.split())
+    head_lower = head_norm.lower()
     if any(m in head_lower for m in SELF_OR_RETRO_MARKERS_LOWER) or PAIRED_AUDIT_HEADER_RE.search(head):
         return "excluded_audit_or_miner"
-    if any(m in head[:EVAL_HEAD_CHARS] for m in EVAL_MARKERS):
+    if any(m in head_norm[:EVAL_HEAD_CHARS] for m in EVAL_MARKERS):
         return "excluded_synthetic_eval"
     return None
 
@@ -1330,7 +1337,7 @@ def _probe_antigravity_header(transcript_path: Path) -> tuple[int, str, str]:
                 if _stat_reg_mtime(sib_full) is not None and safe_real(sib_full) != safe_real(transcript_path):
                     full_path = sib_full
             if body := _resolve_agy_first_user_body(step, full_path):
-                first_head = clip(body, EXCLUSION_HEAD_CHARS)
+                first_head = _clip_exclusion_head(body)
         if first_ts is not None and first_head:
             break
     return parsed, (iso_utc(first_ts) if first_ts else ""), first_head
@@ -1368,7 +1375,7 @@ def extract_antigravity_windowed(
             if not first_head:
                 user_body = _resolve_agy_first_user_body(step, full_path)
                 if user_body:
-                    first_head = clip(user_body, EXCLUSION_HEAD_CHARS)
+                    first_head = _clip_exclusion_head(user_body)
             else:
                 user_body = _extract_agy_user_body(step)
 
@@ -1568,7 +1575,7 @@ def _probe_generic_header(transcript_path: Path) -> tuple[str, str, str]:
                 for cand in _iter_generic_user_preview_texts(obj, otype, _as_dict(obj.get("message")), _as_dict(obj.get("payload"))):
                     body = _clean_generic_user_text(cand)
                     if body:
-                        first_head = clip(body, EXCLUSION_HEAD_CHARS)
+                        first_head = _clip_exclusion_head(body)
                         break
             if canonical_id and meta_parent_id and first_head:
                 break
@@ -1783,7 +1790,7 @@ def extract_generic_jsonl_windowed(
             msg_dict, pl_dict = _as_dict(obj.get("message")), _as_dict(obj.get("payload"))
             for cand in _iter_generic_user_preview_texts(obj, otype, msg_dict, pl_dict):
                 if body := _clean_generic_user_text(cand):
-                    first_head = clip(body, EXCLUSION_HEAD_CHARS)
+                    first_head = _clip_exclusion_head(body)
                     break
 
         if not state.accept_timestamp(ts, since_dt, until_dt, allow_untimed):
@@ -2364,7 +2371,7 @@ class _PrepareState:
     __slots__ = (
         "since_dt", "until_dt", "since_ts", "until_ts", "unbounded_since",
         "exclude_ids", "exclude_paths", "inherited_raw", "inherited",
-        "harness_status", "discovered", "seen_files", "excluded", "present_unread",
+        "harness_status", "discovered", "seen_files", "excluded", "excluded_aliases", "present_unread",
         "raw_sessions", "children_by_parent", "extra_parent_of", "read_antigravity_ids",
     )
 
@@ -2381,16 +2388,23 @@ class _PrepareState:
         self.discovered: set[str] = set()
         self.seen_files: set[str] = set()
         self.excluded: list[dict[str, str]] = []
+        self.excluded_aliases: set[str] = set()
         self.present_unread: list[dict[str, str]] = []
         self.raw_sessions: dict[str, dict[str, Any]] = {}
         self.children_by_parent: dict[str, list[dict[str, Any]]] = defaultdict(list)
         self.extra_parent_of: dict[str, str] = {}
         self.read_antigravity_ids: set[str] = set()
 
-    def is_excluded(self, sid: str, harness: str, first_user_head: str, real_file: str) -> bool:
+    def is_excluded(
+        self, sid: str, harness: str, first_user_head: str, real_file: str, *, alias_id: str | None = None
+    ) -> bool:
         ex_r = detect_exclusion_reason(sid, first_user_head, self.exclude_ids, self.exclude_paths, real_file)
+        if not ex_r and alias_id and alias_id in self.exclude_ids:
+            ex_r = "excluded_self_or_worker"
         if ex_r:
             self.excluded.append({"session_id": sid, "harness": harness, "reason": ex_r})
+            if alias_id and alias_id != sid and harness != "antigravity":
+                self.excluded_aliases.add(alias_id)
             return True
         return False
 
@@ -2667,7 +2681,7 @@ def _collect_generic_sessions(state: _PrepareState, stores: dict[str, list[Path]
                     ext, state.present_unread, path=real_f, harness=harness, is_inherited=is_inh, record_malformed=allow_untimed
                 ):
                     continue
-                if state.is_excluded(sid, harness, ext["first_user_head"], real_f):
+                if state.is_excluded(sid, harness, ext["first_user_head"], real_f, alias_id=file_sid):
                     continue
                 if not is_inh and ext["in_window_steps"] == 0:
                     continue
@@ -2723,7 +2737,8 @@ def _collect_inherited_sessions(state: _PrepareState) -> None:
             continue
         if inh_harness == "antigravity":
             state.read_antigravity_ids.add(sid)
-        if state.is_excluded(sid, inh_harness, ext["first_user_head"], real_p):
+        inh_alias = None if inh_harness == "antigravity" else _file_session_id(p)
+        if state.is_excluded(sid, inh_harness, ext["first_user_head"], real_p, alias_id=inh_alias):
             continue
         state.place_session(_make_session_entry(sid, inh_harness, real_p, inh_pid, ext, cwd=inh_cwd, branch=inh_branch))
 
@@ -2745,7 +2760,7 @@ def _prune_antigravity_stubs(state: _PrepareState) -> None:
 
 
 def _fold_session_ancestry(state: _PrepareState, skipped_generic: list[tuple[str, Path]]) -> None:
-    base_excluded = state.exclude_ids | {e["session_id"] for e in state.excluded}
+    base_excluded = state.exclude_ids | {e["session_id"] for e in state.excluded} | state.excluded_aliases
     all_children: list[dict[str, Any]] = []
     parent_of: dict[str, str] = dict(state.extra_parent_of)
     for pid, kids in state.children_by_parent.items():
@@ -2785,8 +2800,8 @@ def _fold_session_ancestry(state: _PrepareState, skipped_generic: list[tuple[str
                 ssid = scid or stem
                 if ssid != want_pid and stem != want_pid:
                     continue
-                if state.is_excluded(ssid, sh, shead, real_sf):
-                    base_excluded.update((ssid, want_pid))
+                if state.is_excluded(ssid, sh, shead, real_sf, alias_id=stem):
+                    base_excluded.update((ssid, stem, want_pid))
                 else:
                     spid = _resolve_generic_parent_id(sh, sfp, smpid)
                     if spid and spid != want_pid:
@@ -2815,6 +2830,10 @@ def _fold_session_ancestry(state: _PrepareState, skipped_generic: list[tuple[str
         root, is_excl = resolve_root(k["session_id"], parent_of[k["session_id"]])
         if is_excl:
             state.excluded.append({"session_id": k["session_id"], "harness": k["harness"], "reason": "parent_excluded"})
+            if k.get("harness") != "antigravity" and (kfile := k.get("file")):
+                k_alias = _file_session_id(Path(kfile))
+                if k_alias and k_alias != k["session_id"]:
+                    state.excluded_aliases.add(k_alias)
         elif root is not None and root not in state.raw_sessions and parent_of[k["session_id"]] not in parent_of:
             orphans.append(k)
         else:
@@ -2869,7 +2888,7 @@ def _run_prepare(
 
     _fold_session_ancestry(state, skipped_generic)
 
-    excluded_ids = {e["session_id"] for e in state.excluded}
+    excluded_ids = {e["session_id"] for e in state.excluded} | state.excluded_aliases
     eligible = list(state.raw_sessions.values())
     journal = cross_check_orca_journal(
         _orca_data_dirs(home),

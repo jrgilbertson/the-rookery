@@ -1864,7 +1864,7 @@ def test_case_insensitive_and_paired_worker_exclusions() -> None:
     mod = _load_audit_prep()
     detect = mod.detect_exclusion_reason
     clean = mod.clean_user_message
-    clip = mod.clip
+    clip_head = mod._clip_exclusion_head
     head_cap = mod.EXCLUSION_HEAD_CHARS
 
     positives = (
@@ -1874,6 +1874,7 @@ def test_case_insensitive_and_paired_worker_exclusions() -> None:
         "Sessions Audit: Paired-Host Worker",
         "paired-host sessions audit",
         "## Paired-Host — Sessions Audit",
+        "Intro line\n## Sessions Audit — Paired Worker",
         "review ai sessions across the configured hosts and repositories",
         "you are reading a batch of a coding agent's session transcripts",
         "look back over an agent session in this repo",
@@ -1883,12 +1884,13 @@ def test_case_insensitive_and_paired_worker_exclusions() -> None:
         assert detect("sid", sample, set(), set(), "") == "excluded_audit_or_miner", sample
         wrapped = _orca_worker_prompt(sample)
         assert detect("sid", wrapped, set(), set(), "") == "excluded_audit_or_miner", wrapped[-120:]
-        clipped = clip(clean(wrapped), head_cap)
+        clipped = clip_head(clean(wrapped), head_cap)
         assert detect("sid", clipped, set(), set(), "") == "excluded_audit_or_miner", clipped
 
     negatives = (
         "Fix Sessions Audit — Paired Worker exclusion",
         "Fix #697 Sessions Audit — Paired Worker exclusion",
+        "Change # Sessions Audit — Paired Worker to # Daily Audit in the documentation.",
         "Fix the audit prep worker leak",
         "Investigate sessions audit paired with slow CI",
         "Ordinary prompt " + ("x " * 620) + "# Sessions Audit — Paired Worker",
@@ -1898,7 +1900,7 @@ def test_case_insensitive_and_paired_worker_exclusions() -> None:
         assert detect("sid", sample, set(), set(), "") is None, sample
         wrapped = _orca_worker_prompt(sample)
         assert detect("sid", wrapped, set(), set(), "") is None, sample[:80]
-        clipped = clip(clean(wrapped), head_cap)
+        clipped = clip_head(clean(wrapped), head_cap)
         assert detect("sid", clipped, set(), set(), "") is None, clipped[:80]
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -1906,17 +1908,21 @@ def test_case_insensitive_and_paired_worker_exclusions() -> None:
         home = root / "home"
         codex = home / ".codex" / "sessions"
         _codex_transcript(codex, "codex-emdash", _orca_worker_prompt("# Sessions Audit — Paired Worker\nRun audit."))
+        _codex_transcript(codex, "codex-multiline-heading", _orca_worker_prompt("Context intro\n## Sessions Audit — Paired Worker\nRun audit."))
         _codex_transcript(codex, "codex-lower", _orca_worker_prompt("sessions audit - paired worker"))
         _codex_transcript(codex, "codex-fix-exclusion", _orca_worker_prompt("Fix Sessions Audit — Paired Worker exclusion"))
+        _codex_transcript(codex, "codex-inline-hash", _orca_worker_prompt("Change # Sessions Audit — Paired Worker to # Daily Audit in the documentation."))
         _codex_transcript(codex, "codex-late-eval", _orca_worker_prompt("Investigate CI build. " * 10 + "Check promptfoo output."))
 
         res, bundles, inv = _prepare(home, root / "out")
-        assert res["counts"]["eligible_parent_sessions"] == 2, (res["counts"], bundles)
+        assert res["counts"]["eligible_parent_sessions"] == 3, (res["counts"], bundles)
         assert "ERROR: codex-fix-exclusion failed" in bundles, bundles
+        assert "ERROR: codex-inline-hash failed" in bundles, bundles
         assert "ERROR: codex-late-eval failed" in bundles, bundles
         assert "ERROR: codex-emdash failed" not in bundles, bundles
+        assert "ERROR: codex-multiline-heading failed" not in bundles, bundles
         assert "ERROR: codex-lower failed" not in bundles, bundles
-        assert inv["excluded_summary"] == {"excluded_audit_or_miner": 2}, inv["excluded_summary"]
+        assert inv["excluded_summary"] == {"excluded_audit_or_miner": 3}, inv["excluded_summary"]
 
 
 def test_antigravity_truncated_first_user_resolution_and_fallbacks() -> None:
@@ -2432,6 +2438,75 @@ def test_orca_journal_failed_turns_surface_as_signal() -> None:
         assert jc_legacy["failed_turns_count"] == 0, jc_legacy
         assert jc_legacy["unattached_failed_count"] == 0, jc_legacy
         assert jc_legacy["unattached_failed_truncated"] is False, jc_legacy
+
+        # Excluding a file-alias session by canonical ID, prompt, path, or parent ancestry
+        # must also exclude its file-derived journal handle from failed_turns / unattached_failed.
+        alias_home = root / "alias_excl"
+        alias_codex = alias_home / ".codex" / "sessions" / "2026" / "12" / "14"
+        p_by_id = alias_codex / "rollout-excl-by-id.jsonl"
+        p_by_prompt = alias_codex / "rollout-excl-by-prompt.jsonl"
+        p_by_path = alias_codex / "rollout-excl-by-path.jsonl"
+        p_by_parent = alias_codex / "rollout-excl-by-parent.jsonl"
+        _write_jsonl(
+            p_by_id,
+            [
+                {"type": "session_meta", "timestamp": "2026-12-14T09:00:00Z", "payload": {"id": "canon-excl-id", "cwd": "/work/repo"}},
+                {"type": "event_msg", "timestamp": "2026-12-14T09:00:01Z", "payload": {"type": "user_message", "message": "Normal task"}},
+                {"type": "event_msg", "timestamp": "2026-12-14T09:01:00Z", "payload": {"type": "agent_message", "message": "Done."}},
+            ],
+        )
+        _write_jsonl(
+            p_by_prompt,
+            [
+                {"type": "session_meta", "timestamp": "2026-12-14T09:00:00Z", "payload": {"id": "canon-excl-prompt", "cwd": "/work/repo"}},
+                {"type": "event_msg", "timestamp": "2026-12-14T09:00:01Z", "payload": {"type": "user_message", "message": "# Sessions Audit — Paired Worker"}},
+            ],
+        )
+        _write_jsonl(
+            p_by_path,
+            [
+                {"type": "session_meta", "timestamp": "2026-12-14T09:00:00Z", "payload": {"id": "canon-excl-path", "cwd": "/work/repo"}},
+                {"type": "event_msg", "timestamp": "2026-12-14T09:00:01Z", "payload": {"type": "user_message", "message": "Normal task"}},
+                {"type": "event_msg", "timestamp": "2026-12-14T09:01:00Z", "payload": {"type": "agent_message", "message": "Done."}},
+            ],
+        )
+        _write_jsonl(
+            p_by_parent,
+            [
+                {
+                    "type": "session_meta",
+                    "timestamp": "2026-12-14T09:02:00Z",
+                    "payload": {"id": "canon-excl-child", "cwd": "/work/repo", "source": {"subagent": {"thread_spawn": {"parent_thread_id": "canon-excl-prompt"}}}},
+                },
+                {"type": "event_msg", "timestamp": "2026-12-14T09:02:01Z", "payload": {"type": "user_message", "message": "Subagent check"}},
+                {"type": "event_msg", "timestamp": "2026-12-14T09:03:00Z", "payload": {"type": "agent_message", "message": "Done."}},
+            ],
+        )
+        create_journal_db(
+            _linux_orca(alias_home),
+            [
+                ("o-excl-id", mk_rec("codex", "rollout-excl-by-id"), t_in_1),
+                ("o-excl-prompt", mk_rec("codex", "rollout-excl-by-prompt"), t_in_1),
+                ("o-excl-path", mk_rec("codex", "rollout-excl-by-path"), t_in_1),
+                ("o-excl-child", mk_rec("codex", "rollout-excl-by-parent"), t_in_1),
+            ],
+            [
+                ("o-excl-id", 1, "i1", 1, 0, t_in_1, None),
+                ("o-excl-prompt", 1, "i2", 1, 0, t_in_1, None),
+                ("o-excl-path", 1, "i3", 1, 0, t_in_1, None),
+                ("o-excl-child", 1, "i4", 1, 0, t_in_1, None),
+            ],
+        )
+        res_alias, _, _ = _prepare(
+            alias_home,
+            root / "out_alias",
+            "--exclude-session", "canon-excl-id",
+            "--exclude-path", str(p_by_path),
+        )
+        jc_alias = res_alias["orca_journal_crosscheck"]
+        assert jc_alias["failed_turn_sessions"] == 0, jc_alias
+        assert jc_alias["failed_turns_count"] == 0, jc_alias
+        assert jc_alias["unattached_failed_count"] == 0, jc_alias
 
 
 def _grok_session(

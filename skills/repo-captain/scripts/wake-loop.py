@@ -97,7 +97,7 @@ SYSTEMD_ENV = {
     "MAINPID", "WATCHDOG_PID", "WATCHDOG_USEC", "MEMORY_PRESSURE_WATCH", "MEMORY_PRESSURE_WRITE",
 }
 
-LOOP = r'''dir=$1 err= child=
+LOOP = r'''dir=$1 err='' child=
   send="$dir/wake-send.$$"
   quit() {
     trap "" TERM HUP INT USR1
@@ -128,10 +128,10 @@ LOOP = r'''dir=$1 err= child=
   tmp="$1/wake.pid.$$"
   printf "%s\n" "$$" > "$tmp" && mv -f "$tmp" "$1/wake.pid" || { rm -f "$tmp"; quit pid-write-failed 1; }
   msg="Wake: run the repo-captain wake routine."
-  last=$(date +%s) pending= sweep=
+  last=$(date +%s) pending='' sweep=
   last_sweep=$last
   while run sleep 180; do
-    now=$(date +%s) due= had= claim=$(ls -i "$1/pr-delta.read.json" 2>/dev/null)
+    now=$(date +%s) due='' had='' claim=$(ls -i "$1/pr-delta.read.json" 2>/dev/null)
     if [ -e "$1/pr-delta.json" ]; then had=1; fi
     run python3 "$PR_CHECK" --repo "$PR_REPO" --operator "$PR_OPERATOR" --state "$1" >/dev/null 2>&1
     if [ $? -eq 10 ]; then
@@ -147,8 +147,8 @@ LOOP = r'''dir=$1 err= child=
       *) run orca terminal send --environment local --terminal "$2" --enter --json --text "$msg" ;;
     esac > "$send" 2>/dev/null && {
       rm -f "$send"
-      pending= last=$now
-      if [ -n "$sweep" ]; then sweep= last_sweep=$now; fi
+      pending='' last=$now
+      if [ -n "$sweep" ]; then sweep='' last_sweep=$now; fi
       continue
     }
     err=$(cat "$send")

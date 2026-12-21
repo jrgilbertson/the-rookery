@@ -60,7 +60,7 @@ A soft ring in the line's own color marks each model's best-value effort: the on
 
 ### Where the frontier sits among the top models
 
-![One chart of combined quality against relative cost for the 15 highest-scoring current models that at least two of the three active base suites scored, on the same scale as the chart above. On data read 2026-12-21, the frontier runs from Muse Ember 1.1 from low through xhigh and GPT-6.1 Terra at xhigh, through Sonnet 5.6 at low, medium, and high and GPT-6.2 Sol at medium and xhigh, to Opus 5.6 at low, high, xhigh, and max. Opus 5.6 at low scores 59.6 at 0.64 times typical cost, close to Fable 5.2 at max (59.9 at 17.1 times) and GPT-6.3 Astra at max (60.6 at 3.0 times), and Opus 5.6 at max tops the chart at 63.7. GPT-6.3 Astra, Gemini 4 Neon, Gemini 4 Carbon, Gemini Helium, Fable 5.2, and Opus 5.5 sit below the frontier. The routed models have colored lines, and the other models have gray dotted lines. Outlined markers identify frontier settings, and bold names identify models with at least one.](docs/assets/routing-frontier.svg)](docs/assets/routing-frontier.svg)
+![One chart of combined quality against relative cost for the 15 highest-scoring current models that at least two of the three active base suites scored, on the same scale as the chart above. On data read 2026-12-21, the frontier runs from Muse Ember 1.1 from low through xhigh and GPT-6.1 Terra at xhigh, through Sonnet 5.6 at low, medium, and high and GPT-6.2 Sol at medium and xhigh, to Opus 5.6 at low, high, xhigh, and max. Opus 5.6 at low scores 59.6 at 0.64 times typical cost, close to Fable 5.2 at max (59.9 at 17.1 times) and GPT-6.3 Astra at max (60.6 at 3.0 times), and Opus 5.6 at max tops the chart at 63.7. GPT-6.3 Astra, Gemini 4 Neon, Gemini 4 Carbon, Gemini Helium, Fable 5.2, and Opus 5.5 sit below the frontier. The routed models have colored lines, and the other models have gray dotted lines. Outlined markers identify frontier settings, and bold names identify models with at least one.](docs/assets/routing-frontier.svg)
 
 This chart widens the view beyond the four providers to every maker the suites score, so a cheaper or stronger model elsewhere shows up. A setting is on the [Pareto Frontier](GLOSSARY.md#pareto-frontier) when it scores higher than every cheaper setting among the models shown. It shows the 15 highest-scoring models that at least two active base suites scored, and leaves out releases a newer one in the same family replaces. Near-free models far below these, such as GPT-6 Luna at low, would otherwise join the frontier at its cheap end.
 
@@ -166,29 +166,6 @@ Two sources score this row, weighted equally: Arena Creative Writing (carried fo
 | Grok 4.7 | 1421 | 72.2 | 47.6 |
 | Opus 5.5 | 1518 | 46.0 | 46.2 |
 | GPT-6.2 Sol | 1436 | 48.6 | 37.1 |
-# names
-| Model | Maker | Other names the sources use |
-|---|---|---|
-| Amazon Ergo | Amazon | Ergo 1.0 |
-| Beam 1.0 | Reflection | Reflection Beam |
-| DeepSeek V4.1 Flash | DeepSeek | DeepSeek V4.1 Flash 1017, DeepSeek-V4.1-Flash (1017) |
-| GLM-5.2 | Zhipu | GLM 5.2 |
-| GLM-5.3 | Zhipu | GLM 5.3 |
-| GLM-5.3-Flash | Zhipu | GLM 5.3 Flash |
-| GLM-5.4 | Zhipu | GLM 5.4 |
-| Hy4 | Tencent | Tencent Hy4 |
-| Hy4 Flash | Tencent | Tencent Hy4 Flash |
-| Ling 3.1 Flash | Ant Group | Ling-3.1-flash |
-| MiMo-V2.6-Flash | Xiaomi | MiMo V2.6 Flash |
-| MiMo-V2.6-Pro | Xiaomi | MiMo V2.6 Pro |
-| MiniMax-M2.7 | MiniMax | MiniMax M2.7 |
-| MiniMax-M3 | MiniMax | MiniMax M3 |
-| MiniMax-M3.1-Flash | MiniMax | MiniMax M3.1 Flash |
-| Muse Wonder | Meta | Wonder |
-| Muse Wonder Full | Meta | Wonder Full |
-| Qwen3.8 Max (0902) | Alibaba | Qwen 3.8 Max 0902 |
-| Qwen4 Max | Alibaba | Qwen 4 Max, Qwen4-Max |
-| Step 5 | StepFun | Step-5 |
 
 The method puts Fable 5.2 (`57.5`) and Gemini 4 Neon (`57.4`) in a 0.1-point tie at the top, followed by Grok 4.7 (`47.6`) and GPT-6.2 Sol (`37.1`). Neither board has scored GPT-6.3 Astra, Opus 5.6, or Sonnet 5.6 yet. I make two judgment calls:
 

@@ -213,10 +213,10 @@ sends a message, the Captain restarts or the harness wakes it on a Loop answer.
      only the operator can make; otherwise retry it with `--retry-of` once
      `scripts/host-load.py` allows, or report it on a card. A planning
      Executor whose batch card is open is waiting, whatever its liveness
-     reads: wake it with `orca orchestration send --to dispatch:<id>`, which
-     reopens a closed worker, and retry it (with `--keep-open`, ungated) only
-     if it stopped before posting a card or ignores an answered card after
-     that send.
+     reads: start nothing for it. Once that card is answered and it has not
+     acted, wake it once with `orca orchestration send --to dispatch:<id>`,
+     which reopens a closed worker; retry it (with `--keep-open`, ungated)
+     only if it ignores that send or stopped before posting a card.
 5. **Act on unspent verdicts**, under [Verdicts](#verdicts).
 6. **Merge routine pull requests** ([Merging](#merging)), review quiet
    unadopted ones, and update the tracker for every pull request you judged or

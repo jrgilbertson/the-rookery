@@ -1061,6 +1061,9 @@ def _panel(x0: float, y0: float, width: float, height: float, scale: Scale,
         for point, (x, y) in zip(frontier, edge):
             rings.append(_frontier_mark(x, y, f'class="frontier" data-model="{escape(point.model)}" data-effort="{point.effort}" data-x="{x:.1f}" data-y="{y:.1f}"'))
             blocked.append((x - 11, y - 11, x + 11, y + 11))
+        for (ax, ay), (bx, by) in zip(edge, edge[1:]):  # labels keep clear of the frontier line too
+            steps = max(1, int(math.hypot(bx - ax, by - ay) / 4))
+            ink_points += [(ax + (bx - ax) * i / steps, ay + (by - ay) * i / steps) for i in range(steps + 1)]
     for line, ink, _ in styled if frontier is None else []:
         if line.current and len(line.points) > 1:
             effort = best_value_effort(line.points)

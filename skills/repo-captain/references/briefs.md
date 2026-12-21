@@ -19,14 +19,14 @@ overlap, worktree, and alert rules stay in `SKILL.md`.
 - **Rework on an existing pull request.** Reuse the pull request's kept
   worktree (`--worktree <selector>`, omitting `--repo`), and adopt a live
   worker already in it rather than start a second, ignoring the `dispatchId`
-  of a kept-open planning Executor that shares the worktree. Before starting rework on
-  a brief backed by `$state/plans/`, re-verify the staged file's SHA-256 in
-  `$state/plans/` first; if the file is missing or its hash differs, hold the
-  leaf and post a `Decision` (never re-verify a first-leaf build's mutable
-  in-worktree plan file once its build has started). The brief asks the worker
-  to merge the default branch only for a conflict or for a fix that exists
-  only there, and points to the repository's own merge policy rather than
-  restating it.
+  of a kept-open planning Executor that shares the worktree. Before starting
+  rework on a brief backed by `$state/plans/`, re-verify the staged file's
+  SHA-256 in `$state/plans/` first; if the file is missing or its hash
+  differs, hold the leaf and post a `Decision` (never re-verify a first-leaf
+  build's mutable in-worktree plan file once its build has started). The
+  brief asks the worker to merge the default branch only for a conflict or
+  for a fix that exists only there, and points to the repository's own merge
+  policy rather than restating it.
 - **UI/UX leaves.** Run a UI/UX leaf and its rework on the Captain's own
   machine, so the Captain can read its screenshot to attach it to the
   verdict card.
@@ -309,10 +309,11 @@ orca worktree rm --worktree <executor> --delete-branch
 
 Add `--environment <server>` when the Executor ran on a paired server.
 
-A record carrying `Planner: <dispatchId> (<W>)` leaves the planner and `W` in
-place, even when its leaf built in `W`, while any other active `Staged plans`,
-`In-flight briefs`, or narrowed planner brief references that planner. Once
-none does, stop or release the planner the same way, confirm Orca's receipt,
-and remove `W` with `--delete-branch` if it still exists. When
+When a planner's own brief, or a record carrying its
+`Planner: <dispatchId> (<W>)` link, clears, leave the planner and `W` in place,
+even when that leaf built in `W`, while any other active `Staged plans` or
+`In-flight briefs` entry, or the planner's brief, still references that
+planner. Once none does, stop or release the planner the same way, confirm
+Orca's receipt, and remove `W` with `--delete-branch` if it still exists. When
 `orca worktree rm` refuses over unexpected dirt or commits, leave `W`
 untouched and report it in the catch-up.

@@ -19,7 +19,8 @@ overlap, worktree, and alert rules stay in `SKILL.md`.
 - **Rework on an existing pull request.** Reuse the pull request's kept
   worktree (`--worktree <selector>`, omitting `--repo`), and adopt a live
   worker already in it rather than start a second, ignoring the `dispatchId`
-  of a kept-open planning Executor that shares the worktree. Before starting
+  of a kept-open planning Executor that shares the worktree, whatever its
+  liveness reads. Before starting
   rework on a brief backed by `$state/plans/`, re-verify the staged file's
   SHA-256 in `$state/plans/` first; if the file is missing or its hash
   differs, hold the leaf and post a `Decision` (never re-verify a first-leaf
@@ -105,9 +106,9 @@ A planning Executor plans a bundle of related leaves with the operator over
 Loop, one plan file per leaf or per set of coupled `ready` issues, and then
 stays open, building nothing, until every pull request from its bundle merges
 or closes. Start it and any retry on the Captain's host with
-`--environment local --keep-open`: Orca otherwise closes a finished worker
-about two minutes after `worker_done`, and `--retry-of` does not carry
-`--keep-open` over. It reserves no files, since it writes only the
+`--environment local --keep-open`, set explicitly because whether Orca
+closes a finished worker on its own depends on its runtime and worktree, and
+`--retry-of` does not carry `--keep-open` over. It reserves no files, since it writes only the
 repository's ignored plan path.
 Its brief carries the model, the question rule, the bot and scrub rules, and
 the subagent rule written out for planning: `ce-brainstorm`, `ce-plan`,
@@ -165,9 +166,10 @@ a sandbox blocks `mktemp -d` there, it stops and asks through
 **Build.** Build only once the operator approves the bundle. While its batch
 card is open or answered `revise` or `replaced`, the planner revises alone:
 leave it open (`worker-keep-open` if it already sent `worker_done`), never
-release it, start no second worker in its worktree, post no competing
-`Decision`, and read any later `orca orchestration send` handoff from it for
-a newer card, paths, and hashes.
+release it, start no second worker in its worktree whatever its liveness
+reads (`orca orchestration send --to dispatch:<id>` reopens a closed one),
+post no competing `Decision`, and read any later `orca orchestration send`
+handoff from it for a newer card, paths, and hashes.
 
 Keep the planning Executor's brief in `state.md` until every leaf in its
 `worker_done` is accounted for. On every build reconciliation pass
@@ -295,8 +297,9 @@ approved plan not yet reconciled, an unapproved plan awaiting the operator's
 merge-queue, or rework). Once GitHub confirms every pull request in the leaf
 or stack is `MERGED` or `CLOSED` (unmerged), or a pull-request-less brief is
 cancelled or abandoned, stop or release the worker if needed (`worker-stop` if
-it has not settled, `worker-release` once it has; a kept-open worker still
-reads `live` after `worker_done`), remove its worktree with an explicit
+its dispatch has not settled, `worker-release` once `worker_done` settled it;
+judge by the dispatch, not liveness, since an idle kept-open worker can read
+`live` or `exited` either way), remove its worktree with an explicit
 selector (never `current` or `active`) if it still exists (skipping removal if
 already absent, and skipping a planner's worktree, handled below), `rm -f` its
 file in `$state/plans/` if any and no other active `Staged plans` or

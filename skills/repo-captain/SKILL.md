@@ -211,8 +211,12 @@ sends a message, the Captain restarts or the harness wakes it on a Loop answer.
      report a `circuit_broken` chain, never routing around it. Else adopt it if
      `worker-show` shows it running; post a `Decision` if `lfg` stopped on one
      only the operator can make; otherwise retry it with `--retry-of` once
-     `scripts/host-load.py` allows (a planner awaiting approval retries with
-     `--keep-open`, ungated), or report it on a card.
+     `scripts/host-load.py` allows, or report it on a card. A planning
+     Executor whose batch card is open is waiting, whatever its liveness
+     reads: wake it with `orca orchestration send --to dispatch:<id>`, which
+     reopens a closed worker, and retry it (with `--keep-open`, ungated) only
+     if it stopped before posting a card or ignores an answered card after
+     that send.
 5. **Act on unspent verdicts**, under [Verdicts](#verdicts).
 6. **Merge routine pull requests** ([Merging](#merging)), review quiet
    unadopted ones, and update the tracker for every pull request you judged or

@@ -773,6 +773,7 @@ def check_charts() -> None:
     committed = REPO_ROOT / "docs" / "assets"
     for problem in stale_charts(committed):
         failures.append(problem)
+    failures.extend(frontier_line_crossings(committed / "routing-frontier.svg"))
     failures.extend(page_alt_text_problems())
     failures.extend(page_names_problems())
     failures.extend(recommendation_drift(REPO_ROOT / "docs" / "routing"))
@@ -936,6 +937,28 @@ def page_alt_text_problems() -> list[str]:
             if row["reviewed"] not in alt:
                 problems.append(f"the routing-table alt text does not give the review date {row['reviewed']}")
     return sorted(set(problems))
+
+
+def frontier_line_crossings(svg: Path) -> list[str]:
+    """No model label may sit on the frontier chart's dashed frontier line, which would run through its text."""
+    root = ElementTree.parse(svg).getroot()
+    lines = [el for el in root.iter(f"{SVG}polyline") if el.get("class") == "frontier-line"]
+    if len(lines) != 1:
+        return [f"{svg.name}: expected one frontier line, found {len(lines)}"]
+    corners = [tuple(map(float, corner.split(","))) for corner in _required_attr(lines[0], "points").split()]
+    path = [(ax + (bx - ax) * i / 200, ay + (by - ay) * i / 200)
+            for (ax, ay), (bx, by) in zip(corners, corners[1:]) for i in range(201)]
+    problems = []
+    for el in root.iter(f"{SVG}text"):
+        if el.get("class") != "line-label":
+            continue
+        size, text = float(_required_attr(el, "font-size")), "".join(el.itertext())
+        wide = 0.54 * size * len(text)
+        left = float(_required_attr(el, "x")) - (wide if el.get("text-anchor") == "end" else 0)
+        base = float(_required_attr(el, "y"))
+        if any(left < x < left + wide and base - size < y < base + 3 for x, y in path):
+            problems.append(f"{svg.name}: the frontier line crosses label {text!r}")
+    return problems
 
 
 def recommendation_drift(data_dir: Path) -> list[str]:

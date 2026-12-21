@@ -26,29 +26,35 @@ Draft or edit prose that people will read, such as documentation, posts, and mes
 
 ## Model recommendations
 
-**Last reviewed: 2026-12-20** (benchmark data read 2026-12-13)
+**Last reviewed: 2026-12-21** (benchmark data read 2026-12-21)
 
-![Recommendations last reviewed 2026-12-20, keeping Executor (hard)'s Claude Opus 5.5 pick from 2026-12-18 and the other unchanged picks from 2026-12-13. For Captain, Gemini 4 Neon (gemini-4-neon) at high by judgment, then Claude Opus 5.5 (claude-opus-5-5) at high by judgment, then GPT-6.3 Astra (gpt-6.3-astra) at medium. For Executor (hard), Claude Opus 5.5 (claude-opus-5-5) at high by judgment, then Gemini 4 Neon (gemini-4-neon) at high by judgment, then GPT-6.3 Astra (gpt-6.3-astra) at medium. For Executor (routine), GPT-6.2 Sol (gpt-6.2-sol) at medium, then Gemini 4 Neon (gemini-4-neon) at high by judgment, then Claude Opus 5.5 (claude-opus-5-5) at high. For Design/taste, Claude Fable 5.2 (claude-fable-5-2) at medium, then GPT-6.3 Astra (gpt-6.3-astra) at medium, then Gemini 4 Neon (gemini-4-neon) at high by judgment. For Writing, Gemini 4 Neon (gemini-4-neon) at high by judgment, then Claude Fable 5.2 (claude-fable-5-2) at medium, then GPT-6.3 Astra (gpt-6.3-astra) at medium by judgment.](docs/assets/routing-table.svg)
+![Recommendations last reviewed 2026-12-21, moving Captain's second pick and Executor (hard)'s first pick to Claude Opus 5.6, changing Executor (routine) and Design/taste, confirming Writing's order without its GPT-6.3 Astra mark, and keeping the other picks reviewed 2026-12-20. For Captain, Gemini 4 Neon (gemini-4-neon) at high by judgment, then Claude Opus 5.6 (claude-opus-5-6) at high by judgment, then GPT-6.3 Astra (gpt-6.3-astra) at medium. For Executor (hard), Claude Opus 5.6 (claude-opus-5-6) at high by judgment, then Gemini 4 Neon (gemini-4-neon) at high by judgment, then GPT-6.3 Astra (gpt-6.3-astra) at medium. For Executor (routine), Claude Opus 5.6 (claude-opus-5-6) at low, then GPT-6.2 Sol (gpt-6.2-sol) at medium, then Gemini 4 Neon (gemini-4-neon) at high by judgment. For Design/taste, Claude Opus 5.6 (claude-opus-5-6) at high by judgment, then GPT-6.3 Astra (gpt-6.3-astra) at high by judgment, then Gemini 4 Neon (gemini-4-neon) at high by judgment. For Writing, Gemini 4 Neon (gemini-4-neon) at high by judgment, then Claude Fable 5.2 (claude-fable-5-2) at medium, then GPT-6.3 Astra (gpt-6.3-astra) at medium.](docs/assets/routing-table.svg)
 
 Each row names one model from each of three providers, best first, with its effort setting, so take the first one you can run. The same picks, with model ids for tools and agents, are in [`recommendations.csv`](docs/routing/recommendations.csv), and the figure is drawn from that file.
 
-A pick marked \* is my judgment over the method. This review has eight marks: Captain #1 (Gemini 4 Neon at high), Captain #2 (Claude Opus 5.5 at high), Executor (hard) #1 (Claude Opus 5.5 at high), Executor (hard) #2 (Gemini 4 Neon at high), Executor (routine) #2 (Gemini 4 Neon at high), Design/taste #3 (Gemini 4 Neon at high), Writing #1 (Gemini 4 Neon at high), and Writing #3 (GPT-6.3 Astra at medium). The role notes explain what would change my mind.
+A pick marked \* is my judgment over the method. This review has nine marks: Captain #1 (Gemini 4 Neon at high), Captain #2 (Claude Opus 5.6 at high), Executor (hard) #1 (Claude Opus 5.6 at high), Executor (hard) #2 (Gemini 4 Neon at high), Executor (routine) #3 (Gemini 4 Neon at high), Design/taste #1 (Claude Opus 5.6 at high), Design/taste #2 (GPT-6.3 Astra at high), Design/taste #3 (Gemini 4 Neon at high), and Writing #1 (Gemini 4 Neon at high). The role notes explain what would change my mind.
 
-I run every Gemini 4 Neon pick at high, one step above its best-value medium. It's a small override: Neon's medium-to-high step breaks even at about N = 6, just above the method's 5. The mark on each Neon row covers that effort.
+I run every Gemini 4 Neon pick at high, one step above its best-value medium. It's a small override: Neon's medium-to-high step breaks even at about N = 5.5, just above the method's 5. The mark on each Neon row covers that effort.
 
-The method now gives Google's Captain and Executor (hard) slots to Gemini 4 Carbon at medium. Those two rows keep Gemini 4 Neon pending review, and the Neon marks there don't cover that choice of model.
+The method gives Google's Captain and Executor (routine) slots to Gemini Helium at xhigh and its Executor (hard) slot to Gemini 4 Carbon at medium. Those three rows keep Gemini 4 Neon pending review, and the Neon marks there don't cover that choice of model. On Design/taste the method picks Neon itself, also third, so that mark covers only the effort. On Writing the method picks Gemini 4 Carbon at medium, second, so Neon's mark there covers its place, the model, and the effort.
 
-Claude plans that include Fable let it use up to half of the weekly limit, which the other Claude models share, according to Claude's [help center](https://support.claude.com/en/articles/15424964-claude-fable-models-on-your-plan). When that half runs out on Design/taste or Writing, use `claude-opus-5-5` at high in Fable's place (`Opus 5.5` is already Anthropic's unrationed pick on Captain, Executor (hard), and Executor (routine)).
+On Captain and Executor (hard), the Claude Opus 5.6 marks also cover only the effort: the method picks the same model at low. Both picks ran Opus 5.5 at high until this review, and they keep that effort on the newer model. I'll check both against real use around January 10, 2027, after the doubled holiday usage limits end on January 3. On Design/taste, Opus 5.6's mark covers its place, the model, and the effort, because no design board has scored it.
+
+Claude plans that include Fable let it use up to half of the weekly limit, which the other Claude models share, according to Claude's [help center](https://support.claude.com/en/articles/15424964-claude-fable-models-on-your-plan). Fable is a pick only on Writing. When that half runs out, use `claude-opus-5-6` at high in Fable's place. Neither writing source has scored Opus 5.6 yet, so that stand-in is untested.
+
+Claude Opus 5.6 (`claude-opus-5-6`) and Claude Sonnet 5.6 (`claude-sonnet-5-6`) came out on 2026-12-21. On launch day, FrontierCode 2.0, CursorBench 4.1, AA Index without coding v5.1, AA-Briefcase, AA Omniscience Non-Hallucination, and AA Coding Agent Index scored both at all five efforts (low, medium, high, xhigh, and max), and Vals Terminal-Bench 4.1 scored both at one effort. Vals' model pages say it ran them at high, but the benchmark page's badge reads max. Arena WebDev, Design Arena, 21st.dev Design System Bench, Frontier Design, Arena Creative Writing, and The Slop Index haven't scored either one yet. So neither 5.6 model has a Design/taste or Writing score, and Opus 5.6 leads Design/taste by judgment alone.
+
+By the method, Opus 5.6's best-value effort is low (`59.3` at `0.67×`), the highest combined quality of any model at its best-value effort, which makes it Anthropic's method pick on Captain, Executor (hard), and Executor (routine). Its FrontierCode score barely moves with effort (`55.7` to `57.6`), so the higher efforts add little for their cost. Sonnet 5.6's best-value effort is medium (`50.9` at `0.30×`). Opus 5.6 replaces Opus 5.5 and Sonnet 5.6 replaces Sonnet 5.5, so both older releases are marked superseded and leave the charts and tables. I don't see a scenario where Opus 5.5 is a better choice than the new versions. Artificial Analysis ran every Claude setting with Anthropic's default fallback, so some of its Claude answers may have come from an earlier Claude model.
 
 The recommendations cover four providers: Anthropic, OpenAI, Google, and xAI. The suites also test models from other companies, such as DeepSeek, Qwen, and Mistral, and their results stay in `results.csv`, but this page charts and recommends only these four.
 
-Grok 4.7 ranks fourth in Captain, Executor (hard), Executor (routine), and Design/taste, so it has no slot in those rows. In the base, GPT-6.2 Sol at medium scores higher than Grok at any effort for a fraction of the cost (`51.0` at `0.21×` vs. `41.3` at `2.19×` for Grok at medium). On Writing, Grok 4.7 ranks third by method (`48.1`), carried by The Slop Index (`72.2`) despite sitting last on Arena Creative Writing (`1421`) and base quality (`41.3`), where maintainer judgment selects GPT-6.3 Astra at medium \* instead.
+Grok 4.7 ranks fourth by method in every row, so it has no slot. In the base, GPT-6.2 Sol at medium scores higher than Grok at any effort for a fraction of the cost (`48.2` at `0.26×` vs. `39.5` at `2.61×` for Grok at medium). On Writing, Grok scores `42.2`: it is second among the charted models on The Slop Index (`56.4`) and last on Arena Creative Writing (`1419`).
 
 If you only need a model for the task in front of you, stop here; the rest of this page covers the benchmark charts, evidence tables, and [update method](#how-i-update-the-table).
 
 ### What each model gains as you raise its effort
 
-![One chart of combined quality against relative cost per task for nine models from four providers, each drawn as a line joining its efforts from lowest to highest. On data read 2026-12-13 across the three active base suites, the best-value efforts are Gemini 4 Carbon at medium, scoring 57.4 at 2.06 times the cost of a typical charted setting; Gemini 4 Neon at medium, 54.6 at 0.81 times; Fable 5.2 at medium, 54.0 at 1.42 times; GPT-6.3 Astra at medium, 53.6 at 0.49 times; Gemini 4 Hydrogen at high, 52.8 at 0.95 times; Opus 5.5 at high, 51.7 at 1.16 times; GPT-6.2 Sol at medium, 51.0 at 0.21 times; Sonnet 5.5 at xhigh, 49.4 at 1.27 times; and Grok 4.7 at medium, 41.3 at 2.19 times on two of three suites. Gemini 4 Carbon's line doubles back because its low effort costs more than its medium. A ring in the line's own color marks each model's best-value effort, where 1% more quality is worth up to 5% more cost.](docs/assets/routing-base.svg)
+![One chart of combined quality against relative cost per task for 10 models from four providers, each drawn as a line joining its efforts from lowest to highest. On data read 2026-12-21 across the three active base suites, the best-value efforts are Opus 5.6 at low, scoring 59.3 at 0.67 times the cost of a typical charted setting; Sonnet 5.6 at medium, 50.9 at 0.30 times; GPT-6.2 Sol at medium, 48.2 at 0.26 times; GPT-6.3 Astra at medium, 51.2 at 0.59 times; Gemini Helium at xhigh, 52.7 at 0.88 times; Gemini 4 Neon at medium, 51.8 at 0.98 times; Gemini 4 Hydrogen at high, 50.2 at 1.15 times; Fable 5.2 at medium, 51.9 at 1.74 times; Gemini 4 Carbon at medium, 54.3 at 2.48 times; and Grok 4.7 at medium, 39.5 at 2.61 times on two of three suites. Opus 5.6's line runs above every other model's at nearly flat quality from low to xhigh. Gemini 4 Carbon's line doubles back because its low effort costs more than its medium. A ring in the line's own color marks each model's best-value effort, where 1% more quality is worth up to 5% more cost.](docs/assets/routing-base.svg)
 
 The chart puts three active full-coverage benchmark suites (`FrontierCode`, `AA Index without coding`, and `CursorBench`) on one scale, so every model shares the same axes. Color names the provider, a dash tells one provider's models apart, and each marker's shape names the effort, as the key above the chart shows. The chart covers coding and general work, and it shows the current models from the four providers, whether or not I can run them today.
 
@@ -56,7 +62,7 @@ A soft ring in the line's own color marks each model's best-value effort: the on
 
 ### Where the frontier sits among the top models
 
-![One chart of combined quality against relative cost for the 15 highest-scoring current models that at least two of the three active base suites scored, on the same scale as the chart above. On data read 2026-12-13, the frontier runs from Muse Ember 1.1 from low through xhigh and GPT-6.1 Terra at xhigh, through GPT-6.2 Sol from medium to max, to GPT-6.3 Astra at high, xhigh, and max. GPT-6.2 Sol and GPT-6.3 Astra own the practical coding frontier, and GPT-6.3 Astra at max scores 62.5 at 2.46 times typical cost, above Fable 5.2 at max at 62.1 for 5.8 times less cost. Gemini 4 Neon, Gemini 4 Carbon, Fable 5.2, Opus 5.5, and Sonnet 5.5 sit below the frontier. The routed models have colored lines, and the other models have gray dotted lines. Outlined markers identify frontier settings, and bold names identify models with at least one.](docs/assets/routing-frontier.svg)
+![One chart of combined quality against relative cost for the 15 highest-scoring current models that at least two of the three active base suites scored, on the same scale as the chart above. On data read 2026-12-21, the frontier runs from Muse Ember 1.1 at low, medium, and max and GPT-6.1 Terra at high and xhigh, through Sonnet 5.6 at low, medium, and high and GPT-6.2 Sol at medium and xhigh, to Opus 5.6 at low, high, xhigh, and max. Opus 5.6 at low scores 59.3 at 0.67 times typical cost, close to Fable 5.2 at max (59.5 at 17.8 times) and GPT-6.3 Astra at max (60.2 at 3.1 times), and Opus 5.6 at max tops the chart at 63.3. GPT-6.3 Astra, Gemini 4 Neon, Gemini 4 Carbon, Gemini Helium, and Fable 5.2 sit below the frontier. The routed models have colored lines, and the other models have gray dotted lines. Outlined markers identify frontier settings, and bold names identify models with at least one.](docs/assets/routing-frontier.svg)
 
 This chart widens the view beyond the four providers to every maker the suites score, so a cheaper or stronger model elsewhere shows up. A setting is on the [Pareto Frontier](GLOSSARY.md#pareto-frontier) when it scores higher than every cheaper setting among the models shown. It shows the 15 highest-scoring models that at least two active base suites scored, and leaves out releases a newer one in the same family replaces. Near-free models far below these, such as GPT-6 Luna at low, would otherwise join the frontier at its cheap end.
 
@@ -66,106 +72,111 @@ This chart widens the view beyond the four providers to every maker the suites s
 
 | Model | Best value | FrontierCode | AA Index without coding | CursorBench | Combined quality | Relative cost | Suites |
 |---|---|---|---|---|---|---|---|
-| GPT-6.2 Sol | medium | 38.3 | 54.5 | 50.5 | 51.0 | 0.21 | 3 of 3 |
-| GPT-6.3 Astra | medium | 35.3 | 59.3 | 56.5 | 53.6 | 0.49 | 3 of 3 |
-| Gemini 4 Neon | medium | 38.2 | 58.5 | 57.7 | 54.6 | 0.81 | 3 of 3 |
-| Gemini 4 Hydrogen | high | 38.2 | 53.2 | 57.3 | 52.8 | 0.95 | 3 of 3 |
-| Fable 5.2 | medium | 38.8 | 59.6 | 54.2 | 54.0 | 1.42 | 3 of 3 |
-| Gemini 4 Carbon | medium | 40.9 | 61.7 | 60.4 | 57.4 | 2.06 | 3 of 3 |
-| Opus 5.5 | high | 36.3 | 54.4 | 54.5 | 51.7 | 1.16 | 3 of 3 |
-| Sonnet 5.5 | xhigh | 36.5 | 51.8 | 49.9 | 49.4 | 1.27 | 3 of 3 |
-| Grok 4.7 | medium | 26.1 | not listed | 42.5 | 41.3 | 2.19 | 2 of 3 |
+| Opus 5.6 | low | 56.2 | 58.8 | 58.9 | 59.3 | 0.67 | 3 of 3 |
+| Sonnet 5.6 | medium | 46.6 | 48.8 | 51.1 | 50.9 | 0.30 | 3 of 3 |
+| GPT-6.2 Sol | medium | 38.3 | 48.4 | 50.5 | 48.2 | 0.26 | 3 of 3 |
+| GPT-6.3 Astra | medium | 35.3 | 54.5 | 56.5 | 51.2 | 0.59 | 3 of 3 |
+| Gemini Helium | xhigh | 37.0 | 56.8 | 57.4 | 52.7 | 0.88 | 3 of 3 |
+| Gemini 4 Neon | medium | 38.2 | 52.6 | 57.7 | 51.8 | 0.98 | 3 of 3 |
+| Gemini 4 Hydrogen | high | 38.2 | 47.6 | 57.3 | 50.2 | 1.15 | 3 of 3 |
+| Fable 5.2 | medium | 38.8 | 55.9 | 54.2 | 51.9 | 1.74 | 3 of 3 |
+| Gemini 4 Carbon | medium | 40.9 | 55.1 | 60.4 | 54.3 | 2.48 | 3 of 3 |
+| Grok 4.7 | medium | 26.1 | not listed | 42.5 | 39.5 | 2.61 | 2 of 3 |
 
-FrontierCode 2.0 and CursorBench 4.1 now score GPT-6.3 Astra across all five efforts, giving every major routed model 3-of-3 coverage across the three active base suites. Moving archived VulcanBench v4 (missing GPT-6.3 Astra, Carbon, and Hydrogen, while live v5 holds only 3 unpriced max-only rows) and sparse Vals Index v2.3 (11 single-effort current-model entries) out of the base removes the uneven coverage that previously inflated Carbon over Neon and Fable 5.2 medium over Opus 5.5 xhigh.
+All three active base suites scored Opus 5.6, Sonnet 5.6, and Gemini Helium within days of release, so every charted model except Grok 4.7 has 3-of-3 coverage. Artificial Analysis moved its Intelligence Index from v5.0.2 to v5.1 on 2026-12-21, replacing CritPt with FrontierPhysics at the same weight and keeping the coding weights the formula removes. Every charted model was re-read at v5.1. The new version lowers most models' AA Index without coding scores by 2 to 7 points, but on its own it changes no best-value effort and no pick.
 
 #### Captain
 
-Captain scores unrationed current models at their best-value effort on an equal-weight z-score composite (`50 + 10 × mean(z)`) of three inputs: Base combined quality, AA-Briefcase v1.1 (long multi-step knowledge work), and AA Omniscience Non-Hallucination (factual reliability on unanswerable questions), matched strictly on `(suite, model, effort)`. Rationed models (`Fable 5.2`) are excluded because persistent wake loops burn through a 50% shared weekly cap.
+Captain scores unrationed current models at their best-value effort on an equal-weight z-score composite (`50 + 10 × mean(z)`) of three inputs: Base combined quality, AA-Briefcase v1.1 (long multi-step knowledge work), and AA Omniscience Non-Hallucination (of the questions a model doesn't answer correctly, the share where it avoids giving a wrong answer), matched strictly on `(suite, model, effort)`. Rationed models (`Fable 5.2`) are excluded because persistent wake loops burn through a 50% shared weekly cap.
 
 | Model | Effort | Base | AA-Briefcase | AA Omniscience Non-Hallucination | Inputs | Score |
 |---|---|---|---|---|---|---|
-| Gemini 4 Carbon | medium | 57.4 | 1602 | 95.8 | 3 of 3 | 60.0 |
-| Gemini 4 Neon | medium | 54.6 | 1517 | 83.8 | 3 of 3 | 53.2 |
-| Gemini 4 Hydrogen | high | 52.8 | 1494 | 91.3 | 3 of 3 | 52.1 |
-| Sonnet 5.5 | xhigh | 49.4 | 1731 | 38.3 | 3 of 3 | 51.0 |
-| Opus 5.5 | high | 51.7 | 1677 | 36.1 | 3 of 3 | 50.5 |
-| GPT-6.3 Astra | medium | 53.6 | 1489 | 50.0 | 3 of 3 | 47.0 |
-| GPT-6.2 Sol | medium | 51.0 | 1493 | 38.9 | 3 of 3 | 43.7 |
-| Grok 4.7 | medium | 41.3 | not listed | not listed | 1 of 3 | 27.2 |
+| Gemini Helium | xhigh | 52.7 | 1753 | 81.9 | 3 of 3 | 60.6 |
+| Gemini 4 Carbon | medium | 54.3 | 1602 | 95.8 | 3 of 3 | 58.3 |
+| Opus 5.6 | low | 59.3 | 1616 | 63.7 | 3 of 3 | 56.7 |
+| Gemini 4 Neon | medium | 51.8 | 1517 | 83.8 | 3 of 3 | 51.4 |
+| Gemini 4 Hydrogen | high | 50.2 | 1496 | 91.3 | 3 of 3 | 50.8 |
+| Sonnet 5.6 | medium | 50.9 | 1496 | 57.3 | 3 of 3 | 45.5 |
+| GPT-6.3 Astra | medium | 51.2 | 1486 | 50.0 | 3 of 3 | 44.0 |
+| GPT-6.2 Sol | medium | 48.2 | 1492 | 38.9 | 3 of 3 | 40.3 |
+| Grok 4.7 | medium | 39.5 | not listed | not listed | 1 of 3 | 27.1 |
 
-The method orders the three providers as Gemini 4 Carbon at medium (`60.0`), Sonnet 5.5 at xhigh (`51.0`), then GPT-6.3 Astra at medium (`47.0`). Carbon leads on Base quality (`57.4`) and non-hallucination (`95.8%`). The picks keep Gemini 4 Neon first at high \*, Claude Opus 5.5 at high second, and GPT-6.3 Astra third at the method's medium. Opus 5.5 at high scores `50.5`, 0.5 points below Sonnet 5.5, and the row keeps Opus as Anthropic's pick pending review, as it keeps Neon over Carbon.
+The method orders the three providers as Gemini Helium at xhigh (`60.6`), Opus 5.6 at low (`56.7`), then GPT-6.3 Astra at medium (`44.0`). Helium leads on AA-Briefcase (`1753`), Opus 5.6 on Base quality (`59.3`), and Gemini 4 Carbon at medium on non-hallucination (`95.8%`). The picks keep Gemini 4 Neon first at high \*, put Claude Opus 5.6 second at high \*, and keep GPT-6.3 Astra third at the method's medium. On Opus 5.6 the pick and the method differ only in effort. On Google's slot they differ in model: Neon at medium scores `51.4`, 9.2 points below Helium, and the row keeps Neon pending review.
 
-- **Claude Opus 5.5 runs at high \*.** Always-on Captain wake loops spend most turns checking state, reading diffs, and routing rather than solving 30-minute coding problems. Per Anthropic's guidance and last-30-days `r/ClaudeCode` and Hacker News reports, `xhigh` overthinks short turns and burns weekly limits roughly 1.8× faster than `high`. I'd reverse back to `xhigh` if Claude raises Opus limits or latency drops so `xhigh` no longer slows or caps wake turns, or drop Opus below Astra if Astra's reversal condition below is met.
+- **Claude Opus 5.6 runs at high \*.** It replaces Opus 5.5 at the effort I had already chosen for this row. The method prefers low. Going from low to high costs 1.47× as much per task for about 2.7% more quality on the base suites, which breaks even only at about N = 15, against the method's 5. On this row's own inputs, high raises AA-Briefcase from `1616` to `1678`, non-hallucination from `63.7%` to `65.3%`, and Base quality from `59.3` to `60.8`. I chose high over `xhigh` on Opus 5.5 because Captain wake loops spend most turns checking state, reading diffs, and routing rather than solving 30-minute coding problems, and Anthropic's guidance and `r/ClaudeCode` and Hacker News reports said `xhigh` overthinks short turns and burns weekly limits roughly 1.8× faster than `high`. Those reports were about Opus 5.5. The launch-day scan found no reports on Opus 5.6's effort settings or usage, and the doubled limits hide its usage until January 3. The doubling is temporary, so it doesn't meet the limits condition here: I'd move to `xhigh` if Claude raises Opus limits or latency drops so `xhigh` no longer slows or caps wake turns, or drop Opus below Astra if Astra's reversal condition below is met.
 - **GPT-6.3 Astra takes third at medium, as the method does.** In the December 13 review, Astra moved from second to third at `xhigh`, where it scores `41.8%` on AA Omniscience Non-Hallucination (half of Neon's `86.1%`), OpenAI's December 11 system card warns that higher persistence pushes past action-blocking warnings, and practitioner reports flag steering drift and unstated-invariant breaks when scope is loose — the exact failure modes a persistent Captain must avoid. At `medium` it scores `50.0%`. I'd reverse the placement if OpenAI ships an update that closes the non-hallucination gap or eliminates steering drift in real Captain sessions.
 
-Revisit when a new release moves the Captain composite, when OpenAI ships an Astra steering/non-hallucination update, or when a suite measures plan quality and downstream merge success with the same Executor.
+Revisit around January 10, 2027, when I check Opus 5.6 at high against real use, when a new release moves the Captain composite, when OpenAI ships an Astra steering/non-hallucination update, or when a suite measures plan quality and downstream merge success with the same Executor.
 
 #### Executor (hard)
 
-Executor (hard) takes each provider's highest-quality current model at its best-value effort (allowing rationed models), ordered by combined quality with cheaper cost breaking ties. The method orders the three picks as Gemini 4 Carbon at medium (`57.4`, `2.06×`), Fable 5.2 at medium (`54.0`, `1.42×`), then GPT-6.3 Astra at medium (`53.6`, `0.49×`). The December 18 picks keep Claude Opus 5.5 at high in first, Gemini 4 Neon at high \* in second, and GPT-6.3 Astra in third, now at the method's medium:
+Executor (hard) takes each provider's highest-quality current model at its best-value effort (allowing rationed models), ordered by combined quality with cheaper cost breaking ties. The method orders the three picks as Opus 5.6 at low (`59.3`, `0.67×`), Gemini 4 Carbon at medium (`54.3`, `2.48×`), then GPT-6.3 Astra at medium (`51.2`, `0.59×`). The picks put Claude Opus 5.6 at high \* first, keep Gemini 4 Neon at high \* second, and keep GPT-6.3 Astra third at the method's medium:
 
-- **Claude Opus 5.5 high takes first \*.** In day-to-day use I prefer Opus as my default for hard builds, even though at high it scores 9.1 points below Astra at xhigh (`51.7` at `1.16×` vs. `60.8` at `1.31×`), for about 11% less cost per task. I'd reverse the move to first if real hard-build sessions favor Astra or Neon as the default, or if a newer release does better than Opus 5.5 in day-to-day hard builds. I'd go back to `xhigh` if Opus 5.5 at high fails hard builds that `xhigh` passes.
-- **GPT-6.3 Astra takes third at medium, as the method does.** At `xhigh` (`60.8`, `1.31×`) Astra still has the highest combined quality of any setting routed in this row, so I switch to it by hand when a task calls for it instead of starting every hard build there. I'd move it back to first if real hard-build sessions show it working better than Opus 5.5 as the default.
+- **Claude Opus 5.6 high takes first \*.** It replaces Opus 5.5 at the same effort. The method also puts Opus 5.6 first, so the mark covers only running it at high instead of low. In day-to-day use I already preferred Opus as my default for hard builds, on Opus 5.5. At high, Opus 5.6 has the highest combined quality of any setting routed in this row (`60.8` at `0.98×`). I'd reverse the move to first if real hard-build sessions favor Astra or Neon as the default. I'd go to `xhigh` if Opus 5.6 at high fails hard builds that `xhigh` passes.
+- **GPT-6.3 Astra takes third at medium, as the method does.** I switch to it at `xhigh` by hand when a task calls for it instead of starting every hard build there. At `xhigh` (`58.2`, `1.63×`) it scores below Opus 5.6 at high overall but above it on CursorBench (`64.4` vs. `61.0`). I'd move it back to first if real hard-build sessions show it working better than Opus 5.6 as the default.
 
-By the method, Anthropic's pick for this row is rationed Fable 5.2 at medium (`54.0`), ahead of Opus 5.5 at its best-value high (`51.7`). Opus 5.5 at xhigh (`56.8`) would beat Fable 5.2 at medium across FrontierCode (`44.7` vs. `38.8`), AA Index without coding (`59.9` vs. `59.6`), and CursorBench (`56.7` vs. `54.2`), but its high-to-xhigh step adds 5.1 points for 1.81× the cost. That step breaks even at about N = 5.1, just above the method's 5, so the method runs Opus at high. Anthropic's guidance and practitioner reports say `xhigh` pays off on long-horizon complex builds.
+By the method, Anthropic's pick for this row is Opus 5.6 at low (`59.3` at `0.67×`), which replaces rationed Fable 5.2 at medium (`51.9` at `1.74×`). It scores above Fable 5.2 at medium on all three suites (FrontierCode `56.2` vs. `38.8`, AA Index without coding `58.8` vs. `55.9`, and CursorBench `58.9` vs. `54.2`).
 
-This row runs Opus 5.5 at high \*, as Captain and Executor (routine) do. That gives up those 5.1 points and leaves Opus 2.3 points below Fable 5.2 at medium (`51.7` vs. `54.0`). High costs about 45% less per task than `xhigh` (`1.16×` vs. `2.10×`), and the reports cited under Captain say `xhigh` burns weekly limits roughly 1.8× faster. Bounded plans, tests, and review gates neutralize Astra's loose-scope steering drift on hard builds.
+Running Opus 5.6 at high instead of low costs 1.47× as much per task (`0.98×` vs. `0.67×`). It gains 3.1 points on AA Index without coding (`61.9` vs. `58.8`) and 2.1 on CursorBench (`61.0` vs. `58.9`), and loses 0.5 on FrontierCode (`55.7` vs. `56.2`). Its high-to-xhigh step adds 0.8 combined points for 1.55× the cost and breaks even only at about N = 29. As on Captain, the reports against `xhigh` were about Opus 5.5, and the launch-day scan found none on Opus 5.6's effort settings. Bounded plans, tests, and review gates neutralize Astra's loose-scope steering drift on hard builds.
 
-Revisit when AA Coding Agent Index adds Opus 5.5 and Neon at their routed efforts, when a new Anthropic release at its best-value effort beats Fable 5.2 at medium, the method's Anthropic pick for this row, or if real hard-build sessions show Opus 5.5, Neon, or Astra regressing.
+AA Coding Agent Index, which checks this row without scoring it, added Opus 5.6 on 2026-12-21. Opus 5.6 scores `58.7` at high ($2.06 per task) and `57.5` at low ($1.56), against `55.2` for Gemini 4 Neon at high ($4.10) and `50.0` for GPT-6.3 Astra at medium ($1.05).
+
+Revisit around January 10, 2027, when I check Opus 5.6 at high against real use, or if real hard-build sessions show Opus 5.6, Neon, or Astra regressing.
 
 #### Executor (routine)
 
-Executor (routine) takes each provider's best-value unrationed current model in value order, then orders providers the same way. Rationed models (`Fable 5.2`) are excluded so routine work does not exhaust capped quotas. The method orders the three picks as GPT-6.2 Sol at medium (`51.0` at `0.21×`, 2.3× cheaper than Astra at medium), Gemini 4 Neon at medium (`54.6` at `0.81×`), then Claude Opus 5.5 at high (`51.7` at `1.16×`). Sol and Opus follow the method, and Neon runs at high \* as on every row:
+Executor (routine) takes each provider's best-value unrationed current model in value order, then orders providers the same way. Rationed models (`Fable 5.2`) are excluded so routine work does not exhaust capped quotas. The method orders the three picks as Claude Opus 5.6 at low (`59.3` at `0.67×`), GPT-6.2 Sol at medium (`48.2` at `0.26×`), then Gemini Helium at xhigh (`52.7` at `0.88×`). Opus 5.6 and Sol follow the method, and Google's slot keeps Gemini 4 Neon at high \*, as on every row, over the method's Helium at xhigh:
 
-- **Claude Opus 5.5 runs at high, as the method now does.** Routine leaves are well-scoped and guarded by automated checks; running `xhigh` overthinks straightforward changes and burns ~1.8× more weekly allowance for gains routine tasks rarely need. I'd reverse to `xhigh` if Opus 5.5 at high fails routine builds that `xhigh` passes, or if `xhigh` latency and quota burn stop mattering.
+- **Claude Opus 5.6 at low takes first, as the method does.** It replaces Opus 5.5, which held third. Its lead over GPT-6.2 Sol depends on FrontierCode, where it scores `56.2` to Sol's `38.3`. Across all three base suites, choosing Opus 5.6 over Sol breaks even at about N = 3.9, inside the method's 5. Without FrontierCode it breaks even at about N = 6.5, and Sol would come first. Raising Opus 5.6 to high adds about 2.7% quality for 1.47× the cost, which breaks even only at about N = 15. Practitioner reports on Opus 5.6 are from launch day and don't yet cover routine builds.
 
-Revisit when a cheaper or stronger unrationed routine model enters the base (or if Google's Hydrogen overtakes Neon in value order).
+Revisit when a cheaper or stronger unrationed routine model enters the base. Gemini Helium now leads Google's models in value order, the condition this note named for Hydrogen.
 
 #### Design/taste
 
 Four sources score this row, weighted equally, and each provider's best-scoring model takes its slot. Each source is standardized over the current models it lists, where 50 is their average and 10 points is one standard deviation, and a model's score is the mean of its source scores. That mean isn't rescaled, so its spread can be narrower than 10 points per standard deviation.
 
-Design Arena now scores GPT-6.3 Astra (`1388` Elo), placing OpenAI's flagship second by method with no judgment override needed. Arena WebDev carries forward the November 24 snapshot because Cloudflare blocked the December 10, 11, and 13 reads without bypassing anti-bot checks. Frontier Design uses its November 25 snapshot (5,454 votes from 50 designers).
+GPT-6.3 Astra has the highest score of any charted model on all three boards that list it. On Arena WebDev's December 18 board it scores `1942` at max effort from 1,875 votes, over 120 points above Fable 5.2 (`1818`). Frontier Design's December update (9,000 votes from 82 designers) puts it first at `1885`, from 120 votes against 923 for Fable 5.2. On Design Arena it leads Fable 5.2 by `1397` to `1377`. The superseded Opus 5.5 beats Astra on Design Arena (`1463` vs. `1397`) and trails it on Arena WebDev (`1819` vs. `1942`) and Frontier Design (`1709` vs. `1885`). 21st.dev Design System Bench hasn't tested it. No design board has scored Opus 5.6 or Sonnet 5.6.
 
 | Model | Arena WebDev | Design Arena | 21st.dev Design System Bench | Frontier Design | Score |
 |---|---|---|---|---|---|
-| Fable 5.2 | 1822 | 1375 | 85.2 | 1718 | 61.2 |
-| GPT-6.3 Astra | not listed | 1388 | not listed | not listed | 59.8 |
-| Opus 5.5 | 1820 | 1453 | 73.7 | 1693 | 59.6 |
-| Gemini 4 Carbon | 1769 | 1309 | 82.9 | 1343 | 49.9 |
-| GPT-6.2 Sol | 1755 | 1296 | not listed | 1596 | 49.8 |
-| Gemini 4 Neon | 1765 | 1318 | not listed | 1447 | 48.8 |
-| Sonnet 5.5 | not listed | 1300 | 68.5 | 1666 | 47.0 |
-| Gemini 4 Hydrogen | 1701 | 1279 | not listed | 1303 | 40.3 |
-| Grok 4.7 | 1639 | 1271 | 72.7 | 1242 | 37.4 |
+| GPT-6.3 Astra | 1942 | 1397 | not listed | 1885 | 68.7 |
+| Fable 5.2 | 1818 | 1377 | 85.2 | 1748 | 59.7 |
+| GPT-6.2 Sol | 1755 | 1311 | not listed | 1632 | 50.2 |
+| Gemini 4 Neon | 1759 | 1314 | not listed | 1522 | 48.9 |
+| Gemini 4 Carbon | 1757 | 1308 | 82.9 | 1379 | 48.2 |
+| Gemini Helium | 1755 | 1307 | not listed | not listed | 47.8 |
+| Gemini 4 Hydrogen | 1698 | 1279 | not listed | 1395 | 41.6 |
+| Grok 4.7 | 1640 | 1269 | 72.7 | 1250 | 36.1 |
 
-The method orders the three picks as Fable 5.2 at medium (`61.2`), GPT-6.3 Astra at medium (`59.8`), then Gemini 4 Carbon at medium (`49.9`). WebDev tested Fable at xhigh and Design Arena tested Astra at max, so raise effort when a design calls for more.
+The method orders the three picks as GPT-6.3 Astra at medium (`68.7`), Fable 5.2 at medium (`59.7`), then Gemini 4 Neon at medium (`48.9`). My order is Claude Opus 5.6, GPT-6.3 Astra, then Gemini 4 Neon, all at high. That order and Astra's effort are judgment, not scores. WebDev and Design Arena tested Astra at max, so raise effort when a design calls for more.
 
-- **Gemini 4 Neon high keeps Google's slot over Gemini 4 Carbon medium \*.** The method picks Carbon at `49.9` to Neon's `48.8`, a 1.1-point gap created solely by 21st.dev Design System Bench (which has not tested Neon). Neon leads Carbon on Design Arena (`1318` vs. `1309`), leads by `+104` Elo on Frontier Design (`1447` vs. `1343`), costs 19% less (`1.67×` vs. `2.06×`), and performs better in my UX sessions. I'd reverse to Carbon if 21st.dev Design System Bench adds Neon and Carbon still leads by a meaningful margin, or if UX sessions stop bearing out Neon.
+- **Claude Opus 5.6 high takes first \*.** I'm assuming Opus has taken the lead for now. No design board has scored Opus 5.6, so this row's sources don't yet support or contradict that. The method's Anthropic pick is Fable 5.2 at medium, second. I'd put Astra first if a design board scores Opus 5.6 below it.
+- **GPT-6.3 Astra high takes second \*.** The method puts Astra first, at medium. On the base suites, high scores `55.7` at `1.16×` against `51.2` at `0.59×` for medium: almost double the price for roughly 5 points. I accept that because I have a lot of quota now.
+- **Gemini 4 Neon runs at high \*.** The method also puts Neon third (`48.9` to Gemini 4 Carbon's `48.2`), so the mark covers only running it at high instead of medium. Neon leads Carbon on Arena WebDev (`1759` vs. `1757`), on Design Arena (`1314` vs. `1308`), and by 143 Elo on Frontier Design (`1522` vs. `1379`). Carbon has a 21st.dev Design System Bench score, which Neon lacks. The gap is under a point, small enough to flip. Neon at high also costs 18% less than Carbon at medium (`2.03×` vs. `2.48×`) and performs better in my UX sessions. I'd reverse to Carbon if 21st.dev Design System Bench adds Neon and Carbon leads by a meaningful margin, or if UX sessions stop bearing out Neon.
 
-Revisit when Arena WebDev, Frontier Design, or 21st.dev Design System Bench scores GPT-6.3 Astra, when Design System Bench lists Neon, or when a fresh Arena WebDev read materially changes the scores.
+Revisit when any design source scores Opus 5.6 or Sonnet 5.6, when 21st.dev Design System Bench lists GPT-6.3 Astra or Neon, or when a fresh read materially changes the scores.
 
 #### Writing
 
-Two sources score this row, weighted equally: Arena Creative Writing (carried forward from the November 24 snapshot because Cloudflare blocked the December 10, 11, and 13 reads) and [The Slop Index](https://theslopindex.com/leaderboard), which replaces Epoch-flagged LLM-judged Lechmazur Writing. The Slop Index evaluates 112 everyday prose scenarios (`email`, `social`, `essay`, `slack`), blending 40% live blind human arena votes (3,778 votes) with 60% mechanical anti-slop axes compared against pre-AI writing. Disclosure: Slashy operates The Slop Index and lists its own `Prose` (`echo`) model on the site; `Prose` is excluded from our imported table.
+Two sources score this row, weighted equally: Arena Creative Writing (Arena's December 18 board) and [The Slop Index](https://theslopindex.com/leaderboard), which replaces Epoch-flagged LLM-judged Lechmazur Writing. The Slop Index evaluates 112 everyday prose scenarios (`email`, `social`, `essay`, `slack`), blending 40% live blind human arena votes (4,097 votes) with 60% mechanical anti-slop axes compared against pre-AI writing. It is a noisy source: each charted model it lists has only 53 to 81 crowd games. Its scores here follow the site's own formula, which the December 13 read didn't, so the two reads don't compare. Disclosure: Slashy operates The Slop Index and lists its own `Prose` (`echo`) model on the site; `Prose` is excluded from our imported table.
 
 | Model | Arena Creative Writing | The Slop Index | Score |
 |---|---|---|---|
-| Fable 5.2 | 1525 | 65.7 | 58.2 |
-| Gemini 4 Neon | 1504 | 70.6 | 58.0 |
-| Gemini 4 Carbon | 1518 | 63.0 | 56.0 |
-| Gemini 4 Hydrogen | 1492 | 57.6 | 50.0 |
-| Grok 4.7 | 1421 | 72.2 | 48.1 |
-| Opus 5.5 | 1518 | 46.0 | 47.5 |
-| GPT-6.2 Sol | 1436 | 48.6 | 38.3 |
-| Sonnet 5.5 | not listed | 46.5 | 37.8 |
+| GPT-6.3 Astra | 1534 | not listed | 59.0 |
+| GPT-6.2 Sol | 1436 | 68.3 | 53.4 |
+| Gemini 4 Carbon | 1545 | 50.2 | 52.3 |
+| Gemini Helium | 1497 | not listed | 50.3 |
+| Fable 5.2 | 1523 | 49.9 | 49.5 |
+| Gemini 4 Hydrogen | 1500 | 53.0 | 49.0 |
+| Gemini 4 Neon | 1513 | 50.8 | 48.9 |
+| Grok 4.7 | 1419 | 56.4 | 42.2 |
 
-The method puts Fable 5.2 (`58.2`) and Gemini 4 Neon (`58.0`) in a 0.2-point tie at the top, followed by Grok 4.7 (`48.1`) and GPT-6.2 Sol (`38.3`). Neither board has scored GPT-6.3 Astra yet. I make two judgment calls:
+The method orders the three picks as GPT-6.3 Astra at medium (`59.0`), Gemini 4 Carbon at medium (`52.3`), then Fable 5.2 at medium (`49.5`). Astra's score rests on one board, Arena Creative Writing, and 874 votes at max effort; The Slop Index hasn't tested it. Neon (`48.9`) and Fable are half a point apart. My order is Neon, Fable 5.2, then Astra. Neither source has scored Opus 5.6 or Sonnet 5.6 yet.
 
-- **Gemini 4 Neon high moves from second to first \*.** Neon trails Fable 5.2 by 0.2 composite points while leading it by nearly 5 points on The Slop Index (`70.6` vs. `65.7`), and in practical docs, plans, and prose it is my preferred writer ahead of Fable 5.2 at medium. I'd reverse this move if a fresh Arena Creative Writing or Slop Index read drops Neon clearly behind Fable 5.2, or if practical docs and prose sessions stop bearing it out.
-- **GPT-6.3 Astra medium takes third over method #3 Grok 4.7 \*.** Grok 4.7 reaches `48.1` solely on its Slop Index score (`72.2`) while sitting dead last on Arena Creative Writing (`1421`) and base quality (`41.3`). OpenAI's predecessor `GPT-6.2 Astra` beat `GPT-6.2 Sol` by `+11.4` points on The Slop Index (`60.0` vs. `48.6`), and launch feedback praises `GPT-6.3 Astra`'s prose over 6.2. I'd reverse to the method #3 pick if The Slop Index and/or Arena Creative Writing score GPT-6.3 Astra below that pick.
+- **Gemini 4 Neon high takes first \*.** The mark covers its place, the model, and the effort. The method's Google pick is Carbon at medium, which leads Neon on Arena Creative Writing (`1545` vs. `1513`) and trails it on The Slop Index (`50.2` vs. `50.8`). Gemini Helium (`50.3`) and Gemini 4 Hydrogen (`49.0`) also score above Neon. In practical docs, plans, and prose Neon is my preferred writer ahead of Fable 5.2 at medium. I'd move Fable back to first if a fresh Arena Creative Writing or Slop Index read drops Neon clearly behind it, or if practical docs and prose sessions stop bearing Neon out.
+- **Fable 5.2 and GPT-6.3 Astra run at medium, as the method does.** Medium is the method's setting for both, so neither pick is marked. Their places in the row are my order, not the method's.
 
-Revisit when The Slop Index or Arena Creative Writing scores GPT-6.3 Astra, when a fresh Arena Creative Writing read changes the order, or if Surge AI's Hemingway-bench or EQ-Bench Creative Writing adds the current routed releases.
+Revisit when The Slop Index scores GPT-6.3 Astra, when either source scores a 5.6 model, when a fresh read changes the order, or if Surge AI's Hemingway-bench or EQ-Bench Creative Writing adds the current routed releases.
 
 ## Choose effort and tools
 
@@ -204,15 +215,15 @@ Each change to a row is an **override**: one line that says from what, to what, 
 | [CursorBench](https://cursor.com/cursorbench) | Cursor | The base | Measured | Ambiguous multi-file coding tasks, with a score and cost per task. One of the three active base suites. |
 | [AA Index without coding](https://artificialanalysis.ai/methodology/intelligence-benchmarking) | Artificial Analysis | The base | Measured | The AA Intelligence Index without its Coding category: seven evaluations of knowledge work, science, and general reasoning, with cost per task. Leaves out FrontierCode-AA 2.0 and Terminal-Bench 4.1. One of the three active base suites. |
 | [AA-Briefcase](https://artificialanalysis.ai/evaluations/aa-briefcase) | Artificial Analysis | Captain composite | Proxy | Elo on 91 long, multi-step knowledge-work tasks across four projects. Combined equally with Base quality and AA Omniscience Non-Hallucination for Captain. |
-| [AA Omniscience Non-Hallucination](https://artificialanalysis.ai/leaderboards/models) | Artificial Analysis | Captain composite | Measured | Non-hallucination rate across factual and unanswerable questions, matched by effort. Combined equally with Base quality and AA-Briefcase for Captain. |
+| [AA Omniscience Non-Hallucination](https://artificialanalysis.ai/leaderboards/models) | Artificial Analysis | Captain composite | Measured | 1 minus AA-Omniscience v1.1's hallucination rate, matched by effort. That rate is incorrect answers over incorrect, partial, and not-attempted answers, so correct answers aren't counted. The `v5.1` in our data is the Intelligence Index version it was read with. Combined equally with Base quality and AA-Briefcase for Captain. |
 | [AA Coding Agent Index](https://artificialanalysis.ai/agents/coding) | Artificial Analysis | Executor check | Measured | Each model in its maker's coding tool, scored on three coding suites with cost and time. Read beside the base when judging coding rows. |
 | [Vals Terminal-Bench](https://www.vals.ai/benchmarks/terminal-bench-4-1) | Vals AI | Executor check | Measured | Terminal tasks with every model in one shared harness, with a separate by-effort chart. Read beside the base when judging coding rows. |
-| [Arena WebDev](https://arena.ai/leaderboard/code/webdev) | Arena | Design/taste | Preference | People vote between finished web apps. One of four equal sources for Design/taste. |
+| [Arena WebDev](https://arena.ai/leaderboard/code/webdev) | Arena | Design/taste | Preference | People vote between finished web apps. Read from Arena's [open dataset](https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset). One of four equal sources for Design/taste. |
 | [Design Arena](https://www.designarena.ai/leaderboard) | Design Arena | Design/taste | Preference | People vote between generated interfaces, read from its overall agentic board. One of four equal sources for Design/taste. |
 | [21st.dev Design System Bench](https://21st.dev/benchmarks/leaderboard) | 21st.dev | Design/taste | Measured | Agents build interfaces in a real repository, scored on how well they use its design system. One of four equal sources for Design/taste. |
 | [Frontier Design](https://contralabs.com/frontierdesign/leaderboard) | Contra Labs and BenchFlow | Design/taste | Preference | Professional designers vote blind between websites built from real client briefs. One of four equal sources for Design/taste. |
-| [Arena Creative Writing](https://arena.ai/leaderboard/text/creative-writing) | Arena | Writing | Preference | People vote between pieces of creative writing. One of two equal sources for Writing. |
-| [The Slop Index](https://theslopindex.com/leaderboard) | Slashy | Writing | Preference | Everyday prose human-ness across 112 scenarios (email, social, essay, slack): 40% blind human arena + 60% mechanical anti-slop axes vs. pre-AI prose. Operator's own `Prose` (`echo`) model excluded. One of two equal sources for Writing. |
+| [Arena Creative Writing](https://arena.ai/leaderboard/text/creative-writing) | Arena | Writing | Preference | People vote between pieces of creative writing. Read from Arena's [open dataset](https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset). One of two equal sources for Writing. |
+| [The Slop Index](https://theslopindex.com/leaderboard) | Slashy | Writing | Preference | Everyday prose human-ness across 112 scenarios (email, social, essay, slack): 40% blind human arena + 60% mechanical anti-slop axes vs. pre-AI prose. Noisy, with 53 to 81 crowd games per charted model. Operator's own `Prose` (`echo`) model excluded. One of two equal sources for Writing. |
 | Each vendor's plan and quota documentation | Anthropic, OpenAI, Google, xAI | Rationing & system-card warnings | Vendor guidance | Which models a vendor rations under tighter weekly caps or credit billing (`chart.json`'s `rationed` list), plus safety/persistence warnings from model system cards. |
 | [VulcanBench](https://vulcanbench.com/leaderboard.html) | VulcanBench | Watch-list / historical | Measured | Archived v4 coding suite (v5 draft has only 3 unpriced max-only rows). Historical rows stay in `results.csv` with `"base": false`; revisit when v5 has multi-effort priced coverage. |
 | [Vals Index](https://www.vals.ai/benchmarks/vals_index) | Vals AI | Watch-list / historical | Measured | Eight-evaluation composite now mostly single-effort in v2.3. Historical rows stay in `results.csv` with `"base": false`; revisit if multi-effort coverage returns. |
@@ -286,11 +297,13 @@ Everything the script needs is in [`docs/routing/`](docs/routing/). `results.csv
 
 `results.csv` is append-only: an import adds a read and leaves earlier reads alone, and the report and charts use each suite's latest read. Importing a suite twice on one date replaces that day's read. When retiring a suite from active scoring, set `"base": false` or remove it from `captain_suites` / `preference` in `chart.json` while keeping its historical rows in `results.csv`.
 
-1. **Fetch and import changed active suites.** Import only active suites that updated since the last read, and skip archived, retired, or coverage-empty watch-list boards (`VulcanBench`, `Vals Index`, `Lechmazur Writing`, `EQ-Bench`, `Hemingway`) until they score current routed models. Check Cloudflare-gated Arena WebDev and Arena Creative Writing once in a real browser (such as Orca's built-in browser; never use a summarizing reader and never bypass anti-bot challenges) before carrying them forward in `role-inputs.csv`.
+1. **Fetch and import changed active suites.** Import only active suites that updated since the last read, and skip archived, retired, or coverage-empty watch-list boards (`VulcanBench`, `Vals Index`, `Lechmazur Writing`, `EQ-Bench`, `Hemingway`) until they score current routed models.
 
    - **AA Index without coding:** score is the published Intelligence Index minus `15 × FrontierCode-AA 2.0` and `10 × Terminal-Bench 4.1` (each a fraction from the leaderboard's page data), divided by `0.75`. Cost is the index cost per task minus those two evaluations' weighted cost per task from each model page's `intelligenceIndexCostPerTask`, divided by `0.75`. Leave minutes empty; update the formula from AA's methodology page if weights change.
-   - **The Slop Index:** compute human-ness as `0.40 * scaled_crowd_elo + 0.60 * (100 - mean(conciseness, templating, rhythm, tells))`, and exclude operator Slashy's own `Prose` (`echo`) model.
+   - **Arena WebDev and Arena Creative Writing:** read Arena's official [open dataset](https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset) (CC BY 4.0), not the website. WebDev is `webdev/latest-*.parquet`, category `overall`. Creative Writing is `text_style_control/latest-*.parquet`, category `creative_writing`, because the site's default board controls for style. Open the files with `uv run --no-project --with pyarrow python`. Score is `rating`, and the version is `leaderboard_publish_date`. The dataset has no cost, so leave cost empty. Import the charted models and the tracked releases they replaced.
+   - **The Slop Index:** follow `computeScores` in the leaderboard page's script, over `https://theslopindex.com/bench.json` and `https://theslopindex.com/api/leaderboard?mode=v1&domain=all`. Human-ness is `0.40 * crowd_elo + 0.15 * (conciseness + templating + rhythm + tells)`. First min-max scale each of the five to 0-100 across every model on the board, including superseded ones and operator Slashy's own `Prose` (`echo`), and invert the last four, whose raw values rise with slop. Then leave `Prose` out of the import. The site shows a Slop Score of 100 minus this figure, so check a few models against it.
    - **Names, efforts, and notes:** add new aliases or releases to `models.csv` (marking replaced releases `superseded`), map any new effort labels in `efforts.csv` (leaving out unmapped numeric scales), and record dates, caveats, and blocks in `role-inputs.csv`.
+   - **Table columns:** a `--format table` file needs all six columns, `model,effort,score,pass_rate,cost_usd,minutes`. Leave a value empty when the source doesn't give it; the import stops if a column is missing.
 
 2. **Update `chart.json` only on launches, rationing changes, or suite promotions.** Add new current models (and mark replaced releases `superseded`), update `vendors.<provider>.rationed` if plan caps change, or toggle `suites` / `captain_suites` / `preference`. No manual vendor `everyday` or `flagship` curation is needed.
 
@@ -299,7 +312,7 @@ Everything the script needs is in [`docs/routing/`](docs/routing/). `results.csv
 4. **Run the 3-pass `/last30days` practitioner scan and finalize `recommendations.csv`.**
    - *Pass 1 (Broad role pulse):* scan the last 30 days across the roles we route (`Captain`/coordinators, coding `Executors`, `Design/taste`, `Writing`).
    - *Pass 2 (Model-movement deep dive):* scan any model newly entering or changing rank in `# rows` or `# preference` for steering/invariant drift, quota or refusal issues, and real-codebase reliability.
-   - *Pass 3 (Effort-sanity deep dive):* scan any routed model whose best-value effort lands at `xhigh` or `max` to catch overthinking, latency, or subscription burn (such as `Opus 5.5` `high` vs. `xhigh`).
+   - *Pass 3 (Effort-sanity deep dive):* scan any routed model whose best-value effort lands at `xhigh` or `max` to catch overthinking, latency, or subscription burn (such as Opus at `high` vs. `xhigh`).
 
    Record findings in `role-inputs.csv`. Write the five rows in `docs/routing/recommendations.csv` from `# rows` and `# preference`, apply maintainer judgment with `judgment=yes` and an explicit reversal condition for every override, and copy `docs/routing/recommendations.csv` byte-for-byte to `skills/repo-captain/assets/recommendations.csv`.
 
@@ -310,9 +323,11 @@ Everything the script needs is in [`docs/routing/`](docs/routing/). `results.csv
 ```bash
 python3 scripts/routing/evidence.py import --format frontiercode --file data.json --version 2.0 --date YYYY-MM-DD --url https://cognition.com/data/frontier-code-2.0/data.json
 python3 scripts/routing/evidence.py import --format table --suite "CursorBench" --file cursorbench.csv --version 4.1 --date YYYY-MM-DD --url https://cursor.com/cursorbench
-python3 scripts/routing/evidence.py import --format table --suite "AA Index without coding" --file aa.csv --version v5.0.2 --date YYYY-MM-DD --url https://artificialanalysis.ai/leaderboards/models
+python3 scripts/routing/evidence.py import --format table --suite "AA Index without coding" --file aa.csv --version v5.1 --date YYYY-MM-DD --url https://artificialanalysis.ai/leaderboards/models
 python3 scripts/routing/evidence.py import --format table --suite "AA-Briefcase" --file aa_briefcase.csv --version v1.1 --date YYYY-MM-DD --url https://artificialanalysis.ai/evaluations/aa-briefcase
-python3 scripts/routing/evidence.py import --format table --suite "AA Omniscience Non-Hallucination" --file aa_non_hallucination.csv --version v5.0.2 --date YYYY-MM-DD --url https://artificialanalysis.ai/leaderboards/models
+python3 scripts/routing/evidence.py import --format table --suite "AA Omniscience Non-Hallucination" --file aa_non_hallucination.csv --version v5.1 --date YYYY-MM-DD --url https://artificialanalysis.ai/leaderboards/models
+python3 scripts/routing/evidence.py import --format table --suite "Arena WebDev" --file arena_webdev.csv --version YYYY-MM-DD --date YYYY-MM-DD --url https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset
+python3 scripts/routing/evidence.py import --format table --suite "Arena Creative Writing" --file arena_creative_writing.csv --version YYYY-MM-DD --date YYYY-MM-DD --url https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset
 python3 scripts/routing/evidence.py import --format table --suite "The Slop Index" --file slop_index.csv --version v8-YYYY-MM-DD --date YYYY-MM-DD --url https://theslopindex.com/leaderboard
 python3 scripts/routing/evidence.py changes
 python3 scripts/routing/evidence.py report
@@ -321,4 +336,4 @@ cp docs/routing/recommendations.csv skills/repo-captain/assets/recommendations.c
 python3 tests/routing/fixtures/run-routing-checks.py
 ```
 
-The repository checks fail when a committed chart no longer matches the data, when `recommendations.csv` drifts from the method without a `judgment` mark, when `repo-captain`'s copy of it differs, when the [Names and effort labels](#names-and-effort-labels) tables diverge from `models.csv` and `efforts.csv`, when `routing-table.svg` labels collide with its color bars, when leaving any charted model out changes another model's best-value effort or value order, or when the recommendations figure's alt text misses a pick or review date.
+The repository checks fail when a committed chart no longer matches the data, when `recommendations.csv` drifts from the method without a `judgment` mark, when `repo-captain`'s copy of it differs, when the [Names and effort labels](#names-and-effort-labels) tables diverge from `models.csv` and `efforts.csv`, when `routing-table.svg` labels collide with its color bars, when the frontier line crosses a label in `routing-frontier.svg`, when leaving any charted model out changes another model's best-value effort or value order, or when the recommendations figure's alt text misses a pick or review date.

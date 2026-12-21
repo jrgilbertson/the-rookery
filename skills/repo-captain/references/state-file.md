@@ -42,9 +42,10 @@ rewrite it from live facts and the surviving records.
   started). A build brief clears once
   every pull request in its leaf or stack is `MERGED` or `CLOSED`, or the brief
   is cancelled or abandoned without a pull request, its worktree is removed or
-  already absent, and any staged file in `$state/plans/` it alone referenced is
-  removed (leaving a shared file intact when another active record still
-  references it). A planning Executor's brief stays until every leaf
+  already absent (a planner's worktree is exempt: the planner's last-close
+  teardown removes it), and any staged file in `$state/plans/` it alone
+  referenced is removed (leaving a shared file intact when another active
+  record still references it). A planning Executor's brief stays until every leaf
   in its `worker_done` is accounted for, or stays recording only the exact
   pending unapproved plan path(s) beside the waiting `Decision` card key while
   an unapproved plan holds the planner worktree. The planner itself stays

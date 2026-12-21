@@ -1051,6 +1051,12 @@ def _panel(x0: float, y0: float, width: float, height: float, scale: Scale,
     ink_points: list[tuple[float, float]] = []
     blocked: list[tuple[float, float, float, float]] = []
     line_labels = []
+
+    def keep_labels_off(path: list[tuple[float, float]]) -> None:
+        for (ax, ay), (bx, by) in zip(path, path[1:]):
+            steps = max(1, int(math.hypot(bx - ax, by - ay) / 4))
+            ink_points.extend((ax + (bx - ax) * i / steps, ay + (by - ay) * i / steps) for i in range(steps + 1))
+
     # Best-value marks go down first, so every line and point stays crisp on top of the tint.
     rings = []
     if frontier:
@@ -1061,9 +1067,7 @@ def _panel(x0: float, y0: float, width: float, height: float, scale: Scale,
         for point, (x, y) in zip(frontier, edge):
             rings.append(_frontier_mark(x, y, f'class="frontier" data-model="{escape(point.model)}" data-effort="{point.effort}" data-x="{x:.1f}" data-y="{y:.1f}"'))
             blocked.append((x - 11, y - 11, x + 11, y + 11))
-        for (ax, ay), (bx, by) in zip(edge, edge[1:]):  # labels keep clear of the frontier line too
-            steps = max(1, int(math.hypot(bx - ax, by - ay) / 4))
-            ink_points += [(ax + (bx - ax) * i / steps, ay + (by - ay) * i / steps) for i in range(steps + 1)]
+        keep_labels_off(edge)
     for line, ink, _ in styled if frontier is None else []:
         if line.current and len(line.points) > 1:
             effort = best_value_effort(line.points)
@@ -1079,9 +1083,7 @@ def _panel(x0: float, y0: float, width: float, height: float, scale: Scale,
         spots = [(px(_cost(point)), py(point.quality)) for point in line.points]
         path = " ".join(f"{x:.1f},{y:.1f}" for x, y in spots)
         out.append(f'<polyline class="series" data-model="{escape(line.model)}" data-suites="{line.suites}" points="{path}" fill="none" stroke="{ink}" stroke-width="2"{stroke} stroke-linejoin="round" stroke-linecap="round"/>')
-        for (ax, ay), (bx, by) in zip(spots, spots[1:]):
-            steps = max(1, int(math.hypot(bx - ax, by - ay) / 4))
-            ink_points += [(ax + (bx - ax) * i / steps, ay + (by - ay) * i / steps) for i in range(steps + 1)]
+        keep_labels_off(spots)
         for x, y in spots:
             blocked.append((x - 6, y - 6, x + 6, y + 6))
         out += [_marker(point.effort, x, y, ink) for point, (x, y) in zip(line.points, spots)]

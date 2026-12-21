@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 818" width="1200" height="818" role="img" aria-labelledby="routing-frontier-title routing-frontier-desc">
 <title id="routing-frontier-title">Where the frontier sits among the top models</title>
-<desc id="routing-frontier-desc">Combined quality against relative cost per task for the top 15 current models scored by at least 2 of 3 benchmark suites, data read 2026-12-13. Colored lines show routed models, gray dotted lines show other models, and outlined markers sit on the Pareto frontier.</desc>
+<desc id="routing-frontier-desc">Combined quality against relative cost per task for the top 15 current models scored by at least 2 of 3 benchmark suites, data read 2026-12-21. Colored lines show routed models, gray dotted lines show other models, and outlined markers sit on the Pareto frontier.</desc>
 <rect width="1200" height="818" fill="#F6F7FA"/>
 <rect x=".5" y=".5" width="1199" height="817" fill="none" stroke="#47577A" stroke-opacity=".32"/>
 <path d="M14 26V14H26M1174 14H1186V26M14 792V804H26M1174 804H1186V792" fill="none" stroke="#47577A" stroke-opacity=".5"/>
@@ -9,183 +9,189 @@
 <text x="40.0" y="108.0" font-family="Baskerville,Georgia,serif" font-size="12" fill="#47577A" font-style="italic">Effort</text>
 <circle class="key" data-effort="none" data-x="86.0" data-y="104.0" cx="86.0" cy="104.0" r="3.6" fill="#F6F7FA" stroke="#042458" stroke-width="1.8"/>
 <text x="97.0" y="108.0" font-family="Baskerville,Georgia,serif" font-size="12" fill="#042458" class="legend">None</text>
-<circle class="key" data-effort="low" data-x="143.9" data-y="104.0" cx="143.9" cy="104.0" r="4.4" fill="#042458" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<text x="154.9" y="108.0" font-family="Baskerville,Georgia,serif" font-size="12" fill="#042458" class="legend">Low</text>
-<polygon class="key" data-effort="medium" data-x="195.0" data-y="104.0" points="190.8,99.8 199.2,99.8 199.2,108.2 190.8,108.2" fill="#042458" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<text x="206.0" y="108.0" font-family="Baskerville,Georgia,serif" font-size="12" fill="#042458" class="legend">Medium</text>
-<polygon class="key" data-effort="high" data-x="266.4" data-y="104.0" points="266.4,98.4 271.8,108.0 261.0,108.0" fill="#042458" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<text x="277.4" y="108.0" font-family="Baskerville,Georgia,serif" font-size="12" fill="#042458" class="legend">High</text>
-<polygon class="key" data-effort="xhigh" data-x="324.2" data-y="104.0" points="324.2,98.0 329.4,104.0 324.2,110.0 319.0,104.0" fill="#042458" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<text x="335.2" y="108.0" font-family="Baskerville,Georgia,serif" font-size="12" fill="#042458" class="legend">Xhigh</text>
-<polygon class="key" data-effort="max" data-x="388.8" data-y="104.0" points="388.8,97.0 390.7,101.5 395.5,101.8 391.8,105.0 393.0,109.7 388.8,107.1 384.7,109.7 385.9,105.0 382.2,101.8 387.0,101.5" fill="#042458" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<text x="399.8" y="108.0" font-family="Baskerville,Georgia,serif" font-size="12" fill="#042458" class="legend">Max</text>
-<circle class="key-frontier" cx="454.0" cy="104.0" r="10" fill="none" stroke="#042458" stroke-width="1.6"/>
-<text x="470.0" y="108.0" font-family="Baskerville,Georgia,serif" font-size="12" fill="#042458" class="legend">On the frontier: scores higher than every cheaper setting shown</text>
+<circle class="key" data-effort="minimal" data-x="143.9" data-y="104.0" cx="143.9" cy="104.0" r="2.8" fill="#042458" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="154.9" y="108.0" font-family="Baskerville,Georgia,serif" font-size="12" fill="#042458" class="legend">Minimal</text>
+<circle class="key" data-effort="low" data-x="221.9" data-y="104.0" cx="221.9" cy="104.0" r="4.4" fill="#042458" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="232.9" y="108.0" font-family="Baskerville,Georgia,serif" font-size="12" fill="#042458" class="legend">Low</text>
+<polygon class="key" data-effort="medium" data-x="273.1" data-y="104.0" points="268.9,99.8 277.3,99.8 277.3,108.2 268.9,108.2" fill="#042458" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="284.1" y="108.0" font-family="Baskerville,Georgia,serif" font-size="12" fill="#042458" class="legend">Medium</text>
+<polygon class="key" data-effort="high" data-x="344.4" data-y="104.0" points="344.4,98.4 349.8,108.0 339.0,108.0" fill="#042458" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="355.4" y="108.0" font-family="Baskerville,Georgia,serif" font-size="12" fill="#042458" class="legend">High</text>
+<polygon class="key" data-effort="xhigh" data-x="402.3" data-y="104.0" points="402.3,98.0 407.5,104.0 402.3,110.0 397.1,104.0" fill="#042458" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="413.3" y="108.0" font-family="Baskerville,Georgia,serif" font-size="12" fill="#042458" class="legend">Xhigh</text>
+<polygon class="key" data-effort="max" data-x="466.9" data-y="104.0" points="466.9,97.0 468.7,101.5 473.5,101.8 469.8,105.0 471.0,109.7 466.9,107.1 462.8,109.7 463.9,105.0 460.2,101.8 465.1,101.5" fill="#042458" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="477.9" y="108.0" font-family="Baskerville,Georgia,serif" font-size="12" fill="#042458" class="legend">Max</text>
+<circle class="key-frontier" cx="532.0" cy="104.0" r="10" fill="none" stroke="#042458" stroke-width="1.6"/>
+<text x="548.0" y="108.0" font-family="Baskerville,Georgia,serif" font-size="12" fill="#042458" class="legend">On the frontier: scores higher than every cheaper setting shown</text>
 <g transform="translate(0,26)">
-<line x1="251.4" x2="251.4" y1="146.0" y2="656.0" stroke="#47577A" stroke-opacity=".16"/>
-<text x="251.4" y="673.0" font-family="Baskerville,Georgia,serif" font-size="12" fill="#47577A" text-anchor="middle">0.02×</text>
-<line x1="359.4" x2="359.4" y1="146.0" y2="656.0" stroke="#47577A" stroke-opacity=".16"/>
-<text x="359.4" y="673.0" font-family="Baskerville,Georgia,serif" font-size="12" fill="#47577A" text-anchor="middle">0.05×</text>
-<line x1="441.0" x2="441.0" y1="146.0" y2="656.0" stroke="#47577A" stroke-opacity=".16"/>
-<text x="441.0" y="673.0" font-family="Baskerville,Georgia,serif" font-size="12" fill="#47577A" text-anchor="middle">0.1×</text>
-<line x1="548.9" x2="548.9" y1="146.0" y2="656.0" stroke="#47577A" stroke-opacity=".16"/>
-<text x="548.9" y="673.0" font-family="Baskerville,Georgia,serif" font-size="12" fill="#47577A" text-anchor="middle">0.25×</text>
-<line x1="630.6" x2="630.6" y1="146.0" y2="656.0" stroke="#47577A" stroke-opacity=".16"/>
-<text x="630.6" y="673.0" font-family="Baskerville,Georgia,serif" font-size="12" fill="#47577A" text-anchor="middle">0.5×</text>
-<line x1="712.2" x2="712.2" y1="146.0" y2="656.0" stroke="#47577A" stroke-opacity=".16"/>
-<text x="712.2" y="673.0" font-family="Baskerville,Georgia,serif" font-size="12" fill="#47577A" text-anchor="middle">1×</text>
-<line x1="793.9" x2="793.9" y1="146.0" y2="656.0" stroke="#47577A" stroke-opacity=".16"/>
-<text x="793.9" y="673.0" font-family="Baskerville,Georgia,serif" font-size="12" fill="#47577A" text-anchor="middle">2×</text>
-<line x1="901.8" x2="901.8" y1="146.0" y2="656.0" stroke="#47577A" stroke-opacity=".16"/>
-<text x="901.8" y="673.0" font-family="Baskerville,Georgia,serif" font-size="12" fill="#47577A" text-anchor="middle">5×</text>
-<line x1="983.5" x2="983.5" y1="146.0" y2="656.0" stroke="#47577A" stroke-opacity=".16"/>
-<text x="983.5" y="673.0" font-family="Baskerville,Georgia,serif" font-size="12" fill="#47577A" text-anchor="middle">10×</text>
-<line x1="92.0" x2="1042.0" y1="554.3" y2="554.3" stroke="#47577A" stroke-opacity=".16"/>
-<text x="84.0" y="558.3" font-family="Baskerville,Georgia,serif" font-size="12" fill="#47577A" text-anchor="end">30</text>
-<line x1="92.0" x2="1042.0" y1="439.6" y2="439.6" stroke="#47577A" stroke-opacity=".16"/>
-<text x="84.0" y="443.6" font-family="Baskerville,Georgia,serif" font-size="12" fill="#47577A" text-anchor="end">40</text>
-<line x1="92.0" x2="1042.0" y1="324.8" y2="324.8" stroke="#47577A" stroke-opacity=".16"/>
-<text x="84.0" y="328.8" font-family="Baskerville,Georgia,serif" font-size="12" fill="#47577A" text-anchor="end">50</text>
-<line x1="92.0" x2="1042.0" y1="210.0" y2="210.0" stroke="#47577A" stroke-opacity=".16"/>
-<text x="84.0" y="214.0" font-family="Baskerville,Georgia,serif" font-size="12" fill="#47577A" text-anchor="end">60</text>
+<line x1="234.9" x2="234.9" y1="146.0" y2="656.0" stroke="#47577A" stroke-opacity=".16"/>
+<text x="234.9" y="673.0" font-family="Baskerville,Georgia,serif" font-size="12" fill="#47577A" text-anchor="middle">0.02×</text>
+<line x1="342.2" x2="342.2" y1="146.0" y2="656.0" stroke="#47577A" stroke-opacity=".16"/>
+<text x="342.2" y="673.0" font-family="Baskerville,Georgia,serif" font-size="12" fill="#47577A" text-anchor="middle">0.05×</text>
+<line x1="423.4" x2="423.4" y1="146.0" y2="656.0" stroke="#47577A" stroke-opacity=".16"/>
+<text x="423.4" y="673.0" font-family="Baskerville,Georgia,serif" font-size="12" fill="#47577A" text-anchor="middle">0.1×</text>
+<line x1="530.7" x2="530.7" y1="146.0" y2="656.0" stroke="#47577A" stroke-opacity=".16"/>
+<text x="530.7" y="673.0" font-family="Baskerville,Georgia,serif" font-size="12" fill="#47577A" text-anchor="middle">0.25×</text>
+<line x1="611.9" x2="611.9" y1="146.0" y2="656.0" stroke="#47577A" stroke-opacity=".16"/>
+<text x="611.9" y="673.0" font-family="Baskerville,Georgia,serif" font-size="12" fill="#47577A" text-anchor="middle">0.5×</text>
+<line x1="693.1" x2="693.1" y1="146.0" y2="656.0" stroke="#47577A" stroke-opacity=".16"/>
+<text x="693.1" y="673.0" font-family="Baskerville,Georgia,serif" font-size="12" fill="#47577A" text-anchor="middle">1×</text>
+<line x1="774.2" x2="774.2" y1="146.0" y2="656.0" stroke="#47577A" stroke-opacity=".16"/>
+<text x="774.2" y="673.0" font-family="Baskerville,Georgia,serif" font-size="12" fill="#47577A" text-anchor="middle">2×</text>
+<line x1="881.5" x2="881.5" y1="146.0" y2="656.0" stroke="#47577A" stroke-opacity=".16"/>
+<text x="881.5" y="673.0" font-family="Baskerville,Georgia,serif" font-size="12" fill="#47577A" text-anchor="middle">5×</text>
+<line x1="962.7" x2="962.7" y1="146.0" y2="656.0" stroke="#47577A" stroke-opacity=".16"/>
+<text x="962.7" y="673.0" font-family="Baskerville,Georgia,serif" font-size="12" fill="#47577A" text-anchor="middle">10×</text>
+<line x1="92.0" x2="1042.0" y1="551.8" y2="551.8" stroke="#47577A" stroke-opacity=".16"/>
+<text x="84.0" y="555.8" font-family="Baskerville,Georgia,serif" font-size="12" fill="#47577A" text-anchor="end">30</text>
+<line x1="92.0" x2="1042.0" y1="441.8" y2="441.8" stroke="#47577A" stroke-opacity=".16"/>
+<text x="84.0" y="445.8" font-family="Baskerville,Georgia,serif" font-size="12" fill="#47577A" text-anchor="end">40</text>
+<line x1="92.0" x2="1042.0" y1="331.9" y2="331.9" stroke="#47577A" stroke-opacity=".16"/>
+<text x="84.0" y="335.9" font-family="Baskerville,Georgia,serif" font-size="12" fill="#47577A" text-anchor="end">50</text>
+<line x1="92.0" x2="1042.0" y1="221.9" y2="221.9" stroke="#47577A" stroke-opacity=".16"/>
+<text x="84.0" y="225.9" font-family="Baskerville,Georgia,serif" font-size="12" fill="#47577A" text-anchor="end">60</text>
 <rect x="92.0" y="146.0" width="950.0" height="510.0" fill="none" stroke="#47577A" stroke-opacity=".45"/>
 <text x="567.0" y="694.0" font-family="Baskerville,Georgia,serif" font-size="13" fill="#47577A" text-anchor="middle">Relative cost per task (1 = a typical charted setting), log scale</text>
 <text transform="translate(46.0,401.0) rotate(-90)" font-family="Baskerville,Georgia,serif" font-size="13" fill="#47577A" text-anchor="middle">Combined quality (50 = the average charted setting)</text>
-<line x1="92.0" x2="118.0" y1="132.0" y2="132.0" stroke="#0E8F6E" stroke-width="2" stroke-linecap="round"/>
-<text x="124.0" y="136.0" font-family="Baskerville,Georgia,serif" font-size="12" fill="#042458" class="legend">OpenAI</text>
-<line x1="182.3" x2="208.3" y1="132.0" y2="132.0" stroke="#C15F3C" stroke-width="2" stroke-linecap="round"/>
-<text x="214.3" y="136.0" font-family="Baskerville,Georgia,serif" font-size="12" fill="#042458" class="legend">Anthropic</text>
+<line x1="92.0" x2="118.0" y1="132.0" y2="132.0" stroke="#C15F3C" stroke-width="2" stroke-linecap="round"/>
+<text x="124.0" y="136.0" font-family="Baskerville,Georgia,serif" font-size="12" fill="#042458" class="legend">Anthropic</text>
+<line x1="202.5" x2="228.5" y1="132.0" y2="132.0" stroke="#0E8F6E" stroke-width="2" stroke-linecap="round"/>
+<text x="234.5" y="136.0" font-family="Baskerville,Georgia,serif" font-size="12" fill="#042458" class="legend">OpenAI</text>
 <line x1="292.8" x2="318.8" y1="132.0" y2="132.0" stroke="#2F6FDB" stroke-width="2" stroke-linecap="round"/>
 <text x="324.8" y="136.0" font-family="Baskerville,Georgia,serif" font-size="12" fill="#042458" class="legend">Google</text>
 <line x1="383.1" x2="409.1" y1="132.0" y2="132.0" stroke="#050505" stroke-width="2" stroke-linecap="round"/>
 <text x="415.1" y="136.0" font-family="Baskerville,Georgia,serif" font-size="12" fill="#042458" class="legend">xAI</text>
 <line x1="453.3" x2="479.3" y1="132.0" y2="132.0" stroke="#47577A" stroke-width="2" stroke-dasharray="1 4" stroke-linecap="round"/>
 <text x="485.3" y="136.0" font-family="Baskerville,Georgia,serif" font-size="12" fill="#042458" class="legend">Not routed here</text>
-<polyline class="frontier-band" points="108.3,477.9 156.0,432.9 189.9,394.9 216.2,390.3 514.0,376.2 529.1,313.5 564.6,288.3 579.3,281.6 620.2,249.5 704.2,230.9 744.3,201.2 818.2,181.2" fill="none" stroke="#042458" stroke-opacity=".1" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"/>
-<polyline class="frontier-line" points="108.3,477.9 156.0,432.9 189.9,394.9 216.2,390.3 514.0,376.2 529.1,313.5 564.6,288.3 579.3,281.6 620.2,249.5 704.2,230.9 744.3,201.2 818.2,181.2" fill="none" stroke="#042458" stroke-opacity=".6" stroke-width="1.2" stroke-dasharray="5 4"/>
-<polyline class="series" data-model="GPT-6.3 Astra" data-suites="3" points="527.8,437.6 627.1,283.7 704.2,230.9 744.3,201.2 818.2,181.2" fill="none" stroke="#0E8F6E" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<circle class="point" data-effort="low" data-x="527.8" data-y="437.6" cx="527.8" cy="437.6" r="4.4" fill="#0E8F6E" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polygon class="point" data-effort="medium" data-x="627.1" data-y="283.7" points="622.9,279.5 631.3,279.5 631.3,287.9 622.9,287.9" fill="#0E8F6E" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polygon class="point" data-effort="high" data-x="704.2" data-y="230.9" points="704.2,225.3 709.6,234.9 698.8,234.9" fill="#0E8F6E" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polygon class="point" data-effort="xhigh" data-x="744.3" data-y="201.2" points="744.3,195.2 749.5,201.2 744.3,207.2 739.1,201.2" fill="#0E8F6E" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polygon class="point" data-effort="max" data-x="818.2" data-y="181.2" points="818.2,174.2 820.0,178.7 824.8,179.0 821.1,182.1 822.3,186.8 818.2,184.3 814.1,186.8 815.2,182.1 811.5,179.0 816.4,178.7" fill="#0E8F6E" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polyline class="series" data-model="Fable 5.2" data-suites="3" points="733.0,304.5 753.9,279.0 852.8,224.6 919.3,199.5 1025.7,185.4" fill="none" stroke="#C15F3C" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<circle class="point" data-effort="low" data-x="733.0" data-y="304.5" cx="733.0" cy="304.5" r="4.4" fill="#C15F3C" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polygon class="point" data-effort="medium" data-x="753.9" data-y="279.0" points="749.7,274.8 758.1,274.8 758.1,283.2 749.7,283.2" fill="#C15F3C" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polygon class="point" data-effort="high" data-x="852.8" data-y="224.6" points="852.8,219.0 858.2,228.6 847.4,228.6" fill="#C15F3C" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polygon class="point" data-effort="xhigh" data-x="919.3" data-y="199.5" points="919.3,193.5 924.5,199.5 919.3,205.5 914.1,199.5" fill="#C15F3C" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polygon class="point" data-effort="max" data-x="1025.7" data-y="185.4" points="1025.7,178.4 1027.5,182.9 1032.4,183.3 1028.7,186.4 1029.8,191.1 1025.7,188.5 1021.6,191.1 1022.8,186.4 1019.1,183.3 1023.9,182.9" fill="#C15F3C" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polyline class="series" data-model="Gemini 4 Neon" data-suites="3" points="588.6,391.9 688.0,271.7 772.7,204.4 836.5,196.1" fill="none" stroke="#2F6FDB" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<circle class="point" data-effort="low" data-x="588.6" data-y="391.9" cx="588.6" cy="391.9" r="4.4" fill="#2F6FDB" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polygon class="point" data-effort="medium" data-x="688.0" data-y="271.7" points="683.8,267.5 692.2,267.5 692.2,275.9 683.8,275.9" fill="#2F6FDB" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polygon class="point" data-effort="high" data-x="772.7" data-y="204.4" points="772.7,198.8 778.1,208.4 767.3,208.4" fill="#2F6FDB" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polygon class="point" data-effort="xhigh" data-x="836.5" data-y="196.1" points="836.5,190.1 841.7,196.1 836.5,202.1 831.3,196.1" fill="#2F6FDB" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polyline class="series" data-model="Gemini 4 Carbon" data-suites="3" points="827.4,307.7 797.6,239.7 815.3,223.7" fill="none" stroke="#2F6FDB" stroke-width="2" stroke-dasharray="7 5" stroke-linejoin="round" stroke-linecap="round"/>
-<circle class="point" data-effort="low" data-x="827.4" data-y="307.7" cx="827.4" cy="307.7" r="4.4" fill="#2F6FDB" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polygon class="point" data-effort="medium" data-x="797.6" data-y="239.7" points="793.4,235.5 801.8,235.5 801.8,243.9 793.4,243.9" fill="#2F6FDB" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polygon class="point" data-effort="high" data-x="815.3" data-y="223.7" points="815.3,218.1 820.7,227.7 809.9,227.7" fill="#2F6FDB" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polyline class="series" data-model="Opus 5.5" data-suites="3" points="591.7,484.5 689.5,354.1 729.8,305.8 799.4,246.7 876.8,225.8" fill="none" stroke="#C15F3C" stroke-width="2" stroke-dasharray="7 5" stroke-linejoin="round" stroke-linecap="round"/>
-<circle class="point" data-effort="low" data-x="591.7" data-y="484.5" cx="591.7" cy="484.5" r="4.4" fill="#C15F3C" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polygon class="point" data-effort="medium" data-x="689.5" data-y="354.1" points="685.3,349.9 693.7,349.9 693.7,358.3 685.3,358.3" fill="#C15F3C" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polygon class="point" data-effort="high" data-x="729.8" data-y="305.8" points="729.8,300.2 735.2,309.8 724.4,309.8" fill="#C15F3C" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polygon class="point" data-effort="xhigh" data-x="799.4" data-y="246.7" points="799.4,240.7 804.6,246.7 799.4,252.7 794.2,246.7" fill="#C15F3C" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polygon class="point" data-effort="max" data-x="876.8" data-y="225.8" points="876.8,218.8 878.6,223.3 883.4,223.6 879.7,226.8 880.9,231.5 876.8,228.9 872.7,231.5 873.8,226.8 870.1,223.6 875.0,223.3" fill="#C15F3C" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polyline class="series" data-model="GPT-6.2 Sol" data-suites="3" points="443.9,421.3 529.1,313.5 564.6,288.3 579.3,281.6 620.2,249.5" fill="none" stroke="#0E8F6E" stroke-width="2" stroke-dasharray="7 5" stroke-linejoin="round" stroke-linecap="round"/>
-<circle class="point" data-effort="low" data-x="443.9" data-y="421.3" cx="443.9" cy="421.3" r="4.4" fill="#0E8F6E" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polygon class="point" data-effort="medium" data-x="529.1" data-y="313.5" points="524.9,309.3 533.3,309.3 533.3,317.7 524.9,317.7" fill="#0E8F6E" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polygon class="point" data-effort="high" data-x="564.6" data-y="288.3" points="564.6,282.7 570.0,292.3 559.2,292.3" fill="#0E8F6E" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polygon class="point" data-effort="xhigh" data-x="579.3" data-y="281.6" points="579.3,275.6 584.5,281.6 579.3,287.6 574.1,281.6" fill="#0E8F6E" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polygon class="point" data-effort="max" data-x="620.2" data-y="249.5" points="620.2,242.5 622.0,247.0 626.9,247.4 623.2,250.5 624.3,255.2 620.2,252.6 616.1,255.2 617.3,250.5 613.6,247.4 618.4,247.0" fill="#0E8F6E" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polyline class="series" data-model="Gemini 4 Hydrogen" data-suites="3" points="452.6,593.7 582.8,401.0 706.2,292.1 779.2,260.5" fill="none" stroke="#2F6FDB" stroke-width="2" stroke-dasharray="2 5" stroke-linejoin="round" stroke-linecap="round"/>
-<circle class="point" data-effort="low" data-x="452.6" data-y="593.7" cx="452.6" cy="593.7" r="4.4" fill="#2F6FDB" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polygon class="point" data-effort="medium" data-x="582.8" data-y="401.0" points="578.6,396.8 587.0,396.8 587.0,405.2 578.6,405.2" fill="#2F6FDB" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polygon class="point" data-effort="high" data-x="706.2" data-y="292.1" points="706.2,286.5 711.6,296.1 700.8,296.1" fill="#2F6FDB" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polygon class="point" data-effort="xhigh" data-x="779.2" data-y="260.5" points="779.2,254.5 784.4,260.5 779.2,266.5 774.0,260.5" fill="#2F6FDB" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polyline class="series" data-model="Sonnet 5.5" data-suites="3" points="491.6,577.9 536.1,531.2 631.1,431.5 740.7,331.9 883.4,279.1" fill="none" stroke="#C15F3C" stroke-width="2" stroke-dasharray="2 5" stroke-linejoin="round" stroke-linecap="round"/>
-<circle class="point" data-effort="low" data-x="491.6" data-y="577.9" cx="491.6" cy="577.9" r="4.4" fill="#C15F3C" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polygon class="point" data-effort="medium" data-x="536.1" data-y="531.2" points="531.9,527.0 540.3,527.0 540.3,535.4 531.9,535.4" fill="#C15F3C" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polygon class="point" data-effort="high" data-x="631.1" data-y="431.5" points="631.1,425.9 636.5,435.5 625.7,435.5" fill="#C15F3C" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polygon class="point" data-effort="xhigh" data-x="740.7" data-y="331.9" points="740.7,325.9 745.9,331.9 740.7,337.9 735.5,331.9" fill="#C15F3C" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polygon class="point" data-effort="max" data-x="883.4" data-y="279.1" points="883.4,272.1 885.2,276.6 890.0,276.9 886.3,280.0 887.5,284.8 883.4,282.2 879.3,284.8 880.4,280.0 876.7,276.9 881.6,276.6" fill="#C15F3C" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polyline class="series" data-model="GPT-6.1 Terra" data-suites="2" points="458.2,548.1 323.0,538.8 417.8,448.4 466.1,409.6 514.0,376.2 608.4,314.5" fill="none" stroke="#47577A" stroke-width="2" stroke-dasharray="1 4" stroke-linejoin="round" stroke-linecap="round"/>
-<circle class="point" data-effort="none" data-x="458.2" data-y="548.1" cx="458.2" cy="548.1" r="3.6" fill="#F6F7FA" stroke="#47577A" stroke-width="1.8"/>
-<circle class="point" data-effort="low" data-x="323.0" data-y="538.8" cx="323.0" cy="538.8" r="4.4" fill="#47577A" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polygon class="point" data-effort="medium" data-x="417.8" data-y="448.4" points="413.6,444.2 422.0,444.2 422.0,452.6 413.6,452.6" fill="#47577A" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polygon class="point" data-effort="high" data-x="466.1" data-y="409.6" points="466.1,404.0 471.5,413.6 460.7,413.6" fill="#47577A" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polygon class="point" data-effort="xhigh" data-x="514.0" data-y="376.2" points="514.0,370.2 519.2,376.2 514.0,382.2 508.8,376.2" fill="#47577A" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polygon class="point" data-effort="max" data-x="608.4" data-y="314.5" points="608.4,307.5 610.2,312.0 615.0,312.4 611.3,315.5 612.5,320.2 608.4,317.6 604.2,320.2 605.4,315.5 601.7,312.4 606.5,312.0" fill="#47577A" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polyline class="series" data-model="Kimi K3.1 Pro" data-suites="2" points="773.0,386.7 667.4,560.5 694.3,510.1 724.0,484.4" fill="none" stroke="#47577A" stroke-width="2" stroke-dasharray="1 4" stroke-linejoin="round" stroke-linecap="round"/>
-<circle class="point" data-effort="none" data-x="773.0" data-y="386.7" cx="773.0" cy="386.7" r="3.6" fill="#F6F7FA" stroke="#47577A" stroke-width="1.8"/>
-<circle class="point" data-effort="low" data-x="667.4" data-y="560.5" cx="667.4" cy="560.5" r="4.4" fill="#47577A" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polygon class="point" data-effort="high" data-x="694.3" data-y="510.1" points="694.3,504.5 699.7,514.1 688.9,514.1" fill="#47577A" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polygon class="point" data-effort="max" data-x="724.0" data-y="484.4" points="724.0,477.4 725.8,481.9 730.6,482.2 726.9,485.3 728.1,490.0 724.0,487.5 719.8,490.0 721.0,485.3 717.3,482.2 722.1,481.9" fill="#47577A" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polyline class="series" data-model="Muse Ember 1.1" data-suites="2" points="108.3,477.9 156.0,432.9 189.9,394.9 216.2,390.3 272.7,419.9" fill="none" stroke="#47577A" stroke-width="2" stroke-dasharray="1 4" stroke-linejoin="round" stroke-linecap="round"/>
-<circle class="point" data-effort="low" data-x="108.3" data-y="477.9" cx="108.3" cy="477.9" r="4.4" fill="#47577A" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polygon class="point" data-effort="medium" data-x="156.0" data-y="432.9" points="151.8,428.7 160.2,428.7 160.2,437.1 151.8,437.1" fill="#47577A" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polygon class="point" data-effort="high" data-x="189.9" data-y="394.9" points="189.9,389.3 195.3,398.9 184.5,398.9" fill="#47577A" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polygon class="point" data-effort="xhigh" data-x="216.2" data-y="390.3" points="216.2,384.3 221.4,390.3 216.2,396.3 211.0,390.3" fill="#47577A" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polygon class="point" data-effort="max" data-x="272.7" data-y="419.9" points="272.7,412.9 274.5,417.4 279.3,417.7 275.6,420.9 276.8,425.6 272.7,423.0 268.6,425.6 269.7,420.9 266.0,417.7 270.9,417.4" fill="#47577A" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polyline class="series" data-model="Grok 4.7" data-suites="3" points="731.2,519.7 804.5,425.2 845.2,433.0 878.7,414.3" fill="none" stroke="#050505" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<circle class="point" data-effort="low" data-x="731.2" data-y="519.7" cx="731.2" cy="519.7" r="4.4" fill="#050505" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polygon class="point" data-effort="medium" data-x="804.5" data-y="425.2" points="800.3,421.0 808.7,421.0 808.7,429.4 800.3,429.4" fill="#050505" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polygon class="point" data-effort="high" data-x="845.2" data-y="433.0" points="845.2,427.4 850.6,437.0 839.8,437.0" fill="#050505" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polygon class="point" data-effort="xhigh" data-x="878.7" data-y="414.3" points="878.7,408.3 883.9,414.3 878.7,420.3 873.5,414.3" fill="#050505" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polyline class="series" data-model="Haiku 5.5" data-suites="3" points="293.7,620.8 386.3,561.8 448.9,513.0 510.8,455.7 579.1,418.1" fill="none" stroke="#47577A" stroke-width="2" stroke-dasharray="1 4" stroke-linejoin="round" stroke-linecap="round"/>
-<circle class="point" data-effort="low" data-x="293.7" data-y="620.8" cx="293.7" cy="620.8" r="4.4" fill="#47577A" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polygon class="point" data-effort="medium" data-x="386.3" data-y="561.8" points="382.1,557.6 390.5,557.6 390.5,566.0 382.1,566.0" fill="#47577A" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polygon class="point" data-effort="high" data-x="448.9" data-y="513.0" points="448.9,507.4 454.3,517.0 443.5,517.0" fill="#47577A" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polygon class="point" data-effort="xhigh" data-x="510.8" data-y="455.7" points="510.8,449.7 516.0,455.7 510.8,461.7 505.6,455.7" fill="#47577A" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polygon class="point" data-effort="max" data-x="579.1" data-y="418.1" points="579.1,411.1 580.9,415.6 585.8,415.9 582.1,419.0 583.2,423.7 579.1,421.2 575.0,423.7 576.2,419.0 572.5,415.9 577.3,415.6" fill="#47577A" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polyline class="series" data-model="Inkling 2 Small" data-suites="2" points="556.4,524.7 445.8,531.1 490.2,492.6 525.4,458.6 536.0,475.8 529.9,455.4" fill="none" stroke="#47577A" stroke-width="2" stroke-dasharray="1 4" stroke-linejoin="round" stroke-linecap="round"/>
-<circle class="point" data-effort="none" data-x="556.4" data-y="524.7" cx="556.4" cy="524.7" r="3.6" fill="#F6F7FA" stroke="#47577A" stroke-width="1.8"/>
-<circle class="point" data-effort="low" data-x="445.8" data-y="531.1" cx="445.8" cy="531.1" r="4.4" fill="#47577A" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polygon class="point" data-effort="medium" data-x="490.2" data-y="492.6" points="486.0,488.4 494.4,488.4 494.4,496.8 486.0,496.8" fill="#47577A" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polygon class="point" data-effort="high" data-x="525.4" data-y="458.6" points="525.4,453.0 530.8,462.6 520.0,462.6" fill="#47577A" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polygon class="point" data-effort="xhigh" data-x="536.0" data-y="475.8" points="536.0,469.8 541.2,475.8 536.0,481.8 530.8,475.8" fill="#47577A" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polygon class="point" data-effort="max" data-x="529.9" data-y="455.4" points="529.9,448.4 531.7,452.9 536.6,453.2 532.8,456.3 534.0,461.0 529.9,458.5 525.8,461.0 526.9,456.3 523.2,453.2 528.1,452.9" fill="#47577A" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polyline class="series" data-model="DeepSeek V4.1 Flash" data-suites="2" points="407.1,512.2 480.2,528.6 517.3,514.0" fill="none" stroke="#47577A" stroke-width="2" stroke-dasharray="1 4" stroke-linejoin="round" stroke-linecap="round"/>
-<circle class="point" data-effort="low" data-x="407.1" data-y="512.2" cx="407.1" cy="512.2" r="4.4" fill="#47577A" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polygon class="point" data-effort="high" data-x="480.2" data-y="528.6" points="480.2,523.0 485.6,532.6 474.8,532.6" fill="#47577A" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<polygon class="point" data-effort="max" data-x="517.3" data-y="514.0" points="517.3,507.0 519.1,511.5 524.0,511.8 520.3,515.0 521.4,519.7 517.3,517.1 513.2,519.7 514.4,515.0 510.6,511.8 515.5,511.5" fill="#47577A" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
-<circle class="frontier" data-model="Muse Ember 1.1" data-effort="low" data-x="108.3" data-y="477.9" cx="108.3" cy="477.9" r="10" fill="none" stroke="#042458" stroke-width="1.6"/>
-<circle class="frontier" data-model="Muse Ember 1.1" data-effort="medium" data-x="156.0" data-y="432.9" cx="156.0" cy="432.9" r="10" fill="none" stroke="#042458" stroke-width="1.6"/>
-<circle class="frontier" data-model="Muse Ember 1.1" data-effort="high" data-x="189.9" data-y="394.9" cx="189.9" cy="394.9" r="10" fill="none" stroke="#042458" stroke-width="1.6"/>
-<circle class="frontier" data-model="Muse Ember 1.1" data-effort="xhigh" data-x="216.2" data-y="390.3" cx="216.2" cy="390.3" r="10" fill="none" stroke="#042458" stroke-width="1.6"/>
-<circle class="frontier" data-model="GPT-6.1 Terra" data-effort="xhigh" data-x="514.0" data-y="376.2" cx="514.0" cy="376.2" r="10" fill="none" stroke="#042458" stroke-width="1.6"/>
-<circle class="frontier" data-model="GPT-6.2 Sol" data-effort="medium" data-x="529.1" data-y="313.5" cx="529.1" cy="313.5" r="10" fill="none" stroke="#042458" stroke-width="1.6"/>
-<circle class="frontier" data-model="GPT-6.2 Sol" data-effort="high" data-x="564.6" data-y="288.3" cx="564.6" cy="288.3" r="10" fill="none" stroke="#042458" stroke-width="1.6"/>
-<circle class="frontier" data-model="GPT-6.2 Sol" data-effort="xhigh" data-x="579.3" data-y="281.6" cx="579.3" cy="281.6" r="10" fill="none" stroke="#042458" stroke-width="1.6"/>
-<circle class="frontier" data-model="GPT-6.2 Sol" data-effort="max" data-x="620.2" data-y="249.5" cx="620.2" cy="249.5" r="10" fill="none" stroke="#042458" stroke-width="1.6"/>
-<circle class="frontier" data-model="GPT-6.3 Astra" data-effort="high" data-x="704.2" data-y="230.9" cx="704.2" cy="230.9" r="10" fill="none" stroke="#042458" stroke-width="1.6"/>
-<circle class="frontier" data-model="GPT-6.3 Astra" data-effort="xhigh" data-x="744.3" data-y="201.2" cx="744.3" cy="201.2" r="10" fill="none" stroke="#042458" stroke-width="1.6"/>
-<circle class="frontier" data-model="GPT-6.3 Astra" data-effort="max" data-x="818.2" data-y="181.2" cx="818.2" cy="181.2" r="10" fill="none" stroke="#042458" stroke-width="1.6"/>
-<text x="832.2" y="185.5" font-family="Baskerville,Georgia,serif" font-size="13" fill="#042458" text-anchor="start" font-weight="600" class="line-label">GPT-6.3 Astra (3)</text>
-<line class="leader" x1="620.2" y1="249.5" x2="592.2" y2="249.5" stroke="#47577A" stroke-width="0.8"/>
-<text x="590.2" y="253.9" font-family="Baskerville,Georgia,serif" font-size="13" fill="#042458" text-anchor="end" font-weight="600" class="line-label">GPT-6.2 Sol (3)</text>
-<line class="leader" x1="608.4" y1="314.5" x2="542.8" y2="283.9" stroke="#47577A" stroke-width="0.8"/>
-<text x="540.8" y="279.9" font-family="Baskerville,Georgia,serif" font-size="13" fill="#042458" text-anchor="end" font-weight="600" class="line-label">GPT-6.1 Terra (2)</text>
-<text x="286.7" y="424.2" font-family="Baskerville,Georgia,serif" font-size="13" fill="#042458" text-anchor="start" font-weight="600" class="line-label">Muse Ember 1.1 (2)</text>
-<text x="1039.7" y="189.7" font-family="Baskerville,Georgia,serif" font-size="13" fill="#042458" text-anchor="start" font-weight="400" class="line-label">Fable 5.2 (3)</text>
-<line class="leader" x1="836.5" y1="196.1" x2="798.7" y2="181.5" stroke="#47577A" stroke-width="0.8"/>
-<text x="796.7" y="177.5" font-family="Baskerville,Georgia,serif" font-size="13" fill="#042458" text-anchor="end" font-weight="400" class="line-label">Gemini 4 Neon (3)</text>
-<line class="leader" x1="815.3" y1="223.7" x2="853.1" y2="238.0" stroke="#47577A" stroke-width="0.8"/>
-<text x="855.1" y="251.0" font-family="Baskerville,Georgia,serif" font-size="13" fill="#042458" text-anchor="start" font-weight="400" class="line-label">Gemini 4 Carbon (3)</text>
-<text x="890.8" y="230.1" font-family="Baskerville,Georgia,serif" font-size="13" fill="#042458" text-anchor="start" font-weight="400" class="line-label">Opus 5.5 (3)</text>
-<line class="leader" x1="779.2" y1="260.5" x2="816.2" y2="319.4" stroke="#47577A" stroke-width="0.8"/>
-<text x="818.2" y="332.4" font-family="Baskerville,Georgia,serif" font-size="13" fill="#042458" text-anchor="start" font-weight="400" class="line-label">Gemini 4 Hydrogen (3)</text>
-<text x="897.4" y="283.4" font-family="Baskerville,Georgia,serif" font-size="13" fill="#042458" text-anchor="start" font-weight="400" class="line-label">Sonnet 5.5 (3)</text>
-<text x="892.7" y="418.6" font-family="Baskerville,Georgia,serif" font-size="13" fill="#042458" text-anchor="start" font-weight="400" class="line-label">Grok 4.7 (3)</text>
-<line class="leader" x1="579.1" y1="418.1" x2="630.8" y2="440.4" stroke="#47577A" stroke-width="0.8"/>
-<text x="632.8" y="453.4" font-family="Baskerville,Georgia,serif" font-size="13" fill="#042458" text-anchor="start" font-weight="400" class="line-label">Haiku 5.5 (3)</text>
-<line class="leader" x1="529.9" y1="455.4" x2="436.6" y2="408.7" stroke="#47577A" stroke-width="0.8"/>
-<text x="434.6" y="404.7" font-family="Baskerville,Georgia,serif" font-size="13" fill="#042458" text-anchor="end" font-weight="400" class="line-label">Inkling 2 Small (2)</text>
-<line class="leader" x1="724.0" y1="484.4" x2="761.8" y2="498.7" stroke="#47577A" stroke-width="0.8"/>
-<text x="763.8" y="511.7" font-family="Baskerville,Georgia,serif" font-size="13" fill="#042458" text-anchor="start" font-weight="400" class="line-label">Kimi K3.1 Pro (2)</text>
-<line class="leader" x1="517.3" y1="514.0" x2="517.3" y2="567.3" stroke="#47577A" stroke-width="0.8"/>
-<text x="517.3" y="580.3" font-family="Baskerville,Georgia,serif" font-size="13" fill="#042458" text-anchor="start" font-weight="400" class="line-label">DeepSeek V4.1 Flash (2)</text>
+<polyline class="frontier-band" points="108.2,490.4 155.7,447.2 189.4,410.6 215.5,406.2 512.7,401.9 518.9,352.8 528.8,349.4 547.8,320.0 576.9,315.9 613.9,282.3 640.0,226.3 684.2,208.9 735.7,200.3 884.4,181.2" fill="none" stroke="#042458" stroke-opacity=".1" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline class="frontier-line" points="108.2,490.4 155.7,447.2 189.4,410.6 215.5,406.2 512.7,401.9 518.9,352.8 528.8,349.4 547.8,320.0 576.9,315.9 613.9,282.3 640.0,226.3 684.2,208.9 735.7,200.3 884.4,181.2" fill="none" stroke="#042458" stroke-opacity=".6" stroke-width="1.2" stroke-dasharray="5 4"/>
+<polyline class="series" data-model="Opus 5.6" data-suites="3" points="640.0,226.3 651.4,226.8 684.2,208.9 735.7,200.3 884.4,181.2" fill="none" stroke="#C15F3C" stroke-width="2" stroke-dasharray="7 5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle class="point" data-effort="low" data-x="640.0" data-y="226.3" cx="640.0" cy="226.3" r="4.4" fill="#C15F3C" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon class="point" data-effort="medium" data-x="651.4" data-y="226.8" points="647.2,222.6 655.6,222.6 655.6,231.0 647.2,231.0" fill="#C15F3C" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon class="point" data-effort="high" data-x="684.2" data-y="208.9" points="684.2,203.3 689.6,212.9 678.8,212.9" fill="#C15F3C" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon class="point" data-effort="xhigh" data-x="735.7" data-y="200.3" points="735.7,194.3 740.9,200.3 735.7,206.3 730.5,200.3" fill="#C15F3C" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon class="point" data-effort="max" data-x="884.4" data-y="181.2" points="884.4,174.2 886.2,178.7 891.1,179.0 887.4,182.1 888.5,186.8 884.4,184.3 880.3,186.8 881.5,182.1 877.8,179.0 882.6,178.7" fill="#C15F3C" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polyline class="series" data-model="GPT-6.3 Astra" data-suites="3" points="521.9,462.0 626.8,315.0 705.3,265.0 745.3,237.2 821.6,214.9" fill="none" stroke="#0E8F6E" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle class="point" data-effort="low" data-x="521.9" data-y="462.0" cx="521.9" cy="462.0" r="4.4" fill="#0E8F6E" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon class="point" data-effort="medium" data-x="626.8" data-y="315.0" points="622.6,310.8 631.0,310.8 631.0,319.2 622.6,319.2" fill="#0E8F6E" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon class="point" data-effort="high" data-x="705.3" data-y="265.0" points="705.3,259.4 710.7,269.0 699.9,269.0" fill="#0E8F6E" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon class="point" data-effort="xhigh" data-x="745.3" data-y="237.2" points="745.3,231.2 750.5,237.2 745.3,243.2 740.1,237.2" fill="#0E8F6E" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon class="point" data-effort="max" data-x="821.6" data-y="214.9" points="821.6,207.9 823.4,212.3 828.2,212.7 824.5,215.8 825.7,220.5 821.6,218.0 817.5,220.5 818.6,215.8 814.9,212.7 819.8,212.3" fill="#0E8F6E" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polyline class="series" data-model="Fable 5.2" data-suites="3" points="732.2,333.5 753.2,308.1 852.3,263.3 920.0,237.9 1025.8,223.1" fill="none" stroke="#C15F3C" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle class="point" data-effort="low" data-x="732.2" data-y="333.5" cx="732.2" cy="333.5" r="4.4" fill="#C15F3C" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon class="point" data-effort="medium" data-x="753.2" data-y="308.1" points="749.0,303.9 757.4,303.9 757.4,312.3 749.0,312.3" fill="#C15F3C" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon class="point" data-effort="high" data-x="852.3" data-y="263.3" points="852.3,257.7 857.7,267.3 846.9,267.3" fill="#C15F3C" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon class="point" data-effort="xhigh" data-x="920.0" data-y="237.9" points="920.0,231.9 925.2,237.9 920.0,243.9 914.8,237.9" fill="#C15F3C" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon class="point" data-effort="max" data-x="1025.8" data-y="223.1" points="1025.8,216.1 1027.6,220.6 1032.5,221.0 1028.8,224.1 1029.9,228.8 1025.8,226.2 1021.7,228.8 1022.9,224.1 1019.2,221.0 1024.0,220.6" fill="#C15F3C" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polyline class="series" data-model="Gemini 4 Neon" data-suites="3" points="587.8,424.4 685.8,308.5 771.1,240.0 834.1,228.9" fill="none" stroke="#2F6FDB" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle class="point" data-effort="low" data-x="587.8" data-y="424.4" cx="587.8" cy="424.4" r="4.4" fill="#2F6FDB" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon class="point" data-effort="medium" data-x="685.8" data-y="308.5" points="681.6,304.3 690.0,304.3 690.0,312.7 681.6,312.7" fill="#2F6FDB" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon class="point" data-effort="high" data-x="771.1" data-y="240.0" points="771.1,234.4 776.5,244.0 765.7,244.0" fill="#2F6FDB" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon class="point" data-effort="xhigh" data-x="834.1" data-y="228.9" points="834.1,222.9 839.3,228.9 834.1,234.9 828.9,228.9" fill="#2F6FDB" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polyline class="series" data-model="Sonnet 5.6" data-suites="3" points="518.9,352.8 547.8,320.0 613.9,282.3 681.5,248.6 790.9,232.4" fill="none" stroke="#C15F3C" stroke-width="2" stroke-dasharray="12 4 2 4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle class="point" data-effort="low" data-x="518.9" data-y="352.8" cx="518.9" cy="352.8" r="4.4" fill="#C15F3C" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon class="point" data-effort="medium" data-x="547.8" data-y="320.0" points="543.6,315.8 552.0,315.8 552.0,324.2 543.6,324.2" fill="#C15F3C" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon class="point" data-effort="high" data-x="613.9" data-y="282.3" points="613.9,276.7 619.3,286.3 608.5,286.3" fill="#C15F3C" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon class="point" data-effort="xhigh" data-x="681.5" data-y="248.6" points="681.5,242.6 686.7,248.6 681.5,254.6 676.3,248.6" fill="#C15F3C" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon class="point" data-effort="max" data-x="790.9" data-y="232.4" points="790.9,225.4 792.7,229.9 797.6,230.3 793.8,233.4 795.0,238.1 790.9,235.5 786.8,238.1 787.9,233.4 784.2,230.3 789.1,229.9" fill="#C15F3C" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polyline class="series" data-model="Opus 5.5" data-suites="3" points="590.1,498.3 687.7,381.4 728.1,339.4 799.2,284.7 876.2,265.7" fill="none" stroke="#C15F3C" stroke-width="2" stroke-dasharray="2 5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle class="point" data-effort="low" data-x="590.1" data-y="498.3" cx="590.1" cy="498.3" r="4.4" fill="#C15F3C" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon class="point" data-effort="medium" data-x="687.7" data-y="381.4" points="683.5,377.2 691.9,377.2 691.9,385.6 683.5,385.6" fill="#C15F3C" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon class="point" data-effort="high" data-x="728.1" data-y="339.4" points="728.1,333.8 733.5,343.4 722.7,343.4" fill="#C15F3C" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon class="point" data-effort="xhigh" data-x="799.2" data-y="284.7" points="799.2,278.7 804.4,284.7 799.2,290.7 794.0,284.7" fill="#C15F3C" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon class="point" data-effort="max" data-x="876.2" data-y="265.7" points="876.2,258.7 878.0,263.2 882.9,263.5 879.2,266.6 880.3,271.4 876.2,268.8 872.1,271.4 873.3,266.6 869.6,263.5 874.4,263.2" fill="#C15F3C" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polyline class="series" data-model="Gemini 4 Carbon" data-suites="3" points="823.4,338.5 794.8,281.3 812.0,266.7" fill="none" stroke="#2F6FDB" stroke-width="2" stroke-dasharray="7 5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle class="point" data-effort="low" data-x="823.4" data-y="338.5" cx="823.4" cy="338.5" r="4.4" fill="#2F6FDB" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon class="point" data-effort="medium" data-x="794.8" data-y="281.3" points="790.6,277.1 799.0,277.1 799.0,285.5 790.6,285.5" fill="#2F6FDB" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon class="point" data-effort="high" data-x="812.0" data-y="266.7" points="812.0,261.1 817.4,270.7 806.6,270.7" fill="#2F6FDB" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polyline class="series" data-model="GPT-6.2 Sol" data-suites="3" points="446.1,451.9 528.8,349.4 563.1,322.1 576.9,315.9 617.3,284.7" fill="none" stroke="#0E8F6E" stroke-width="2" stroke-dasharray="7 5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle class="point" data-effort="low" data-x="446.1" data-y="451.9" cx="446.1" cy="451.9" r="4.4" fill="#0E8F6E" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon class="point" data-effort="medium" data-x="528.8" data-y="349.4" points="524.6,345.2 533.0,345.2 533.0,353.6 524.6,353.6" fill="#0E8F6E" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon class="point" data-effort="high" data-x="563.1" data-y="322.1" points="563.1,316.5 568.5,326.1 557.7,326.1" fill="#0E8F6E" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon class="point" data-effort="xhigh" data-x="576.9" data-y="315.9" points="576.9,309.9 582.1,315.9 576.9,321.9 571.7,315.9" fill="#0E8F6E" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon class="point" data-effort="max" data-x="617.3" data-y="284.7" points="617.3,277.7 619.1,282.1 623.9,282.5 620.2,285.6 621.4,290.3 617.3,287.8 613.1,290.3 614.3,285.6 610.6,282.5 615.4,282.1" fill="#0E8F6E" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polyline class="series" data-model="Gemini 4 Hydrogen" data-suites="3" points="451.3,610.6 580.9,433.0 704.6,327.3 776.2,296.8" fill="none" stroke="#2F6FDB" stroke-width="2" stroke-dasharray="2 5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle class="point" data-effort="low" data-x="451.3" data-y="610.6" cx="451.3" cy="610.6" r="4.4" fill="#2F6FDB" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon class="point" data-effort="medium" data-x="580.9" data-y="433.0" points="576.7,428.8 585.1,428.8 585.1,437.2 576.7,437.2" fill="#2F6FDB" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon class="point" data-effort="high" data-x="704.6" data-y="327.3" points="704.6,321.7 710.0,331.3 699.2,331.3" fill="#2F6FDB" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon class="point" data-effort="xhigh" data-x="776.2" data-y="296.8" points="776.2,290.8 781.4,296.8 776.2,302.8 771.0,296.8" fill="#2F6FDB" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polyline class="series" data-model="Gemini Helium" data-suites="3" points="361.2,616.9 409.4,587.0 546.0,436.7 645.6,340.7 672.7,298.6" fill="none" stroke="#2F6FDB" stroke-width="2" stroke-dasharray="12 4 2 4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle class="point" data-effort="minimal" data-x="361.2" data-y="616.9" cx="361.2" cy="616.9" r="2.8" fill="#2F6FDB" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<circle class="point" data-effort="low" data-x="409.4" data-y="587.0" cx="409.4" cy="587.0" r="4.4" fill="#2F6FDB" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon class="point" data-effort="medium" data-x="546.0" data-y="436.7" points="541.8,432.5 550.2,432.5 550.2,440.9 541.8,440.9" fill="#2F6FDB" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon class="point" data-effort="high" data-x="645.6" data-y="340.7" points="645.6,335.1 651.0,344.7 640.2,344.7" fill="#2F6FDB" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon class="point" data-effort="xhigh" data-x="672.7" data-y="298.6" points="672.7,292.6 677.9,298.6 672.7,304.6 667.5,298.6" fill="#2F6FDB" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polyline class="series" data-model="GPT-6.1 Terra" data-suites="2" points="456.0,557.9 318.9,560.2 421.8,473.2 469.7,437.1 512.7,401.9 604.6,344.0" fill="none" stroke="#47577A" stroke-width="2" stroke-dasharray="1 4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle class="point" data-effort="none" data-x="456.0" data-y="557.9" cx="456.0" cy="557.9" r="3.6" fill="#F6F7FA" stroke="#47577A" stroke-width="1.8"/>
+<circle class="point" data-effort="low" data-x="318.9" data-y="560.2" cx="318.9" cy="560.2" r="4.4" fill="#47577A" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon class="point" data-effort="medium" data-x="421.8" data-y="473.2" points="417.6,469.0 426.0,469.0 426.0,477.4 417.6,477.4" fill="#47577A" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon class="point" data-effort="high" data-x="469.7" data-y="437.1" points="469.7,431.5 475.1,441.1 464.3,441.1" fill="#47577A" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon class="point" data-effort="xhigh" data-x="512.7" data-y="401.9" points="512.7,395.9 517.9,401.9 512.7,407.9 507.5,401.9" fill="#47577A" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon class="point" data-effort="max" data-x="604.6" data-y="344.0" points="604.6,337.0 606.4,341.5 611.3,341.9 607.6,345.0 608.7,349.7 604.6,347.1 600.5,349.7 601.7,345.0 598.0,341.9 602.8,341.5" fill="#47577A" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polyline class="series" data-model="Muse Ember 1.1" data-suites="2" points="108.2,490.4 155.7,447.2 189.4,410.6 215.5,406.2 271.2,440.5" fill="none" stroke="#47577A" stroke-width="2" stroke-dasharray="1 4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle class="point" data-effort="low" data-x="108.2" data-y="490.4" cx="108.2" cy="490.4" r="4.4" fill="#47577A" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon class="point" data-effort="medium" data-x="155.7" data-y="447.2" points="151.5,443.0 159.9,443.0 159.9,451.4 151.5,451.4" fill="#47577A" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon class="point" data-effort="high" data-x="189.4" data-y="410.6" points="189.4,405.0 194.8,414.6 184.0,414.6" fill="#47577A" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon class="point" data-effort="xhigh" data-x="215.5" data-y="406.2" points="215.5,400.2 220.7,406.2 215.5,412.2 210.3,406.2" fill="#47577A" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon class="point" data-effort="max" data-x="271.2" data-y="440.5" points="271.2,433.5 273.0,438.0 277.9,438.4 274.2,441.5 275.3,446.2 271.2,443.6 267.1,446.2 268.3,441.5 264.6,438.4 269.4,438.0" fill="#47577A" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polyline class="series" data-model="Kimi K3.1 Pro" data-suites="2" points="779.6,411.5 667.0,569.9 693.7,526.6 723.2,504.4" fill="none" stroke="#47577A" stroke-width="2" stroke-dasharray="1 4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle class="point" data-effort="none" data-x="779.6" data-y="411.5" cx="779.6" cy="411.5" r="3.6" fill="#F6F7FA" stroke="#47577A" stroke-width="1.8"/>
+<circle class="point" data-effort="low" data-x="667.0" data-y="569.9" cx="667.0" cy="569.9" r="4.4" fill="#47577A" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon class="point" data-effort="high" data-x="693.7" data-y="526.6" points="693.7,521.0 699.1,530.6 688.3,530.6" fill="#47577A" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon class="point" data-effort="max" data-x="723.2" data-y="504.4" points="723.2,497.4 725.0,501.9 729.9,502.3 726.2,505.4 727.3,510.1 723.2,507.5 719.1,510.1 720.3,505.4 716.6,502.3 721.4,501.9" fill="#47577A" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polyline class="series" data-model="Grok 4.7" data-suites="3" points="729.2,536.0 801.8,447.0 845.1,447.7 878.9,428.2" fill="none" stroke="#050505" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle class="point" data-effort="low" data-x="729.2" data-y="536.0" cx="729.2" cy="536.0" r="4.4" fill="#050505" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon class="point" data-effort="medium" data-x="801.8" data-y="447.0" points="797.6,442.8 806.0,442.8 806.0,451.2 797.6,451.2" fill="#050505" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon class="point" data-effort="high" data-x="845.1" data-y="447.7" points="845.1,442.1 850.5,451.7 839.7,451.7" fill="#050505" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon class="point" data-effort="xhigh" data-x="878.9" data-y="428.2" points="878.9,422.2 884.1,428.2 878.9,434.2 873.7,428.2" fill="#050505" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polyline class="series" data-model="Haiku 5.5" data-suites="3" points="310.1,620.8 394.1,570.1 453.4,530.8 512.9,475.4 581.0,437.2" fill="none" stroke="#47577A" stroke-width="2" stroke-dasharray="1 4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle class="point" data-effort="low" data-x="310.1" data-y="620.8" cx="310.1" cy="620.8" r="4.4" fill="#47577A" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon class="point" data-effort="medium" data-x="394.1" data-y="570.1" points="389.9,565.9 398.3,565.9 398.3,574.3 389.9,574.3" fill="#47577A" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon class="point" data-effort="high" data-x="453.4" data-y="530.8" points="453.4,525.2 458.8,534.8 448.0,534.8" fill="#47577A" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon class="point" data-effort="xhigh" data-x="512.9" data-y="475.4" points="512.9,469.4 518.1,475.4 512.9,481.4 507.7,475.4" fill="#47577A" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon class="point" data-effort="max" data-x="581.0" data-y="437.2" points="581.0,430.2 582.8,434.7 587.6,435.0 583.9,438.2 585.1,442.9 581.0,440.3 576.9,442.9 578.0,438.2 574.3,435.0 579.2,434.7" fill="#47577A" stroke="#F6F7FA" stroke-width="1.6" stroke-linejoin="round"/>
+<circle class="frontier" data-model="Muse Ember 1.1" data-effort="low" data-x="108.2" data-y="490.4" cx="108.2" cy="490.4" r="10" fill="none" stroke="#042458" stroke-width="1.6"/>
+<circle class="frontier" data-model="Muse Ember 1.1" data-effort="medium" data-x="155.7" data-y="447.2" cx="155.7" cy="447.2" r="10" fill="none" stroke="#042458" stroke-width="1.6"/>
+<circle class="frontier" data-model="Muse Ember 1.1" data-effort="high" data-x="189.4" data-y="410.6" cx="189.4" cy="410.6" r="10" fill="none" stroke="#042458" stroke-width="1.6"/>
+<circle class="frontier" data-model="Muse Ember 1.1" data-effort="xhigh" data-x="215.5" data-y="406.2" cx="215.5" cy="406.2" r="10" fill="none" stroke="#042458" stroke-width="1.6"/>
+<circle class="frontier" data-model="GPT-6.1 Terra" data-effort="xhigh" data-x="512.7" data-y="401.9" cx="512.7" cy="401.9" r="10" fill="none" stroke="#042458" stroke-width="1.6"/>
+<circle class="frontier" data-model="Sonnet 5.6" data-effort="low" data-x="518.9" data-y="352.8" cx="518.9" cy="352.8" r="10" fill="none" stroke="#042458" stroke-width="1.6"/>
+<circle class="frontier" data-model="GPT-6.2 Sol" data-effort="medium" data-x="528.8" data-y="349.4" cx="528.8" cy="349.4" r="10" fill="none" stroke="#042458" stroke-width="1.6"/>
+<circle class="frontier" data-model="Sonnet 5.6" data-effort="medium" data-x="547.8" data-y="320.0" cx="547.8" cy="320.0" r="10" fill="none" stroke="#042458" stroke-width="1.6"/>
+<circle class="frontier" data-model="GPT-6.2 Sol" data-effort="xhigh" data-x="576.9" data-y="315.9" cx="576.9" cy="315.9" r="10" fill="none" stroke="#042458" stroke-width="1.6"/>
+<circle class="frontier" data-model="Sonnet 5.6" data-effort="high" data-x="613.9" data-y="282.3" cx="613.9" cy="282.3" r="10" fill="none" stroke="#042458" stroke-width="1.6"/>
+<circle class="frontier" data-model="Opus 5.6" data-effort="low" data-x="640.0" data-y="226.3" cx="640.0" cy="226.3" r="10" fill="none" stroke="#042458" stroke-width="1.6"/>
+<circle class="frontier" data-model="Opus 5.6" data-effort="high" data-x="684.2" data-y="208.9" cx="684.2" cy="208.9" r="10" fill="none" stroke="#042458" stroke-width="1.6"/>
+<circle class="frontier" data-model="Opus 5.6" data-effort="xhigh" data-x="735.7" data-y="200.3" cx="735.7" cy="200.3" r="10" fill="none" stroke="#042458" stroke-width="1.6"/>
+<circle class="frontier" data-model="Opus 5.6" data-effort="max" data-x="884.4" data-y="181.2" cx="884.4" cy="181.2" r="10" fill="none" stroke="#042458" stroke-width="1.6"/>
+<text x="898.4" y="185.5" font-family="Baskerville,Georgia,serif" font-size="13" fill="#042458" text-anchor="start" font-weight="600" class="line-label">Opus 5.6 (3)</text>
+<line class="leader" x1="790.9" y1="232.4" x2="828.7" y2="217.8" stroke="#47577A" stroke-width="0.8"/>
+<text x="830.7" y="213.8" font-family="Baskerville,Georgia,serif" font-size="13" fill="#042458" text-anchor="start" font-weight="600" class="line-label">Sonnet 5.6 (3)</text>
+<line class="leader" x1="617.3" y1="284.7" x2="589.3" y2="284.7" stroke="#47577A" stroke-width="0.8"/>
+<text x="587.3" y="289.0" font-family="Baskerville,Georgia,serif" font-size="13" fill="#042458" text-anchor="end" font-weight="600" class="line-label">GPT-6.2 Sol (3)</text>
+<line class="leader" x1="604.6" y1="344.0" x2="496.6" y2="344.0" stroke="#47577A" stroke-width="0.8"/>
+<text x="494.6" y="348.4" font-family="Baskerville,Georgia,serif" font-size="13" fill="#042458" text-anchor="end" font-weight="600" class="line-label">GPT-6.1 Terra (2)</text>
+<text x="285.2" y="444.9" font-family="Baskerville,Georgia,serif" font-size="13" fill="#042458" text-anchor="start" font-weight="600" class="line-label">Muse Ember 1.1 (2)</text>
+<line class="leader" x1="821.6" y1="214.9" x2="800.6" y2="183.3" stroke="#47577A" stroke-width="0.8"/>
+<text x="798.6" y="179.3" font-family="Baskerville,Georgia,serif" font-size="13" fill="#042458" text-anchor="end" font-weight="400" class="line-label">GPT-6.3 Astra (3)</text>
+<text x="1039.8" y="227.4" font-family="Baskerville,Georgia,serif" font-size="13" fill="#042458" text-anchor="start" font-weight="400" class="line-label">Fable 5.2 (3)</text>
+<line class="leader" x1="834.1" y1="228.9" x2="863.1" y2="274.0" stroke="#47577A" stroke-width="0.8"/>
+<text x="865.1" y="287.0" font-family="Baskerville,Georgia,serif" font-size="13" fill="#042458" text-anchor="start" font-weight="400" class="line-label">Gemini 4 Neon (3)</text>
+<text x="888.3" y="263.0" font-family="Baskerville,Georgia,serif" font-size="13" fill="#042458" text-anchor="start" font-weight="400" class="line-label">Opus 5.5 (3)</text>
+<line class="leader" x1="812.0" y1="266.7" x2="833.0" y2="297.9" stroke="#47577A" stroke-width="0.8"/>
+<text x="835.0" y="310.9" font-family="Baskerville,Georgia,serif" font-size="13" fill="#042458" text-anchor="start" font-weight="400" class="line-label">Gemini 4 Carbon (3)</text>
+<line class="leader" x1="776.2" y1="296.8" x2="776.2" y2="350.1" stroke="#47577A" stroke-width="0.8"/>
+<text x="776.2" y="363.1" font-family="Baskerville,Georgia,serif" font-size="13" fill="#042458" text-anchor="start" font-weight="400" class="line-label">Gemini 4 Hydrogen (3)</text>
+<line class="leader" x1="672.7" y1="298.6" x2="607.2" y2="268.0" stroke="#47577A" stroke-width="0.8"/>
+<text x="605.2" y="264.0" font-family="Baskerville,Georgia,serif" font-size="13" fill="#042458" text-anchor="end" font-weight="400" class="line-label">Gemini Helium (3)</text>
+<text x="892.9" y="432.6" font-family="Baskerville,Georgia,serif" font-size="13" fill="#042458" text-anchor="start" font-weight="400" class="line-label">Grok 4.7 (3)</text>
+<line class="leader" x1="581.0" y1="437.2" x2="610.0" y2="482.2" stroke="#47577A" stroke-width="0.8"/>
+<text x="612.0" y="495.2" font-family="Baskerville,Georgia,serif" font-size="13" fill="#042458" text-anchor="start" font-weight="400" class="line-label">Haiku 5.5 (3)</text>
+<line class="leader" x1="723.2" y1="504.4" x2="767.2" y2="504.4" stroke="#47577A" stroke-width="0.8"/>
+<text x="769.2" y="508.8" font-family="Baskerville,Georgia,serif" font-size="13" fill="#042458" text-anchor="start" font-weight="400" class="line-label">Kimi K3.1 Pro (2)</text>
 </g>
 <text x="40.0" y="752.0" font-family="Baskerville,Georgia,serif" font-size="12" fill="#47577A">One line per model, joining its efforts from lowest to highest. A dash pattern tells one provider's models apart.</text>
 <text x="40.0" y="768.0" font-family="Baskerville,Georgia,serif" font-size="12" fill="#47577A">Colored lines are the models this page routes; gray dotted lines are the rest. Bold names have at least one setting on the frontier.</text>
-<text x="40.0" y="784.0" font-family="Baskerville,Georgia,serif" font-size="12" fill="#47577A">The number beside a name counts the suites that scored it at any effort, of 3. Superseded releases are left out. Data read 2026-12-13.</text>
-<text x="40.0" y="800.0" font-family="Baskerville,Georgia,serif" font-size="12" fill="#47577A">Suites: FrontierCode 2.0, AA Index without coding v5.0.2, CursorBench 4.1.</text>
+<text x="40.0" y="784.0" font-family="Baskerville,Georgia,serif" font-size="12" fill="#47577A">The number beside a name counts the suites that scored it at any effort, of 3. Superseded releases are left out. Data read 2026-12-21.</text>
+<text x="40.0" y="800.0" font-family="Baskerville,Georgia,serif" font-size="12" fill="#47577A">Suites: FrontierCode 2.0, AA Index without coding v5.1, CursorBench 4.1.</text>
 </svg>

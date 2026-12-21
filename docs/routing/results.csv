@@ -5876,3 +5876,1082 @@ The Slop Index,v8-2026-12-13,Solar Pro 4,none,56.95,,,,2026-12-13,https://theslo
 The Slop Index,v8-2026-12-13,Sonnet 5,none,60.75,,,,2026-12-13,https://theslopindex.com/leaderboard
 The Slop Index,v8-2026-12-13,Sonnet 5.5,none,46.50,,,,2026-12-13,https://theslopindex.com/leaderboard
 The Slop Index,v8-2026-12-13,Step-5,none,67.35,,,,2026-12-13,https://theslopindex.com/leaderboard
+FrontierCode,2.0,Beam 1.0,minimal,0.00,0.00,0.059,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Beam 1.0,low,0.00,0.00,0.142,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Beam 1.0,medium,0.83,1.01,0.315,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Beam 1.0,high,1.99,2.27,0.612,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Beam 1.0,xhigh,2.69,3.03,1.126,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Beam 1.0,max,3.41,3.79,1.299,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,DeepSeek V4.1 Flash 1017,low,17.32,19.70,0.206,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,DeepSeek V4.1 Flash 1017,high,19.78,22.39,0.274,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,DeepSeek V4.1 Flash 1017,max,20.19,22.98,0.384,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Fable 5.1,low,21.21,23.64,3.007,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Fable 5.1,medium,22.25,24.70,3.891,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Fable 5.1,high,26.58,29.55,5.386,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Fable 5.1,xhigh,34.03,37.58,8.68,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Fable 5.1,max,32.98,36.36,11.457,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Fable 5.2,low,35.26,38.64,2.623,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Fable 5.2,medium,38.78,42.42,3.103,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Fable 5.2,high,46.24,50.45,8.402,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Fable 5.2,xhigh,50.18,54.70,17.734,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Fable 5.2,max,48.23,52.73,55.868,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,GLM 5.3,low,14.36,16.16,3.189,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,GLM 5.3,high,18.02,20.20,5.181,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,GLM 5.3,max,20.15,22.73,7.516,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,GLM 5.3 Flash,low,8.01,9.09,0.43,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,GLM 5.3 Flash,high,12.86,14.65,0.584,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,GLM 5.3 Flash,max,14.95,16.73,0.792,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,GPT-5.5,low,7.32,8.33,1.9753,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,GPT-5.5,medium,14.65,16.36,2.9515,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,GPT-5.5,high,19.67,22.12,3.8021,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,GPT-5.5,xhigh,23.62,26.36,5.2771,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,GPT-5.6 Sol,low,12.91,14.55,1.451,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,GPT-5.6 Sol,medium,20.02,22.58,2.36,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,GPT-5.6 Sol,high,24.85,27.88,3.166,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,GPT-5.6 Sol,xhigh,25.02,27.88,3.83,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,GPT-5.6 Sol,max,28.89,32.27,5.503,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,GPT-6 Astra,low,31.11,34.24,2.437,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,GPT-6 Astra,medium,37.29,40.76,3.493,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,GPT-6 Astra,high,38.83,41.97,4.277,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,GPT-6 Astra,xhigh,41.69,45.15,4.539,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,GPT-6 Astra,max,44.02,47.58,6.676,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,GPT-6 Luna,low,4.05,4.55,0.023,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,GPT-6 Luna,medium,16.12,17.88,0.092,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,GPT-6 Luna,high,16.50,18.48,0.115,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,GPT-6 Luna,xhigh,18.44,20.45,0.132,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,GPT-6 Luna,max,22.74,25.15,0.174,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,GPT-6 Sol,low,10.49,11.67,0.4164,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,GPT-6 Sol,medium,22.05,24.55,0.8225,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,GPT-6 Sol,high,23.34,25.91,1.0714,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,GPT-6 Sol,xhigh,30.45,33.64,1.4432,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,GPT-6 Sol,max,34.91,38.33,2.3547,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,GPT-6.1 Sol,low,25.74,28.48,0.341,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,GPT-6.1 Sol,medium,30.27,33.03,0.492,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,GPT-6.1 Sol,high,35.09,38.33,0.647,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,GPT-6.1 Sol,xhigh,33.03,36.06,0.695,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,GPT-6.1 Sol,max,39.65,43.03,1.029,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,GPT-6.2 Astra,low,38.07,42.17,1.415,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,GPT-6.2 Astra,medium,42.20,46.47,2.469,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,GPT-6.2 Astra,high,43.56,47.73,3.952,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,GPT-6.2 Astra,xhigh,44.12,48.49,4.289,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,GPT-6.2 Astra,max,44.19,48.23,5.966,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,GPT-6.2 Sol,low,33.14,36.62,0.402,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,GPT-6.2 Sol,medium,38.29,42.17,0.685,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,GPT-6.2 Sol,high,39.72,43.94,0.876,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,GPT-6.2 Sol,xhigh,39.78,43.94,0.98,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,GPT-6.2 Sol,max,43.76,48.23,1.287,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,GPT-6.3 Astra,low,18.29,20.64,0.74,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,GPT-6.3 Astra,medium,35.30,39.05,1.34,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,GPT-6.3 Astra,high,39.34,43.45,2.22,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,GPT-6.3 Astra,xhigh,43.90,47.99,2.89,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,GPT-6.3 Astra,max,44.12,48.38,4.56,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Gemini 4 Argon,low,22.41,24.85,3.977,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Gemini 4 Argon,medium,24.43,27.12,5.688,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Gemini 4 Argon,high,27.63,30.61,6.514,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Gemini 4 Carbon,low,31.53,34.60,7.723,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Gemini 4 Carbon,medium,40.90,45.20,4.486,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Gemini 4 Carbon,high,42.62,46.92,5.057,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Gemini 4 Hydrogen,low,10.52,11.87,0.353,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Gemini 4 Hydrogen,medium,28.21,31.57,0.901,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Gemini 4 Hydrogen,high,38.23,42.17,2.404,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Gemini 4 Hydrogen,xhigh,38.87,43.18,4.953,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Gemini 4 Neon,low,27.41,30.56,0.959,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Gemini 4 Neon,medium,38.16,42.17,2.174,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Gemini 4 Neon,high,46.24,50.76,4.382,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Gemini 4 Neon,xhigh,44.83,49.24,7.666,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Gemini Helium,low,7.91,8.94,0.274,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Gemini Helium,medium,22.27,24.85,0.625,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Gemini Helium,high,32.89,36.36,1.113,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Gemini Helium,xhigh,36.96,40.91,1.242,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Grok 4.7,low,21.06,23.64,3.873,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Grok 4.7,medium,26.07,29.39,8.028,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Grok 4.7,high,26.54,29.70,11.094,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Grok 4.7,xhigh,28.90,32.27,14.36,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Haiku 5.5,low,10.59,11.82,0.065,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Haiku 5.5,medium,14.05,15.76,0.097,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Haiku 5.5,high,19.27,21.52,0.139,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Haiku 5.5,xhigh,22.92,25.45,0.226,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Haiku 5.5,max,28.93,31.86,0.366,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Inkling 2 Small,none,17.43,19.44,0.439,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Inkling 2 Small,low,15.57,17.68,0.286,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Inkling 2 Small,medium,19.13,21.46,0.417,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Inkling 2 Small,high,22.27,25.00,0.562,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Inkling 2 Small,xhigh,20.68,23.23,0.615,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Inkling 2 Small,max,22.57,25.51,0.584,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Inkling Small,high,1.78,2.04,1.366,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Inkling Small,max,3.96,4.55,3.684,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Kimi K3,low,11.32,12.63,2.977,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Kimi K3,high,18.85,21.09,4.475,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Kimi K3,max,18.43,20.71,5.456,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Kimi K3.1 Pro,low,12.86,14.14,1.877,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Kimi K3.1 Pro,high,17.51,19.44,2.358,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Kimi K3.1 Pro,max,19.89,21.97,3.033,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Mistral Large 4,low,9.50,10.61,0.669,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Mistral Large 4,medium,8.78,9.85,1.031,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Mistral Large 4,high,19.65,21.97,1.549,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Muse Spark Open,low,0.42,0.51,0.593,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Muse Spark Open,medium,1.63,1.77,1.865,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Muse Spark Open,high,4.15,4.55,6.78,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Muse Spark Open,xhigh,6.46,7.32,9.157,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Muse Wonder 1.0,low,21.60,24.55,1.843,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Muse Wonder 1.0,medium,23.92,26.97,2.534,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Muse Wonder 1.0,high,24.92,28.18,3.143,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Muse Wonder 1.0,xhigh,25.32,28.79,3.793,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Opus 4.8,low,9.79,10.91,4.195,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Opus 4.8,medium,11.26,12.58,5.588,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Opus 4.8,high,11.10,12.42,6.316,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Opus 4.8,xhigh,14.87,16.67,9.133,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Opus 4.8,max,15.32,17.12,12.129,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Opus 5,low,19.32,21.67,3.276,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Opus 5,medium,24.56,27.58,5.217,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Opus 5,high,28.13,31.36,8.361,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Opus 5,xhigh,27.38,30.45,11.093,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Opus 5,max,27.20,30.45,12.997,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Opus 5.5,low,14.85,16.52,0.746,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Opus 5.5,medium,31.43,34.55,1.699,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Opus 5.5,high,36.27,39.85,2.423,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Opus 5.5,xhigh,44.72,48.79,5.184,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Opus 5.5,max,47.34,51.82,12.821,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Opus 5.6,low,56.21,61.06,1.277,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Opus 5.6,medium,55.99,61.06,1.348,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Opus 5.6,high,55.74,60.91,1.822,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Opus 5.6,xhigh,57.60,62.27,3.116,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Opus 5.6,max,56.04,61.06,12.682,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,SWE-1.6,none,1.34,1.52,1.3592,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,SWE-1.7,none,15.51,17.56,3.5209,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,SWE-2,medium,16.20,18.33,0.442,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,SWE-2,high,24.07,27.12,0.958,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,SWE-2,max,23.99,26.97,1.261,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,SWE-2 Flash,low,23.17,25.76,0.203,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,SWE-2 Flash,max,24.00,27.27,0.2024,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,SWE-2.1,low,16.70,18.69,0.39,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,SWE-2.1,medium,26.10,29.04,0.77,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,SWE-2.1,high,30.50,33.84,1.18,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,SWE-2.1,xhigh,37.40,41.16,2.38,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,SWE-2.1,max,41.30,45.45,4.44,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Sonnet 5.5,low,9.66,10.91,0.369,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Sonnet 5.5,medium,14.96,16.67,0.482,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Sonnet 5.5,high,22.95,25.45,1.066,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Sonnet 5.5,xhigh,36.50,40.00,3.315,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Sonnet 5.5,max,42.24,46.36,19.941,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Sonnet 5.6,low,42.12,46.21,0.477,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Sonnet 5.6,medium,46.60,50.76,0.59,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Sonnet 5.6,high,49.49,53.79,0.96,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Sonnet 5.6,xhigh,52.06,56.52,1.608,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+FrontierCode,2.0,Sonnet 5.6,max,52.01,56.59,3.791,,2026-12-21,https://cognition.com/data/frontier-code-2.0/data.json
+CursorBench,4.1,Fable 5.2,low,53.40,,4.26,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Fable 5.2,medium,54.20,,5.01,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Fable 5.2,high,56.50,,10.51,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Fable 5.2,xhigh,58.80,,17.84,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Fable 5.2,max,61.30,,48.11,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,GPT-5.6 Sol,low,23.00,,0.98,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,GPT-5.6 Sol,medium,28.70,,1.97,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,GPT-5.6 Sol,high,33.20,,3,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,GPT-5.6 Sol,xhigh,37.40,,4.32,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,GPT-5.6 Sol,max,40.90,,7.6,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,GPT-6 Luna,none,12.10,,0.1,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,GPT-6 Luna,low,15.60,,0.02,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,GPT-6 Luna,medium,25.50,,0.07,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,GPT-6 Luna,high,28.90,,0.1,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,GPT-6 Luna,xhigh,31.00,,0.11,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,GPT-6 Luna,max,32.80,,0.15,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,GPT-6.1 Sol,low,36.70,,0.43,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,GPT-6.1 Sol,medium,41.40,,0.69,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,GPT-6.1 Sol,high,41.60,,0.82,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,GPT-6.1 Sol,xhigh,42.10,,0.86,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,GPT-6.1 Sol,max,45.20,,1.13,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,GPT-6.1 Terra,none,32.50,,0.39,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,GPT-6.1 Terra,low,34.90,,0.17,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,GPT-6.1 Terra,medium,43.60,,0.37,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,GPT-6.1 Terra,high,46.70,,0.55,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,GPT-6.1 Terra,xhigh,49.40,,0.78,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,GPT-6.1 Terra,max,54.60,,1.56,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,GPT-6.2 Astra,low,45.70,,1.57,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,GPT-6.2 Astra,medium,58.80,,3.17,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,GPT-6.2 Astra,high,62.80,,5.36,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,GPT-6.2 Astra,xhigh,63.10,,6.44,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,GPT-6.2 Astra,max,65.20,,8.12,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,GPT-6.2 Sol,low,38.40,,0.36,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,GPT-6.2 Sol,medium,50.50,,0.79,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,GPT-6.2 Sol,high,53.00,,1.06,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,GPT-6.2 Sol,xhigh,53.80,,1.23,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,GPT-6.2 Sol,max,57.30,,1.67,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,GPT-6.3 Astra,low,44.50,,0.71,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,GPT-6.3 Astra,medium,56.50,,1.86,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,GPT-6.3 Astra,high,62.10,,4.27,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,GPT-6.3 Astra,xhigh,64.40,,6.49,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,GPT-6.3 Astra,max,67.70,,11.36,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Gemini 4 Argon,low,47.90,,7.96,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Gemini 4 Argon,medium,55.80,,7.64,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Gemini 4 Argon,high,56.50,,9.14,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Gemini 4 Carbon,low,55.00,,8.64,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Gemini 4 Carbon,medium,60.40,,7.22,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Gemini 4 Carbon,high,61.50,,8.52,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Gemini 4 Hydrogen,low,23.90,,0.28,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Gemini 4 Hydrogen,medium,46.40,,1.28,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Gemini 4 Hydrogen,high,57.30,,4.57,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Gemini 4 Hydrogen,xhigh,61.40,,8.09,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Gemini 4 Neon,low,45.50,,1.26,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Gemini 4 Neon,medium,57.70,,3.07,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Gemini 4 Neon,high,63.70,,6.54,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Gemini 4 Neon,xhigh,65.40,,10.67,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Gemini Helium,minimal,25.40,,0.17,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Gemini Helium,low,29.00,,0.21,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Gemini Helium,medium,45.30,,0.78,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Gemini Helium,high,54.70,,2.04,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Gemini Helium,xhigh,57.40,,2.01,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Grok 4.6,low,33.10,,1.76,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Grok 4.6,medium,38.90,,2.59,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Grok 4.6,high,41.30,,4.28,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Grok 4.6,xhigh,44.30,,5.26,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Grok 4.7,low,31.50,,2.73,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Grok 4.7,medium,42.50,,5.52,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Grok 4.7,high,46.00,,6.88,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Grok 4.7,xhigh,48.60,,10.19,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Haiku 5.5,low,27.80,,0.08,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Haiku 5.5,medium,34.20,,0.17,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Haiku 5.5,high,37.50,,0.31,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Haiku 5.5,xhigh,45.20,,0.56,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Haiku 5.5,max,48.40,,1.14,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Muse Ember 1.1,low,38.60,,0.02,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Muse Ember 1.1,medium,42.50,,0.03,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Muse Ember 1.1,high,45.80,,0.04,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Muse Ember 1.1,xhigh,46.20,,0.05,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Muse Ember 1.1,max,47.10,,0.06,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Muse Spark 1.3,minimal,21.30,,0.69,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Muse Spark 1.3,low,27.50,,1.13,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Muse Spark 1.3,medium,31.30,,1.75,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Muse Spark 1.3,high,32.10,,1.97,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Muse Spark 1.3,xhigh,34.60,,2.33,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Muse Spark 1.3,max,41.90,,2.89,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Opus 5.5,low,42.70,,1.43,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Opus 5.5,medium,50.00,,2.85,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Opus 5.5,high,54.50,,3.87,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Opus 5.5,xhigh,56.70,,6.54,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Opus 5.5,max,58.10,,11.88,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Opus 5.6,low,58.90,,2.27,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Opus 5.6,medium,58.60,,2.56,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Opus 5.6,high,61.00,,3.25,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Opus 5.6,xhigh,60.90,,4.62,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Opus 5.6,max,63.90,,15.62,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Sonnet 5.5,low,31.80,,0.44,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Sonnet 5.5,medium,34.30,,0.63,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Sonnet 5.5,high,43.80,,1.41,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Sonnet 5.5,xhigh,49.90,,3.13,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Sonnet 5.5,max,54.40,,8.63,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Sonnet 5.6,low,48.50,,0.72,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Sonnet 5.6,medium,51.10,,0.92,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Sonnet 5.6,high,53.70,,1.57,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Sonnet 5.6,xhigh,57.00,,2.57,,2026-12-21,https://cursor.com/cursorbench
+CursorBench,4.1,Sonnet 5.6,max,58.90,,6.24,,2026-12-21,https://cursor.com/cursorbench
+AA Index without coding,v5.1,Amazon Ergo,none,34.16,,1.99725,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Beam 1.0,none,19.11,,0.494282,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Command A+,none,7.81,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,DeepSeek V4.1 Flash 1214,high,35.07,,1.015277,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,DeepSeek V4.1 Flash 1214,max,37.47,,1.040546,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,ERNIE 5.5 Flash Preview,none,29.99,,1.20521,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Fable 5.2,low,52.56,,3.984786,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Fable 5.2,medium,55.85,,4.91139,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Fable 5.2,high,59.57,,10.947843,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Fable 5.2,xhigh,60.91,,17.288883,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Fable 5.2,max,64.19,,30.619364,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,GLM-5.3-Flash,max,26.71,,0.869823,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,GLM-5.4,low,27.65,,3.781873,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,GLM-5.4,max,37.72,,7.412075,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,GPT-6 Luna,low,11.46,,0.004253,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,GPT-6 Luna,medium,18.81,,0.04814,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,GPT-6 Luna,high,20.64,,0.105248,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,GPT-6 Luna,xhigh,22.67,,0.154004,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,GPT-6 Luna,max,25.80,,0.27351,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,GPT-6 Luna (Non-reasoning),none,11.48,,0.178858,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,GPT-6.1 Terra,low,26.45,,0.068817,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,GPT-6.1 Terra,medium,33.78,,0.183308,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,GPT-6.1 Terra,high,37.36,,0.279378,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,GPT-6.1 Terra,xhigh,41.19,,0.410605,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,GPT-6.1 Terra,max,46.69,,0.986603,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,GPT-6.1 Terra (Non-reasoning),none,27.44,,0.223614,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,GPT-6.2 Sol,low,36.56,,0.202106,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,GPT-6.2 Sol,medium,48.44,,0.449635,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,GPT-6.2 Sol,high,52.29,,0.63011,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,GPT-6.2 Sol,xhigh,53.17,,0.692013,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,GPT-6.2 Sol,max,54.86,,1.090773,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,GPT-6.3 Astra,low,40.39,,0.387408,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,GPT-6.3 Astra,medium,54.54,,1.201428,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,GPT-6.3 Astra,high,59.31,,2.35884,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,GPT-6.3 Astra,xhigh,60.75,,3.325773,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,GPT-6.3 Astra,max,63.45,,8.489693,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Gemini 4 Carbon,low,52.75,,6.901917,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Gemini 4 Carbon,medium,55.09,,6.844393,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Gemini 4 Carbon,high,56.56,,7.989038,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Gemini 4 Hydrogen,low,26.64,,0.337921,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Gemini 4 Hydrogen,medium,37.90,,0.800124,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Gemini 4 Hydrogen,high,47.62,,1.997977,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Gemini 4 Hydrogen,xhigh,51.44,,3.427467,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Gemini 4 Neon,low,41.96,,0.911483,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Gemini 4 Neon,medium,52.62,,2.031062,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Gemini 4 Neon,high,58.64,,4.213202,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Gemini 4 Neon,xhigh,61.24,,7.405496,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Gemini Helium,minimal,25.68,,0.14171,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Gemini Helium,low,30.29,,0.198288,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Gemini Helium,medium,43.23,,0.774493,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Gemini Helium,high,51.26,,2.133483,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Gemini Helium,xhigh,56.77,,3.890245,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Grok 4.7,low,30.57,,3.902577,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Grok 4.7,high,35.60,,10.535496,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Grok 4.7,xhigh,36.33,,13.055932,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Haiku 5.5,low,19.60,,0.172553,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Haiku 5.5,medium,24.23,,0.467789,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Haiku 5.5,high,27.35,,0.818501,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Haiku 5.5,xhigh,31.78,,1.279148,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Haiku 5.5,max,33.97,,2.218503,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Inkling 2 Mini,none,21.58,,0.624264,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Inkling 2 Small,none,30.13,,1.247947,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Kimi K3.1 Pro,none,43.23,,4.946903,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Ling 3.2 Flash,none,31.10,,1.088952,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,MiMo-V2.6-Pro,none,27.06,,0.320831,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,MiniMax-M4,low,38.10,,1.541763,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,MiniMax-M4,max,42.89,,1.71638,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Mistral 5 Flash,max,37.98,,1.047777,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Mistral 5 Nano,max,34.36,,0.591275,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Mistral Large 4,high,26.25,,2.864655,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Muse Ember 1.1,max,36.30,,0.08636,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Muse Glimmer 1.5,xhigh,31.38,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Muse Wonder,high,37.74,,5.258815,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Muse Wonder,max,40.46,,7.79793,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Muse Wonder Full,max,47.03,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Nemotron 3.5 Super VL,none,15.46,,0.808742,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,North Mini Code,none,4.32,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Opus 5.5,low,35.01,,1.096149,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Opus 5.5,medium,45.92,,2.940356,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Opus 5.5,high,48.86,,4.279826,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Opus 5.5,xhigh,54.64,,7.315922,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Opus 5.5,max,56.25,,11.701888,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Opus 5.6,low,58.79,,1.449153,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Opus 5.6,medium,59.14,,1.628924,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Opus 5.6,high,61.93,,2.198588,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Opus 5.6,xhigh,62.84,,3.388168,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Opus 5.6,max,66.49,,11.102163,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Qwen4 35B A3B,xhigh,25.85,,0.700251,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Qwen4 35B A3B (Non-reasoning),none,17.14,,0.927669,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Qwen4 Max,none,40.70,,3.649165,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Solar Mini 4.5,none,25.37,,1.053958,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Sonnet 5.5,low,26.67,,0.616668,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Sonnet 5.5,medium,30.93,,0.979834,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Sonnet 5.5,high,39.26,,2.195883,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Sonnet 5.5,xhigh,47.19,,5.264792,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Sonnet 5.5,max,52.20,,12.33321,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Sonnet 5.6,low,46.19,,0.548857,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Sonnet 5.6,medium,48.84,,0.728146,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Sonnet 5.6,high,54.25,,1.426153,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Sonnet 5.6,xhigh,58.09,,2.942223,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Sonnet 5.6,max,60.73,,8.469775,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Step 5,none,37.66,,1.871912,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,SubQ Savant 1.5,none,37.38,,0.991329,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Tencent Hy4,none,31.66,,1.089068,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Tencent Hy4 Flash,none,23.39,,0.063257,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Amazon Ergo,none,77.37,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Beam 1.0,none,59.00,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Command A+,none,86.14,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,DeepSeek V4.1 Flash 1214,high,40.27,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,DeepSeek V4.1 Flash 1214,max,35.82,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,ERNIE 5.5 Flash Preview,none,57.20,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Fable 5.2,low,43.60,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Fable 5.2,medium,41.53,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Fable 5.2,high,42.02,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Fable 5.2,xhigh,39.61,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Fable 5.2,max,40.73,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,GLM-5.3-Flash,max,61.65,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,GLM-5.4,low,46.07,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,GLM-5.4,max,88.06,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,GPT-6 Luna,low,15.18,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,GPT-6 Luna,medium,14.74,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,GPT-6 Luna,high,15.08,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,GPT-6 Luna,xhigh,16.02,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,GPT-6 Luna,max,20.65,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,GPT-6 Luna (Non-reasoning),none,20.03,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,GPT-6.1 Terra,low,58.42,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,GPT-6.1 Terra,medium,60.37,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,GPT-6.1 Terra,high,63.02,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,GPT-6.1 Terra,xhigh,63.25,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,GPT-6.1 Terra,max,65.50,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,GPT-6.1 Terra (Non-reasoning),none,22.89,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,GPT-6.2 Sol,low,34.17,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,GPT-6.2 Sol,medium,38.86,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,GPT-6.2 Sol,high,40.02,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,GPT-6.2 Sol,xhigh,43.77,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,GPT-6.2 Sol,max,44.57,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,GPT-6.3 Astra,low,48.79,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,GPT-6.3 Astra,medium,49.96,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,GPT-6.3 Astra,high,47.04,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,GPT-6.3 Astra,xhigh,41.82,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,GPT-6.3 Astra,max,36.00,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Gemini 4 Carbon,low,80.24,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Gemini 4 Carbon,medium,95.76,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Gemini 4 Carbon,high,88.58,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Gemini 4 Hydrogen,low,81.15,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Gemini 4 Hydrogen,medium,87.55,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Gemini 4 Hydrogen,high,91.32,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Gemini 4 Hydrogen,xhigh,91.52,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Gemini 4 Neon,low,81.25,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Gemini 4 Neon,medium,83.76,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Gemini 4 Neon,high,86.12,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Gemini 4 Neon,xhigh,85.58,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Gemini Helium,minimal,40.83,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Gemini Helium,low,70.33,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Gemini Helium,medium,80.13,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Gemini Helium,high,84.19,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Gemini Helium,xhigh,81.92,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Grok 4.7,low,66.22,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Grok 4.7,high,79.79,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Grok 4.7,xhigh,79.99,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Haiku 5.5,low,59.50,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Haiku 5.5,medium,59.62,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Haiku 5.5,high,61.08,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Haiku 5.5,xhigh,60.85,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Haiku 5.5,max,65.77,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Inkling 2 Mini,none,63.38,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Inkling 2 Small,none,73.33,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Kimi K3.1 Pro,none,62.66,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Ling 3.2 Flash,none,65.35,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,MiMo-V2.6-Pro,none,39.78,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,MiniMax-M4,low,33.13,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,MiniMax-M4,max,58.39,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Mistral 5 Flash,max,54.90,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Mistral 5 Nano,max,82.37,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Mistral Large 4,high,71.80,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Muse Ember 1.1,max,75.83,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Muse Glimmer 1.5,xhigh,66.08,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Muse Wonder,high,77.83,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Muse Wonder,max,79.13,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Muse Wonder Full,max,82.44,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Nemotron 3.5 Super VL,none,69.51,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,North Mini Code,none,16.50,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Opus 5.5,low,33.73,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Opus 5.5,medium,33.15,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Opus 5.5,high,36.11,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Opus 5.5,xhigh,35.01,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Opus 5.5,max,49.66,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Opus 5.6,low,63.74,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Opus 5.6,medium,64.77,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Opus 5.6,high,65.29,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Opus 5.6,xhigh,63.88,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Opus 5.6,max,69.05,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Qwen4 35B A3B,xhigh,79.56,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Qwen4 35B A3B (Non-reasoning),none,49.42,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Qwen4 Max,none,71.58,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Solar Mini 4.5,none,79.91,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Sonnet 5.5,low,52.35,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Sonnet 5.5,medium,49.97,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Sonnet 5.5,high,36.38,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Sonnet 5.5,xhigh,38.29,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Sonnet 5.5,max,56.73,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Sonnet 5.6,low,58.25,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Sonnet 5.6,medium,57.32,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Sonnet 5.6,high,60.82,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Sonnet 5.6,xhigh,61.09,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Sonnet 5.6,max,65.38,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Step 5,none,63.90,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,SubQ Savant 1.5,none,36.25,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Tencent Hy4,none,10.93,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Tencent Hy4 Flash,none,7.61,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA-Briefcase,v1.1,4.5 Haiku (Reasoning),none,622.14,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,4.5 Sonnet (Reasoning),none,718.99,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,A.X-K2,none,743.66,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Agnes 2.5 Pro Beta,none,1071.94,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Agnes 2.5 Pro Theta,none,1495.96,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Amazon Ergo,none,1628.18,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Apodex 1.1,none,1014.18,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Beam 1.0,none,976.20,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Beam 2.0 (Pre-RL Checkpoint),none,1593.53,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Celeris-1,none,161.30,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Command A+,none,364.36,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,DeepSeek R1 (Jan '25),none,137.31,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,DeepSeek V3 (Dec '24),none,85.92,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,DeepSeek V3 0324,none,79.12,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,DeepSeek V3.1 Terminus (Reasoning),none,466.76,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,DeepSeek V4 Flash 0420,high,1040.15,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,DeepSeek V4 Flash 0420,max,838.15,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,DeepSeek V4 Flash 0731,max,1251.50,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,DeepSeek V4 Flash Vision,max,1414.29,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,DeepSeek V4 Pro 0424,max,922.61,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,DeepSeek V4 Pro 0813,high,1146.18,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,DeepSeek V4 Pro 0813,max,1250.32,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,DeepSeek V4 Pro 0813 (Non-reasoning),none,931.18,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,DeepSeek V4.1 Flash (Non-reasoning),none,1116.75,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,DeepSeek V4.1 Flash 1017,high,1409.23,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,DeepSeek V4.1 Flash 1017,max,1570.42,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,DeepSeek V4.1 Flash 1017 (Non-reasoning),none,1427.16,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,DeepSeek V4.1 Flash 1214,high,1622.11,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,DeepSeek V4.1 Flash 1214,max,1633.84,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Devstral 2,none,492.43,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Devstral Small 2,none,503.69,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,ERNIE 5.5 Flash Preview,none,1471.85,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Fable 5,max,1531.50,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Fable 5.1,low,1475.30,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Fable 5.1,medium,1519.99,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Fable 5.1,high,1573.79,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Fable 5.1,xhigh,1644.27,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Fable 5.1,max,1663.91,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Fable 5.2,low,1559.11,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Fable 5.2,medium,1617.37,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Fable 5.2,high,1672.33,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Fable 5.2,xhigh,1730.73,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Fable 5.2,max,1775.10,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GLM-5.1 (Reasoning),none,964.49,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GLM-5.2,max,1224.11,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GLM-5.3,low,1187.70,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GLM-5.3,max,1493.54,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GLM-5.3-Flash,max,1445.60,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GLM-5.4,low,1481.73,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GLM-5.4,high,1619.70,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GLM-5.4,max,1652.80,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-5 mini,high,437.97,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-5.3 Codex,xhigh,869.91,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-5.4 mini,xhigh,724.89,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-5.4 nano,xhigh,681.77,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-5.5,medium,1000.00,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-5.5,high,1086.07,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-5.5,xhigh,1134.40,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-5.5 Instant (June 2026),none,1085.32,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-5.6 Luna,low,743.78,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-5.6 Luna,medium,934.41,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-5.6 Luna,high,1168.74,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-5.6 Luna,xhigh,1264.00,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-5.6 Luna,max,1336.30,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-5.6 Luna (Non-reasoning),none,710.23,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-5.6 Sol,low,1044.01,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-5.6 Sol,medium,1238.32,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-5.6 Sol,high,1366.07,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-5.6 Sol,xhigh,1434.81,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-5.6 Sol,max,1474.65,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-5.6 Sol (Non-reasoning),none,1006.28,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-5.6 Terra,low,1013.51,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-5.6 Terra,medium,1039.48,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-5.6 Terra,high,1200.25,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-5.6 Terra,xhigh,1327.72,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-5.6 Terra,max,1331.28,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-5.6 Terra (Non-reasoning),none,946.41,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-6 Astra,low,1254.89,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-6 Astra,medium,1459.76,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-6 Astra,high,1502.94,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-6 Astra,xhigh,1542.02,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-6 Astra,max,1567.46,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-6 Luna,low,744.16,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-6 Luna,medium,1095.74,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-6 Luna,high,1182.57,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-6 Luna,xhigh,1232.81,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-6 Luna,max,1334.86,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-6 Luna (Non-reasoning),none,906.25,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-6 Sol,low,884.79,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-6 Sol,medium,1147.68,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-6 Sol,high,1264.51,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-6 Sol,xhigh,1355.72,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-6 Sol,max,1468.68,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-6 Sol (Non-reasoning),none,1104.85,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-6.1 Sol,low,1114.59,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-6.1 Sol,medium,1359.69,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-6.1 Sol,high,1469.02,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-6.1 Sol,xhigh,1504.50,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-6.1 Sol,max,1554.99,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-6.1 Terra,low,1031.57,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-6.1 Terra,medium,1193.21,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-6.1 Terra,high,1264.33,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-6.1 Terra,xhigh,1331.84,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-6.1 Terra,max,1396.21,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-6.1 Terra (Non-reasoning),none,1222.92,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-6.2 Astra,low,1038.49,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-6.2 Astra,medium,1405.63,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-6.2 Astra,high,1562.70,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-6.2 Astra,xhigh,1589.04,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-6.2 Astra,max,1637.72,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-6.2 Sol,low,1229.93,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-6.2 Sol,medium,1492.06,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-6.2 Sol,high,1536.08,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-6.2 Sol,xhigh,1570.63,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-6.2 Sol,max,1606.75,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-6.3 Astra,low,1168.33,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-6.3 Astra,medium,1485.98,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-6.3 Astra,high,1644.31,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-6.3 Astra,xhigh,1689.20,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-6.3 Astra,max,1749.72,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,GPT-6.3 Astra (Persistent),none,1735.50,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Gemini 2.5 Pro,none,313.24,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Gemini 3.1 Flash-Lite,none,216.67,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Gemini 3.1 Pro Preview,none,465.51,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Gemini 3.5 Flash,medium,881.67,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Gemini 3.5 Flash,high,880.18,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Gemini 3.5 Flash-Lite,none,658.95,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Gemini 3.6 Flash,high,958.59,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Gemini 3.7 Flash,high,1114.64,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Gemini 3.8 Flash,low,1064.40,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Gemini 3.8 Flash,medium,1183.38,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Gemini 3.8 Flash,high,1205.14,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Gemini 4 Argon,medium,1463.59,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Gemini 4 Argon,high,1481.06,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Gemini 4 Carbon,low,1567.14,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Gemini 4 Carbon,medium,1601.74,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Gemini 4 Carbon,high,1610.63,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Gemini 4 Hydrogen,low,947.16,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Gemini 4 Hydrogen,medium,1294.97,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Gemini 4 Hydrogen,high,1495.86,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Gemini 4 Hydrogen,xhigh,1562.77,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Gemini 4 Neon,low,1291.70,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Gemini 4 Neon,medium,1517.27,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Gemini 4 Neon,high,1626.81,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Gemini 4 Neon,xhigh,1692.36,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Gemini Helium,minimal,1132.87,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Gemini Helium,low,1197.40,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Gemini Helium,medium,1518.12,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Gemini Helium,high,1652.50,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Gemini Helium,xhigh,1752.80,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Gemma 4 12B (Reasoning),none,260.71,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Gemma 4 26B A4B (Reasoning),none,326.54,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Gemma 4 31B (Reasoning),none,378.14,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Gemma 4 E4B (Reasoning),none,0.00,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Granite 4.2 30B,none,404.80,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Granite 4.2 3B,none,107.19,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Granite 4.2 8B,none,318.91,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Grok 4.3,high,767.73,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Grok 4.3 (Non-reasoning),none,727.36,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Grok 4.5,high,1275.21,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Grok 4.6,low,1282.65,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Grok 4.6,medium,1473.26,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Grok 4.6,high,1521.32,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Grok 4.6,xhigh,1535.17,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Grok 4.7,low,1489.16,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Grok 4.7,high,1624.52,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Grok 4.7,xhigh,1629.40,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Haiku 5.5,low,1109.43,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Haiku 5.5,medium,1361.06,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Haiku 5.5,high,1434.22,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Haiku 5.5,xhigh,1516.13,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Haiku 5.5,max,1567.27,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Hy3,none,949.11,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,HyperNova 60B 2605,high,241.60,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Inkling,high,821.73,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Inkling,xhigh,834.60,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Inkling 2 Mini,none,1263.39,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Inkling 2 Small,none,1526.86,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Inkling Small,none,913.62,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Inkling Small,high,772.35,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,JT-4.1 Flash 236B A21B,none,1130.76,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,JT-4.1 Flash 236B A21B 0709 (Reasoning),none,1092.93,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,JoyAI-VL-Preview,none,1459.62,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,K-EXAONE 2.0,none,657.18,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,K2 Horizon 0.9B,none,0.00,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,K2 Horizon 3.7B,none,797.16,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,K2 Horizon 32B,none,1173.55,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,K2 Horizon 375B A23B,none,1288.83,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,K2 Horizon 7B,none,1012.90,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,K2 Horizon MoVA 36B A4B,none,1162.38,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,K2 Think V2,none,15.84,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,KAT-Coder-Pro V1,none,609.23,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Kimi K2.6 (Reasoning),none,823.92,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Kimi K2.7 Code,none,858.54,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Kimi K3,low,984.28,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Kimi K3,max,1493.38,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Kimi K3.1 Pro,none,1663.20,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,LFM3-1.7B,none,232.39,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,LFM3-VL-2B,none,0.00,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Ling 3.0 Flash,none,802.46,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Ling 3.0 Tiny,none,482.95,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Ling 3.1 Flash,none,1390.49,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Ling 3.1 Flash 1019,none,1511.80,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Ling 3.2 Flash,none,1532.92,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Ling-3.0-flash-Fin,none,957.52,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Ling-3.0-flash-VL,none,985.38,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Ling-3.2-air,none,1337.24,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Llama 4 Maverick,none,0.00,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Llama 4 Scout,none,0.00,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,LongCat 2.0,none,744.29,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Mercury 2,none,274.75,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Mercury 2.5,none,387.34,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Mi:dm K 3.0 Pro,none,773.98,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,MiMo-V2.5,none,758.74,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,MiMo-V2.5-Pro (Reasoning),none,885.74,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,MiMo-V2.6-Flash,none,1486.90,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,MiMo-V2.6-Pro,none,1508.11,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,MiniCPM5-15B-A2.5B,none,792.03,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,MiniCPM5-2B,none,431.79,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,MiniMax-M2.7,none,724.52,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,MiniMax-M3,none,1088.67,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,MiniMax-M3.1-Flash,none,1472.16,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,MiniMax-M4,low,1499.59,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,MiniMax-M4,medium,1548.43,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,MiniMax-M4,high,1575.57,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,MiniMax-M4,xhigh,1586.74,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,MiniMax-M4,max,1623.16,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Ministral 3 14B,none,140.07,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Ministral 3 3B,none,0.00,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Ministral 3 8B,none,87.80,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Mistral 5 Flash,max,1674.11,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Mistral 5 Nano,max,1591.08,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Mistral Large 3,none,237.98,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Mistral Large 4,medium,1185.60,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Mistral Large 4,high,1344.09,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Mistral Large 4 Preview,none,1391.52,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Mistral Medium 3.1,none,540.12,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Mistral Medium 3.5,none,531.28,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Mistral Small 3.1,none,324.17,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Mistral Small 3.2,none,0.00,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Mistral Small 4 (Reasoning),none,250.35,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Motif 3,none,991.63,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Muse Ember,xhigh,1520.23,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Muse Ember,max,1515.73,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Muse Ember 1.1,max,1568.30,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Muse Glimmer,high,486.69,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Muse Glimmer 1.5,xhigh,1544.67,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Muse Spark,none,653.93,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Muse Spark 1.1,xhigh,855.25,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Muse Spark 1.2,xhigh,1319.38,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Muse Spark 1.3,xhigh,1475.23,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Muse Spark 1.3,max,1581.34,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Muse Spark Open,xhigh,1281.27,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Muse Wonder,high,1606.14,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Muse Wonder,max,1658.65,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Muse Wonder Full,max,1729.32,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,NVIDIA Nemotron 3 Nano 30B A3B (Reasoning),none,86.08,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,NVIDIA Nemotron 3 Nano 4B,none,0.00,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Nanbeige4.3-33B,none,1161.84,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Nanbeige4.3-3B,none,893.48,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Nemotron 3 Super 120B A12B (Reasoning),none,0.00,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Nemotron 3 Ultra 550B A55B (Reasoning),none,880.66,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Nemotron 3.5 Bolt 74B-A9B,none,911.94,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Nemotron 3.5 Lightning,none,514.05,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Nemotron 3.5 Super VL,none,998.76,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Nex N3-Flash-Preview,max,1436.66,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Nex-N2-Pro (Based on Qwen3.5-397B-A17B),none,940.57,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,North Mini Code,none,220.79,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Opus 4.7,max,1248.93,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,"Opus 4.7 (Non-reasoning, High)",none,1067.84,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Opus 4.8,max,1319.17,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Opus 5,low,1204.96,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Opus 5,medium,1426.91,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Opus 5,high,1553.01,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Opus 5,xhigh,1625.38,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Opus 5,max,1648.52,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Opus 5.5,low,1275.85,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Opus 5.5,medium,1611.52,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Opus 5.5,high,1674.94,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Opus 5.5,xhigh,1753.00,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Opus 5.5,max,1788.57,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Opus 5.6,low,1615.60,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Opus 5.6,medium,1646.68,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Opus 5.6,high,1678.34,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Opus 5.6,xhigh,1701.67,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Opus 5.6,max,1758.19,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Quasar 1.2 358B,max,1313.41,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Quasar 438B,max,1122.60,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Qwen3 14B (Reasoning),none,0.00,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Qwen3 235B A22B 2507 (Reasoning),none,179.10,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Qwen3 30B A3B 2507 (Reasoning),none,14.93,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Qwen3 32B (Reasoning),none,0.00,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Qwen3 8B (Reasoning),none,0.00,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Qwen3 Coder Next,none,413.52,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Qwen3.5 122B A10B (Reasoning),none,506.42,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Qwen3.5 397B A17B (Reasoning),none,570.83,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Qwen3.5 9B (Reasoning),none,352.88,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Qwen3.6 27B (Reasoning),none,819.61,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Qwen3.6 35B A3B (Reasoning),none,717.13,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Qwen3.7 Max,none,919.33,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Qwen3.7 Plus,none,913.91,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Qwen3.8 2.4T A95B,none,1426.32,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Qwen3.8 27B,low,1265.12,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Qwen3.8 27B,medium,1366.58,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Qwen3.8 27B,xhigh,1391.36,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Qwen3.8 27B (Non-reasoning),none,900.11,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Qwen3.8 Max,none,1379.92,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Qwen3.8 Max (0902),none,1594.10,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Qwen3.8-Flash-Next,none,1563.41,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Qwen4 35B A3B,low,1460.34,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Qwen4 35B A3B,high,1488.58,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Qwen4 35B A3B,xhigh,1487.63,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Qwen4 35B A3B (Non-reasoning),none,1347.05,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Qwen4 Max,none,1678.79,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Ring-2.6-1T,none,662.86,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Solar Mini 4,none,871.75,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Solar Mini 4.5,none,1320.01,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Solar Pro 3,none,108.95,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Solar Pro 4,none,1093.32,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Sonnet 4.6,max,1061.66,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Sonnet 5,low,930.42,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Sonnet 5,medium,1058.56,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Sonnet 5,high,1175.16,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Sonnet 5,xhigh,1269.76,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Sonnet 5,max,1352.61,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Sonnet 5.5,low,1267.97,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Sonnet 5.5,medium,1433.24,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Sonnet 5.5,high,1628.11,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Sonnet 5.5,xhigh,1729.84,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Sonnet 5.5,max,1804.28,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Sonnet 5.6,low,1427.58,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Sonnet 5.6,medium,1496.41,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Sonnet 5.6,high,1605.08,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Sonnet 5.6,xhigh,1665.78,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Sonnet 5.6,max,1732.26,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Step 5,none,1475.46,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Step 5 Preview,none,1416.93,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,SubQ Savant 1.5,none,1605.82,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Tencent Hy4,none,1441.59,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Tencent Hy4 Flash,none,1324.92,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Trinity Large Thinking,none,266.65,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,gpt-oss-120b,high,0.00,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,gpt-oss-20b,high,0.00,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,o3-mini,high,151.57,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+Design Arena,2026-12-21,Beam 1.0,max,1117.00,,0.253938,7.69,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,DeepSeek V4.1 Flash 1214,none,1314.00,,2.783792,19.06,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,DeepSeek-V4.1-Flash (1017),none,1298.00,,0.136547,11.39,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Ergo 1.0,none,1353.00,,1.245557,8.55,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Fable 5,none,1279.00,,7.187275,13.02,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Fable 5.1,none,1344.00,,8.249796,22.2,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Fable 5.2,none,1377.00,,18.416772,73.09,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,GLM 4.6,none,1062.00,,,111.66,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,GLM 4.7,none,1073.00,,,31.33,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,GLM 5,none,1120.00,,,229.15,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,GLM 5 Turbo,none,1196.00,,1.988625,26.8,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,GLM 5.1,none,1169.00,,1.347337,19.65,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,GLM 5.2,none,1200.00,,1.736617,38.12,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,GLM 5V Turbo,none,1115.00,,,28.26,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,GLM-5.3,none,1235.00,,1.880165,28.45,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,GLM-5.3 (cortado),none,1286.00,,4.790697,40.22,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,GLM-5.4,none,1289.00,,4.999518,41.65,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,GPT 5.1,none,1014.00,,,4.69,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,GPT 5.2,none,1070.00,,,43.4,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,GPT-5 Codex,none,1055.00,,,170.82,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,GPT-5.1 Codex,none,1040.00,,,12.9,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,GPT-5.2 Codex,none,1043.00,,,83.04,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,GPT-5.3 Codex,none,1017.00,,,232.35,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,GPT-5.4,none,1046.00,,,10.29,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,GPT-5.5,none,1119.00,,,14.48,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,GPT-5.6 Luna,none,1152.00,,,5.58,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,GPT-5.6 Sol,medium,1196.00,,,9.48,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,GPT-5.6 Sol,xhigh,1240.00,,2.493672,11,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,GPT-5.6 Terra,none,1096.00,,0.402348,5.72,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,GPT-6 Astra,xhigh,1303.00,,8.795754,31.21,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,GPT-6 Astra,max,1402.00,,10.907068,35.91,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,GPT-6 Luna,none,1151.00,,0.035078,7.33,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,GPT-6 Sol,none,1214.00,,0.794281,10.55,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,GPT-6.1 Sol,none,1258.00,,0.733293,17.12,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,GPT-6.1 Sol,max,1388.00,,1.302394,20.92,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,GPT-6.1 Terra,none,1186.00,,0.20671,8.36,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,GPT-6.2 Astra,max,1333.00,,10.620912,45.18,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,GPT-6.2 Sol,none,1311.00,,1.426764,21.08,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,GPT-6.3 Astra,max,1397.00,,20.150454,61.61,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Gemini 2.5 Pro,none,919.00,,,13.77,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Gemini 3 Flash Preview,none,1085.00,,,22.47,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Gemini 3 Pro Preview,none,1084.00,,,18.12,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Gemini 3.1 Pro Preview,none,1093.00,,1.039383,13.2,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Gemini 3.5 Flash,none,1179.00,,1.527913,14.32,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Gemini 3.6 Flash,none,1178.00,,0.869015,11.5,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Gemini 3.7 Flash,none,1225.00,,0.819876,16.83,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Gemini 3.8 Flash,none,1226.00,,1.121251,19.16,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Gemini 4 Argon,none,1264.00,,1.790256,30.06,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Gemini 4 Carbon,none,1308.00,,3.012923,42.65,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Gemini 4 Hydrogen,none,1279.00,,1.693191,17.02,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Gemini 4 Neon,none,1314.00,,4.252419,25.22,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Gemini Helium,none,1307.00,,2.831126,13.57,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Grok 4.1 Fast (Reasoning),none,946.00,,,7.36,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Grok 4.20 Reasoning,none,1097.00,,,75.03,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Grok 4.3,none,1048.00,,0.186025,8.22,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Grok 4.5,none,1226.00,,1.140096,13.63,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Grok 4.6,none,1243.00,,2.293931,19.44,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Grok 4.7,none,1269.00,,3.688605,33.72,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Grok Code Fast 1,none,1020.00,,,12,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Haiku 5.5,none,1184.00,,0.288483,13.43,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Hy3,none,1155.00,,0.152364,16.45,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Hy4,none,1269.00,,1.912925,30.25,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Hy4 (Direct),none,1287.00,,1.65248,58.39,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Hy4 Flash (Direct),none,1245.00,,0.093779,35.93,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Inkling,none,1177.00,,,48.66,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Inkling 2 Small,none,1317.00,,0.359945,29.7,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Kimi K2.5 (Thinking),none,1126.00,,,91.79,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Kimi K2.6,none,1161.00,,,22.71,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Kimi K2.7 Code,none,1162.00,,,33.14,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Kimi K3,none,1264.00,,3.255343,31.17,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Kimi K3.1 Pro,none,1312.00,,1.937524,40.06,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Ling-3.1-flash,none,1209.00,,,27.82,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,MiMo-V2.5-Pro,none,1261.00,,0.262681,37.86,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,MiMo-V2.6-Pro,none,1274.00,,,17.32,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,MiniMax M3,none,1195.00,,1.056008,29.88,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,MiniMax M3.1 Flash,none,1255.00,,0.312983,26.81,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,MiniMax-M4,none,1332.00,,2.032221,34.18,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,MiniMax-M4 Highspeed,none,1328.00,,14.839434,27.48,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Mistral Large,none,919.00,,,36.64,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Mistral Medium 3.5,none,899.00,,,15.63,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Muse Ember 1.1,none,1249.00,,0.087026,12.58,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Muse Glimmer 30B,xhigh,1054.00,,0.134511,6.01,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Muse Spark 1.1,none,1175.00,,0.774581,9.74,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Muse Spark 1.2,none,1187.00,,1.038132,10.36,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Muse Spark 1.3,xhigh,1263.00,,1.052059,9.59,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Muse Spark 1.3 Max,none,1284.00,,1.428782,16.2,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Muse Spark Open,xhigh,1165.00,,0.948448,7.47,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Muse Wonder,max,1199.00,,2.421315,10.55,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Muse Wonder Full,none,1291.00,,,24.34,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Nemotron 3 Ultra,none,1126.00,,1.080616,9.83,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Nemotron 3.5 Super VL,none,1082.00,,0.217396,7.04,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Opus 4.5,none,1161.00,,,46.13,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Opus 4.6,none,1199.00,,3.219423,17.33,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Opus 4.8,none,1227.00,,3.506895,12.44,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Opus 5,none,1272.00,,7.201603,27.17,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Opus 5.5,none,1336.00,,4.672906,40.76,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Opus 5.5,high,1463.00,,2.875212,12.57,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Qwen3.6 Plus,none,1136.00,,0.958984,19.56,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Qwen3.7 Max,none,1185.00,,0.891518,13.66,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Qwen3.7 Plus,none,1170.00,,0.603875,17.81,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Qwen3.8 Max,none,1264.00,,2.635315,36.1,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Qwen3.8 Max (qwen3.8-max-preview),none,1269.00,,2.863835,42.86,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Qwen4 35B A3B,none,1202.00,,0.053953,18.58,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Qwen4-Max,none,1363.00,,2.93559,57.27,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Solar Mini 4,none,1122.00,,0.212896,17.63,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Solar Pro 4,none,1087.00,,,36.49,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Sonnet 4.5,none,1066.00,,,13.77,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Sonnet 4.6,none,1192.00,,,27.66,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Sonnet 5,none,1225.00,,2.186781,19.09,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Sonnet 5.5,none,1303.00,,2.322789,29.41,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Step 3.7 Flash,none,1079.00,,0.200821,10.32,2026-12-21,https://www.designarena.ai/leaderboard
+Design Arena,2026-12-21,Step 5,none,1270.00,,3.707503,19.04,2026-12-21,https://www.designarena.ai/leaderboard
+Frontier Design,2026-12,Amazon Ergo,none,1513.00,,,,2026-12-21,https://contralabs.com/frontierdesign/leaderboard
+Frontier Design,2026-12,DeepSeek V4 Pro,none,1133.00,,,,2026-12-21,https://contralabs.com/frontierdesign/leaderboard
+Frontier Design,2026-12,Fable 5.2,none,1748.00,,,,2026-12-21,https://contralabs.com/frontierdesign/leaderboard
+Frontier Design,2026-12,GLM 5.4,none,1402.00,,,,2026-12-21,https://contralabs.com/frontierdesign/leaderboard
+Frontier Design,2026-12,GLM-5.3 Prime,none,1389.00,,,,2026-12-21,https://contralabs.com/frontierdesign/leaderboard
+Frontier Design,2026-12,GPT-6 Astra,none,1660.00,,,,2026-12-21,https://contralabs.com/frontierdesign/leaderboard
+Frontier Design,2026-12,GPT-6.1 Sol,none,1700.00,,,,2026-12-21,https://contralabs.com/frontierdesign/leaderboard
+Frontier Design,2026-12,GPT-6.2 Astra,none,1785.00,,,,2026-12-21,https://contralabs.com/frontierdesign/leaderboard
+Frontier Design,2026-12,GPT-6.2 Sol,none,1632.00,,,,2026-12-21,https://contralabs.com/frontierdesign/leaderboard
+Frontier Design,2026-12,GPT-6.3 Astra,none,1885.00,,,,2026-12-21,https://contralabs.com/frontierdesign/leaderboard
+Frontier Design,2026-12,Gemini 4 Argon,none,1255.00,,,,2026-12-21,https://contralabs.com/frontierdesign/leaderboard
+Frontier Design,2026-12,Gemini 4 Carbon,none,1379.00,,,,2026-12-21,https://contralabs.com/frontierdesign/leaderboard
+Frontier Design,2026-12,Gemini 4 Hydrogen,none,1395.00,,,,2026-12-21,https://contralabs.com/frontierdesign/leaderboard
+Frontier Design,2026-12,Gemini 4 Neon,none,1522.00,,,,2026-12-21,https://contralabs.com/frontierdesign/leaderboard
+Frontier Design,2026-12,Grok 4.7,none,1250.00,,,,2026-12-21,https://contralabs.com/frontierdesign/leaderboard
+Frontier Design,2026-12,Human designers,none,1767.00,,,,2026-12-21,https://contralabs.com/frontierdesign/leaderboard
+Frontier Design,2026-12,Inkling 2 Small,none,1435.00,,,,2026-12-21,https://contralabs.com/frontierdesign/leaderboard
+Frontier Design,2026-12,Kimi K3,none,1424.00,,,,2026-12-21,https://contralabs.com/frontierdesign/leaderboard
+Frontier Design,2026-12,Kimi K3.1 Pro,none,1702.00,,,,2026-12-21,https://contralabs.com/frontierdesign/leaderboard
+Frontier Design,2026-12,MiniMax M3.1 Flash,none,1497.00,,,,2026-12-21,https://contralabs.com/frontierdesign/leaderboard
+Frontier Design,2026-12,MiniMax M4,none,1584.00,,,,2026-12-21,https://contralabs.com/frontierdesign/leaderboard
+Frontier Design,2026-12,Mistral Large 4,none,1372.00,,,,2026-12-21,https://contralabs.com/frontierdesign/leaderboard
+Frontier Design,2026-12,Muse Spark 1.3,none,1331.00,,,,2026-12-21,https://contralabs.com/frontierdesign/leaderboard
+Frontier Design,2026-12,Muse Wonder,none,1279.00,,,,2026-12-21,https://contralabs.com/frontierdesign/leaderboard
+Frontier Design,2026-12,Nemotron 3 Ultra,none,1145.00,,,,2026-12-21,https://contralabs.com/frontierdesign/leaderboard
+Frontier Design,2026-12,Nemotron 3.5 Super VL,none,977.00,,,,2026-12-21,https://contralabs.com/frontierdesign/leaderboard
+Frontier Design,2026-12,Opus 5.5,none,1709.00,,,,2026-12-21,https://contralabs.com/frontierdesign/leaderboard
+Frontier Design,2026-12,Qwen3.8 Max,none,1453.00,,,,2026-12-21,https://contralabs.com/frontierdesign/leaderboard
+Frontier Design,2026-12,Qwen4 35B A3B,none,1371.00,,,,2026-12-21,https://contralabs.com/frontierdesign/leaderboard
+Frontier Design,2026-12,Qwen4 Max,none,1583.00,,,,2026-12-21,https://contralabs.com/frontierdesign/leaderboard
+Frontier Design,2026-12,Sonnet 5.5,none,1682.00,,,,2026-12-21,https://contralabs.com/frontierdesign/leaderboard
+Frontier Design,2026-12,Tencent Hy4,none,1570.00,,,,2026-12-21,https://contralabs.com/frontierdesign/leaderboard
+Frontier Design,2026-12,Tencent Hy4 Flash,none,1463.00,,,,2026-12-21,https://contralabs.com/frontierdesign/leaderboard
+Vals Terminal-Bench,4.1,Fable 5.2,high,66.16,,14.5644,55.12,2026-12-21,https://www.vals.ai/benchmarks/terminal-bench-4-1
+Vals Terminal-Bench,4.1,GPT-6.2 Astra,max,65.66,,4.6907,34.28,2026-12-21,https://www.vals.ai/benchmarks/terminal-bench-4-1
+Vals Terminal-Bench,4.1,GPT-6.2 Sol,max,58.08,,1.1274,23.35,2026-12-21,https://www.vals.ai/benchmarks/terminal-bench-4-1
+Vals Terminal-Bench,4.1,GPT-6.3 Astra,low,46.47,,0.5761,5.97,2026-12-21,https://www.vals.ai/benchmarks/terminal-bench-4-1
+Vals Terminal-Bench,4.1,GPT-6.3 Astra,medium,61.62,,1.2205,9.44,2026-12-21,https://www.vals.ai/benchmarks/terminal-bench-4-1
+Vals Terminal-Bench,4.1,GPT-6.3 Astra,high,68.69,,2.0729,14.5,2026-12-21,https://www.vals.ai/benchmarks/terminal-bench-4-1
+Vals Terminal-Bench,4.1,GPT-6.3 Astra,xhigh,65.15,,3.0378,13.12,2026-12-21,https://www.vals.ai/benchmarks/terminal-bench-4-1
+Vals Terminal-Bench,4.1,GPT-6.3 Astra,max,71.72,,5.5308,32.52,2026-12-21,https://www.vals.ai/benchmarks/terminal-bench-4-1
+Vals Terminal-Bench,4.1,Gemini 4 Carbon,high,64.14,,7.4521,45.11,2026-12-21,https://www.vals.ai/benchmarks/terminal-bench-4-1
+Vals Terminal-Bench,4.1,Gemini 4 Hydrogen,xhigh,53.53,,7.5622,30.66,2026-12-21,https://www.vals.ai/benchmarks/terminal-bench-4-1
+Vals Terminal-Bench,4.1,Gemini 4 Neon,xhigh,63.64,,6.4214,36.11,2026-12-21,https://www.vals.ai/benchmarks/terminal-bench-4-1
+Vals Terminal-Bench,4.1,Gemini Helium,high,46.97,,1.2698,8.21,2026-12-21,https://www.vals.ai/benchmarks/terminal-bench-4-1
+Vals Terminal-Bench,4.1,Haiku 5.5,max,35.86,,3.1175,51.94,2026-12-21,https://www.vals.ai/benchmarks/terminal-bench-4-1
+Vals Terminal-Bench,4.1,Opus 5.5,max,62.12,,13.4791,56.77,2026-12-21,https://www.vals.ai/benchmarks/terminal-bench-4-1
+Vals Terminal-Bench,4.1,Opus 5.6,high,67.17,,2.5557,20,2026-12-21,https://www.vals.ai/benchmarks/terminal-bench-4-1
+Vals Terminal-Bench,4.1,Sonnet 5.5,max,63.64,,10.7528,82.15,2026-12-21,https://www.vals.ai/benchmarks/terminal-bench-4-1
+Vals Terminal-Bench,4.1,Sonnet 5.6,high,62.63,,1.8516,29.65,2026-12-21,https://www.vals.ai/benchmarks/terminal-bench-4-1
+AA Coding Agent Index,v2.1,Beam 1.0,none,15.48,,0.3719,40.45,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,Copilot Fusion in GitHub Copilot,max,60.14,,4.1332,29.79,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,DeepSeek V4.1 Flash 1017,max,36.83,,0.321,31.44,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,DeepSeek V4.1 Flash 1214,high,46.54,,0.3621,16.78,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,DeepSeek V4.1 Flash 1214,max,48.99,,0.4342,19.38,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,ERNIE 5.5 Flash Preview in Claude Code,high,34.37,,15.4677,32.14,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,Fable 5.1,max,52.49,,11.7046,36.35,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,Fable 5.2,low,47.96,,2.495,13.35,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,Fable 5.2,medium,53.04,,2.8904,15.13,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,Fable 5.2,high,58.24,,7.5068,31.32,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,Fable 5.2,xhigh,58.47,,15.4693,53.26,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,Fable 5.2,max,55.74,,44.2245,129.46,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,GLM-5.3 in Opencode,max,40.12,,5.4091,52.79,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,GLM-5.3-Flash in Claude Code,max,38.95,,0.5847,67.8,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,GLM-5.3-Flash in Codex,max,27.78,,0.5921,91.75,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,GLM-5.3-Flash in Copilot CLI,max,35.19,,0.4691,79.37,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,GLM-5.3-Flash in DeepSeek Harness,max,37.38,,0.6993,64.16,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,GLM-5.3-Flash in Devin CLI,none,36.36,,0.9057,44.84,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,GLM-5.3-Flash in Grok Build,max,35.43,,0.5887,118.91,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,GLM-5.3-Flash in Kimi Code CLI,max,37.46,,0.5556,74.49,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,GLM-5.3-Flash in Mistral Vibe,max,36.80,,0.381,100.49,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,GLM-5.3-Flash in Muse Code,max,32.44,,0.8023,85.71,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,GLM-5.3-Flash in Opencode,max,38.53,,0.6007,72.59,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,GLM-5.3-Flash in Pi,max,29.84,,0.411,57.51,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,GLM-5.3-Flash in Qwen Code,max,34.75,,0.5425,87.82,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,GLM-5.3-Flash in ZCode,max,36.82,,0.5437,45.57,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,GLM-5.3-Flash in mini-swe-agent,max,37.89,,0.6457,95.56,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,GPT-6 Astra,max,53.10,,7.6255,25.99,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,GPT-6 Luna,max,25.89,,0.1922,23.53,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,GPT-6 Luna in Claude Code,max,22.22,,0.1785,23.02,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,GPT-6 Luna in DeepSeek Harness,max,21.91,,0.3532,25.04,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,GPT-6 Luna in Devin CLI,max,17.99,,0.1976,22.25,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,GPT-6 Luna in GitHub Copilot CLI,max,21.11,,0.1572,26.62,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,GPT-6 Luna in Grok Build,max,24.76,,0.2766,26.48,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,GPT-6 Luna in Kimi Code CLI,max,20.38,,0.3361,44.57,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,GPT-6 Luna in Mistral Vibe,max,21.35,,0.2256,32.61,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,GPT-6 Luna in Muse Code,max,23.20,,0.6123,70.63,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,GPT-6 Luna in OpenCode,max,22.87,,0.1636,20.36,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,GPT-6 Luna in Pi,max,21.21,,0.1137,18.93,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,GPT-6 Luna in Qwen Code,max,17.15,,0.1694,30.66,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,GPT-6 Luna in ZCode,max,21.10,,0.9679,75.67,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,GPT-6 Luna in mini-swe-agent,max,25.05,,0.1602,23.9,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,GPT-6.1 Sol,max,52.16,,1.5066,21.9,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,GPT-6.1 Terra,max,48.65,,1.5308,28.09,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,GPT-6.2 Astra,low,35.58,,0.7042,7.82,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,GPT-6.2 Astra,medium,49.06,,1.2022,11.59,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,GPT-6.2 Astra,high,52.28,,2.3718,15.79,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,GPT-6.2 Astra,xhigh,53.12,,3.1979,16.54,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,GPT-6.2 Astra,max,53.47,,5.1169,25.11,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,GPT-6.2 Sol,low,37.16,,0.3253,7.2,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,GPT-6.2 Sol,medium,45.35,,0.5718,8.43,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,GPT-6.2 Sol,high,47.46,,0.7638,10.59,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,GPT-6.2 Sol,xhigh,49.79,,0.898,12.6,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,GPT-6.2 Sol,max,48.62,,1.2157,17.52,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,GPT-6.3 Astra,low,34.36,,0.5203,6.06,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,GPT-6.3 Astra,medium,49.96,,1.0543,8.06,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,GPT-6.3 Astra,high,53.58,,2.1484,10.52,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,GPT-6.3 Astra,xhigh,53.62,,3.3478,14.37,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,GPT-6.3 Astra,max,55.29,,6.1972,22.67,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,Gemini 4 Argon,high,45.50,,9.459,37.73,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,Gemini 4 Carbon,high,55.47,,9.7501,33.59,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,Gemini 4 Carbon (high) + Opus 5.5 critic in Perplexity CLI,max,60.22,,10.9218,58.68,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,Gemini 4 Hydrogen,high,50.41,,2.2436,19.77,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,Gemini 4 Hydrogen,xhigh,52.32,,4.4528,32.1,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,Gemini 4 Neon,high,55.16,,4.0975,23.43,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,Gemini 4 Neon,xhigh,58.64,,6.8603,30.48,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,Gemini 4 Neon Medium + GPT-6.2 Sol High in Devin Fusion CLI,none,52.11,,1.0237,12.02,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,Gemini Helium,low,13.77,,0.2236,3.86,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,Gemini Helium,medium,33.79,,0.6294,8.34,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,Gemini Helium,high,46.88,,1.2709,13.82,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,Gemini Helium,xhigh,50.12,,1.7178,15.69,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,Grok 4.7,xhigh,41.64,,15.3499,36.63,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,Haiku 5.5,max,29.59,,2.254,77.43,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,Kimi K3.1 Pro,high,39.07,,2.499,23.44,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,Kimi K3.1 Pro,max,48.64,,2.9446,41.81,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,MAI Code 2 in GitHub Copilot,max,38.96,,0.5009,35.33,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,MAI Code 2.1 in GitHub Copilot,max,53.50,,0.5211,37.21,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,Mistral 5 Flash,max,43.07,,0.6653,30.25,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,Mistral 5 Nano,max,31.27,,0.35,33.78,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,Mistral Large 4,medium,29.61,,1.0227,43.05,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,Mistral Large 4,high,40.59,,1.3431,49.04,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,Muse Ember,max,39.69,,0.2164,19.85,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,Muse Ember 1.1,max,45.94,,0.0774,20.33,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,Muse Glimmer 1.5,xhigh,35.79,,,35.13,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,Muse Spark 1.3,max,36.77,,4.3373,24.44,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,Muse Wonder,max,44.48,,7.592,27.21,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,Muse Wonder Full,max,54.48,,,33.72,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,Opus 5.5,medium,46.84,,1.8813,17.36,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,Opus 5.5,max,58.16,,12.6132,65.32,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,Opus 5.5 Max + GPT-6 Luna High in Devin Fusion CLI,none,58.40,,8.7526,54.93,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,Qwen3.8 Max in Claude Code,none,32.73,,4.0253,81.44,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,Sonnet 5.5,medium,29.49,,0.6311,11.12,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,Sonnet 5.5,max,56.33,,11.3986,86.79,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,Step 5 Preview in Claude Code,none,35.79,,5.9926,59.51,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,SubQ Savant 1.5 in Claude Code,max,51.26,,0.4988,31.82,2026-12-21,https://artificialanalysis.ai/agents/coding

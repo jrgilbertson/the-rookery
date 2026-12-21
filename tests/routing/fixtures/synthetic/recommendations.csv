@@ -1,9 +1,9 @@
 role,choice,provider,model,model_id,effort,judgment,reviewed
 Captain,1,Anthropic,Claude Alpha,claude-alpha,medium,,2026-01-02
-Captain,2,OpenAI,GPT-9.1 Solo,gpt-9.1-solo,medium,,2026-01-02
+Captain,2,OpenAI,GPT-9.1 Gamma,gpt-9.1-gamma,high,,2026-01-02
 Executor (hard),1,Anthropic,Claude Alpha 1.2,claude-alpha-1-2,high,yes,2026-01-02
 Executor (hard),2,OpenAI,GPT-9.1 Gamma,gpt-9.1-gamma,medium,yes,2026-01-02
-Executor (routine),1,OpenAI,GPT-9.1 Gamma,gpt-9.1-gamma,low,,2026-01-02
+Executor (routine),1,OpenAI,GPT-9.1 Gamma,gpt-9.1-gamma,high,,2026-01-02
 Executor (routine),2,Anthropic,Claude Alpha,claude-alpha,medium,,2026-01-02
 Design/taste,1,Anthropic,Claude Alpha 1.2,claude-alpha-1-2,medium,,2026-01-02
 Design/taste,2,OpenAI,GPT-9.1 Gamma,gpt-9.1-gamma,low,,2026-01-02

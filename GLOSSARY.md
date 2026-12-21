@@ -86,16 +86,17 @@ its ceiling.
 
 ### Order
 
-How settings are listed. A setting that is at least as good for no more cost
-comes first. Otherwise, a higher-scoring setting comes first only when it
-costs at most 20% more for each point of quality it adds.
+How settings are listed. A setting comes first when it is better value than
+another over the benchmark suites both were priced on, where 1% more quality is
+worth up to 5% more cost. When settings beat each other in a circle, the one
+that beats the most others comes first.
 
 ### Best-Value Effort
 
-The effort level to stop at for one model: the last level before the next step
-up costs too much for what it adds. A step's price is how much more it costs,
-in percent, for each point of quality it adds. Levels that a cheaper level of
-the same model beats are set aside first.
+The one effort level of a model that is better value than every other level of
+that model, where 1% more quality is worth up to 5% more cost, compounding. It
+compares each suite's raw scores and costs, so charting another model can't
+move it. It is one best for the whole model, not the last step up worth taking.
 
 ### Pareto Frontier
 

@@ -1,16 +1,16 @@
 role,choice,provider,model,model_id,effort,judgment,reviewed
-Captain,1,Google,Gemini 4 Neon,gemini-4-neon,high,,2026-12-13
+Captain,1,Google,Gemini 4 Neon,gemini-4-neon,high,yes,2026-12-20
 Captain,2,Anthropic,Claude Opus 5.5,claude-opus-5-5,high,yes,2026-12-13
-Captain,3,OpenAI,GPT-6.3 Astra,gpt-6.3-astra,xhigh,yes,2026-12-13
+Captain,3,OpenAI,GPT-6.3 Astra,gpt-6.3-astra,medium,,2026-12-20
 Executor (hard),1,Anthropic,Claude Opus 5.5,claude-opus-5-5,high,yes,2026-12-18
-Executor (hard),2,Google,Gemini 4 Neon,gemini-4-neon,high,,2026-12-18
-Executor (hard),3,OpenAI,GPT-6.3 Astra,gpt-6.3-astra,xhigh,yes,2026-12-18
-Executor (routine),1,OpenAI,GPT-6.2 Sol,gpt-6.2-sol,high,,2026-12-13
-Executor (routine),2,Google,Gemini 4 Neon,gemini-4-neon,high,,2026-12-13
-Executor (routine),3,Anthropic,Claude Opus 5.5,claude-opus-5-5,high,yes,2026-12-13
+Executor (hard),2,Google,Gemini 4 Neon,gemini-4-neon,high,yes,2026-12-20
+Executor (hard),3,OpenAI,GPT-6.3 Astra,gpt-6.3-astra,medium,,2026-12-20
+Executor (routine),1,OpenAI,GPT-6.2 Sol,gpt-6.2-sol,medium,,2026-12-20
+Executor (routine),2,Google,Gemini 4 Neon,gemini-4-neon,high,yes,2026-12-20
+Executor (routine),3,Anthropic,Claude Opus 5.5,claude-opus-5-5,high,,2026-12-20
 Design/taste,1,Anthropic,Claude Fable 5.2,claude-fable-5-2,medium,,2026-12-13
-Design/taste,2,OpenAI,GPT-6.3 Astra,gpt-6.3-astra,xhigh,,2026-12-13
+Design/taste,2,OpenAI,GPT-6.3 Astra,gpt-6.3-astra,medium,,2026-12-20
 Design/taste,3,Google,Gemini 4 Neon,gemini-4-neon,high,yes,2026-12-13
 Writing,1,Google,Gemini 4 Neon,gemini-4-neon,high,yes,2026-12-13
 Writing,2,Anthropic,Claude Fable 5.2,claude-fable-5-2,medium,,2026-12-13
-Writing,3,OpenAI,GPT-6.3 Astra,gpt-6.3-astra,xhigh,yes,2026-12-13
+Writing,3,OpenAI,GPT-6.3 Astra,gpt-6.3-astra,medium,yes,2026-12-20

@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import csv
+import dataclasses
 import importlib.util
 import re
 import shutil
@@ -108,42 +109,44 @@ def check_report() -> None:
     check(set(suite[0]) == {"suite", "model", "effort", "score", "pass_rate", "cost_usd", "minutes"}
           and "frontier" not in combined[0], "the report should show only figures the method uses")
 
-    # The knee is the last effort before a step costs more than 20% extra per added point.
+    # The knee is the effort that is better value than every other effort of the model, where 1% more
+    # quality is worth up to 5% more cost (each step's "break-even" is the N at which it starts to pay).
     knees = {row["model"]: row["effort"] for row in combined if row.get("best_value") == "yes"}
-    # Alpha: low to medium costs about 8% a point, medium to high about 53%.
+    # Alpha: low to medium breaks even at N 1.3, medium to high only at N 8.9.
     check(knees.get("Alpha") == "medium", f"Alpha should stop before its expensive step to high: {knees}")
-    # Line pays about 12% a point at every step, so it climbs to its top effort.
-    check(knees.get("Line") == "max", f"a model whose every step is cheap should reach its top effort: {knees}")
-    # Peak scores less at max than at high, so max is left out before the climb.
+    # Line doubles its cost at every step and each step breaks even by N 3.2, so it reaches its top effort.
+    check(knees.get("Line") == "max", f"a model whose every step pays should reach its top effort: {knees}")
+    # Peak scores less at max than at high for twice the cost, so max can't be its knee.
     check(knees.get("Peak") == "high", f"an effort a cheaper one beats must never be the knee: {knees}")
-    # Twin: medium to high costs about 11% a point, high to max 32%.
+    # Twin: medium to high breaks even at N 2.8, high to max only at N 9.4.
     check(knees.get("Twin") == "high", f"Twin should take the cheap step and refuse the dear one: {knees}")
     # Thrift's low effort costs more and scores less than its medium.
     check(knees.get("Thrift") == "medium", f"a model whose lowest effort is beaten should start above it: {knees}")
-    # Beta's first step costs about 59% a point, so it stays at its lowest effort.
+    # Beta's first step breaks even only at N 16, so it stays at its lowest effort.
     check(knees.get("Beta") == "low", f"a model whose first step is too dear should stay at its lowest effort: {knees}")
+    # Gamma's high effort scores far above its medium for twice the cost, so it beats every lower effort.
+    check(knees.get("Gamma") == "high", f"a model whose top effort is the best value should reach it: {knees}")
     check(sum(1 for row in combined if row.get("best_value") not in ("", "yes")) == 0, "the best_value column should hold only yes or nothing")
 
-    # The charted models at their knees, in order. A better-scoring setting goes first only when
-    # its extra cost is at most 20% for each point it adds. Beta low scores 12.5 more than Gamma low
-    # for about 6% a point, so it goes first. Alpha medium scores 16 more than Gamma low for about
-    # 56% a point, so the cheaper Gamma goes ahead of it; Alpha beats Solo medium at about 5% a point.
+    # The charted models at their knees, in order. Each goes ahead of the next when it is better
+    # value over the suites both share, on the same N = 5 test. Gamma high beats Beta low on Alder
+    # and Birch, Beta low beats the dearer Alpha medium there, and Alpha beats Solo on Alder.
     listed = [(row["model"], row["effort"]) for row in data.get("candidates", [])]
-    check(listed == [("Beta", "low"), ("Gamma", "low"), ("Alpha", "medium"), ("Solo", "medium")],
-          f"candidates should be ordered by the 20% trade-off at each model's knee: {listed}")
+    check(listed == [("Gamma", "high"), ("Beta", "low"), ("Alpha", "medium"), ("Solo", "medium")],
+          f"candidates should be in value order at each model's knee: {listed}")
 
     # Coding and Captain rows are computed directly from data without vendor everyday/flagship labels.
     rows = data.get("rows", [])
     check(bool(rows) and set(rows[0]) == {"role", "provider", "model", "effort", "score", "relative_cost"},
           f"rows section should emit role, provider, model, effort, score, relative_cost: {rows[:1]}")
     routine = [(row["provider"], row["model"], row["effort"]) for row in rows if row["role"] == "Executor (routine)"]
-    check(routine == [("OpenAI", "Gamma", "low"), ("Anthropic", "Alpha", "medium")],
-          f"Executor (routine) should pick each provider's best 20%-value unrationed model in price order: {routine}")
+    check(routine == [("OpenAI", "Gamma", "high"), ("Anthropic", "Alpha", "medium")],
+          f"Executor (routine) should pick each provider's first unrationed best-value model in value order: {routine}")
     hard = [(row["provider"], row["model"], row["effort"]) for row in rows if row["role"] == "Executor (hard)"]
-    check(hard == [("Anthropic", "Alpha", "medium"), ("OpenAI", "Solo", "medium")],
+    check(hard == [("OpenAI", "Gamma", "high"), ("Anthropic", "Alpha", "medium")],
           f"Executor (hard) should pick each provider's highest-quality best-value model by quality: {hard}")
     lead = [(row["provider"], row["model"], row["effort"]) for row in rows if row["role"] == "Captain"]
-    check(lead == [("Anthropic", "Alpha", "medium"), ("OpenAI", "Solo", "medium")],
+    check(lead == [("OpenAI", "Gamma", "high"), ("Anthropic", "Alpha", "medium")],
           f"Captain should rank each provider's top unrationed model by composite score: {lead}")
     # Report emits # tables (with ## subheadings and Inputs coverage on Captain) immediately before # names.
     check("# tables\n" in result.stdout and "# names\n" in result.stdout
@@ -191,17 +194,17 @@ def check_report() -> None:
         names = target / "models.csv"
         names.write_text(names.read_text() + "Peak,Peak,xAI,current,\nLine,Line,Google,current,\n")
         order = [row["model"] for row in sections(run("report", "--data", str(target)).stdout).get("candidates", [])]
-        # Line's knee scores one point above Peak's for twenty times the cost, far past 20% a point, so Peak goes first.
+        # Line's knee scores about the same as Peak's for twenty times the cost, so Peak goes first.
         check("Peak" in order and "Line" in order and order.index("Peak") < order.index("Line"),
               f"a setting that costs far more for one more point should be listed after the cheaper one: {order}")
         # A rationed model stays eligible for Executor (hard) but is excluded from Executor (routine) and Captain.
-        chart.write_text(chart.read_text().replace('"OpenAI": {"rationed": []', '"OpenAI": {"rationed": ["Solo"]'))
+        chart.write_text(chart.read_text().replace('"OpenAI": {"rationed": []', '"OpenAI": {"rationed": ["Gamma"]'))
         rationed_rows = sections(run("report", "--data", str(target)).stdout).get("rows", [])
-        check(("OpenAI", "Solo") in [(r["provider"], r["model"]) for r in rationed_rows if r["role"] == "Executor (hard)"],
+        check(("OpenAI", "Gamma") in [(r["provider"], r["model"]) for r in rationed_rows if r["role"] == "Executor (hard)"],
               f"a rationed model should remain eligible for Executor (hard): {rationed_rows}")
-        check(("OpenAI", "Gamma") in [(r["provider"], r["model"]) for r in rationed_rows if r["role"] == "Captain"],
+        check(("OpenAI", "Solo") in [(r["provider"], r["model"]) for r in rationed_rows if r["role"] == "Captain"],
               f"a rationed model should be excluded from Captain: {rationed_rows}")
-        chart.write_text(chart.read_text().replace('"OpenAI": {"rationed": ["Solo"]', '"OpenAI": {"rationed": ["Nobody"]'))
+        chart.write_text(chart.read_text().replace('"OpenAI": {"rationed": ["Gamma"]', '"OpenAI": {"rationed": ["Nobody"]'))
         check(run("report", "--data", str(target)).returncode != 0, "a rationed model chart.json does not list should be refused")
         chart.write_text(chart.read_text().replace('"OpenAI": {"rationed": ["Nobody"]', '"OpenAI": {"rationed": []'))
 
@@ -209,6 +212,10 @@ def check_report() -> None:
     ev = _load_evidence()
     C = ev.Combined
     R = ev.Result
+
+    def S(model: str, effort: str, *suites: tuple[str, float, float]):
+        """A setting priced on the named suites as (suite, score, cost); its combined figures are placeholders."""
+        return C(model, effort, 50.0, 1.0, len(suites), tuple(suites))
 
     def vendor(name, models, rationed=()):
         return {"rationed": list(rationed), "colour": "#000000"}, [
@@ -220,10 +227,10 @@ def check_report() -> None:
     b_v, b_m = vendor("B", ("Cheap", "Strong"))
     data = ev.Data([], [], {}, a_m + b_m, {"A": a_v, "B": b_v})
     rows = [
-        C("RationedTop", "medium", 65.0, 2.0, 3),
-        C("Steady", "high", 55.0, 1.5, 3),
-        C("Cheap", "high", 52.0, 0.3, 3),
-        C("Strong", "xhigh", 62.0, 1.8, 3),
+        C("RationedTop", "medium", 65.0, 2.0, 3, (("s", 65.0, 2.0),)),
+        C("Steady", "high", 55.0, 1.5, 3, (("s", 55.0, 1.5),)),
+        C("Cheap", "high", 52.0, 0.3, 3, (("s", 52.0, 0.3),)),
+        C("Strong", "xhigh", 62.0, 1.8, 3, (("s", 62.0, 1.8),)),
     ]
     by_role: dict[str, list[tuple[str, str, float]]] = {}
     for role, pick, score in ev.vendor_rows(data, rows):
@@ -231,7 +238,7 @@ def check_report() -> None:
     check([m for m, _, _ in by_role.get("Executor (hard)", [])] == ["RationedTop", "Strong"],
           f"Executor (hard) should allow rationed models and rank by combined quality: {by_role}")
     check([m for m, _, _ in by_role.get("Executor (routine)", [])] == ["Cheap", "Steady"],
-          f"Executor (routine) should exclude rationed models and rank by 20% price order: {by_role}")
+          f"Executor (routine) should exclude rationed models and rank by value order: {by_role}")
     check([m for m, _, _ in by_role.get("Captain", [])] == ["Strong", "Steady"],
           f"Captain should exclude rationed models and rank unrationed models: {by_role}")
 
@@ -287,18 +294,40 @@ def check_report() -> None:
     empty_rows = ev.vendor_rows(empty_data, [C("Rat", "high", 60.0, 1.0, 1)], skipped=skipped_list)
     check([role for role, _, _ in empty_rows] == ["Executor (hard)"] and len(skipped_list) == 2,
           f"provider with only rationed models should appear only in Executor (hard) and record skipped: {empty_rows}, {skipped_list}")
-    # The order follows the 20% price, and a cycle falls back to the best-scoring setting.
-    a, b, c = C("A", "low", 50, 1.0, 1), C("B", "low", 51, 1.15, 1), C("C", "low", 52, 1.5, 1)
-    check([x.model for x in ev.order([c, b, a])] == ["B", "A", "C"],
-          f"B costs 15% more for a point and goes first; C costs about 30% a point more than B and goes last: {[x.model for x in ev.order([c, b, a])]}")
-    # Y beats X at 19% a point and Z beats Y at about 19%, but X beats Z at 21%: a cycle.
-    x, y, z = C("X", "low", 50, 1.0, 1), C("Y", "low", 51, 1.19, 1), C("Z", "low", 52, 1.42, 1)
-    check([p.model for p in ev.order([x, y, z])][0] == "Z", "when every setting is beaten by another, the best-scoring one goes first")
-    # The knee stops before a step that costs more than 20% a point, even when the step is only just over.
-    check(ev.best_value_effort([C("K", "low", 50, 1.0, 1), C("K", "medium", 51, 1.22, 1)]) == "low", "a step at 22% a point should not be taken")
-    check(ev.best_value_effort([C("K", "low", 50, 1.0, 1), C("K", "medium", 51, 1.18, 1)]) == "medium", "a step at 18% a point should be taken")
-    check(ev.best_value_effort([C("K", "low", 50, 1.0, 1), C("K", "medium", 50, 1.0, 1), C("K", "high", 52, 1.35, 1)]) == "high",
+    # The order follows value on shared suites. B scores 2% more than A for 4% more cost, well inside
+    # 5% per 1%, so it goes first; C scores 4% more than A for 25% more cost, so both go ahead of it.
+    a, b, c = S("A", "low", ("s", 50, 1.0)), S("B", "low", ("s", 51, 1.04)), S("C", "low", ("s", 52, 1.25))
+    check([x.model for x in ev.order([c, b, a])] == ["B", "A", "C"], f"settings should be listed in value order: {[x.model for x in ev.order([c, b, a])]}")
+    # X beats Y on t, Y beats Z on u, and Z beats X on s: a cycle, where each beats one other.
+    x = S("X", "low", ("s", 50, 1.0), ("t", 60, 1.0))
+    y = S("Y", "low", ("t", 50, 1.0), ("u", 60, 1.0))
+    z = S("Z", "low", ("u", 50, 1.0), ("s", 60, 1.0))
+    check([p.model for p in ev.order([z, y, x])] == ["X", "Y", "Z"],
+          "a cycle should be broken by the most wins, then by model name, never by a standardized score")
+    check(not charting_moves(ev.order([x, y, z]), ev.order([x, z]), "Y"),
+          "a circle's order may change with the charted set, so the independence check should hold only its efforts")
+    check(charting_moves(ev.order([x, y]), ev.order([y]) + [x], "Z"),
+          "without a circle, the independence check should still catch a changed order")
+    lone = [S("P", "low", ("s", 50, 1.0)), S("O", "low", ("t", 90, 0.1))]
+    check([p.model for p in ev.order(lone)] == ["O", "P"], "settings with no shared suite should still all be listed")
+    # 10% more quality is worth up to 1.1 ** 5, about 61% more cost: a step just inside is taken, one just past is not.
+    failed = [S("K", "low", ("s", 50, 1.0), ("t", 0, 1.0)), S("K", "medium", ("s", 40, 1.0), ("t", 50, 1.0))]
+    check(ev.best_value_effort(failed) == "medium", "a zero score should count as the worst result on its suite, not as a missing one")
+    split = [S("K", "low", ("s", 0, 1.0), ("t", 50, 1.0)), S("K", "medium", ("s", 50, 1.0), ("t", 0, 1.0))]
+    check(ev.value_gain(*split) is None, "two settings that each scored zero on a suite the other passed should get no verdict")
+    check(ev.best_value_effort([S("K", "low", ("s", 50, 1.0)), S("K", "medium", ("s", 55, 1.64))]) == "low", "a step costing just over 1.1 ** 5 should not be taken")
+    check(ev.best_value_effort([S("K", "low", ("s", 50, 1.0)), S("K", "medium", ("s", 55, 1.58))]) == "medium", "a step costing just under 1.1 ** 5 should be taken")
+    check(ev.best_value_effort([S("K", "low", ("s", 50, 1.0)), S("K", "medium", ("s", 50, 1.0)), S("K", "high", ("s", 55, 1.35))]) == "high",
           "two efforts at the same point should not stop the climb or crash it")
+    # One best effort, not a step-by-step stop: medium is a poor step, but high is better value than both.
+    climb = [S("K", "low", ("s", 50, 1.0)), S("K", "medium", ("s", 51, 1.3)), S("K", "high", ("s", 70, 2.0))]
+    check(ev.best_value_effort(climb) == "high", "a poor middle step should not hide a higher effort that is better value than every other")
+    # Efforts on different suites: medium beats low on s, low beats high on u, and medium and high share none.
+    # Low and medium tie on one win each, and the tie goes to the cheaper one.
+    split = [S("K", "low", ("s", 50, 1.0), ("u", 50, 1.0)), S("K", "medium", ("s", 60, 1.2)), S("K", "high", ("u", 40, 2.0))]
+    check(ev.best_value_effort(split) == "low", "with no effort beating all others, the most wins should decide, and a tie the cheaper effort")
+    split[1] = S("K", "medium", ("s", 60, 0.9))
+    check(ev.best_value_effort(split) == "medium", "a tie on wins should go to the cheaper effort")
     # Inputs that used to crash now stop with an ERROR line.
     for name, mutate, says in (
         ("an empty recommendations file", lambda d: (d / "recommendations.csv").write_text(",".join(ev.RECOMMENDATION_COLUMNS) + "\n"), "no picks"),
@@ -825,6 +854,50 @@ def check_charts() -> None:
               f"an unmeetable frontier suite minimum should fail the charts command: {first!r}")
 
 
+def charting_moves(full: list, without: list, left_out: str) -> bool:
+    """Whether leaving left_out off the chart moved another model's best-value effort or its place in the value order.
+
+    full and without are candidates() lists. When each setting in full beats every setting after it, any subset keeps
+    that order, so the whole order must hold. A circle, possible only when suite coverage differs, is broken by most
+    wins, which depends on who else is charted; there only the best-value efforts must hold.
+    """
+    ev = _load_evidence()
+    expected = [(row.model, row.effort) for row in full if row.model != left_out]
+    actual = [(row.model, row.effort) for row in without]
+    if all(ev._beats(a, b) for i, a in enumerate(full) for b in full[i + 1:]):
+        return actual != expected
+    return sorted(actual) != sorted(expected)
+
+
+def charting_independence_problems(data_dir: Path) -> list[str]:
+    """Charting a model must never move another model's best-value effort or its place in the value order.
+
+    Leaves each charted model out in turn, which also covers adding it, and compares the rest with the full chart.
+    """
+    ev = _load_evidence()
+    data = ev.load(data_dir)
+
+    def candidates(models: list[dict[str, str]]) -> list:
+        charted = dataclasses.replace(data, models=models)
+        combined, _ = ev.combine(charted)
+        return ev.candidates(charted, combined)
+
+    full = candidates(data.models)
+    problems = []
+    for left_out in data.models:
+        without = candidates([entry for entry in data.models if entry is not left_out])
+        if charting_moves(full, without, left_out["model"]):
+            problems.append(f"{data_dir.name}: charting {left_out['model']} changes the other models' best-value efforts "
+                            f"or order: with it {[(r.model, r.effort) for r in full]}, "
+                            f"without it {[(r.model, r.effort) for r in without]}")
+    return problems
+
+
+def check_charting_independence() -> None:
+    for data_dir in (SYNTHETIC, REPO_ROOT / "docs" / "routing"):
+        failures.extend(charting_independence_problems(data_dir))
+
+
 def page_names_problems() -> list[str]:
     """ROUTING.md's model-name and effort-label tables must match models.csv and efforts.csv, as the report prints them."""
     result = run("report", "--data", str(REPO_ROOT / "docs" / "routing"))
@@ -933,6 +1006,7 @@ def main() -> int:
     check_import()
     check_frontier_rules()
     check_charts()
+    check_charting_independence()
     if failures:
         for failure in failures:
             print(f"FAIL: {failure}")

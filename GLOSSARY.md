@@ -154,9 +154,10 @@ UI/UX and prose leaves draw from `Design/taste` and `Writing`.
 A planning Executor is the variant a [Captain](#captain) starts for work that
 is not ready to build: it plans a bundle of related leaves with the operator
 over Impeccable Loop, asks the operator to approve all their plans on one
-card, stops once they do, and never implements them. Planning Executors draw
-from [ROUTING.md](ROUTING.md)'s `Captain` row. A fresh Executor builds
-each approved plan.
+card, reports done once they do, and never implements them. It stays open
+until every pull request from its bundle merges or closes, then closes with
+its worktree. Planning Executors draw from [ROUTING.md](ROUTING.md)'s
+`Captain` row. A fresh Executor builds each approved plan.
 
 ### Runway
 

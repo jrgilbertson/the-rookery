@@ -17,11 +17,12 @@ rewrite it from live facts and the surviving records.
   card ID and workspace (distinct from the plan approval reference and counting
   as active work so a re-cited hand-off card starts nothing), linked tracker
   issue ID(s), expected files marking `(heavy)`, merge-order prerequisite if
-  any, and wait condition (plus its follow-up `Decision` card key when waiting
-  on `pending issue filing`). Cleared once a confirmed build Executor start
-  transfers the staged path, original `<basename>`, SHA-256, approval
-  reference, and optional originating hand-off card ID and workspace onto an
-  in-flight brief, or once the leaf is cancelled or abandoned (clear the record
+  any, wait condition (plus its follow-up `Decision` card key when waiting
+  on `pending issue filing`), and `Planner: <dispatchId> (<worktree>)` when a
+  planning Executor wrote the plan. Cleared once a confirmed build Executor
+  start transfers the staged path, original `<basename>`, SHA-256, approval
+  reference, `Planner:` link, and optional originating hand-off card ID and
+  workspace onto an in-flight brief, or once the leaf is cancelled or abandoned (clear the record
   first, then `rm -f` its file in `$state/plans/` only when no remaining active
   `Staged plans` or `In-flight briefs` record references it).
 - **In-flight briefs and amendments**, each recording the worker's branch or
@@ -29,8 +30,9 @@ rewrite it from live facts and the surviving records.
   waits on, if any, the condition a released or held worker waits on, if any,
   the originating hand-off Loop card ID and workspace when the work came from
   a card another session cited, the staged plan path, original `<basename>`,
-  verified SHA-256, and approval reference when built from `$state/plans/`, and
-  a quality bounce, kept across head changes until the pull request is held or
+  verified SHA-256, and approval reference when built from `$state/plans/`, the
+  `Planner: <dispatchId> (<worktree>)` link when a planning Executor wrote its
+  plan, and a quality bounce, kept across head changes until the pull request is held or
   closed. Before any Step 4 mechanical retry (`--retry-of`), bounce, or rework
   on a brief carrying a staged plan path, re-verify the staged file's SHA-256 in
   `$state/plans/` first; if the file is missing or its hash differs, hold the
@@ -43,7 +45,9 @@ rewrite it from live facts and the surviving records.
   references it). A planning Executor's brief stays until every leaf
   in its `worker_done` is accounted for, or stays recording only the exact
   pending unapproved plan path(s) beside the waiting `Decision` card key while
-  an unapproved plan holds the planner worktree.
+  an unapproved plan holds the planner worktree. The planner itself stays
+  open, and its worktree stays, until no active record carries its
+  `Planner:` link; the last one to clear tears both down.
 - **Pre-merge records** (pull request number and judged head SHA, written
   before merging): cleared at once if `gh pr merge` fails or aborts while the
   pull request stays `OPEN` or `CLOSED` unmerged. Otherwise cleared once

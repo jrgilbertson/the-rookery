@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 690" width="1200" height="690" role="img" aria-labelledby="routing-table-title routing-table-desc">
 <title id="routing-table-title">Which model to use for which work</title>
-<desc id="routing-table-desc">Model recommendations by role, last reviewed 2026-12-21. Captain: Gemini 4 Neon at high (maintainer judgment), Claude Opus 5.5 at high (maintainer judgment), GPT-6.3 Astra at medium. Executor (hard): Claude Opus 5.5 at high (maintainer judgment), Gemini 4 Neon at high (maintainer judgment), GPT-6.3 Astra at medium. Executor (routine): Claude Opus 5.6 at low, GPT-6.2 Sol at medium, Gemini 4 Neon at high (maintainer judgment). Design/taste: GPT-6.3 Astra at medium, Claude Fable 5.2 at medium, Gemini 4 Neon at high (maintainer judgment). Writing: Gemini 4 Neon at high (maintainer judgment), Claude Fable 5.2 at medium, GPT-6.3 Astra at medium (maintainer judgment).</desc>
+<desc id="routing-table-desc">Model recommendations by role, last reviewed 2026-12-21. Captain: Gemini 4 Neon at high (maintainer judgment), Claude Opus 5.6 at high (maintainer judgment), GPT-6.3 Astra at medium. Executor (hard): Claude Opus 5.6 at high (maintainer judgment), Gemini 4 Neon at high (maintainer judgment), GPT-6.3 Astra at medium. Executor (routine): Claude Opus 5.6 at low, GPT-6.2 Sol at medium, Gemini 4 Neon at high (maintainer judgment). Design/taste: GPT-6.3 Astra at medium, Claude Fable 5.2 at medium, Gemini 4 Neon at high (maintainer judgment). Writing: Gemini 4 Neon at high (maintainer judgment), Claude Fable 5.2 at medium, GPT-6.3 Astra at medium (maintainer judgment).</desc>
 <rect width="1200" height="690" fill="#F6F7FA"/>
 <rect x=".5" y=".5" width="1199" height="689" fill="none" stroke="#47577A" stroke-opacity=".32"/>
 <path d="M14 26V14H26M1174 14H1186V26M14 664V676H26M1174 676H1186V664" fill="none" stroke="#47577A" stroke-opacity=".5"/>
@@ -15,7 +15,7 @@
 <text x="271.0" y="190.0" font-family="Baskerville,Georgia,serif" font-size="18" fill="#042458" font-weight="600">Gemini 4 Neon *</text>
 <text x="271.0" y="217.0" font-family="Baskerville,Georgia,serif" font-size="14" fill="#47577A">High effort · Google</text>
 <rect x="556.7" y="168.0" width="4" height="56.0" rx="2" fill="#C15F3C"/>
-<text x="572.7" y="190.0" font-family="Baskerville,Georgia,serif" font-size="18" fill="#042458" font-weight="600">Claude Opus 5.5 *</text>
+<text x="572.7" y="190.0" font-family="Baskerville,Georgia,serif" font-size="18" fill="#042458" font-weight="600">Claude Opus 5.6 *</text>
 <text x="572.7" y="217.0" font-family="Baskerville,Georgia,serif" font-size="14" fill="#47577A">High effort · Anthropic</text>
 <rect x="858.3" y="168.0" width="4" height="56.0" rx="2" fill="#0E8F6E"/>
 <text x="874.3" y="190.0" font-family="Baskerville,Georgia,serif" font-size="18" fill="#042458" font-weight="600">GPT-6.3 Astra</text>
@@ -23,7 +23,7 @@
 <line x1="40" x2="1160" y1="242.0" y2="242.0" stroke="#47577A" stroke-opacity=".3"/>
 <text x="40.0" y="295.0" font-size="20" fill="#042458" font-family="Didot,'Bodoni MT',Georgia,serif">Executor (hard)</text>
 <rect x="255.0" y="260.0" width="4" height="56.0" rx="2" fill="#C15F3C"/>
-<text x="271.0" y="282.0" font-family="Baskerville,Georgia,serif" font-size="18" fill="#042458" font-weight="600">Claude Opus 5.5 *</text>
+<text x="271.0" y="282.0" font-family="Baskerville,Georgia,serif" font-size="18" fill="#042458" font-weight="600">Claude Opus 5.6 *</text>
 <text x="271.0" y="309.0" font-family="Baskerville,Georgia,serif" font-size="14" fill="#47577A">High effort · Anthropic</text>
 <rect x="556.7" y="260.0" width="4" height="56.0" rx="2" fill="#2F6FDB"/>
 <text x="572.7" y="282.0" font-family="Baskerville,Georgia,serif" font-size="18" fill="#042458" font-weight="600">Gemini 4 Neon *</text>

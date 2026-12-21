@@ -1,7 +1,7 @@
 name,model,maker,status,note
 Fable 5.2,Fable 5.2,Anthropic,current,Routed on ROUTING.md.
 Opus 5.6,Opus 5.6,Anthropic,current,Routed on ROUTING.md.
-Opus 5.5,Opus 5.5,Anthropic,current,"Kept current while judgment-marked picks still use it, until the operator decides whether to move those overrides to Opus 5.6. This is the Captain's 2026-12-21 decision."
+Opus 5.5,Opus 5.5,Anthropic,superseded,Replaced by Opus 5.6.
 Sonnet 5.5,Sonnet 5.5,Anthropic,superseded,Replaced by Sonnet 5.6.
 Sonnet 5.6,Sonnet 5.6,Anthropic,current,Routed on ROUTING.md.
 GPT-6.3 Astra,GPT-6.3 Astra,OpenAI,current,Routed on ROUTING.md.

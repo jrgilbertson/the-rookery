@@ -309,11 +309,12 @@ orca worktree rm --worktree <executor> --delete-branch
 
 Add `--environment <server>` when the Executor ran on a paired server.
 
-When a planner's own brief, or a record carrying its
-`Planner: <dispatchId> (<W>)` link, clears, leave the planner and `W` in place,
-even when that leaf built in `W`, while any other active `Staged plans` or
-`In-flight briefs` entry, or the planner's brief, still references that
-planner. Once none does, stop or release the planner the same way, confirm
-Orca's receipt, and remove `W` with `--delete-branch` if it still exists. When
-`orca worktree rm` refuses over unexpected dirt or commits, leave `W`
-untouched and report it in the catch-up.
+A planner and its worktree `W` stay while its own brief or any active
+`Staged plans` or `In-flight briefs` entry carrying its
+`Planner: <dispatchId> (<W>)` link remains, even when the clearing leaf built
+in `W`. Tear both down while clearing the last such record, before dropping
+it from `state.md`, so a crash mid-teardown still leaves a record to finish
+from: stop or release the planner the same way, confirm Orca's receipt, and
+remove `W` with `--delete-branch` if it still exists. When `orca worktree rm`
+refuses over uncommitted work in `W`, or keeps `W`'s branch because it cannot
+prove it merged, leave what remains and report it in the catch-up.

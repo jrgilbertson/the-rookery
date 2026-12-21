@@ -51,7 +51,7 @@ rewrite it from live facts and the surviving records.
   an unapproved plan holds the planner worktree. The planner itself stays
   open, and its worktree stays, until neither its own brief nor any active
   record carrying its `Planner:` link remains; the last to clear tears both
-  down.
+  down before it leaves this file.
 - **Pre-merge records** (pull request number and judged head SHA, written
   before merging): cleared at once if `gh pr merge` fails or aborts while the
   pull request stays `OPEN` or `CLOSED` unmerged. Otherwise cleared once

@@ -195,7 +195,9 @@ sends a message, the Captain restarts or the harness wakes it on a Loop answer.
    [state-file.md](references/state-file.md). An interrupted `worker-start` is a
    write whose result you cannot see: look for a matching worker by `taskId` or
    worktree in `orca orchestration worker-list` and adopt it, or report the
-   unmatched start in the catch-up, instead of starting again. When the operator
+   unmatched start in the catch-up, instead of starting again. In a worktree
+   shared with a kept-open planning Executor, ignore the planner's `dispatchId`
+   here and in the checks below. When the operator
    or Orca restarts an original beside its retry, keep the one further along,
    stop the other with `worker-stop` and name both in the catch-up. For each
    active in-flight brief:
@@ -209,7 +211,12 @@ sends a message, the Captain restarts or the harness wakes it on a Loop answer.
      report a `circuit_broken` chain, never routing around it. Else adopt it if
      `worker-show` shows it running; post a `Decision` if `lfg` stopped on one
      only the operator can make; otherwise retry it with `--retry-of` once
-     `scripts/host-load.py` allows, or report it on a card.
+     `scripts/host-load.py` allows, or report it on a card. A planning
+     Executor whose batch card is open is waiting, whatever its liveness
+     reads: start nothing for it. Once that card is answered and it has not
+     acted, wake it once with `orca orchestration send --to dispatch:<id>`,
+     which reopens a closed worker; retry it (with `--keep-open`, ungated)
+     only if it ignores that send or stopped before posting a card.
 5. **Act on unspent verdicts**, under [Verdicts](#verdicts).
 6. **Merge routine pull requests** ([Merging](#merging)), review quiet
    unadopted ones, and update the tracker for every pull request you judged or
@@ -221,8 +228,9 @@ sends a message, the Captain restarts or the harness wakes it on a Loop answer.
 8. **Deliver newly doable human actions** under [Operator attention](#operator-attention).
    On a wake that rereads everything, recap on one card under a stable key,
    reposted only when its list changed, this repository's sessions in
-   `orca agent list --json` not `working` and with no live brief, open card or
-   open pull request, brainstorms and automations included. Delete nothing.
+   `orca agent list --json` not `working` and with no active brief or planner
+   reference, open card or open pull request, brainstorms and automations
+   included. Delete nothing.
 9. **Refresh the heartbeat** and manage [Wake timer](#wake-timer).
 
 **Answer or hold every worker question before the turn ends**, and each one
@@ -312,7 +320,8 @@ its own pull request (another merge, the operator, the host-load gate) with
 `worker-stop`, keeping its worktree and brief, and record the condition beside
 the brief in `state.md` for step 4. A worker running `ce-babysit-pr` on its own
 pull request, awaiting an answer on its own Loop card, or held on a question
-you took to the operator under [Every wake](#every-wake) is not parked.
+you took to the operator under [Every wake](#every-wake), or a kept-open
+planning Executor awaiting its bundle's merge, is not parked.
 
 **Place work** under
 [references/briefs.md](references/briefs.md#worktree-placement) (only the
@@ -400,7 +409,7 @@ verdict.
 With no `Runway:` recorded, post one `Decision` asking for it, and meanwhile
 pull forward only when approved scope runs dry. Unless the charter says to stop
 pulling forward, each wake counts each approved leaf waiting to start once
-(`ready` issues and staged plans) plus leaves under a live planning Executor or
+(`ready` issues and staged plans) plus leaves under an active planning brief or
 awaiting a batch approval card. When that count is below the runway, start
 planning Executors for the shortfall, bundling related leaves, from approved
 scope first and then anywhere in the canonical tracker:
@@ -473,7 +482,7 @@ Outside merges and a second Captain standing down can wait for this report.
 
 Keep the wake timer running while any of these counts is nonzero:
 
-- active workers
+- active workers, apart from kept-open planners awaiting merge teardown
 - open, unheld pull requests the Captain owns after their `worker_done`
 - pull requests queued to merge, or merged awaiting default-branch CI
 - held pull requests the Captain owns

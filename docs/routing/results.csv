@@ -6956,9 +6956,19 @@ AA Coding Agent Index,v2.1,Muse Wonder Full,max,54.48,,,33.72,2026-12-21,https:/
 AA Coding Agent Index,v2.1,Opus 5.5,medium,46.84,,1.8813,17.36,2026-12-21,https://artificialanalysis.ai/agents/coding
 AA Coding Agent Index,v2.1,Opus 5.5,max,58.16,,12.6132,65.32,2026-12-21,https://artificialanalysis.ai/agents/coding
 AA Coding Agent Index,v2.1,Opus 5.5 Max + GPT-6 Luna High in Devin Fusion CLI,none,58.40,,8.7526,54.93,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,Opus 5.6,low,57.47,,1.561,13.38,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,Opus 5.6,medium,57.61,,1.639,14.91,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,Opus 5.6,high,58.71,,2.0647,18.22,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,Opus 5.6,xhigh,59.75,,3.1102,24.29,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,Opus 5.6,max,59.80,,10.9236,65.22,2026-12-21,https://artificialanalysis.ai/agents/coding
 AA Coding Agent Index,v2.1,Qwen3.8 Max in Claude Code,none,32.73,,4.0253,81.44,2026-12-21,https://artificialanalysis.ai/agents/coding
 AA Coding Agent Index,v2.1,Sonnet 5.5,medium,29.49,,0.6311,11.12,2026-12-21,https://artificialanalysis.ai/agents/coding
 AA Coding Agent Index,v2.1,Sonnet 5.5,max,56.33,,11.3986,86.79,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,Sonnet 5.6,low,48.49,,0.5137,12.92,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,Sonnet 5.6,medium,50.23,,0.6568,15.4,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,Sonnet 5.6,high,53.61,,0.9985,17.62,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,Sonnet 5.6,xhigh,57.17,,1.6781,24.14,2026-12-21,https://artificialanalysis.ai/agents/coding
+AA Coding Agent Index,v2.1,Sonnet 5.6,max,57.29,,3.9272,42.11,2026-12-21,https://artificialanalysis.ai/agents/coding
 AA Coding Agent Index,v2.1,Step 5 Preview in Claude Code,none,35.79,,5.9926,59.51,2026-12-21,https://artificialanalysis.ai/agents/coding
 AA Coding Agent Index,v2.1,SubQ Savant 1.5 in Claude Code,max,51.26,,0.4988,31.82,2026-12-21,https://artificialanalysis.ai/agents/coding
 Arena WebDev,2026-12-18,Fable 5.2,xhigh,1817.66,,,,2026-12-21,https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset

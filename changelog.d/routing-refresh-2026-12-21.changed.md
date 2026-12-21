@@ -1,10 +1,10 @@
 - Refresh `ROUTING.md` for Claude Opus 5.6 and Claude Sonnet 5.6 (released
   2026-12-21) and Gemini Helium (released 2026-12-18). FrontierCode,
-  CursorBench, AA Index without coding, AA-Briefcase, and AA Omniscience
-  Non-Hallucination scored both 5.6 models at all five efforts on launch day;
-  the design and writing boards haven't scored them yet. Opus 5.5 and Sonnet
-  5.5 are marked superseded and leave the charts, score tables, and picks.
-  Their past results stay in `results.csv`.
+  CursorBench, AA Index without coding, AA-Briefcase, AA Omniscience
+  Non-Hallucination, and AA Coding Agent Index scored both 5.6 models at all
+  five efforts on launch day; the design and writing boards haven't scored them
+  yet. Opus 5.5 and Sonnet 5.5 are marked superseded and leave the charts,
+  score tables, and picks. Their past results stay in `results.csv`.
 - Claude Opus 5.6 at high replaces Opus 5.5 at high as Captain's second pick,
   Executor (hard)'s first pick, and the stand-in on Writing when Fable 5.2's
   weekly allowance runs out. Both picks stay marked as judgment, because the

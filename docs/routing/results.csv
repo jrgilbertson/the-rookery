@@ -6160,7 +6160,7 @@ AA Index without coding,v5.1,GLM-5.4,low,27.65,,3.781873,,2026-12-21,https://art
 AA Index without coding,v5.1,GLM-5.4,max,37.72,,7.412075,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
 AA Index without coding,v5.1,GPT-6 Luna,low,11.46,,0.004253,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
 AA Index without coding,v5.1,GPT-6 Luna,medium,18.81,,0.04814,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
-AA Index without coding,v5.1,GPT-6 Luna,high,20.64,,0.105248,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,GPT-6 Luna,high,20.63,,0.105248,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
 AA Index without coding,v5.1,GPT-6 Luna,xhigh,22.67,,0.154004,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
 AA Index without coding,v5.1,GPT-6 Luna,max,25.80,,0.27351,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
 AA Index without coding,v5.1,GPT-6 Luna (Non-reasoning),none,11.48,,0.178858,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
@@ -6214,6 +6214,8 @@ AA Index without coding,v5.1,MiniMax-M4,max,42.89,,1.71638,,2026-12-21,https://a
 AA Index without coding,v5.1,Mistral 5 Flash,max,37.98,,1.047777,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
 AA Index without coding,v5.1,Mistral 5 Nano,max,34.36,,0.591275,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
 AA Index without coding,v5.1,Mistral Large 4,high,26.25,,2.864655,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Muse Ember 1.1,high,33.99,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Muse Ember 1.1,xhigh,35.86,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
 AA Index without coding,v5.1,Muse Ember 1.1,max,36.30,,0.08636,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
 AA Index without coding,v5.1,Muse Glimmer 1.5,xhigh,31.38,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
 AA Index without coding,v5.1,Muse Wonder,high,37.74,,5.258815,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
@@ -6226,11 +6228,11 @@ AA Index without coding,v5.1,Opus 5.5,medium,45.92,,2.940356,,2026-12-21,https:/
 AA Index without coding,v5.1,Opus 5.5,high,48.86,,4.279826,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
 AA Index without coding,v5.1,Opus 5.5,xhigh,54.64,,7.315922,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
 AA Index without coding,v5.1,Opus 5.5,max,56.25,,11.701888,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
-AA Index without coding,v5.1,Opus 5.6,low,58.79,,1.449153,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
-AA Index without coding,v5.1,Opus 5.6,medium,59.14,,1.628924,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
-AA Index without coding,v5.1,Opus 5.6,high,61.93,,2.198588,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
-AA Index without coding,v5.1,Opus 5.6,xhigh,62.84,,3.388168,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
-AA Index without coding,v5.1,Opus 5.6,max,66.49,,11.102163,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Opus 5.6,low,58.79,,1.47519,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Opus 5.6,medium,59.14,,1.679371,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Opus 5.6,high,61.93,,2.2885,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Opus 5.6,xhigh,62.84,,3.538372,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Opus 5.6,max,66.49,,11.306201,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
 AA Index without coding,v5.1,Qwen4 35B A3B,xhigh,25.85,,0.700251,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
 AA Index without coding,v5.1,Qwen4 35B A3B (Non-reasoning),none,17.14,,0.927669,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
 AA Index without coding,v5.1,Qwen4 Max,none,40.70,,3.649165,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
@@ -6240,11 +6242,11 @@ AA Index without coding,v5.1,Sonnet 5.5,medium,30.93,,0.979834,,2026-12-21,https
 AA Index without coding,v5.1,Sonnet 5.5,high,39.26,,2.195883,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
 AA Index without coding,v5.1,Sonnet 5.5,xhigh,47.19,,5.264792,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
 AA Index without coding,v5.1,Sonnet 5.5,max,52.20,,12.33321,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
-AA Index without coding,v5.1,Sonnet 5.6,low,46.19,,0.548857,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
-AA Index without coding,v5.1,Sonnet 5.6,medium,48.84,,0.728146,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
-AA Index without coding,v5.1,Sonnet 5.6,high,54.25,,1.426153,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
-AA Index without coding,v5.1,Sonnet 5.6,xhigh,58.09,,2.942223,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
-AA Index without coding,v5.1,Sonnet 5.6,max,60.73,,8.469775,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Sonnet 5.6,low,46.19,,0.550337,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Sonnet 5.6,medium,48.84,,0.732422,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Sonnet 5.6,high,54.25,,1.436031,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Sonnet 5.6,xhigh,58.09,,2.958723,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Index without coding,v5.1,Sonnet 5.6,max,60.73,,8.507463,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
 AA Index without coding,v5.1,Step 5,none,37.66,,1.871912,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
 AA Index without coding,v5.1,SubQ Savant 1.5,none,37.38,,0.991329,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
 AA Index without coding,v5.1,Tencent Hy4,none,31.66,,1.089068,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
@@ -6319,6 +6321,8 @@ AA Omniscience Non-Hallucination,v5.1,MiniMax-M4,max,58.39,,,,2026-12-21,https:/
 AA Omniscience Non-Hallucination,v5.1,Mistral 5 Flash,max,54.90,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
 AA Omniscience Non-Hallucination,v5.1,Mistral 5 Nano,max,82.37,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
 AA Omniscience Non-Hallucination,v5.1,Mistral Large 4,high,71.80,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Muse Ember 1.1,high,78.32,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
+AA Omniscience Non-Hallucination,v5.1,Muse Ember 1.1,xhigh,79.90,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
 AA Omniscience Non-Hallucination,v5.1,Muse Ember 1.1,max,75.83,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
 AA Omniscience Non-Hallucination,v5.1,Muse Glimmer 1.5,xhigh,66.08,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
 AA Omniscience Non-Hallucination,v5.1,Muse Wonder,high,77.83,,,,2026-12-21,https://artificialanalysis.ai/leaderboards/models
@@ -6396,7 +6400,7 @@ AA-Briefcase,v1.1,Fable 5.2,low,1559.11,,,,2026-12-21,https://artificialanalysis
 AA-Briefcase,v1.1,Fable 5.2,medium,1617.37,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
 AA-Briefcase,v1.1,Fable 5.2,high,1672.33,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
 AA-Briefcase,v1.1,Fable 5.2,xhigh,1730.73,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
-AA-Briefcase,v1.1,Fable 5.2,max,1775.10,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Fable 5.2,max,1777.68,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
 AA-Briefcase,v1.1,GLM-5.1 (Reasoning),none,964.49,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
 AA-Briefcase,v1.1,GLM-5.2,max,1224.11,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
 AA-Briefcase,v1.1,GLM-5.3,low,1187.70,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
@@ -6498,7 +6502,7 @@ AA-Briefcase,v1.1,Gemini 4 Hydrogen,xhigh,1562.77,,,,2026-12-21,https://artifici
 AA-Briefcase,v1.1,Gemini 4 Neon,low,1291.70,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
 AA-Briefcase,v1.1,Gemini 4 Neon,medium,1517.27,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
 AA-Briefcase,v1.1,Gemini 4 Neon,high,1626.81,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
-AA-Briefcase,v1.1,Gemini 4 Neon,xhigh,1692.36,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Gemini 4 Neon,xhigh,1691.07,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
 AA-Briefcase,v1.1,Gemini Helium,minimal,1132.87,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
 AA-Briefcase,v1.1,Gemini Helium,low,1197.40,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
 AA-Briefcase,v1.1,Gemini Helium,medium,1518.12,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
@@ -6598,6 +6602,8 @@ AA-Briefcase,v1.1,Mistral Small 4 (Reasoning),none,250.35,,,,2026-12-21,https://
 AA-Briefcase,v1.1,Motif 3,none,991.63,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
 AA-Briefcase,v1.1,Muse Ember,xhigh,1520.23,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
 AA-Briefcase,v1.1,Muse Ember,max,1515.73,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Muse Ember 1.1,high,1431.76,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
+AA-Briefcase,v1.1,Muse Ember 1.1,xhigh,1464.81,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
 AA-Briefcase,v1.1,Muse Ember 1.1,max,1568.30,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
 AA-Briefcase,v1.1,Muse Glimmer,high,486.69,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
 AA-Briefcase,v1.1,Muse Glimmer 1.5,xhigh,1544.67,,,,2026-12-21,https://artificialanalysis.ai/evaluations/aa-briefcase
@@ -6955,3 +6961,111 @@ AA Coding Agent Index,v2.1,Sonnet 5.5,medium,29.49,,0.6311,11.12,2026-12-21,http
 AA Coding Agent Index,v2.1,Sonnet 5.5,max,56.33,,11.3986,86.79,2026-12-21,https://artificialanalysis.ai/agents/coding
 AA Coding Agent Index,v2.1,Step 5 Preview in Claude Code,none,35.79,,5.9926,59.51,2026-12-21,https://artificialanalysis.ai/agents/coding
 AA Coding Agent Index,v2.1,SubQ Savant 1.5 in Claude Code,max,51.26,,0.4988,31.82,2026-12-21,https://artificialanalysis.ai/agents/coding
+Arena WebDev,2026-12-18,Fable 5.2,xhigh,1817.66,,,,2026-12-21,https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset
+Arena WebDev,2026-12-18,GPT-6.2 Astra,max,1776.89,,,,2026-12-21,https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset
+Arena WebDev,2026-12-18,GPT-6.2 Sol,max,1754.84,,,,2026-12-21,https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset
+Arena WebDev,2026-12-18,GPT-6.3 Astra,max,1942.36,,,,2026-12-21,https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset
+Arena WebDev,2026-12-18,Gemini 4 Argon,high,1683.81,,,,2026-12-21,https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset
+Arena WebDev,2026-12-18,Gemini 4 Carbon,high,1757.10,,,,2026-12-21,https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset
+Arena WebDev,2026-12-18,Gemini 4 Hydrogen,xhigh,1698.47,,,,2026-12-21,https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset
+Arena WebDev,2026-12-18,Gemini 4 Neon,xhigh,1759.12,,,,2026-12-21,https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset
+Arena WebDev,2026-12-18,Gemini Helium,xhigh,1755.20,,,,2026-12-21,https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset
+Arena WebDev,2026-12-18,Grok 4.7,xhigh,1640.48,,,,2026-12-21,https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset
+Arena WebDev,2026-12-18,Opus 5.5,max,1818.68,,,,2026-12-21,https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset
+Arena Creative Writing,2026-12-18,Fable 5.2,max,1523.27,,,,2026-12-21,https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset
+Arena Creative Writing,2026-12-18,GPT-6.2 Astra,max,1452.44,,,,2026-12-21,https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset
+Arena Creative Writing,2026-12-18,GPT-6.2 Sol,max,1435.61,,,,2026-12-21,https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset
+Arena Creative Writing,2026-12-18,GPT-6.3 Astra,max,1534.02,,,,2026-12-21,https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset
+Arena Creative Writing,2026-12-18,Gemini 4 Argon,high,1525.93,,,,2026-12-21,https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset
+Arena Creative Writing,2026-12-18,Gemini 4 Carbon,high,1545.31,,,,2026-12-21,https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset
+Arena Creative Writing,2026-12-18,Gemini 4 Hydrogen,xhigh,1499.57,,,,2026-12-21,https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset
+Arena Creative Writing,2026-12-18,Gemini 4 Neon,xhigh,1513.24,,,,2026-12-21,https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset
+Arena Creative Writing,2026-12-18,Gemini Helium,xhigh,1497.13,,,,2026-12-21,https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset
+Arena Creative Writing,2026-12-18,Grok 4.7,xhigh,1419.41,,,,2026-12-21,https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset
+Arena Creative Writing,2026-12-18,Opus 5.5,high,1515.45,,,,2026-12-21,https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset
+The Slop Index,v8-2026-12-21,Beam 1.0,none,62.20,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,DeepSeek V4,none,53.54,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,DeepSeek V4 (0813),none,52.83,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,DeepSeek V4.1 Flash,none,71.03,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,DeepSeek V4.1 Flash (1017),none,52.37,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,Fable 5,none,54.08,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,Fable 5.1,none,50.00,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,Fable 5.2,none,49.93,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,GLM-5.2,none,62.11,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,GLM-5.3,none,58.89,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,GLM-5.3 Prime,none,52.05,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,GPT-5.4 Mini,none,55.55,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,GPT-5.6 Luna,none,64.19,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,GPT-5.6 Sol,none,68.37,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,GPT-5.6 Terra,none,59.95,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,GPT-6 Astra,none,47.16,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,GPT-6 Astra Pro,none,60.05,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,GPT-6 Luna,none,55.76,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,GPT-6 Luna Pro,none,59.29,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,GPT-6 Sol,none,55.46,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,GPT-6 Sol Pro,none,65.78,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,GPT-6.1 Sol,none,52.28,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,GPT-6.1 Sol Pro,none,45.85,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,GPT-6.1 Terra,none,63.91,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,GPT-6.1 Terra Pro,none,54.58,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,GPT-6.2 Astra,none,59.33,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,GPT-6.2 Astra Pro,none,76.18,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,GPT-6.2 Sol,none,68.33,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,GPT-6.2 Sol Pro,none,61.38,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,Gemini 3.1 Pro,none,61.93,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,Gemini 3.5 Flash,none,42.71,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,Gemini 3.6 Flash,none,52.36,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,Gemini 3.7 Flash,none,48.93,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,Gemini 3.8 Flash,none,52.71,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,Gemini 4 Argon,none,43.62,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,Gemini 4 Carbon,none,50.22,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,Gemini 4 Hydrogen,none,52.98,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,Gemini 4 Neon,none,50.78,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,Grok 4.5,none,62.90,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,Grok 4.6,none,64.01,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,Grok 4.7,none,56.38,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,Haiku 4.5,none,40.30,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,Haiku 5.5,none,57.16,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,Hunyuan 4 Flash,none,56.81,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,Hunyuan 4 Preview,none,63.21,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,Hy4,none,55.05,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,Inkling,none,38.81,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,Inkling 2 Mini,none,48.70,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,Inkling 2 Small,none,49.10,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,Inkling Small,none,61.00,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,Kimi K2.6,none,53.31,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,Kimi K3,none,51.00,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,Kimi K3.1 Pro,none,51.32,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,Ling 3.2 Flash,none,50.54,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,Mercury 2.5,none,66.03,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,Mercury 3,none,56.12,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,MiMo-V2.6-Flash,none,35.10,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,MiniMax-M3,none,50.74,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,MiniMax-M3.1-Flash,none,55.53,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,Mistral Large,none,45.74,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,Mistral Large 4,none,45.71,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,Motif 3,none,72.38,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,Muse Ember,none,55.01,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,Muse Spark 1.1,none,48.96,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,Muse Spark 1.3,none,37.86,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,Muse Spark Open,none,45.65,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,Muse Wonder,none,58.15,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,Nemotron 3.5 Lightning,none,40.49,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,Nemotron 3.5 Super,none,59.86,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,Nex N2.6,none,53.24,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,Opus 4.8,none,43.49,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,Opus 5,none,53.82,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,Opus 5.5,none,35.92,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,Particle 1,none,55.24,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,Qwen3.7 Flash,none,53.25,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,Qwen3.7 Max,none,67.48,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,Qwen3.8 Flash,none,50.48,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,Qwen3.8 Max,none,51.48,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,Qwen3.8 Max Prime,none,43.87,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,Qwen4 Max,none,49.63,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,Seed 2.1 Turbo,none,40.11,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,Solar Mini 4.5,none,49.36,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,Solar Pro 4,none,44.44,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,Sonnet 5,none,54.68,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,Sonnet 5.5,none,59.69,,,,2026-12-21,https://theslopindex.com/leaderboard
+The Slop Index,v8-2026-12-21,Step-5,none,50.19,,,,2026-12-21,https://theslopindex.com/leaderboard

@@ -360,7 +360,10 @@ def _query_sqlite_ro(real_db: Path, reader: Callable[[sqlite3.Connection], _T], 
 
 
 def _with_sqlite_ro(db_path: Path, reader: Callable[[sqlite3.Connection], _T]) -> _T:
-    """Return reader(connection) from db_path in place, never copying it or adding files beside it.
+    """Return reader(connection) from db_path in place, never copying it.
+
+    A closed database gains no files. If the last writer of a live one closes just as it is opened or read,
+    SQLite may leave -wal and -shm beside it until the next writer closes.
 
     reader may run twice, so it must not change outside state. Raises sqlite3.Error or OSError when
     the database is locked, corrupt, unreadable, changed mid-read, or has only one of its two WAL sidecars.

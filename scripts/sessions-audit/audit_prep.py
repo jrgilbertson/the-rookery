@@ -25,14 +25,16 @@ import re
 import sqlite3
 import stat
 from collections import Counter, defaultdict, deque
-from collections.abc import Iterable, Iterator, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeVar
 from urllib.parse import unquote, urlparse
 from urllib.request import url2pathname
 
 
+_T = TypeVar("_T")
+SQLITE_BUSY_TIMEOUT_S = 2.0
 UUID_RE = re.compile(r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b", re.I)
 ISO_TS_RE = re.compile(r"\b(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2}))\b")
 RUN_FILE_TS_RE = re.compile(r"runs/(\d{4}-\d{2}-\d{2}-\d{6})-[^\s`)]+\.md")
@@ -246,7 +248,7 @@ def clean_user_message(text: str) -> str:
 
 
 KNOWN_OUT_ENTRIES = frozenset(
-    {"decisions-index.json", "history-brief.json", "inventory.json", "batches", "miners", "paired-result.txt", ".sqlite-snap"}
+    {"decisions-index.json", "history-brief.json", "inventory.json", "batches", "miners", "paired-result.txt"}
 )
 
 
@@ -318,7 +320,7 @@ def _open_private_subdir(parent_fd: int, name: str) -> int:
     return sub_fd
 
 
-def _write_private_bytes(dir_fd: int, filename: str, data: bytes | Any) -> None:
+def _write_private_bytes(dir_fd: int, filename: str, data: bytes) -> None:
     if "/" in filename or "\\" in filename or filename in ("", ".", ".."):
         raise ValueError(f"invalid output filename: {filename!r}")
     flags = os.O_WRONLY | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0)
@@ -332,15 +334,13 @@ def _write_private_bytes(dir_fd: int, filename: str, data: bytes | Any) -> None:
         os.fchmod(fd, 0o600)
         os.ftruncate(fd, 0)
 
-        chunks = (data,) if isinstance(data, (bytes, bytearray, memoryview)) else iter(lambda: data.read(1048576), b"")
-        for chunk in chunks:
-            view = memoryview(chunk)
-            written = 0
-            while written < len(view):
-                n = os.write(fd, view[written:])
-                if n <= 0:
-                    raise OSError(f"short write to output file: {filename}")
-                written += n
+        view = memoryview(data)
+        written = 0
+        while written < len(view):
+            n = os.write(fd, view[written:])
+            if n <= 0:
+                raise OSError(f"short write to output file: {filename}")
+            written += n
     finally:
         os.close(fd)
 
@@ -349,24 +349,58 @@ def _write_private_text(dir_fd: int, filename: str, text: str) -> None:
     _write_private_bytes(dir_fd, filename, text.encode("utf-8"))
 
 
-def _open_sqlite_ro_snapshot(db_path: Path, out_dir: Path, out_fd: int, snap_prefix: str) -> sqlite3.Connection:
-    snap_fd = _open_private_subdir(out_fd, ".sqlite-snap")
+def _query_sqlite_ro(real_db: Path, reader: Callable[[sqlite3.Connection], _T], extra_params: str = "") -> _T:
+    con = sqlite3.connect(f"{real_db.as_uri()}?mode=ro{extra_params}", uri=True, timeout=SQLITE_BUSY_TIMEOUT_S)
     try:
-        base_name = f"{snap_prefix}.db"
-        with db_path.open("rb") as src:
-            _write_private_bytes(snap_fd, base_name, src)
-        for suf in ("-wal", "-shm"):
-            side = Path(f"{db_path}{suf}")
-            try:
-                with side.open("rb") as ssrc:
-                    if stat.S_ISREG(os.fstat(ssrc.fileno()).st_mode):
-                        _write_private_bytes(snap_fd, f"{base_name}{suf}", ssrc)
-            except OSError:
-                pass
+        con.execute("PRAGMA query_only = ON")
+        con.execute("BEGIN")  # one transaction, so every query in reader sees the same commit
+        return reader(con)
     finally:
-        os.close(snap_fd)
-    snap_db = out_dir / ".sqlite-snap" / f"{snap_prefix}.db"
-    return sqlite3.connect(f"{snap_db.resolve().as_uri()}?mode=ro", uri=True)
+        con.close()
+
+
+def _with_sqlite_ro(db_path: Path, reader: Callable[[sqlite3.Connection], _T]) -> _T:
+    """Return reader(connection) from db_path in place, never copying it.
+
+    A closed database gains no files. If the last writer of a live one closes just as it is opened or read,
+    SQLite may leave -wal and -shm beside it until the next writer closes.
+
+    reader may run twice, so it must not change outside state. Raises sqlite3.Error or OSError when
+    the database is locked, corrupt, unreadable, changed mid-read, or has only one of its two WAL sidecars.
+    """
+    real_db = db_path.resolve()
+    with real_db.open("rb") as fh:
+        header = fh.read(20)
+    if header[:16] != b"SQLite format 3\x00" or header[18:] != b"\x02\x02":
+        return _query_sqlite_ro(real_db, reader)  # not in WAL mode, so there are no sidecars to protect
+
+    def count_sidecars() -> int:
+        return sum(os.path.lexists(f"{real_db}{suffix}") for suffix in ("-wal", "-shm"))
+
+    def file_stamp() -> tuple[int, int, int, int]:
+        st = real_db.stat()
+        return st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns
+
+    before = file_stamp()
+    sidecars = count_sidecars()
+    if sidecars == 0:
+        # A plain mode=ro open would create both sidecars and leave them behind. immutable=1 does not,
+        # but it ignores locks and the WAL, so its answer counts only if no writer ran meanwhile. A
+        # writer still open has sidecars; one that already closed has changed the file.
+        try:
+            result = _query_sqlite_ro(real_db, reader, "&immutable=1")
+        except sqlite3.DatabaseError:
+            if (sidecars := count_sidecars()) == 0 and file_stamp() == before:
+                raise
+        else:
+            if (sidecars := count_sidecars()) == 0 and file_stamp() == before:
+                return result
+        if sidecars == 0:
+            raise sqlite3.OperationalError("database changed while it was being read")
+    if sidecars == 1:
+        # mode=ro would create the missing file, and immutable=1 would silently skip rows in the WAL.
+        raise sqlite3.OperationalError("incomplete WAL: only one of -wal and -shm exists")
+    return _query_sqlite_ro(real_db, reader)
 
 
 def _split_table_row(line: str) -> list[str] | None:
@@ -1975,14 +2009,41 @@ def _attach_journal_failed_turns(
     return len(active_sids), failed_turns_count, unattached_failed
 
 
+def _read_orca_journal(
+    con: sqlite3.Connection, since_ms: int, until_ms: int
+) -> tuple[list[tuple[str, dict[str, Any], Any, set[str]]], dict[str, dict[tuple[Any, Any], int | float]]]:
+    cursor = con.execute(
+        "SELECT r.session_id, r.record_json, c.last_activity_at "
+        "FROM agent_session_records r LEFT JOIN journal_chat_state c ON c.session_id = r.session_id "
+        "WHERE c.last_activity_at IS NULL OR c.last_activity_at = 0 "
+        "OR (typeof(c.last_activity_at) IN ('integer', 'real') AND c.last_activity_at >= ?)",
+        (since_ms,),
+    )
+    records: list[tuple[str, dict[str, Any], Any, set[str]]] = []
+    for sid, rec_raw, last_act in cursor:
+        try:
+            rec = json.loads(rec_raw)
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(rec, dict):
+            continue
+        loc = _as_dict(rec.get("location"))
+        if loc.get("executionHostId") not in (None, "local"):
+            continue
+        meta = {"provider": rec.get("provider"), "workspace_id": loc.get("workspaceId")}
+        updated = last_act or rec.get("updatedAt") or rec.get("createdAt")
+        records.append((sid, meta, updated, _extract_orca_handles(sid, rec)))
+    failed_turns: dict[str, dict[tuple[Any, Any], int | float]] = defaultdict(dict)
+    _collect_db_failed_turns(con, [sid for sid, *_ in records], since_ms, until_ms, failed_turns)
+    return records, failed_turns
+
+
 def cross_check_orca_journal(
     orca_dirs: Path | Sequence[Path],
     since_dt: datetime,
     until_dt: datetime,
     discovered: set[str],
     exclude_ids: set[str],
-    out_dir: Path,
-    out_fd: int,
     *,
     eligible_sessions: Sequence[dict[str, Any]] = (),
 ) -> dict[str, Any]:
@@ -1996,62 +2057,37 @@ def cross_check_orca_journal(
     excluded_sids: set[str] = set()
     failed_turns_by_sid: dict[str, dict[tuple[Any, Any], int | float]] = defaultdict(dict)
     errors: list[str] = []
-    for idx, db_path in enumerate(db_paths.values()):
+    for db_path in db_paths.values():
         try:
-            con = _open_sqlite_ro_snapshot(db_path, out_dir, out_fd, f"orca-{idx}-{os.getpid()}")
-            try:
-                cursor = con.execute(
-                    "SELECT r.session_id, r.record_json, c.last_activity_at "
-                    "FROM agent_session_records r LEFT JOIN journal_chat_state c ON c.session_id = r.session_id "
-                    "WHERE c.last_activity_at IS NULL OR c.last_activity_at = 0 "
-                    "OR (typeof(c.last_activity_at) IN ('integer', 'real') AND c.last_activity_at >= ?)",
-                    (since_ms,),
-                )
-                local_cands: list[str] = []
-                for sid, rec_raw, last_act in cursor:
-                    try:
-                        rec = json.loads(rec_raw)
-                    except json.JSONDecodeError:
-                        continue
-                    if not isinstance(rec, dict):
-                        continue
-                    loc = _as_dict(rec.get("location"))
-                    if loc.get("executionHostId") not in (None, "local"):
-                        continue
-                    rec_handles = _extract_orca_handles(sid, rec)
-                    if sid in excluded_sids or (rec_handles & exclude_ids):
-                        excluded_sids.add(sid)
-                        continue
-                    session_handles.setdefault(sid, set()).update(rec_handles)
-                    session_meta.setdefault(
-                        sid,
-                        {"provider": rec.get("provider"), "workspace_id": loc.get("workspaceId")},
-                    )
-                    local_cands.append(sid)
-
-                    updated = last_act or rec.get("updatedAt") or rec.get("createdAt")
-                    if not isinstance(updated, (int, float)) or isinstance(updated, bool) or not (since_ms <= updated <= until_ms):
-                        continue
-                    handles, _ = in_window.setdefault(
-                        sid,
-                        (
-                            set(),
-                            {
-                                "orca_session_id": sid,
-                                "provider": rec.get("provider"),
-                                "workspace_id": loc.get("workspaceId"),
-                                "updated_at_utc": iso_utc(parse_timestamp(updated) or utc_now()),
-                                "reason": "in_orca_journal_but_no_matching_local_transcript",
-                            },
-                        ),
-                    )
-                    handles.update(rec_handles)
-
-                _collect_db_failed_turns(con, local_cands, since_ms, until_ms, failed_turns_by_sid)
-            finally:
-                con.close()
+            records, failed_turns = _with_sqlite_ro(db_path, lambda con: _read_orca_journal(con, since_ms, until_ms))
         except (sqlite3.Error, OSError) as exc:
             errors.append(str(exc))
+            continue
+        for sid, meta, updated, rec_handles in records:
+            if sid in excluded_sids or rec_handles & exclude_ids:
+                excluded_sids.add(sid)
+                continue
+            session_handles.setdefault(sid, set()).update(rec_handles)
+            session_meta.setdefault(sid, meta)
+            if not isinstance(updated, (int, float)) or isinstance(updated, bool) or not (since_ms <= updated <= until_ms):
+                continue
+            handles, _ = in_window.setdefault(
+                sid,
+                (
+                    set(),
+                    {
+                        "orca_session_id": sid,
+                        **meta,
+                        "updated_at_utc": iso_utc(parse_timestamp(updated) or utc_now()),
+                        "reason": "in_orca_journal_but_no_matching_local_transcript",
+                    },
+                ),
+            )
+            handles.update(rec_handles)
+        for sid, turns in failed_turns.items():
+            merged = failed_turns_by_sid[sid]
+            for turn_key, ts_ms in turns.items():
+                merged[turn_key] = max(ts_ms, merged.get(turn_key, ts_ms))
 
     eligible = [
         (handles, row)
@@ -2490,30 +2526,26 @@ def _stat_reg_mtime(path: Path) -> float | None:
     return st.st_mtime if stat.S_ISREG(st.st_mode) else None
 
 
-def _collect_antigravity_sessions(
-    state: _PrepareState, agy_stores: list[Path], out_dir: Path, out_fd: int
-) -> None:
+def _read_agy_summaries(con: sqlite3.Connection) -> dict[str, dict[str, Any]]:
+    con.row_factory = sqlite3.Row
+    cols = {r[1] for r in con.execute("PRAGMA table_info(conversation_summaries)")}
+    want = [c for c in ("conversation_id", "last_modified_time", "workspace_uris", "parent_conversation_id") if c in cols]
+    sel = ", ".join(want) if want else "*"
+    rows = (dict(row) for row in con.execute(f"SELECT {sel} FROM conversation_summaries"))
+    return {r["conversation_id"]: r for r in rows if isinstance(r.get("conversation_id"), str) and r["conversation_id"]}
+
+
+def _collect_antigravity_sessions(state: _PrepareState, agy_stores: list[Path]) -> None:
     if not agy_stores:
         state.harness_status["antigravity"] = _build_harness_status(0, 0, 0)
         return
     agy_found = agy_errors = 0
-    for st_idx, st in enumerate(agy_stores):
+    for st in agy_stores:
         rows_meta: dict[str, dict[str, Any]] = {}
         db = st / "conversation_summaries.db"
         if db.is_file():
             try:
-                con = _open_sqlite_ro_snapshot(db, out_dir, out_fd, f"agy-{st_idx}-{os.getpid()}")
-                try:
-                    con.row_factory = sqlite3.Row
-                    cols = {r[1] for r in con.execute("PRAGMA table_info(conversation_summaries)")}
-                    want = [c for c in ("conversation_id", "last_modified_time", "workspace_uris", "parent_conversation_id") if c in cols]
-                    sel = ", ".join(want) if want else "*"
-                    for row in con.execute(f"SELECT {sel} FROM conversation_summaries"):
-                        r = dict(row)
-                        if isinstance(r.get("conversation_id"), str) and r["conversation_id"]:
-                            rows_meta[r["conversation_id"]] = r
-                finally:
-                    con.close()
+                rows_meta = _with_sqlite_ro(db, _read_agy_summaries)
             except (sqlite3.Error, OSError) as exc:
                 agy_errors += 1
                 state.present_unread.append({"path": str(db), "harness": "antigravity", "reason": f"sqlite_error: {exc}"})
@@ -2871,7 +2903,7 @@ def _run_prepare(
         inherited,
     )
 
-    _collect_antigravity_sessions(state, stores.get("antigravity", []), out_dir, out_fd)
+    _collect_antigravity_sessions(state, stores.get("antigravity", []))
     skipped_generic = _collect_generic_sessions(state, stores)
     _collect_inherited_sessions(state)
     _prune_antigravity_stubs(state)
@@ -2896,8 +2928,6 @@ def _run_prepare(
         until_dt,
         state.discovered,
         state.exclude_ids | excluded_ids,
-        out_dir,
-        out_fd,
         eligible_sessions=eligible,
     )
     for s in eligible:

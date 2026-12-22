@@ -918,7 +918,8 @@ def test_source_readonly_and_output_confinement() -> None:
 
     # Map every AST node to its enclosing function name
     parent_fn: dict[int, str] = {}
-    for fn in [n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)]:
+    functions = {n.name: n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)}
+    for fn in functions.values():
         for child in ast.walk(fn):
             parent_fn[id(child)] = fn.name
 
@@ -940,6 +941,9 @@ def test_source_readonly_and_output_confinement() -> None:
                 assert "?mode=ro" in arg0_src, f"sqlite3.connect missing ?mode=ro: {arg0_src}"
                 uri_kw = [kw for kw in node.keywords if kw.arg == "uri" and isinstance(kw.value, ast.Constant) and kw.value.value is True]
                 assert uri_kw, "sqlite3.connect missing uri=True"
+                assert '"PRAGMA query_only = ON"' in (ast.get_source_segment(source, functions[parent_fn[id(node)]]) or ""), (
+                    "sqlite3.connect without PRAGMA query_only in the same function"
+                )
             if func.attr == "open":
                 mode_arg: ast.expr | None = node.args[0] if node.args else None
                 for kw in node.keywords:
@@ -955,6 +959,7 @@ def test_source_readonly_and_output_confinement() -> None:
             if isinstance(mode_arg, ast.Constant) and isinstance(mode_arg.value, str):
                 assert not any(c in mode_arg.value for c in ("w", "a", "x", "+")), f"non-readonly open mode: {mode_arg.value}"
     assert sqlite_connects >= 1, f"expected >=1 sqlite3.connect calls, found {sqlite_connects}"
+    assert ".sqlite-snap" not in source, "SQLite stores must be read in place, not copied"
 
     # 2. Runtime read-only inputs + 0o700/0o600 permissions + adversarial symlink/hard-link confinement
     with tempfile.TemporaryDirectory() as tmp:
@@ -1727,8 +1732,7 @@ def test_macos_and_dual_root_orca_discovery() -> None:
         assert [u["orca_session_id"] for u in jc["unmatched_sample"]] == ["o-purged"], jc
 
         # 2. Two real roots: distinct sessions and journals are both read, and a session listed in both
-        #    journals counts once. The Linux journal keeps its rows in a live WAL, so reusing one
-        #    snapshot name would replay that WAL over the macOS copy.
+        #    journals counts once. The Linux journal keeps its rows in a live WAL.
         dual_home = root / "dual"
         linux, mac = _linux_orca(dual_home), _mac_orca(dual_home)
         _codex_transcript(linux / "codex-runtime-home" / "sessions", "codex-linux-legacy", "Fix the legacy codex build")
@@ -1760,7 +1764,7 @@ def test_macos_and_dual_root_orca_discovery() -> None:
         assert res["counts"]["total_in_window_errors"] == 1, res["counts"]
         jc = res["orca_journal_crosscheck"]
         assert (jc["status"], jc["in_window_sessions"], jc["matched"]) == ("checked", 1, 1), jc
-        assert len(list((root / "out_link" / ".sqlite-snap").glob("orca-*.db"))) == 1
+        assert not (root / "out_link" / ".sqlite-snap").exists()
 
         # 4. A corrupt journal is reported without dropping rows from the readable one, in either root order.
         for name, (good_root, bad_root) in {
@@ -2508,6 +2512,25 @@ def test_orca_journal_failed_turns_surface_as_signal() -> None:
         assert jc_alias["failed_turns_count"] == 0, jc_alias
         assert jc_alias["unattached_failed_count"] == 0, jc_alias
 
+        # One turn in two journals counts once at its latest time, and a session excluded by a handle that
+        # only the second journal records is dropped from both.
+        merge_home = root / "merge_home"
+        for orca_root, half_handle, ts in (
+            (_linux_orca(merge_home), "unseen", t_in_2),
+            (_mac_orca(merge_home), "skip-me", t_in_1),
+        ):
+            create_journal_db(
+                orca_root,
+                [("o-dup", mk_rec("codex", "missing"), t_in_1), ("o-half", mk_rec("codex", half_handle), t_in_1)],
+                [("o-dup", 1, "i1", 1, 0, ts, None), ("o-half", 1, "i2", 1, 0, ts, None)],
+            )
+        res_merge, _, _ = _prepare(merge_home, root / "out_merge", "--exclude-session", "skip-me")
+        jc_merge = res_merge["orca_journal_crosscheck"]
+        assert (jc_merge["in_window_sessions"], jc_merge["failed_turns_count"]) == (1, 1), jc_merge
+        assert [(u["orca_session_id"], u["latest_failed_at_utc"]) for u in jc_merge["unattached_failed_sample"]] == [
+            ("o-dup", "2026-12-14T09:45:00Z")
+        ], jc_merge
+
 
 def _grok_session(
     sessions: Path, sid: str, prompt: str, results: list[str], summary: dict[str, Any] | str | None, *, mtime: float = DEFAULT_FIXTURE_MTIME
@@ -2637,6 +2660,268 @@ def test_antigravity_unread_dedup_across_stores() -> None:
         assert "ERROR: excluded failed" not in bundles, bundles
 
 
+def _agy_wal_writer(store: Path) -> sqlite3.Connection:
+    """Open a summaries DB whose "agy-wal" row lives only in the -wal file. The caller closes the connection."""
+    _agy_summaries_db(store, "agy-db")
+    con = sqlite3.connect(store / "conversation_summaries.db")
+    con.execute("PRAGMA journal_mode=WAL")
+    con.execute("INSERT INTO conversation_summaries VALUES ('agy-wal', '2026-12-14T09:30:00Z')")
+    con.commit()
+    return con
+
+
+def _tree_bytes(*dirs: Path, skip_shm: bool = False) -> dict[Path, bytes]:
+    return {
+        p: p.read_bytes()
+        for d in dirs
+        for p in sorted(d.iterdir())
+        if p.is_file() and not (skip_shm and p.name.endswith("-shm"))
+    }
+
+
+def _unread_reasons(inv: dict[str, Any]) -> set[tuple[str, str]]:
+    return {(u.get("session_id", ""), u["reason"].split(":")[0]) for u in inv["present_unread"]}
+
+
+NO_TRANSCRIPT = "no_jsonl_transcript_file"
+
+
+def test_live_wal_databases_are_read_in_place() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        home, out = root / "home", root / "out"
+        orca = _linux_orca(home)
+        # Antigravity reaches its database through a symlink, so sidecars sit beside the target.
+        agy_target, agy = root / "agy-target", home / ".gemini" / "antigravity"
+        agy.mkdir(parents=True)
+        orca_con = _orca_journal(orca, {"o-live": "never-written"}, wal=True)
+        agy_con = _agy_wal_writer(agy_target)
+        (agy / "conversation_summaries.db").symlink_to(agy_target / "conversation_summaries.db")
+        try:
+            assert b"o-live" not in (orca / "agent-session-domain.db").read_bytes()
+            assert b"agy-wal" not in (agy_target / "conversation_summaries.db").read_bytes()
+            names = [sorted(p.name for p in d.iterdir()) for d in (orca, agy, agy_target)]
+            before = _tree_bytes(orca, agy_target, skip_shm=True)
+
+            res, _, inv = _prepare(home, out)
+
+            assert not (out / ".sqlite-snap").exists(), "live database was copied into --out"
+            jc = res["orca_journal_crosscheck"]
+            assert (jc["status"], jc["in_window_sessions"]) == ("checked", 1), jc
+            assert _unread_reasons(inv) == {("agy-db", NO_TRANSCRIPT), ("agy-wal", NO_TRANSCRIPT)}, inv["present_unread"]
+            assert [sorted(p.name for p in d.iterdir()) for d in (orca, agy, agy_target)] == names
+            assert _tree_bytes(orca, agy_target, skip_shm=True) == before
+
+            # The finished reader holds nothing back: writers commit and the WAL truncates.
+            for con in (orca_con, agy_con):
+                con.execute("CREATE TABLE after_read (x)")
+                con.commit()
+                assert con.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()[0] == 0
+            assert (orca / "agent-session-domain.db-wal").stat().st_size == 0
+        finally:
+            orca_con.close()
+            agy_con.close()
+
+
+def test_wal_sidecar_states_leave_source_stores_untouched() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        live_orca, live_agy = root / "live-orca", root / "live-agy"
+        orca_con, agy_con = _orca_journal(live_orca, {"o-wal": "never-written"}, wal=True), _agy_wal_writer(live_agy)
+        try:
+            live = _tree_bytes(live_orca, live_agy)
+        finally:
+            orca_con.close()
+            agy_con.close()
+        closed = _tree_bytes(live_orca, live_agy)
+        assert not any(p.name.endswith(("-wal", "-shm")) for p in closed)
+        # The header still says WAL, so this takes the closed-WAL path and fails inside the query.
+        corrupt = {p: data[:100] + b"\xff" * (len(data) - 100) for p, data in closed.items()}
+
+        for state, files, suffixes, readable in (
+            ("closed", closed, (".db",), True),
+            ("corrupt", corrupt, (".db",), False),
+            ("both", live, (".db", "-wal", "-shm"), True),
+            ("wal_only", live, (".db", "-wal"), False),
+            ("shm_only", live, (".db", "-shm"), False),
+        ):
+            for dir_mode, file_mode in ((0o755, 0o644), (0o555, 0o444)):
+                label = f"{state}-{dir_mode:o}"
+                home = root / label
+                orca, agy = _linux_orca(home), home / ".gemini" / "antigravity"
+                orca.mkdir(parents=True)
+                _agy_transcript(agy, "on-disk", "Fix the build")
+                for src, data in files.items():
+                    if src.name.endswith(suffixes):
+                        ((orca if src.parent == live_orca else agy) / src.name).write_bytes(data)
+                _orca_journal(_mac_orca(home), {"o-mac": "never-written"}).close()
+                before = _tree_bytes(orca, agy)
+                _chmod_tree(home, dir_mode, file_mode)
+                # A writable -shm holds SQLite's reader slots; every other byte must match. Root can always write.
+                writable_shm = {p for p in before if p.name.endswith("-shm") and os.access(p, os.W_OK)} if state == "both" else set()
+                try:
+                    res, bundles, inv = _prepare(home, root / f"out-{label}")
+                    after = _tree_bytes(orca, agy)
+                finally:
+                    _chmod_tree(home, 0o755, 0o644)
+
+                assert after.keys() == before.keys(), (label, sorted(after))
+                assert all(after[p] == before[p] for p in before.keys() - writable_shm), label
+                assert not (root / f"out-{label}" / ".sqlite-snap").exists(), label
+                jc = res["orca_journal_crosscheck"]
+                if readable:
+                    assert (jc["status"], jc["in_window_sessions"]) == ("checked", 2), (label, jc)
+                    want = {("agy-db", NO_TRANSCRIPT), ("agy-wal", NO_TRANSCRIPT)}
+                else:
+                    assert jc["status"].startswith("error:") and jc["in_window_sessions"] == 1, (label, jc)
+                    want = {("", "sqlite_error")}
+                assert _unread_reasons(inv) == want, (label, inv["present_unread"])
+                assert "ERROR: on-disk failed" in bundles, label
+
+
+def test_locked_databases_fail_closed() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        for name, wal in (("rollback", False), ("wal", True)):
+            home = root / name
+            orca, agy = _linux_orca(home), home / ".gemini" / "antigravity"
+            _agy_transcript(agy, "on-disk", "Fix the build")
+            _orca_journal(_mac_orca(home), {"o-mac": "never-written"}).close()
+            _agy_summaries_db(agy, "agy-db")
+            cons = [_orca_journal(orca, {"o-locked": "never-written"}), sqlite3.connect(agy / "conversation_summaries.db")]
+            try:
+                for con in cons:
+                    if wal:
+                        con.execute("PRAGMA journal_mode=WAL")
+                        con.execute("CREATE TABLE before_lock (x)")
+                        con.execute("PRAGMA locking_mode=EXCLUSIVE")
+                        con.execute("CREATE TABLE holds_lock (x)")
+                        con.commit()
+                    else:
+                        con.execute("BEGIN EXCLUSIVE")
+                # Stat only: opening and closing a database here would drop this process's POSIX locks on it.
+                files = [p for d in (orca, agy) for p in sorted(d.iterdir()) if p.is_file()]
+                before = [(p, p.stat().st_size, p.stat().st_mtime_ns) for p in files]
+                res, bundles, inv = _prepare(home, root / f"out-{name}")
+                files = [p for d in (orca, agy) for p in sorted(d.iterdir()) if p.is_file()]
+                assert [(p, p.stat().st_size, p.stat().st_mtime_ns) for p in files] == before, name
+            finally:
+                for con in cons:
+                    con.close()
+            jc = res["orca_journal_crosscheck"]
+            assert "database is locked" in jc["status"] and jc["status"].startswith("error:"), (name, jc)
+            assert jc["in_window_sessions"] == 1, (name, jc)
+            assert _unread_reasons(inv) == {("", "sqlite_error")}, (name, inv["present_unread"])
+            assert "ERROR: on-disk failed" in bundles, name
+            assert not (root / f"out-{name}" / ".sqlite-snap").exists(), name
+
+
+def test_unreadable_databases_are_reported() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        home = Path(tmp) / "home"
+        orca, agy = _linux_orca(home), home / ".gemini" / "antigravity"
+        _agy_transcript(agy, "on-disk", "Fix the build")
+        _agy_summaries_db(agy, "agy-db")
+        _orca_journal(orca, {"o-denied": "never-written"}).close()
+        _orca_journal(_mac_orca(home), {"o-mac": "never-written"}).close()
+        for db in (orca / "agent-session-domain.db", agy / "conversation_summaries.db"):
+            db.chmod(0)
+            if not _can_deny_read(db):
+                return  # root ignores file modes
+        res, bundles, inv = _prepare(home, Path(tmp) / "out")
+        jc = res["orca_journal_crosscheck"]
+        assert jc["status"].startswith("error:") and jc["in_window_sessions"] == 1, jc
+        assert _unread_reasons(inv) == {("", "sqlite_error")}, inv["present_unread"]
+        assert "ERROR: on-disk failed" in bundles, bundles
+
+
+def test_closed_wal_read_fails_when_a_writer_comes_and_goes() -> None:
+    prep = _load_audit_prep()
+    with tempfile.TemporaryDirectory() as tmp:
+        db = Path(tmp) / "conversation_summaries.db"
+        _agy_wal_writer(db.parent).close()
+        os.utime(db, (DEFAULT_FIXTURE_MTIME, DEFAULT_FIXTURE_MTIME))
+
+        def read(con: sqlite3.Connection) -> list[str]:
+            rows = con.execute("SELECT conversation_id FROM conversation_summaries")
+            first = next(rows)[0]
+            writer = sqlite3.connect(db)
+            writer.execute("DELETE FROM conversation_summaries")
+            writer.commit()
+            writer.close()  # checkpoints into the .db and removes both sidecars
+            assert [p.name for p in db.parent.iterdir()] == [db.name]
+            return [first, *(r[0] for r in rows)]
+
+        try:
+            rows = prep._with_sqlite_ro(db, read)
+        except sqlite3.OperationalError as exc:
+            assert "changed" in str(exc), exc
+        else:
+            raise AssertionError(f"accepted rows read while the file changed: {rows}")
+        assert [p.name for p in db.parent.iterdir()] == [db.name]
+
+
+def test_closed_wal_read_retries_when_a_writer_starts() -> None:
+    prep = _load_audit_prep()
+    for fail_first in (False, True):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = Path(tmp)
+            db = store / "conversation_summaries.db"
+            _agy_wal_writer(store).close()
+            writers: list[sqlite3.Connection] = []
+
+            def read(con: sqlite3.Connection) -> list[str]:
+                if not writers:
+                    writer = sqlite3.connect(db)
+                    writers.append(writer)
+                    writer.execute("INSERT INTO conversation_summaries VALUES ('agy-new', '')")
+                    writer.commit()
+                    if fail_first:
+                        raise sqlite3.DatabaseError("database disk image is malformed")
+                else:
+                    # A live reader does not block the writer.
+                    writers[0].execute("CREATE TABLE during_read (x)")
+                    writers[0].commit()
+                return [r[0] for r in con.execute("SELECT conversation_id FROM conversation_summaries")]
+
+            try:
+                assert prep._with_sqlite_ro(db, read) == ["agy-db", "agy-wal", "agy-new"]
+            finally:
+                for writer in writers:
+                    writer.close()
+
+    with tempfile.TemporaryDirectory() as tmp:
+        store = Path(tmp)
+        db = store / "conversation_summaries.db"
+        _agy_wal_writer(store).close()
+        try:
+            prep._with_sqlite_ro(db, lambda _con: Path(f"{db}-wal").touch())
+        except sqlite3.OperationalError:
+            pass
+        else:
+            raise AssertionError("a lone -wal that appeared mid-read must fail closed")
+        assert not Path(f"{db}-shm").exists()
+
+
+def test_live_wal_reader_sees_one_commit_across_queries() -> None:
+    prep = _load_audit_prep()
+    with tempfile.TemporaryDirectory() as tmp:
+        store = Path(tmp)
+        writer = _agy_wal_writer(store)
+
+        def read(con: sqlite3.Connection) -> list[int]:
+            count = "SELECT count(*) FROM conversation_summaries"
+            first = con.execute(count).fetchone()[0]
+            writer.execute("INSERT INTO conversation_summaries VALUES ('agy-new', '')")
+            writer.commit()
+            return [first, con.execute(count).fetchone()[0]]
+
+        try:
+            assert (counts := prep._with_sqlite_ro(store / "conversation_summaries.db", read)) == [2, 2], counts
+        finally:
+            writer.close()
+
+
 def test_drift_subcommand_removed() -> None:
     proc = run_cli_raw("drift")
     assert proc.returncode != 0, "drift subcommand should not exist"
@@ -2666,6 +2951,13 @@ def main() -> int:
         test_orca_journal_failed_turns_surface_as_signal,
         test_grok_chat_history_sessions,
         test_antigravity_unread_dedup_across_stores,
+        test_live_wal_databases_are_read_in_place,
+        test_wal_sidecar_states_leave_source_stores_untouched,
+        test_locked_databases_fail_closed,
+        test_unreadable_databases_are_reported,
+        test_closed_wal_read_fails_when_a_writer_comes_and_goes,
+        test_closed_wal_read_retries_when_a_writer_starts,
+        test_live_wal_reader_sees_one_commit_across_queries,
         test_drift_subcommand_removed,
     ]
     for fn in tests:

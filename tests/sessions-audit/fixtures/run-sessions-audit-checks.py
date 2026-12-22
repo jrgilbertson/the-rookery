@@ -2757,16 +2757,16 @@ def test_wal_sidecar_states_leave_source_stores_untouched() -> None:
                 _orca_journal(_mac_orca(home), {"o-mac": "never-written"}).close()
                 before = _tree_bytes(orca, agy)
                 _chmod_tree(home, dir_mode, file_mode)
+                # A writable -shm holds SQLite's reader slots; every other byte must match. Root can always write.
+                writable_shm = {p for p in before if p.name.endswith("-shm") and os.access(p, os.W_OK)} if state == "both" else set()
                 try:
                     res, bundles, inv = _prepare(home, root / f"out-{label}")
                     after = _tree_bytes(orca, agy)
                 finally:
                     _chmod_tree(home, 0o755, 0o644)
 
-                # A writable -shm holds SQLite's reader slots; every other byte must match.
-                writable_shm = state == "both" and dir_mode == 0o755
                 assert after.keys() == before.keys(), (label, sorted(after))
-                assert all(after[p] == before[p] for p in before if not (writable_shm and p.name.endswith("-shm"))), label
+                assert all(after[p] == before[p] for p in before.keys() - writable_shm), label
                 assert not (root / f"out-{label}" / ".sqlite-snap").exists(), label
                 jc = res["orca_journal_crosscheck"]
                 if readable:
@@ -2903,6 +2903,25 @@ def test_closed_wal_read_retries_when_a_writer_starts() -> None:
         assert not Path(f"{db}-shm").exists()
 
 
+def test_live_wal_reader_sees_one_commit_across_queries() -> None:
+    prep = _load_audit_prep()
+    with tempfile.TemporaryDirectory() as tmp:
+        store = Path(tmp)
+        writer = _agy_wal_writer(store)
+
+        def read(con: sqlite3.Connection) -> list[int]:
+            count = "SELECT count(*) FROM conversation_summaries"
+            first = con.execute(count).fetchone()[0]
+            writer.execute("INSERT INTO conversation_summaries VALUES ('agy-new', '')")
+            writer.commit()
+            return [first, con.execute(count).fetchone()[0]]
+
+        try:
+            assert (counts := prep._with_sqlite_ro(store / "conversation_summaries.db", read)) == [2, 2], counts
+        finally:
+            writer.close()
+
+
 def test_drift_subcommand_removed() -> None:
     proc = run_cli_raw("drift")
     assert proc.returncode != 0, "drift subcommand should not exist"
@@ -2938,6 +2957,7 @@ def main() -> int:
         test_unreadable_databases_are_reported,
         test_closed_wal_read_fails_when_a_writer_comes_and_goes,
         test_closed_wal_read_retries_when_a_writer_starts,
+        test_live_wal_reader_sees_one_commit_across_queries,
         test_drift_subcommand_removed,
     ]
     for fn in tests:

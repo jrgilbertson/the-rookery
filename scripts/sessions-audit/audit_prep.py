@@ -353,6 +353,7 @@ def _query_sqlite_ro(real_db: Path, reader: Callable[[sqlite3.Connection], _T], 
     con = sqlite3.connect(f"{real_db.as_uri()}?mode=ro{extra_params}", uri=True, timeout=SQLITE_BUSY_TIMEOUT_S)
     try:
         con.execute("PRAGMA query_only = ON")
+        con.execute("BEGIN")  # one transaction, so every query in reader sees the same commit
         return reader(con)
     finally:
         con.close()

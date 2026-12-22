@@ -362,7 +362,7 @@ def _with_sqlite_ro(db_path: Path, reader: Callable[[sqlite3.Connection], _T]) -
     """Return reader(connection) from db_path in place, never copying it or adding files beside it.
 
     reader may run twice, so it must not change outside state. Raises sqlite3.Error or OSError when
-    the database is locked, corrupt, unreadable, or has only one of its two WAL sidecars.
+    the database is locked, corrupt, unreadable, changed mid-read, or has only one of its two WAL sidecars.
     """
     real_db = db_path.resolve()
     with real_db.open("rb") as fh:
@@ -373,18 +373,26 @@ def _with_sqlite_ro(db_path: Path, reader: Callable[[sqlite3.Connection], _T]) -
     def count_sidecars() -> int:
         return sum(os.path.lexists(f"{real_db}{suffix}") for suffix in ("-wal", "-shm"))
 
+    def file_stamp() -> tuple[int, int, int, int]:
+        st = real_db.stat()
+        return st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns
+
+    before = file_stamp()
     sidecars = count_sidecars()
     if sidecars == 0:
         # A plain mode=ro open would create both sidecars and leave them behind. immutable=1 does not,
-        # but it ignores locks and the WAL, so its answer counts only if no writer has started since.
+        # but it ignores locks and the WAL, so its answer counts only if no writer ran meanwhile. A
+        # writer still open has sidecars; one that already closed has changed the file.
         try:
             result = _query_sqlite_ro(real_db, reader, "&immutable=1")
         except sqlite3.DatabaseError:
-            if (sidecars := count_sidecars()) == 0:
+            if (sidecars := count_sidecars()) == 0 and file_stamp() == before:
                 raise
         else:
-            if (sidecars := count_sidecars()) == 0:
+            if (sidecars := count_sidecars()) == 0 and file_stamp() == before:
                 return result
+        if sidecars == 0:
+            raise sqlite3.OperationalError("database changed while it was being read")
     if sidecars == 1:
         # mode=ro would create the missing file, and immutable=1 would silently skip rows in the WAL.
         raise sqlite3.OperationalError("incomplete WAL: only one of -wal and -shm exists")
@@ -1998,9 +2006,8 @@ def _attach_journal_failed_turns(
 
 
 def _read_orca_journal(
-    con: sqlite3.Connection, since_ms: int, until_ms: int, is_excluded: Callable[[str, set[str]], bool]
+    con: sqlite3.Connection, since_ms: int, until_ms: int
 ) -> tuple[list[tuple[str, dict[str, Any], Any, set[str]]], dict[str, dict[tuple[Any, Any], int | float]]]:
-    """Return one journal's local session records and the failed turns of those not excluded."""
     cursor = con.execute(
         "SELECT r.session_id, r.record_json, c.last_activity_at "
         "FROM agent_session_records r LEFT JOIN journal_chat_state c ON c.session_id = r.session_id "
@@ -2016,12 +2023,14 @@ def _read_orca_journal(
             continue
         if not isinstance(rec, dict):
             continue
-        if _as_dict(rec.get("location")).get("executionHostId") not in (None, "local"):
+        loc = _as_dict(rec.get("location"))
+        if loc.get("executionHostId") not in (None, "local"):
             continue
-        records.append((sid, rec, last_act, _extract_orca_handles(sid, rec)))
+        meta = {"provider": rec.get("provider"), "workspace_id": loc.get("workspaceId")}
+        updated = last_act or rec.get("updatedAt") or rec.get("createdAt")
+        records.append((sid, meta, updated, _extract_orca_handles(sid, rec)))
     failed_turns: dict[str, dict[tuple[Any, Any], int | float]] = defaultdict(dict)
-    candidates = [sid for sid, _, _, handles in records if not is_excluded(sid, handles)]
-    _collect_db_failed_turns(con, candidates, since_ms, until_ms, failed_turns)
+    _collect_db_failed_turns(con, [sid for sid, *_ in records], since_ms, until_ms, failed_turns)
     return records, failed_turns
 
 
@@ -2044,30 +2053,18 @@ def cross_check_orca_journal(
     excluded_sids: set[str] = set()
     failed_turns_by_sid: dict[str, dict[tuple[Any, Any], int | float]] = defaultdict(dict)
     errors: list[str] = []
-
-    def is_excluded(sid: str, handles: set[str]) -> bool:
-        return sid in excluded_sids or bool(handles & exclude_ids)
-
     for db_path in db_paths.values():
         try:
-            records, failed_turns = _with_sqlite_ro(
-                db_path, lambda con: _read_orca_journal(con, since_ms, until_ms, is_excluded)
-            )
+            records, failed_turns = _with_sqlite_ro(db_path, lambda con: _read_orca_journal(con, since_ms, until_ms))
         except (sqlite3.Error, OSError) as exc:
             errors.append(str(exc))
             continue
-        for sid, rec, last_act, rec_handles in records:
-            if is_excluded(sid, rec_handles):
+        for sid, meta, updated, rec_handles in records:
+            if sid in excluded_sids or rec_handles & exclude_ids:
                 excluded_sids.add(sid)
                 continue
-            loc = _as_dict(rec.get("location"))
             session_handles.setdefault(sid, set()).update(rec_handles)
-            session_meta.setdefault(
-                sid,
-                {"provider": rec.get("provider"), "workspace_id": loc.get("workspaceId")},
-            )
-
-            updated = last_act or rec.get("updatedAt") or rec.get("createdAt")
+            session_meta.setdefault(sid, meta)
             if not isinstance(updated, (int, float)) or isinstance(updated, bool) or not (since_ms <= updated <= until_ms):
                 continue
             handles, _ = in_window.setdefault(
@@ -2076,8 +2073,7 @@ def cross_check_orca_journal(
                     set(),
                     {
                         "orca_session_id": sid,
-                        "provider": rec.get("provider"),
-                        "workspace_id": loc.get("workspaceId"),
+                        **meta,
                         "updated_at_utc": iso_utc(parse_timestamp(updated) or utc_now()),
                         "reason": "in_orca_journal_but_no_matching_local_transcript",
                     },

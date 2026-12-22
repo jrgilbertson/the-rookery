@@ -213,7 +213,9 @@ enforces:
   summaries, one-line decision records, indented sub-bullet and non-bold
   decision parsing with unclipped search and dedicated reopen guards, batch
   Loop card UUID and keyword queries, multi-harness UTC window slicing, Linux
-  and macOS Orca store discovery and journal cross-checks, desktop Antigravity,
+  and macOS Orca store discovery and journal cross-checks, in-place read-only
+  SQLite access across WAL states, read-only directories, and locked
+  databases, desktop Antigravity,
   Grok chat history with summary metadata, paired-host audit worker exclusion,
   Antigravity unread deduplication across stores, schema-safe inherited unread
   pre-window preservation, prepare truncation flags, symlinked directory

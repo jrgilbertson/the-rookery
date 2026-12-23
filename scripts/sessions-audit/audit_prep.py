@@ -136,6 +136,8 @@ PAIRED_AUDIT_HEADER_RE = re.compile(
     r"you\s+are\s+(?:the\s+)?(?:read[- ]only\s+)?paired(?:[- ]host)?\s+worker\s+for\s+sessions[- ]audit\b",
     re.I,
 )
+# A fenced block quotes a heading instead of opening a task. The clipped head can cut off its closing fence.
+FENCED_BLOCK_RE = re.compile(r"^[ \t]*(```|~~~).*?(?:^[ \t]*\1|\Z)", re.M | re.S)
 EXCLUSION_HEAD_CHARS = 1200
 # Eval markers include a plain tool name, so they count only near the start of a prompt.
 EVAL_HEAD_CHARS = 190
@@ -1100,7 +1102,9 @@ def detect_exclusion_reason(
     head = ORCA_PREAMBLE_RE.sub("", (first_user_text or "").lstrip(), count=1)[:EXCLUSION_HEAD_CHARS]
     head_norm = " ".join(head.split())
     head_lower = head_norm.lower()
-    if any(m in head_lower for m in SELF_OR_RETRO_MARKERS_LOWER) or PAIRED_AUDIT_HEADER_RE.search(head):
+    if any(m in head_lower for m in SELF_OR_RETRO_MARKERS_LOWER) or PAIRED_AUDIT_HEADER_RE.search(
+        FENCED_BLOCK_RE.sub("", head)
+    ):
         return "excluded_audit_or_miner"
     if any(m in head_norm[:EVAL_HEAD_CHARS] for m in EVAL_MARKERS):
         return "excluded_synthetic_eval"

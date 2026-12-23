@@ -1895,6 +1895,7 @@ def test_case_insensitive_and_paired_worker_exclusions() -> None:
         "You are a dispatched helper.\n# Sessions Audit Run 54 — Paired Host Worker (host-a)",
         "You are the read-only paired-host worker for Sessions Audit Run 54 on host-a.",
         "You are paired host worker for sessions-audit",
+        "Use this output:\n```text\nHost share\n```\n# Sessions Audit Run 54 — Paired Host Worker (host-a)",
     )
     for sample in positives:
         assert detect("sid", sample, set(), set(), "") == "excluded_audit_or_miner", sample
@@ -1912,6 +1913,8 @@ def test_case_insensitive_and_paired_worker_exclusions() -> None:
         'Fix why "You are the read-only paired-host worker for Sessions Audit Run 54" leaked',
         "# Sessions Audit: Fix the paired worker leak",
         "Fix this leak:\nYou are the read-only paired-host worker for Sessions Audit Run 54 on host-a.",
+        "Fix this exclusion bug:\n```text\n# Sessions Audit Run 54 — Paired Host Worker (host-a)\n```\nKeep real workers out.",
+        "Fix this exclusion bug:\n~~~\n# Sessions Audit — Paired Worker\n" + "Pasted brief line.\n" * 100 + "~~~",
         "Investigate sessions audit paired with slow CI",
         "Ordinary prompt " + ("x " * 620) + "# Sessions Audit — Paired Worker",
         "Fix the release notes. " * 10 + "Then update the promptfoo config.",

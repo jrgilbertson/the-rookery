@@ -28,7 +28,7 @@ from collections import Counter, defaultdict, deque
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, TypeVar
+from typing import Any, NamedTuple, TypeVar
 from urllib.parse import unquote, urlparse
 from urllib.request import url2pathname
 
@@ -128,15 +128,31 @@ SELF_OR_RETRO_MARKERS_LOWER = tuple(m.lower() for m in SELF_OR_RETRO_MARKERS)
 PAIRED_AUDIT_HEADER_RE = re.compile(
     r"(?:\A(?:\[orca-worker(?:\s+[^\]]+)?\]\s*)*(?:#+\s*)?|\n[ \t]*#+\s+)"
     r"(?:"
-    r"sessions[- ]audit(?:\s*[:—–-]\s*|\s+)paired(?:[- ]host)?\s+worker"
+    r"sessions[- ]audit(?:\s+(?:run\s+#?\d+|20\d{2}-\d{2}-\d{2}|\([^)\n]{1,40}\)))*"
+    r"(?:\s*[:—–-]\s*|\s+)paired(?:[- ]host)?\s+worker"
     r"|paired[- ]host(?:\s+worker)?(?:\s*[:—–-]\s*|\s+)sessions[- ]audit"
-    r")\b",
+    r")\b"
+    r"|\A(?:\[orca-worker(?:\s+[^\]]+)?\]\s*)*"
+    r"you\s+are\s+(?:the\s+)?(?:read[- ]only\s+)?paired(?:[- ]host)?\s+worker\s+for\s+sessions[- ]audit\b",
     re.I,
+)
+# A fenced block quotes a brief instead of opening a task. The clipped head can cut off its closing fence.
+FENCED_BLOCK_RE = re.compile(
+    r"^[ \t]*(?:\[orca-worker(?:\s+[^\]]+)?\]\s*)*(`{3,}|~{3,}).*?(?:^[ \t]*\1[`~]*[ \t]*$|\Z)", re.M | re.S
 )
 EXCLUSION_HEAD_CHARS = 1200
 # Eval markers include a plain tool name, so they count only near the start of a prompt.
 EVAL_HEAD_CHARS = 190
 EVAL_MARKERS = ("You are grading a skill evaluation", "promptfoo", "SKILL_EVAL_HARNESS")
+# Where each JSONL harness keeps sessions below an account root. Nothing else under a root is a transcript.
+HARNESS_SESSION_SUBDIRS: dict[str, tuple[tuple[str, ...], ...]] = {
+    "claude": (("projects",), (".claude", "projects")),
+    "codex": (("sessions",),),
+    "cursor": (("projects",),),
+    "pi": (("agent", "sessions"), ("sessions",)),
+    "omp": (("agent", "sessions"), ("sessions",)),
+    "grok": (("sessions",),),
+}
 GROK_NON_SESSION_STEMS = frozenset({"prompt_history", "rewind_points", "events", "updates"})
 GROK_TRANSCRIPT_STEM = "chat_history"
 # Grok opens a tool result with its exit status or an error label. Anchoring to the
@@ -983,12 +999,50 @@ def _safe_sorted_iterdir(path: Path) -> list[Path]:
         return []
 
 
-def _unique_dirs(paths: Iterable[Path]) -> list[Path]:
+def _is_dir(path: Path) -> bool:
+    """False when path is missing. Raises OSError when it cannot be checked."""
+    try:
+        return stat.S_ISDIR(os.stat(path).st_mode)
+    except (FileNotFoundError, NotADirectoryError):
+        return False
+
+
+def _unique_dirs(paths: Iterable[Path], errors: dict[str, OSError] | None = None) -> list[Path]:
+    """Existing directories, one per real path. Paths that cannot be checked go in errors, or raise without it."""
     by_real: dict[str, Path] = {}
     for p in paths:
-        if p.is_dir():
-            by_real.setdefault(safe_real(p), p)
+        try:
+            if _is_dir(p):
+                by_real.setdefault(safe_real(p), p)
+        except OSError as exc:
+            if errors is None:
+                raise
+            errors.setdefault(safe_real(p), exc)
     return list(by_real.values())
+
+
+def _expand_account_root(harness: str, root: Path, errors: dict[str, OSError]) -> list[Path]:
+    """The harness's session folders under root, never root itself. Errors are keyed by the folder that blocked."""
+    found: list[Path] = []
+    for rel in HARNESS_SESSION_SUBDIRS[harness]:
+        cur = root
+        try:
+            for part in rel:
+                cur = cur / part
+                if not _is_dir(cur):
+                    break
+            else:
+                found.append(cur)
+        except OSError as exc:
+            blocked = cur.parent if isinstance(exc, PermissionError) else cur
+            errors.setdefault(safe_real(blocked), exc)
+    return found
+
+
+def _is_account_root(root: Path, home: Path) -> bool:
+    """False for the home directory and a filesystem root, whose projects or sessions folders are not a harness's."""
+    real = safe_real(root)
+    return real != safe_real(home) and real != os.path.dirname(real)
 
 
 def _orca_data_dirs(home: Path) -> list[Path]:
@@ -996,7 +1050,10 @@ def _orca_data_dirs(home: Path) -> list[Path]:
     return _unique_dirs((home / ".config" / "orca", home / "Library" / "Application Support" / "orca"))
 
 
-def default_harness_stores(home: Path) -> dict[str, list[Path]]:
+def default_harness_stores(
+    home: Path, discovery_errors: defaultdict[str, dict[str, OSError]] | None = None
+) -> dict[str, list[Path]]:
+    errors = defaultdict(dict) if discovery_errors is None else discovery_errors
     stores: dict[str, list[Path]] = {h: [] for h in ("claude", "codex", "antigravity", "cursor", "pi", "omp", "grok")}
     for h, rel in (
         ("claude", (".claude", "projects")),
@@ -1011,13 +1068,32 @@ def default_harness_stores(home: Path) -> dict[str, list[Path]]:
         stores[h].append(home.joinpath(*rel))
     for orca in _orca_data_dirs(home):
         codex_home = orca / "codex-runtime-home"
-        stores["codex"] += [codex_home / "home" / "sessions", codex_home / "sessions"]
+        for root in (codex_home / "home", codex_home):
+            stores["codex"] += _expand_account_root("codex", root, errors["codex"])
         for prof in _safe_sorted_iterdir(orca / "claude-profiles"):
-            stores["claude"] += [prof / "home" / "projects", prof / "home" / ".claude" / "projects"]
+            stores["claude"] += _expand_account_root("claude", prof / "home", errors["claude"])
         for child in _safe_sorted_iterdir(orca / "agy-sessions"):
             if (child / "conversation_summaries.db").is_file() or (child / "brain").is_dir():
                 stores["antigravity"].append(child)
-    return {h: _unique_dirs(dirs) for h, dirs in stores.items()}
+    for h in HARNESS_SESSION_SUBDIRS:
+        accounts = home / ".accounts" / h
+        try:
+            names = sorted(os.listdir(accounts))
+        except (FileNotFoundError, NotADirectoryError):
+            continue
+        except OSError as exc:
+            errors[h].setdefault(safe_real(accounts), exc)
+            continue
+        for name in names:
+            if not name.startswith(".") and _is_account_root(accounts / name, home):
+                stores[h] += _expand_account_root(h, accounts / name, errors[h])
+    return _unique_stores(stores, errors)
+
+
+def _unique_stores(
+    stores: dict[str, list[Path]], errors: defaultdict[str, dict[str, OSError]]
+) -> dict[str, list[Path]]:
+    return {h: _unique_dirs(dirs, errors[h] if h in HARNESS_SESSION_SUBDIRS else None) for h, dirs in stores.items()}
 
 
 def detect_exclusion_reason(
@@ -1027,8 +1103,9 @@ def detect_exclusion_reason(
         return "excluded_self_or_worker"
     head = ORCA_PREAMBLE_RE.sub("", (first_user_text or "").lstrip(), count=1)[:EXCLUSION_HEAD_CHARS]
     head_norm = " ".join(head.split())
-    head_lower = head_norm.lower()
-    if any(m in head_lower for m in SELF_OR_RETRO_MARKERS_LOWER) or PAIRED_AUDIT_HEADER_RE.search(head):
+    unquoted = FENCED_BLOCK_RE.sub("", head)
+    unquoted_lower = " ".join(unquoted.split()).lower()
+    if any(m in unquoted_lower for m in SELF_OR_RETRO_MARKERS_LOWER) or PAIRED_AUDIT_HEADER_RE.search(unquoted):
         return "excluded_audit_or_miner"
     if any(m in head_norm[:EVAL_HEAD_CHARS] for m in EVAL_MARKERS):
         return "excluded_synthetic_eval"
@@ -2009,9 +2086,46 @@ def _attach_journal_failed_turns(
     return len(active_sids), failed_turns_count, unattached_failed
 
 
-def _read_orca_journal(
-    con: sqlite3.Connection, since_ms: int, until_ms: int
-) -> tuple[list[tuple[str, dict[str, Any], Any, set[str]]], dict[str, dict[tuple[Any, Any], int | float]]]:
+class _JournalRead(NamedTuple):
+    records: list[tuple[str, dict[str, Any], Any, set[str]]]
+    failed_turns: dict[str, dict[tuple[Any, Any], int | float]]
+    account_homes: set[tuple[str, str]]
+
+
+class _OrcaJournal(NamedTuple):
+    found: bool
+    reads: list[_JournalRead]
+    errors: list[str]
+
+    def account_homes(self) -> list[tuple[str, Path]]:
+        return [(h, Path(p)) for h, p in sorted(set().union(*(r.account_homes for r in self.reads)))]
+
+
+def _parse_local_record(raw: Any) -> dict[str, Any] | None:
+    """A session record, or None when it is malformed or belongs to another host."""
+    try:
+        rec = json.loads(raw)
+    except json.JSONDecodeError:
+        return None
+    if not isinstance(rec, dict) or _as_dict(rec.get("location")).get("executionHostId") not in (None, "local"):
+        return None
+    return rec
+
+
+def _read_account_homes(con: sqlite3.Connection) -> set[tuple[str, str]]:
+    """(harness, account folder) from sessions of any age, since a session run outside Orca can use an older account."""
+    homes: set[tuple[str, str]] = set()
+    for (raw,) in con.execute("SELECT record_json FROM agent_session_records WHERE record_json LIKE '%accountHome%'"):
+        rec = _parse_local_record(raw) or {}
+        harness, path = rec.get("provider"), _as_dict(rec.get("accountHome")).get("path")
+        if not isinstance(harness, str) or harness not in HARNESS_SESSION_SUBDIRS:
+            continue
+        if isinstance(path, str) and "\x00" not in path and Path(path).is_absolute():
+            homes.add((harness, path))
+    return homes
+
+
+def _read_orca_journal(con: sqlite3.Connection, since_ms: int, until_ms: int) -> _JournalRead:
     cursor = con.execute(
         "SELECT r.session_id, r.record_json, c.last_activity_at "
         "FROM agent_session_records r LEFT JOIN journal_chat_state c ON c.session_id = r.session_id "
@@ -2021,21 +2135,29 @@ def _read_orca_journal(
     )
     records: list[tuple[str, dict[str, Any], Any, set[str]]] = []
     for sid, rec_raw, last_act in cursor:
-        try:
-            rec = json.loads(rec_raw)
-        except json.JSONDecodeError:
+        rec = _parse_local_record(rec_raw)
+        if rec is None:
             continue
-        if not isinstance(rec, dict):
-            continue
-        loc = _as_dict(rec.get("location"))
-        if loc.get("executionHostId") not in (None, "local"):
-            continue
-        meta = {"provider": rec.get("provider"), "workspace_id": loc.get("workspaceId")}
+        meta = {"provider": rec.get("provider"), "workspace_id": _as_dict(rec.get("location")).get("workspaceId")}
         updated = last_act or rec.get("updatedAt") or rec.get("createdAt")
         records.append((sid, meta, updated, _extract_orca_handles(sid, rec)))
     failed_turns: dict[str, dict[tuple[Any, Any], int | float]] = defaultdict(dict)
     _collect_db_failed_turns(con, [sid for sid, *_ in records], since_ms, until_ms, failed_turns)
-    return records, failed_turns
+    return _JournalRead(records, failed_turns, _read_account_homes(con))
+
+
+def _load_orca_journal(orca_dirs: Path | Sequence[Path], since_dt: datetime, until_dt: datetime) -> _OrcaJournal:
+    roots = [orca_dirs] if isinstance(orca_dirs, Path) else orca_dirs
+    db_paths = {safe_real(db): db for r in roots if (db := r / "agent-session-domain.db").is_file()}
+    since_ms, until_ms = int(since_dt.timestamp() * 1000), int(until_dt.timestamp() * 1000)
+    reads: list[_JournalRead] = []
+    errors: list[str] = []
+    for db_path in db_paths.values():
+        try:
+            reads.append(_with_sqlite_ro(db_path, lambda con: _read_orca_journal(con, since_ms, until_ms)))
+        except (sqlite3.Error, OSError) as exc:
+            errors.append(str(exc))
+    return _OrcaJournal(bool(db_paths), reads, errors)
 
 
 def cross_check_orca_journal(
@@ -2046,9 +2168,9 @@ def cross_check_orca_journal(
     exclude_ids: set[str],
     *,
     eligible_sessions: Sequence[dict[str, Any]] = (),
+    preloaded: _OrcaJournal | None = None,
 ) -> dict[str, Any]:
-    roots = [orca_dirs] if isinstance(orca_dirs, Path) else orca_dirs
-    db_paths = {safe_real(db): db for r in roots if (db := r / "agent-session-domain.db").is_file()}
+    journal = preloaded or _load_orca_journal(orca_dirs, since_dt, until_dt)
     since_ms, until_ms = int(since_dt.timestamp() * 1000), int(until_dt.timestamp() * 1000)
     # Keyed by Orca session ID, so a session listed in two journals counts once with all its handles.
     in_window: dict[str, tuple[set[str], dict[str, Any]]] = {}
@@ -2056,13 +2178,7 @@ def cross_check_orca_journal(
     session_meta: dict[str, dict[str, Any]] = {}
     excluded_sids: set[str] = set()
     failed_turns_by_sid: dict[str, dict[tuple[Any, Any], int | float]] = defaultdict(dict)
-    errors: list[str] = []
-    for db_path in db_paths.values():
-        try:
-            records, failed_turns = _with_sqlite_ro(db_path, lambda con: _read_orca_journal(con, since_ms, until_ms))
-        except (sqlite3.Error, OSError) as exc:
-            errors.append(str(exc))
-            continue
+    for records, failed_turns, _ in journal.reads:
         for sid, meta, updated, rec_handles in records:
             if sid in excluded_sids or rec_handles & exclude_ids:
                 excluded_sids.add(sid)
@@ -2099,10 +2215,10 @@ def cross_check_orca_journal(
         failed_turns_by_sid, session_handles, session_meta, excluded_sids, exclude_ids, eligible_sessions
     )
 
-    if errors:
-        status = f"error: {'; '.join(errors)}"
+    if journal.errors:
+        status = f"error: {'; '.join(journal.errors)}"
     else:
-        status = "checked" if db_paths else "absent"
+        status = "checked" if journal.found else "absent"
     return {
         "status": status,
         "in_window_sessions": len(eligible),
@@ -2451,8 +2567,16 @@ class _PrepareState:
             self.raw_sessions[entry["session_id"]] = entry
 
 
-def _resolve_stores(home: Path, store_specs: list[str] | None) -> tuple[dict[str, list[Path]] | None, str | None]:
-    stores = default_harness_stores(home)
+def _resolve_stores(
+    home: Path,
+    store_specs: list[str] | None,
+    account_homes: Iterable[tuple[str, Path]],
+    discovery_errors: defaultdict[str, dict[str, OSError]],
+) -> tuple[dict[str, list[Path]] | None, str | None]:
+    stores = default_harness_stores(home, discovery_errors)
+    for h, root in account_homes:
+        if _is_account_root(root, home):
+            stores[h] += _expand_account_root(h, root, discovery_errors[h])
     for spec in store_specs or []:
         if "=" not in spec:
             return None, f"invalid --store spec (expected harness=dir): {spec}"
@@ -2461,8 +2585,17 @@ def _resolve_stores(home: Path, store_specs: list[str] | None) -> tuple[dict[str
         p = Path(d).expanduser()
         if not h_key or not p.is_dir():
             return None, f"invalid or missing --store directory: {spec}"
-        stores.setdefault(h_key, []).append(p.resolve())
-    return {h: _unique_dirs(dirs) for h, dirs in stores.items()}, None
+        resolved = p.resolve()
+        dirs = [resolved]
+        subdirs = HARNESS_SESSION_SUBDIRS.get(h_key, ())
+        if subdirs and not any(q.parts[-len(rel):] == rel for rel in subdirs for q in (p, resolved)):
+            probe_errors: dict[str, OSError] = {}
+            found = _expand_account_root(h_key, resolved, probe_errors)
+            discovery_errors[h_key].update(probe_errors)
+            if found or probe_errors:
+                dirs = found
+        stores.setdefault(h_key, []).extend(dirs)
+    return _unique_stores(stores, discovery_errors), None
 
 
 def _load_inherited_unread(unread_file: str | None) -> tuple[list[tuple[str, str]], set[str]]:
@@ -2482,7 +2615,7 @@ def _load_inherited_unread(unread_file: str | None) -> tuple[list[tuple[str, str
 
 
 def _build_harness_status(store_count: int, found: int, error_count: int) -> dict[str, Any]:
-    if store_count == 0:
+    if store_count == 0 and error_count == 0:
         return {"status": "absent", "stores": 0, "found": 0}
     st_label = "searched" if error_count == 0 else ("partial" if found > 0 else "present_but_unread")
     return {"status": st_label, "stores": store_count, "found": found, **({"errors": error_count} if error_count else {})}
@@ -2675,17 +2808,15 @@ def _collect_antigravity_sessions(state: _PrepareState, agy_stores: list[Path]) 
     state.harness_status["antigravity"] = _build_harness_status(len(agy_stores), agy_found, agy_errors)
 
 
-def _collect_generic_sessions(state: _PrepareState, stores: dict[str, list[Path]]) -> list[tuple[str, Path]]:
-    base_harnesses = ("claude", "codex", "cursor", "pi", "omp", "grok")
-    extra_harnesses = sorted(k for k in stores if k not in base_harnesses and k != "antigravity")
+def _collect_generic_sessions(
+    state: _PrepareState, stores: dict[str, list[Path]], discovery_errors: defaultdict[str, dict[str, OSError]]
+) -> list[tuple[str, Path]]:
+    extra_harnesses = sorted(k for k in stores if k not in HARNESS_SESSION_SUBDIRS and k != "antigravity")
     skipped_generic: list[tuple[str, Path]] = []
-    for harness in (*base_harnesses, *extra_harnesses):
+    for harness in (*HARNESS_SESSION_SUBDIRS, *extra_harnesses):
         h_stores = stores.get(harness, [])
-        if not h_stores:
-            state.harness_status[harness] = _build_harness_status(0, 0, 0)
-            continue
         found = 0
-        h_errors: list[tuple[str, OSError]] = []
+        h_errors: list[tuple[str, OSError]] = list(discovery_errors[harness].items())
         for st in h_stores:
             for fp, real_f, fp_st in _iter_jsonl_entries(st, errors=h_errors):
                 if harness == "grok" and fp.stem in GROK_NON_SESSION_STEMS:
@@ -2889,7 +3020,10 @@ def _fold_session_ancestry(state: _PrepareState, skipped_generic: list[tuple[str
 def _run_prepare(
     args: argparse.Namespace, home: Path, out_dir: Path, out_fd: int, since_dt: datetime, until_dt: datetime
 ) -> int:
-    stores, store_err = _resolve_stores(home, args.store)
+    orca_dirs = _orca_data_dirs(home)
+    orca_journal = _load_orca_journal(orca_dirs, since_dt, until_dt)
+    discovery_errors: defaultdict[str, dict[str, OSError]] = defaultdict(dict)
+    stores, store_err = _resolve_stores(home, args.store, orca_journal.account_homes(), discovery_errors)
     if store_err is not None or stores is None:
         return _fail_json(store_err or "invalid --store configuration")
 
@@ -2904,7 +3038,7 @@ def _run_prepare(
     )
 
     _collect_antigravity_sessions(state, stores.get("antigravity", []))
-    skipped_generic = _collect_generic_sessions(state, stores)
+    skipped_generic = _collect_generic_sessions(state, stores, discovery_errors)
     _collect_inherited_sessions(state)
     _prune_antigravity_stubs(state)
 
@@ -2923,12 +3057,13 @@ def _run_prepare(
     excluded_ids = {e["session_id"] for e in state.excluded} | state.excluded_aliases
     eligible = list(state.raw_sessions.values())
     journal = cross_check_orca_journal(
-        _orca_data_dirs(home),
+        orca_dirs,
         since_dt,
         until_dt,
         state.discovered,
         state.exclude_ids | excluded_ids,
         eligible_sessions=eligible,
+        preloaded=orca_journal,
     )
     for s in eligible:
         s["has_signal"] = session_has_signal(s)

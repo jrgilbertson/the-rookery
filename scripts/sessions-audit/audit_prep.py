@@ -125,7 +125,6 @@ SELF_OR_RETRO_MARKERS = (
     "Look back over an agent session in this repo",
 )
 SELF_OR_RETRO_MARKERS_LOWER = tuple(m.lower() for m in SELF_OR_RETRO_MARKERS)
-# Matches a paired audit's heading, or its role line where the prompt opens. Quotes elsewhere stay eligible.
 PAIRED_AUDIT_HEADER_RE = re.compile(
     r"(?:\A(?:\[orca-worker(?:\s+[^\]]+)?\]\s*)*(?:#+\s*)?|\n[ \t]*#+\s+)"
     r"(?:"
@@ -1048,7 +1047,7 @@ def _orca_data_dirs(home: Path) -> list[Path]:
 
 
 def default_harness_stores(
-    home: Path, discovery_errors: dict[str, dict[str, OSError]] | None = None
+    home: Path, discovery_errors: defaultdict[str, dict[str, OSError]] | None = None
 ) -> dict[str, list[Path]]:
     errors = defaultdict(dict) if discovery_errors is None else discovery_errors
     stores: dict[str, list[Path]] = {h: [] for h in ("claude", "codex", "antigravity", "cursor", "pi", "omp", "grok")}
@@ -1088,7 +1087,7 @@ def default_harness_stores(
 
 
 def _unique_stores(
-    stores: dict[str, list[Path]], errors: dict[str, dict[str, OSError]]
+    stores: dict[str, list[Path]], errors: defaultdict[str, dict[str, OSError]]
 ) -> dict[str, list[Path]]:
     return {h: _unique_dirs(dirs, errors[h] if h in HARNESS_SESSION_SUBDIRS else None) for h, dirs in stores.items()}
 
@@ -2089,8 +2088,6 @@ class _JournalRead(NamedTuple):
 
 
 class _OrcaJournal(NamedTuple):
-    """Every Orca journal on this host, each read once."""
-
     found: bool
     reads: list[_JournalRead]
     errors: list[str]
@@ -2569,7 +2566,7 @@ def _resolve_stores(
     home: Path,
     store_specs: list[str] | None,
     account_homes: Iterable[tuple[str, Path]],
-    discovery_errors: dict[str, dict[str, OSError]],
+    discovery_errors: defaultdict[str, dict[str, OSError]],
 ) -> tuple[dict[str, list[Path]] | None, str | None]:
     stores = default_harness_stores(home, discovery_errors)
     for h, root in account_homes:
@@ -2807,12 +2804,11 @@ def _collect_antigravity_sessions(state: _PrepareState, agy_stores: list[Path]) 
 
 
 def _collect_generic_sessions(
-    state: _PrepareState, stores: dict[str, list[Path]], discovery_errors: dict[str, dict[str, OSError]]
+    state: _PrepareState, stores: dict[str, list[Path]], discovery_errors: defaultdict[str, dict[str, OSError]]
 ) -> list[tuple[str, Path]]:
-    base_harnesses = ("claude", "codex", "cursor", "pi", "omp", "grok")
-    extra_harnesses = sorted(k for k in stores if k not in base_harnesses and k != "antigravity")
+    extra_harnesses = sorted(k for k in stores if k not in HARNESS_SESSION_SUBDIRS and k != "antigravity")
     skipped_generic: list[tuple[str, Path]] = []
-    for harness in (*base_harnesses, *extra_harnesses):
+    for harness in (*HARNESS_SESSION_SUBDIRS, *extra_harnesses):
         h_stores = stores.get(harness, [])
         found = 0
         h_errors: list[tuple[str, OSError]] = list(discovery_errors[harness].items())
@@ -3021,7 +3017,7 @@ def _run_prepare(
 ) -> int:
     orca_dirs = _orca_data_dirs(home)
     orca_journal = _load_orca_journal(orca_dirs, since_dt, until_dt)
-    discovery_errors: dict[str, dict[str, OSError]] = defaultdict(dict)
+    discovery_errors: defaultdict[str, dict[str, OSError]] = defaultdict(dict)
     stores, store_err = _resolve_stores(home, args.store, orca_journal.account_homes(), discovery_errors)
     if store_err is not None or stores is None:
         return _fail_json(store_err or "invalid --store configuration")

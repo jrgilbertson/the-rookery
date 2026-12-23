@@ -1890,6 +1890,7 @@ def test_case_insensitive_and_paired_worker_exclusions() -> None:
         "# Sessions Audit Run #54: Paired-Host Worker",
         "# Sessions Audit 2026-12-23 — Paired Host Worker",
         "# Sessions Audit (Run 54) — Paired Worker",
+        "# Sessions Audit Run 54 (host-a) — Paired Worker",
         "## Paired-Host Worker — Sessions Audit Run 54",
         "You are a dispatched helper.\n# Sessions Audit Run 54 — Paired Host Worker (host-a)",
         "You are the read-only paired-host worker for Sessions Audit Run 54 on host-a.",
@@ -2937,7 +2938,7 @@ def test_live_wal_reader_sees_one_commit_across_queries() -> None:
             writer.close()
 
 
-def _account_journal(orca_root: Path, rows: list[tuple[str, Any, str, int]]) -> None:
+def _account_journal(orca_root: Path, rows: list[tuple[Any, Any, str, int]]) -> None:
     """Write a journal whose records name an account home: (provider, accountHome.path, host, last activity)."""
     con = _orca_journal(orca_root, {})
     for i, (provider, account_path, host, last_activity) in enumerate(rows):
@@ -2957,6 +2958,15 @@ def test_account_stores_are_discovered() -> None:
         _claude_transcript(accounts / "claude" / "account-a" / "projects", "claude-a", "Fix the claude build")
         _codex_transcript(accounts / "codex" / "account-a" / "sessions", "codex-a", "Fix the codex build")
         _grok_session(accounts / "grok" / "account-a" / "sessions", "grok-a", "Fix the grok build", ["exit: 1\nERROR: grok-a failed"], None)
+        layouts = (
+            ("cursor", "account-a", "projects"),
+            ("pi", "account-a", "agent/sessions"),
+            ("pi", "account-b", "sessions"),
+            ("omp", "account-a", "agent/sessions"),
+            ("omp", "account-b", "sessions"),
+        )
+        for harness, account, rel in layouts:
+            _claude_transcript(accounts / harness / account / rel, f"{harness}-{account}", "Fix the build")
         # Not session stores: a Claude account's sessions/ folder, a hidden entry, a dangling link, and a stray file.
         _codex_transcript(accounts / "claude" / "account-b" / "sessions", "trap-sessions", "Not a transcript")
         _claude_transcript(accounts / "claude" / ".hidden" / "projects", "trap-hidden", "Not an account")
@@ -2986,11 +2996,12 @@ def test_account_stores_are_discovered() -> None:
                 ("claude", f"{home}\x00", "local", WINDOW_TS_MS),
                 ("claude", None, "local", WINDOW_TS_MS),
                 ("unknown-harness", str(home), "local", WINDOW_TS_MS),
+                (["codex"], str(orca_accounts / "acct-2" / "home"), "local", WINDOW_TS_MS),
             ],
         )
 
         res, bundles, inv = _prepare(home, root / "out")
-        for sid in ("claude-a", "codex-a", "grok-a", "codex-recent", "codex-older"):
+        for sid in ("claude-a", "codex-a", "grok-a", "codex-recent", "codex-older", *(f"{h}-{a}" for h, a, _ in layouts)):
             assert f"ERROR: {sid} failed" in bundles, f"{sid} missing: {bundles}"
         assert "trap-" not in bundles, bundles
         assert inv["present_unread"] == [], inv["present_unread"]
@@ -2998,15 +3009,28 @@ def test_account_stores_are_discovered() -> None:
         assert status["claude"] == {"status": "searched", "stores": 1, "found": 1}, status
         assert status["codex"] == {"status": "searched", "stores": 3, "found": 3}, status
         assert status["grok"] == {"status": "searched", "stores": 1, "found": 1}, status
+        assert status["cursor"] == {"status": "searched", "stores": 1, "found": 1}, status
+        assert status["pi"] == status["omp"] == {"status": "searched", "stores": 2, "found": 2}, status
         assert res["orca_journal_crosscheck"]["status"] == "checked", res["orca_journal_crosscheck"]
 
-        # Discovery and the cross-check share one journal read.
+        # Discovery and the cross-check share one journal read, and empty or relative account paths in it
+        # never resolve against the working directory.
         mod = _load_audit_prep()
+        assert not mod._is_account_root(Path("/"), home)
+        cwd = root / "cwd"
+        _claude_transcript(cwd / "projects", "trap-empty", "Not a session store")
+        _claude_transcript(cwd / "projects" / "projects", "trap-relative", "Not a session store")
         opened: list[Path] = []
         real_open = mod._with_sqlite_ro
         setattr(mod, "_with_sqlite_ro", lambda db, reader: opened.append(db) or real_open(db, reader))
-        with contextlib.redirect_stdout(io.StringIO()):
-            assert mod.main(["prepare", *WINDOW_ARGS, "--home-dir", str(home), "--out", str(root / "out_once")]) == 0
+        previous_cwd = os.getcwd()
+        os.chdir(cwd)
+        try:
+            with contextlib.redirect_stdout(io.StringIO()) as stdout:
+                assert mod.main(["prepare", *WINDOW_ARGS, "--home-dir", str(home), "--out", str(root / "out_once")]) == 0
+        finally:
+            os.chdir(previous_cwd)
+        assert json.loads(stdout.getvalue())["harness_status"] == status, stdout.getvalue()
         assert opened == [_linux_orca(home) / "agent-session-domain.db"], opened
 
 
@@ -3080,6 +3104,20 @@ def test_manual_store_account_roots_are_normalized() -> None:
             for harness in ("claude", "codex"):
                 assert f"ERROR: {harness}-real failed" in bundles, (name, bundles)
                 assert res["harness_status"][harness] == {"status": "searched", "stores": 1, "found": 1}, (name, res["harness_status"])
+
+        # A session folder named directly, or through a link, is read whole even when it holds a folder of the same name.
+        named = root / "named" / "projects"
+        _claude_transcript(named, "named-top", "Fix the build")
+        _claude_transcript(named / "projects", "named-nested", "Fix the build")
+        links = root / "links"
+        links.mkdir()
+        os.symlink(named, links / "latest")
+        os.symlink(root / "data", links / "projects")
+        _claude_transcript(root / "data", "data-top", "Fix the build")
+        _claude_transcript(root / "data" / "projects", "data-nested", "Fix the build")
+        for name, store in (("named", named), ("link-target", links / "latest"), ("link-name", links / "projects")):
+            res, _, _ = _prepare(home, root / f"out-{name}", "--store", f"claude={store}")
+            assert res["harness_status"]["claude"] == {"status": "searched", "stores": 1, "found": 2}, (name, res["harness_status"])
 
         # Directories without their harness's session folder, and harnesses outside the table, stay as given.
         flat_claude, flat_codex, custom = root / "flat-claude", root / "flat-codex", root / "custom"

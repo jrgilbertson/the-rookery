@@ -4,7 +4,9 @@
 from __future__ import annotations
 
 import ast
+import contextlib
 import importlib.util
+import io
 import json
 import os
 import re
@@ -1113,6 +1115,7 @@ def test_sessions_audit_prompt_contracts() -> None:
 
     # 7. Per-host mktemp -d + cleanup lifecycle
     assert "mktemp -d" in s1, "Step 1 must create primary scratch dir with mktemp -d"
+    assert "open with the heading `# Sessions audit: paired-host worker`" in s2, "Step 2 must fix the paired brief's heading"
     assert "mktemp -d" in (s2 + s3), "Steps 2-3 must specify mktemp -d for paired worker scratch dir"
     assert "remove" in s5.lower() and "[scratch dir]" in s5, "Step 5 must clean up paired worker scratch dir"
     assert "remove" in s7.lower() and "[scratch dir]" in s7, "Step 7 must clean up primary scratch dir after publish"
@@ -1883,6 +1886,14 @@ def test_case_insensitive_and_paired_worker_exclusions() -> None:
         "you are reading a batch of a coding agent's session transcripts",
         "look back over an agent session in this repo",
         "Background note. " * 10 + "sessions audit paired-host worker",
+        "# Sessions audit: paired-host worker",
+        "# Sessions Audit Run #54: Paired-Host Worker",
+        "# Sessions Audit 2026-12-23 — Paired Host Worker",
+        "# Sessions Audit (Run 54) — Paired Worker",
+        "## Paired-Host Worker — Sessions Audit Run 54",
+        "You are a dispatched helper.\n# Sessions Audit Run 54 — Paired Host Worker (host-a)",
+        "You are the read-only paired-host worker for Sessions Audit Run 54 on host-a.",
+        "You are paired host worker for sessions-audit",
     )
     for sample in positives:
         assert detect("sid", sample, set(), set(), "") == "excluded_audit_or_miner", sample
@@ -1896,6 +1907,10 @@ def test_case_insensitive_and_paired_worker_exclusions() -> None:
         "Fix #697 Sessions Audit — Paired Worker exclusion",
         "Change # Sessions Audit — Paired Worker to # Daily Audit in the documentation.",
         "Fix the audit prep worker leak",
+        'Fix why "# Sessions Audit Run 54 — Paired Host Worker (host-a)" leaked',
+        'Fix why "You are the read-only paired-host worker for Sessions Audit Run 54" leaked',
+        "# Sessions Audit: Fix the paired worker leak",
+        "Fix this leak:\nYou are the read-only paired-host worker for Sessions Audit Run 54 on host-a.",
         "Investigate sessions audit paired with slow CI",
         "Ordinary prompt " + ("x " * 620) + "# Sessions Audit — Paired Worker",
         "Fix the release notes. " * 10 + "Then update the promptfoo config.",
@@ -2922,6 +2937,227 @@ def test_live_wal_reader_sees_one_commit_across_queries() -> None:
             writer.close()
 
 
+def _account_journal(orca_root: Path, rows: list[tuple[str, Any, str, int]]) -> None:
+    """Write a journal whose records name an account home: (provider, accountHome.path, host, last activity)."""
+    con = _orca_journal(orca_root, {})
+    for i, (provider, account_path, host, last_activity) in enumerate(rows):
+        rec = {"provider": provider, "location": {"executionHostId": host}, "accountHome": {"path": account_path, "variable": "ACCOUNT_HOME"}}
+        con.execute("INSERT INTO agent_session_records VALUES (?, ?)", (f"o-acct-{i}", json.dumps(rec)))
+        con.execute("INSERT INTO journal_chat_state VALUES (?, ?)", (f"o-acct-{i}", last_activity))
+    con.commit()
+    con.close()
+
+
+def test_account_stores_are_discovered() -> None:
+    before_window = WINDOW_TS_MS - 30 * 86_400_000
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp).resolve()
+        home = root / "home"
+        accounts = home / ".accounts"
+        _claude_transcript(accounts / "claude" / "account-a" / "projects", "claude-a", "Fix the claude build")
+        _codex_transcript(accounts / "codex" / "account-a" / "sessions", "codex-a", "Fix the codex build")
+        _grok_session(accounts / "grok" / "account-a" / "sessions", "grok-a", "Fix the grok build", ["exit: 1\nERROR: grok-a failed"], None)
+        # Not session stores: a Claude account's sessions/ folder, a hidden entry, a dangling link, and a stray file.
+        _codex_transcript(accounts / "claude" / "account-b" / "sessions", "trap-sessions", "Not a transcript")
+        _claude_transcript(accounts / "claude" / ".hidden" / "projects", "trap-hidden", "Not an account")
+        os.symlink(accounts / "claude" / "missing", accounts / "claude" / "account-dangling")
+        (accounts / "claude" / "notes.txt").write_text("not a directory", encoding="utf-8")
+        # The same account by symlink, and a link to the home directory, which must not expose a projects folder there.
+        os.symlink(accounts / "claude" / "account-a", accounts / "claude" / "account-c")
+        os.symlink(home, accounts / "claude" / "account-home")
+        _claude_transcript(home / "projects", "trap-home", "Not a session store")
+
+        orca_accounts = root / "custom-orca-accounts"
+        _codex_transcript(orca_accounts / "acct-2" / "home" / "sessions", "codex-recent", "Fix the recent build")
+        _codex_transcript(orca_accounts / "acct-3" / "home" / "sessions", "codex-older", "Fix the older build")
+        _codex_transcript(orca_accounts / "acct-remote" / "sessions", "trap-remote", "Belongs to another host")
+        _account_journal(
+            _linux_orca(home),
+            [
+                ("codex", str(orca_accounts / "acct-2" / "home"), "local", WINDOW_TS_MS),
+                ("codex", str(orca_accounts / "acct-3" / "home"), "local", before_window),
+                ("codex", str(accounts / "codex" / "account-a"), "local", WINDOW_TS_MS),
+                ("codex", str(orca_accounts / "acct-remote"), "host-a", WINDOW_TS_MS),
+                ("codex", str(orca_accounts / "deleted"), "local", WINDOW_TS_MS),
+                ("claude", str(home), "local", WINDOW_TS_MS),
+                ("claude", "/", "local", WINDOW_TS_MS),
+                ("claude", "", "local", WINDOW_TS_MS),
+                ("claude", "projects", "local", WINDOW_TS_MS),
+                ("claude", f"{home}\x00", "local", WINDOW_TS_MS),
+                ("claude", None, "local", WINDOW_TS_MS),
+                ("unknown-harness", str(home), "local", WINDOW_TS_MS),
+            ],
+        )
+
+        res, bundles, inv = _prepare(home, root / "out")
+        for sid in ("claude-a", "codex-a", "grok-a", "codex-recent", "codex-older"):
+            assert f"ERROR: {sid} failed" in bundles, f"{sid} missing: {bundles}"
+        assert "trap-" not in bundles, bundles
+        assert inv["present_unread"] == [], inv["present_unread"]
+        status = res["harness_status"]
+        assert status["claude"] == {"status": "searched", "stores": 1, "found": 1}, status
+        assert status["codex"] == {"status": "searched", "stores": 3, "found": 3}, status
+        assert status["grok"] == {"status": "searched", "stores": 1, "found": 1}, status
+        assert res["orca_journal_crosscheck"]["status"] == "checked", res["orca_journal_crosscheck"]
+
+        # Discovery and the cross-check share one journal read.
+        mod = _load_audit_prep()
+        opened: list[Path] = []
+        real_open = mod._with_sqlite_ro
+        setattr(mod, "_with_sqlite_ro", lambda db, reader: opened.append(db) or real_open(db, reader))
+        with contextlib.redirect_stdout(io.StringIO()):
+            assert mod.main(["prepare", *WINDOW_ARGS, "--home-dir", str(home), "--out", str(root / "out_once")]) == 0
+        assert opened == [_linux_orca(home) / "agent-session-domain.db"], opened
+
+
+def test_unreadable_account_stores_are_reported() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp).resolve()
+
+        def prepare_locked(name: str, locked: str, *, mode: int = 0, journal: bool = False, readable: bool = False) -> dict[str, Any] | None:
+            """Run prepare with one path under home locked; None when this user ignores file modes."""
+            home = root / name
+            _claude_transcript(home / ".accounts" / "claude" / "account-a" / "projects", "claude-locked", "Fix the build")
+            _claude_transcript(home / "orca-account" / "projects", "claude-journal", "Fix the build")
+            if readable:
+                _claude_transcript(home / ".claude" / "projects", "claude-open", "Fix the open build")
+            if journal:
+                _account_journal(_linux_orca(home), [("claude", str(home / "orca-account"), "local", WINDOW_TS_MS)] * 2)
+            target = home / locked
+            target.chmod(mode)
+            try:
+                os.listdir(target)
+                return None
+            except PermissionError:
+                return _prepare(home, root / f"out-{name}")[2]
+            finally:
+                target.chmod(0o755)
+
+        account = ".accounts/claude/account-a"
+        unread = {"status": "present_but_unread", "stores": 0, "found": 0, "errors": 1}
+        for name, locked, kwargs, expected in (
+            ("account", account, {}, unread),
+            ("harness", ".accounts/claude", {}, unread),
+            ("accounts", ".accounts", {}, unread),
+            ("projects", f"{account}/projects", {"mode": 0o100}, {**unread, "stores": 1}),
+            ("partial", account, {"readable": True}, {"status": "partial", "stores": 1, "found": 1, "errors": 1}),
+            ("journal", "orca-account", {"journal": True}, {"status": "partial", "stores": 1, "found": 1, "errors": 1}),
+        ):
+            inv = prepare_locked(name, locked, **kwargs)
+            if inv is None:
+                return  # root ignores file modes
+            assert inv["harness_status"]["claude"] == expected, (name, inv["harness_status"])
+            rows = [r for r in inv["present_unread"] if r["harness"] == "claude"]
+            assert len(rows) == 1 and rows[0]["reason"].startswith("read_error:"), (name, inv["present_unread"])
+            supported = {"claude", "codex", "cursor", "pi", "omp", "grok"}
+            blocked = {r["harness"] for r in inv["present_unread"]}
+            assert blocked == (supported if name == "accounts" else {"claude"}), (name, blocked)
+            assert set(inv["harness_status"]) == supported | {"antigravity"}, (name, inv["harness_status"])
+
+
+def test_manual_store_account_roots_are_normalized() -> None:
+    def noise(path: Path, sid: str) -> None:
+        _write_jsonl(path, [{"type": "user", "timestamp": "2026-12-14T09:00:00Z", "message": {"content": f"{sid} text"}}])
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp).resolve()
+        home = root / "home"
+        home.mkdir()
+        claude, codex = root / "claude-root", root / "codex-root"
+        _claude_transcript(claude / "projects", "claude-real", "Fix the claude build")
+        noise(claude / "history.jsonl", "noise-history")
+        noise(claude / "plugins" / "demo" / "fixture.jsonl", "noise-plugin")
+        _codex_transcript(codex / "sessions", "codex-real", "Fix the codex build")
+        noise(codex / "history.jsonl", "noise-codex-history")
+
+        # An account root reads only its session folder, and naming that folder too still counts one store.
+        for name, specs in (
+            ("roots", (f"claude={claude}", f"codex={codex}")),
+            ("both", (f"claude={claude}", f"claude={claude}/projects", f"codex={codex}/sessions", f"codex={codex}")),
+        ):
+            res, bundles, _ = _prepare(home, root / f"out-{name}", *(a for s in specs for a in ("--store", s)))
+            assert "noise-" not in bundles, (name, bundles)
+            for harness in ("claude", "codex"):
+                assert f"ERROR: {harness}-real failed" in bundles, (name, bundles)
+                assert res["harness_status"][harness] == {"status": "searched", "stores": 1, "found": 1}, (name, res["harness_status"])
+
+        # Directories without their harness's session folder, and harnesses outside the table, stay as given.
+        flat_claude, flat_codex, custom = root / "flat-claude", root / "flat-codex", root / "custom"
+        noise(flat_claude / "flat-1.jsonl", "flat-claude-top")
+        noise(flat_claude / "sessions" / "flat-2.jsonl", "flat-claude-nested")
+        noise(flat_codex / "flat-3.jsonl", "flat-codex-top")
+        noise(custom / "top.jsonl", "custom-top")
+        noise(custom / "projects" / "nested.jsonl", "custom-nested")
+        res, _, _ = _prepare(
+            home, root / "out-flat", "--store", f"claude={flat_claude}", "--store", f"codex={flat_codex}", "--store", f"customx={custom}"
+        )
+        found = {h: res["harness_status"][h]["found"] for h in ("claude", "codex", "customx")}
+        assert found == {"claude": 2, "codex": 1, "customx": 2}, res["harness_status"]
+
+        # A folder that cannot be checked is reported, and never falls back to reading the whole root.
+        for name, locked, has_projects, expected in (
+            ("root", ".", True, {"status": "present_but_unread", "stores": 0, "found": 0, "errors": 1}),
+            ("nested", ".claude", False, {"status": "present_but_unread", "stores": 0, "found": 0, "errors": 1}),
+            ("mixed", ".claude", True, {"status": "partial", "stores": 1, "found": 1, "errors": 1}),
+        ):
+            store = root / f"locked-{name}"
+            noise(store / "history.jsonl", "noise-history")
+            (store / ".claude").mkdir()
+            if has_projects:
+                _claude_transcript(store / "projects", "claude-real", "Fix the claude build")
+            target = store / locked
+            target.chmod(0)
+            try:
+                try:
+                    os.listdir(target)
+                    return  # root ignores file modes
+                except PermissionError:
+                    pass
+                res, bundles, inv = _prepare(home, root / f"out-locked-{name}", "--store", f"claude={store}")
+            finally:
+                target.chmod(0o755)
+            assert res["harness_status"]["claude"] == expected, (name, res["harness_status"])
+            assert [r["path"] for r in inv["present_unread"]] == [str(target.resolve())], (name, inv["present_unread"])
+            assert inv["present_unread"][0]["reason"].startswith("read_error:"), (name, inv["present_unread"])
+            assert "noise-" not in bundles, (name, bundles)
+
+
+def test_run_numbered_paired_workers_are_excluded() -> None:
+    heading = "# Sessions Audit Run 54 — Paired Host Worker (host-a)"
+    role = "You are the read-only paired-host worker for Sessions Audit Run 54 on host-a."
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        home = root / "home"
+        stores = _linux_orca(home) / "agy-sessions"
+        for name, task, truncated in (
+            ("heading", f"{heading}\n{role}", False),
+            ("heading-truncated", f"{heading}\n{role}", True),
+            ("role", role, False),
+        ):
+            prompt = _orca_worker_prompt(task)
+            compact = _agy_transcript(stores / name, f"agy-a-{name}", prompt)
+            _agy_transcript(stores / name, f"agy-b-{name}-kid", "Read one batch")
+            if truncated:
+                full_rows = [json.loads(line) for line in compact.read_text(encoding="utf-8").splitlines()]
+                cut = {**full_rows[0], "content": full_rows[0]["content"][:3800], "truncated_fields": ["content"]}
+                _write_jsonl(compact, [cut, *full_rows[1:]])
+                _write_jsonl(compact.with_name("transcript_full.jsonl"), full_rows)
+        ordinary = {
+            "agy-quotes-heading": f'Fix why "{heading}" leaked',
+            "agy-quotes-role": f'Fix why "{role}" leaked',
+            "agy-action-heading": "# Sessions Audit: Fix the paired worker leak",
+            "agy-later-line": f"Fix the leaked audit worker. Its prompt was:\n{role}",
+        }
+        for sid, task in ordinary.items():
+            _agy_transcript(stores / sid, sid, _orca_worker_prompt(task))
+
+        res, bundles, inv = _prepare(home, root / "out")
+        assert inv["excluded_summary"] == {"excluded_audit_or_miner": 3, "parent_excluded": 3}, inv["excluded_summary"]
+        assert res["counts"]["eligible_parent_sessions"] == len(ordinary), res["counts"]
+        for sid in ordinary:
+            assert f"ERROR: {sid} failed" in bundles, (sid, bundles)
+
+
 def test_drift_subcommand_removed() -> None:
     proc = run_cli_raw("drift")
     assert proc.returncode != 0, "drift subcommand should not exist"
@@ -2958,6 +3194,10 @@ def main() -> int:
         test_closed_wal_read_fails_when_a_writer_comes_and_goes,
         test_closed_wal_read_retries_when_a_writer_starts,
         test_live_wal_reader_sees_one_commit_across_queries,
+        test_account_stores_are_discovered,
+        test_unreadable_account_stores_are_reported,
+        test_manual_store_account_roots_are_normalized,
+        test_run_numbered_paired_workers_are_excluded,
         test_drift_subcommand_removed,
     ]
     for fn in tests:

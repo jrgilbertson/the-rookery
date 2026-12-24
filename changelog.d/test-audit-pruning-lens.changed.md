@@ -4,7 +4,7 @@
   The gap review follows. Before, it named no scope for `ce-simplify-code`,
   which reviews only a branch's changes by default.
 - The Optimize CI prompt now measures how long a run takes to go green,
-  includes merge-queue runs, and finds the jobs that finish last.
+  includes merge-queue runs, and finds the jobs that set that wait.
 - `TESTING.md` says when a new test earns its place and what to mock.
 - Sync the live Test audit and Optimize CI jobs after merge, as the automations
   README describes.

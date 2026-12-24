@@ -98,6 +98,25 @@ goes back to its worker instead.
   for that head; a new head that goes quiet gets a fresh review, receipt and
   card.
 
+### Dependency bot pull requests
+
+An unadopted pull request that Renovate's GitHub App opened, which
+`scripts/merge-gate.py check` reports as `owner` `dependency-bot`, follows the
+rules above with these differences:
+
+- **Patch and minor updates are routine.** When your review finds that every
+  version change in the diff is a patch or minor one and nothing else in the
+  diff meets a hold test, merge it under Merge Approval with a
+  `Fleet: auto-merge` receipt. It needs no issue, verdict or card.
+- **Everything else is held.** That includes a major update, a grouped pull
+  request with one major update in it, and an update to a CI workflow or
+  another sensitive kind.
+- **Never adopt it.** On a `merge` verdict, merge it with no `Owner:` line.
+- **Leave its body and branch to Renovate**, which stops updating a branch
+  someone else pushed to. Never rebase it or push a fix to it yourself.
+
+Take the versions from the diff, never from the title, labels or release notes.
+
 ## Merge or enqueue
 
 Each wake, run `scripts/default-branch.py tip <owner/repo>`. While it exits 3,

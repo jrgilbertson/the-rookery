@@ -86,7 +86,10 @@ conventions that prevent accidents, not authentication.
   as a top-level comment. A verdict in a review, an inline comment, or a
   comment by any other login means nothing.
 - **Ownership.** A fork (`isCrossRepository` is true) or outside contributor
-  (author differs from the operator's exact login) never has an owner. For a
+  (author differs from the operator's exact login) never has an owner. Neither
+  does a same-repository pull request opened by Renovate's GitHub App, but the
+  Captain may merge one under
+  [merging.md](merging.md#dependency-bot-pull-requests). For a
   same-repository pull request authored by the operator's exact login,
   normalize `\r\n` to `\n` and collect every line starting at column 0 with
   `Owner:` (case-insensitive on the prefix); surrounding blank lines are not
@@ -151,8 +154,9 @@ A pull request is held for the operator when either test is true:
     deploy/promotion scripts, safety and destructive-action guards, git-hook
     and secret-scanner configuration (such as `lefthook.yml`, `.gitleaks.toml`,
     `.gitleaksignore`), agent harness configuration (such as `.claude/`,
-    `.codex/`, `.mcp.json`), dependency lockfiles (unless default-branch
-    policy or charter pre-authorizes routine patch/minor bot bumps), and any
+    `.codex/`, `.mcp.json`), dependency lockfiles (except in
+    [Renovate's patch and minor updates](merging.md#dependency-bot-pull-requests),
+    unless default-branch policy or the charter holds those too), and any
     change that adds a blocking CI gate or loosens a lint or security rule.
     Local dev, worktree, verification, test-selection, test-harness, and
     non-auth lint or tooling scripts and configs are not sensitive by

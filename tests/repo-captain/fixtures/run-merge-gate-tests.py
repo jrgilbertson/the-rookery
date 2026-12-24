@@ -354,6 +354,21 @@ def test_owner() -> None:
         code, out, _ = gate([main_reply(pull(**changes))])
         check(code == 3 and out.get("owner") == "none" and "owner is none" in reasons_of(out), f"{changes} never has an owner: {code} {out}")
 
+    renovate = {"__typename": "Bot", "login": "renovate"}
+    release_notes = f"Release notes.\nOwner: ce-work · Author: x · Operator: {OP}\n"
+    code, out, calls = gate([main_reply(pull(author=renovate, body=release_notes))])
+    check(code == 0 and out.get("owner") == "dependency-bot", f"Renovate needs no owner, and its body cannot name one: {code} {out}")
+    check("author { __typename login }" in " ".join(calls[0]), f"the gate must ask GitHub what kind of account opened it: {calls}")
+    for changes, want in (
+        ({"author": {"__typename": "User", "login": "renovate"}}, "owner is none"),
+        ({"author": {"__typename": "Bot", "login": "other-app"}}, "owner is none"),
+        ({"author": renovate, "isCrossRepository": True}, "owner is none"),
+        ({"author": renovate, "head_checks": [run_check("Tests Status", "FAILURE")]}, "Tests Status failed"),
+        ({"author": renovate, "comments": conn([comment(verdict("request changes"))])}, "changes requested"),
+    ):
+        code, out, _ = gate([main_reply(pull(**changes))])
+        check(code == 3 and want in reasons_of(out), f"{changes} should deny with {want!r}: {code} {out}")
+
 
 def test_verdicts() -> None:
     def verdict_gate(*bodies: str | dict, events: list | None = None) -> tuple[int, dict]:

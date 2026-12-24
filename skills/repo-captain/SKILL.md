@@ -368,6 +368,9 @@ pull request already held follows [Verdicts](#verdicts) instead.
 - **Routine.** A pull request for an issue in approved scope that meets the
   quality bar and neither hold test merges under Merge Approval once its body
   shows evidence beside each Verification item of its issue.
+- **Dependency update.** Renovate's patch and minor updates merge like routine
+  ones, and its major updates are held, under
+  [merging.md](references/merging.md#dependency-bot-pull-requests).
 - **Captain-authored.** A pull request whose `Author:` role is `repo-captain`
   is never routine: hold it, and merge only on a verdict.
 - **Changes requested.** Latest verdict `request changes` stays held, whatever

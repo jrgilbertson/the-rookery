@@ -27,7 +27,10 @@ import subprocess
 import sys
 import tempfile
 import time
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
+from functools import partial
 from pathlib import Path
 from unittest.mock import patch
 
@@ -839,6 +842,14 @@ os.execv(args[0], args)
 '''
 
 
+def run_together(*cases: Callable[[], None]) -> None:
+    """Run cases that mostly wait on real startup timeouts at once. Each needs its own loop_harness root."""
+    with ThreadPoolExecutor(max_workers=len(cases)) as pool:
+        running = [pool.submit(case) for case in cases]
+    for case in running:
+        case.result()  # re-raises a case's exception
+
+
 def loop_harness(codes: list[int], clock: list[int], max_sleeps: int,
                  heartbeat: bool = False, orca_fail: str | None = None, claim: bool = True,
                  claim_during: list[int] | None = None, claim_at_ls: bool = False,
@@ -1583,7 +1594,8 @@ def test_wake_exit_during_replacement() -> None:
     if not has_cgroup_v2():
         print("pr-check: replacement race skipped: no cgroup v2")
         return
-    for mode in ("async-timeout", "failing", "stub"):
+
+    def replace_during(mode: str) -> None:
         root, env = loop_harness([0], [0, 0, 180], 2, systemd_run="failing")
         state, stub = Path(env["state"]), root / "stub"
         old = reports(run_start(root, env, "term_9"))[-1]["pid"]
@@ -1608,6 +1620,8 @@ def test_wake_exit_during_replacement() -> None:
         check(not exit_record(root), f"{mode} left the previous loop's exit record")
         finish(root, [pid] if pid != old else [], [])
 
+    run_together(*(partial(replace_during, mode) for mode in ("async-timeout", "failing", "stub")))
+
 
 def test_wake_user_scope() -> None:
     if not has_cgroup_v2():
@@ -1620,7 +1634,8 @@ def test_wake_user_scope() -> None:
         cases.append(("host", "user"))
     else:
         print("pr-check: test_wake_user_scope: systemd-run --user does not work here; checked the fallback only")
-    for systemd_run, scope in cases:
+
+    def launch_scope(systemd_run: str, scope: str) -> None:
         root, env = loop_harness(codes=[0], clock=[0, 180], max_sleeps=1, systemd_run=systemd_run)
         result = run_start(root, env, "term_9")
         lines = reports(result)
@@ -1659,7 +1674,7 @@ def test_wake_user_scope() -> None:
         finish(root, [pid], [])
 
     # Failed and abandoned launches must never become a second loop.
-    for systemd_run, settle in (("broken", 0), ("failed", 0), ("async-timeout", 0), ("stubborn", 3)):
+    def abandoned_launch(systemd_run: str, settle: int) -> None:
         root, env = loop_harness(codes=[0], clock=[0, 180], max_sleeps=1, systemd_run=systemd_run)
         state = root / "state with space"
         result = run_start(root, env, "term_9")
@@ -1692,7 +1707,7 @@ def test_wake_user_scope() -> None:
     check(gone(exposed), "start left the exposed loop running")
     finish(root, [line.get("pid") for line in replaced], [exposed])
 
-    for mode in ("broken", "async-timeout"):
+    def keep_exposed(mode: str) -> None:
         root, env = loop_harness([0], [0, 180], 1, systemd_run=mode, stale_exit=True)
         state = Path(env["state"])
         (root / "stub" / "launch-on-stop").touch()
@@ -1709,6 +1724,13 @@ def test_wake_user_scope() -> None:
             check(wake_status(state, "term_9", code=0).get("matching") == [exposed.pid],
                   "cleanup left the late replacement running")
         finish(root, [], [exposed])
+
+    run_together(
+        *(partial(launch_scope, *case) for case in cases),
+        *(partial(abandoned_launch, *case)
+          for case in (("broken", 0), ("failed", 0), ("async-timeout", 0), ("stubborn", 3))),
+        *(partial(keep_exposed, mode) for mode in ("broken", "async-timeout")),
+    )
 
 
 def main() -> int:

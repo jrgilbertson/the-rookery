@@ -1,14 +1,16 @@
 # Test audit
 
-Review what the tests protect and where a regression could pass unnoticed.
+Find tests to delete, merge, or speed up without losing protection, and find where a regression could pass unnoticed.
 
 - **Cadence:** Thursday at 21:00.
 - **Timezone:** America/Los_Angeles.
-- **Requires:** `ce-simplify-code`, `managing-issues`, [Impeccable Loop](../MACHINE-SETUP.md#impeccable), read access to the target repository and its open issues, and [private run history](README.md#shared-run-state).
+- **Requires:** `ce-simplify-code`, `managing-issues`, [Impeccable Loop](../MACHINE-SETUP.md#impeccable), read access to the target repository, its open issues, and its CI records, and [private run history](README.md#shared-run-state).
 
 ## Setup
 
 Replace the angle-bracketed values and use a separate history slug for each repository. Validate the first run manually while the schedule is paused.
+
+Use a `ce-simplify-code` version with a test-value reviewer, added upstream in [October 2026](https://github.com/EveryInc/compound-engineering-plugin/pull/1859).
 
 ## Prompt
 
@@ -18,14 +20,30 @@ Clone or update <your private automation-state repository> at `~/.local/state/au
 
 Keep the target checkout and tracker read-only throughout this chat and use `managing-issues` to cite covering open issues and flag incomplete searches. Loop cards for this job live in the owner's personal workspace: pass `workspace: "-"` on every `loop.post`, `loop.list`, and `loop.answer` call. Before new work, list this job's cards with `loop.list` (`from` is the history slug cut to 40 characters), following every cursor because pages run oldest first, keep the cards whose key starts with `[history slug]:`, read each answered card whose ID is not in `decisions.md` with `loop.answer`, and act on it as below. Save a new UTC `runs/YYYY-MM-DD-HHMMSS-[host].md` report ranking supported findings by leverage, explaining each rejection in one line, and naming unassessed areas. Then post one Impeccable Loop card for each recommendation the owner must accept, decline, or defer, with your recommendation, the same `from`, `question_key` `[history slug]:[finding's stable title]`, the UTC run timestamp, and the owning `owner/name` in the card notes; omit `repo`. Leave a still-open card alone unless the evidence materially changed. Scrub secrets, personal data, session excerpts, account details, local host paths, and unrelated private repository names, and name no private repository on a public repository's card. Then stop; Loop wakes this chat on an answer. If Loop cannot take a card, ask for that decision in this chat instead. Hand accepted work to the owning repository's Captain, citing the Loop card ID and its workspace `-` (or saying the decision was made in chat), then append one line to `decisions.md`: `- **[finding title]**: **[accepted, declined, deferred, or already-fixed]** ([date], runs/[report file], Loop card [ID of every answered card for it] or chat, [covering issue or PR]). [Any limit or reopen condition the owner set]`. Write follow-up reports to fresh files.
 
-Apply the `ce-simplify-code` review criteria to the tests. Map each high-risk behavior or invariant to its protecting assertion and cite the strongest evidence.
+Work in two passes and spend at least half the run on the first. Run tests that write files only in an isolated scratch copy outside the target checkout. Introduce deliberate breaks only in that copy and discard it with its outputs. If isolation is unavailable, cite matching prior evidence or report what you inspected, executed, or could not verify.
+
+Pass 1, prune. Start from cost, which is easier to measure than a test's value. From CI records or a scratch run, list runtime and test count by suite, the slowest files, the largest files, and the files that mock the most of the repository's own modules. Take the costliest area that no recent run has covered, finish it, and name the areas left for later runs.
+
+Give `ce-simplify-code` that area's test files as its scope, because without one it reviews only the branch's changes. Ask it to report without editing. For each test, name the behavior change that would make it fail, then choose one:
+
+- Delete: no behavior change would. It checks only its own mocks, repeats a constant, a guarantee of the framework or type system, or wording from source or docs, or asserts nothing that can fail. A test that fails only when the code is refactored without changing behavior belongs here too.
+- Merge or delete: a named remaining test fails for the same break.
+- Replace: the behavior matters, but mocks of the repository's own modules hide the real path. Name the complete-flow test that would cover it, and keep the old tests until that one exists and passes.
+- Speed up: the test earns its place but spends its time on real waits, repeated setup, or repeated visits to the same page.
+- Keep: it pins a distinct branch or boundary, a contract another system reads, a permission or data-loss rule, or a bug that happened. Tests that look alike can each qualify.
+
+Prove each deletion in the scratch copy. Remove the candidates, break the behavior they claim to protect, and confirm that the named remaining test fails for the expected reason. For a test said to protect nothing, break the behavior it names and confirm it still passes, or show that the only edits that fail it leave behavior unchanged. Unchanged coverage is not proof. Keep any test you could not prove safe to remove, and report a test that already fails as a possible defect.
+
+Prefer complete-flow tests for whether a feature works, and unit or property tests for logic with many inputs. Count the runtime a new browser test adds against what it replaces. When most of an area is surplus, compare pruning it with rewriting it from a list of the behaviors to protect.
+
+Recommend one ready-to-apply batch per area: each test's verdict, remaining test, and proof, with test count, lines, and seconds before and after. If nothing qualifies, list what you checked and why it stays.
+
+Pass 2, gaps. Map each high-risk behavior or invariant to its protecting assertion and cite the strongest evidence.
 
 - Declared: a test name or document claims coverage.
 - Inspected: you read the assertion and traced the production path it exercises.
 - Executed: you observed the matching test run and its result.
 - Falsified: a deliberate break on that path made the test fail for the expected reason.
 
-Run tests that write files only in an isolated scratch copy outside the target checkout. Introduce deliberate breaks only in that copy and discard it with its outputs. If isolation is unavailable, cite matching prior evidence or report what you inspected, executed, or could not verify.
-
-Group gaps by cause and recommend the cheapest test that exercises the boundary. Include material counterevidence, rejected changes and their reasons, and risks you could not assess. Flag risks backed only by a test name or coverage percentage as unverified.
+Group gaps by cause. Recommend the cheapest test that exercises the boundary, extending or replacing an existing test before adding one. Include material counterevidence, rejected changes and their reasons, and risks you could not assess. Flag risks backed only by a test name or coverage percentage as unverified.
 ```

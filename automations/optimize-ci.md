@@ -1,6 +1,6 @@
 # Optimize CI
 
-Compare hosted runner minutes and local verification times each week and identify work worth measuring in a separate experiment.
+Compare hosted CI waits, runner minutes, and local verification times each week, find what sets them, and identify work worth measuring in a separate experiment.
 
 - **Cadence:** Saturday at 09:00.
 - **Timezone:** America/Los_Angeles.
@@ -22,7 +22,9 @@ Keep the target checkout and tracker read-only throughout this chat and use `man
 
 Use the history clone's `optimize-ci/harness/` read-only. Run its documented hosted measurement against existing CI records and its local measurement only where timing history is configured. Direct downloaded responses and other caches to `$HOME/.local/state/ci-optimize/<repository name>/` on this host. If a command fails, is missing, or would write to the harness or target, report the broken measurement as a finding and continue with the available evidence.
 
-Compare the reviewed week with the harness's baseline window using the same method for both. For hosted CI, report total pull-request runner minutes, merged PR count, and minutes per merged PR. Mark a zero denominator or incomplete window as unavailable. For local verification, compare suite durations, reuse of prior results, and failed attempts only on the same host. Name the host and note changes in workload mix, sample size, or machine load that limit the comparison.
+Compare the reviewed week with the harness's baseline window using the same method for both. For hosted CI, report total runner minutes for pull-request and merge-queue runs, merged PR count, minutes per merged PR, and the median and 90th-percentile time from a run's start to its last required check. Take anything the harness does not report from the CI records. Mark a zero denominator or incomplete window as unavailable. For local verification, compare suite durations, reuse of prior results, and failed attempts only on the same host. Name the host and note changes in workload mix, sample size, or machine load that limit the comparison.
+
+Then find what sets those numbers. Count how often each job finishes last among passing runs, because shortening any other job does not shorten the wait. For those jobs, split the time into queueing, setup, and test execution. Check for idle cores, steps that could run in parallel, work repeated across jobs, cache misses, and failures that passed on a rerun without a code change. Name the slowest test files and leave decisions about deleting or merging tests to the Test audit. Moving time between jobs or adding shards can shorten the wait while raising runner minutes, so report both.
 
 Report the dates, measurements, and evidence for each candidate, including plausible explanations for differences. A faster week alone cannot establish the cause. The Captain handles harness repairs and runs native `ce-optimize` experiments under a separate authorization and budget.
 ```

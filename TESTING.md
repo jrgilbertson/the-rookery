@@ -92,6 +92,15 @@ had missed the failure. A small prose edit would not justify a new
 model-evaluation harness. The check should establish the result and protect
 the relevant limits without creating more work than the change needs.
 
+Agents add tests faster than anyone reviews them, so I also keep the suite
+small. Before adding a test, name the behavior change that would make it fail.
+Skip it if the answer is nothing, a harmless refactor, or a break that another
+test already catches. Prefer a complete-flow test for whether a feature works,
+and unit or property tests for logic with many inputs. Mock what the
+repository does not own, such as external services and time, rather than its
+own modules. Browser tests are slower, so use them for flows people rely on
+rather than for every variation.
+
 ### Enforce independent checks
 
 Local feedback helps the agent correct its work. Required CI checks establish
@@ -139,10 +148,13 @@ run benefits from it.
 
 Outside any single run of the six steps above, recurring audits review the test
 suite and CI on a calendar schedule. The
-[Test audit automation](automations/test-audit.md) asks `ce-simplify-code`
-to review the tests, then maps high-risk behaviors to the evidence that
-protects them and reports gaps. [Optimize CI](automations/optimize-ci.md)
-compares hosted CI minutes and local verification times each week. The
+[Test audit automation](automations/test-audit.md) starts with the costliest
+tests and uses `ce-simplify-code` to find ones to delete, merge, or speed up.
+Each deletion needs proof that another test catches the same break, or that
+the test could not catch one. It then maps high-risk behaviors to the evidence
+that protects them and reports gaps. [Optimize CI](automations/optimize-ci.md)
+compares CI waits, runner minutes, and local verification times each week and
+finds the jobs that set the wait. The
 Captain can run a separate `ce-optimize` experiment for an approved finding.
 
 These reviews help identify work to do. They do not establish that a particular

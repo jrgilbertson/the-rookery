@@ -368,6 +368,9 @@ pull request already held follows [Verdicts](#verdicts) instead.
 - **Routine.** A pull request for an issue in approved scope that meets the
   quality bar and neither hold test merges under Merge Approval once its body
   shows evidence beside each Verification item of its issue.
+- **Dependency update.** Renovate's patch and minor updates merge like routine
+  ones, and its major updates are held, under
+  [merging.md](references/merging.md#dependency-bot-pull-requests).
 - **Captain-authored.** A pull request whose `Author:` role is `repo-captain`
   is never routine: hold it, and merge only on a verdict.
 - **Changes requested.** Latest verdict `request changes` stays held, whatever
@@ -394,10 +397,10 @@ verdict.
 
 - **Merge.** Compare the reviewed and current heads with `git merge-base` and
   `git range-diff`, then apply the contract's after-verdict rule: adopt any
-  unadopted pull request before merging under [Merging](#merging) as
-  `review:human-merged` (naming the reviewed head in any `Fleet: verdict-delta`
-  receipt), or re-hold at the current head with a verdict card saying what
-  changed.
+  unadopted pull request (never a dependency bot's) before merging under
+  [Merging](#merging) as `review:human-merged` (naming the reviewed head in any
+  `Fleet: verdict-delta` receipt), or re-hold at the current head with a
+  verdict card saying what changed.
 - **Request changes.** Start or recover rework under
   [verdict-cards.md](references/verdict-cards.md#request-changes) (unadopted:
   [merging.md](references/merging.md#unadopted-pull-requests)). When rework

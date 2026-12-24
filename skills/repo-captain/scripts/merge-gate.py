@@ -19,7 +19,8 @@ check OWNER/REPO PR HEAD --operator LOGIN
       and passes every check that failed there, whoever broke it. Its result is
       reported on its own so the Captain can dequeue what the lock alone
       refuses;
-    - owner is trusted and its role is repo-captain (see Ownership below);
+    - owner is trusted and its role is repo-captain, or owner is
+      dependency-bot (see Ownership below);
     - the operator's newest verdict is not `request changes`;
     - no malformed verdict comment by the operator is newer than the newest
       well-formed verdict, or exists at all when there is none, so a typo can
@@ -31,8 +32,10 @@ check OWNER/REPO PR HEAD --operator LOGIN
     the operator followed the newest verdict; verdict.base_changed_after_verdict;
     and every malformed comment.
 
-Ownership, per references/review-contract.md: a fork, or a pull request whose
-author is not the operator's exact login, has no owner. Otherwise normalize
+Ownership, per references/review-contract.md: a same-repository pull request
+opened by Renovate's GitHub App reads dependency-bot, whatever its body says. A
+fork, or any other pull request whose author is not the operator's exact login,
+has no owner. Otherwise normalize
 CRLF and collect the body's lines that start at column 0 with `Owner:` in any
 case. None: no owner. Exactly one, matching exact-case
 `Owner: <role> · Author: <role> · Operator: <operator>` with non-empty roles:
@@ -100,7 +103,7 @@ query($owner: String!, $name: String!, $pr: Int!) {{
   repository(owner: $owner, name: $name) {{
     defaultBranchRef {{ target {{ ... on Commit {{ oid statusCheckRollup {{ {CONTEXTS} }} }} }} }}
     pullRequest(number: $pr) {{
-      state isCrossRepository author {{ login }} body headRefOid mergeable
+      state isCrossRepository author {{ __typename login }} body headRefOid mergeable
       baseRef {{
         refUpdateRule {{ requiredStatusCheckContexts }}
         rules(first: 100) {{ pageInfo {{ hasNextPage }} nodes {{
@@ -298,9 +301,9 @@ def check(owner: str, name: str, pr: int, judged: str, operator: str) -> tuple[i
     if not lock["allow"]:
         reasons.append(f"red main: {lock['reason']}")
     owner_status, owner_role, author_role = ownership(pull, operator)
-    if owner_status != "trusted":
+    if owner_status not in ("trusted", "dependency-bot"):
         reasons.append(f"owner is {owner_status}: only a pull request with a trusted owner may merge")
-    elif owner_role != "repo-captain":
+    elif owner_status == "trusted" and owner_role != "repo-captain":
         reasons.append(f"owner role is {owner_role}, not repo-captain")
     found = records(pull["comments"], operator)
     verdict_reasons, verdict = verdict_state(found, head, pull["timelineItems"])
@@ -320,7 +323,12 @@ def check(owner: str, name: str, pr: int, judged: str, operator: str) -> tuple[i
 
 
 def ownership(pull: dict, operator: str) -> tuple[str, str | None, str | None]:
-    if pull["isCrossRepository"] or (pull.get("author") or {}).get("login") != operator:
+    author = pull.get("author") or {}
+    if pull["isCrossRepository"]:
+        return "none", None, None
+    if author.get("__typename") == "Bot" and author.get("login") == "renovate":
+        return "dependency-bot", None, None
+    if author.get("login") != operator:
         return "none", None, None
     body = (pull.get("body") or "").replace("\r\n", "\n")
     lines = [line.rstrip() for line in body.split("\n") if line[:6].lower() == "owner:"]

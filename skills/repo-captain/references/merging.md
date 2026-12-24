@@ -98,6 +98,30 @@ goes back to its worker instead.
   for that head; a new head that goes quiet gets a fresh review, receipt and
   card.
 
+### Dependency bot pull requests
+
+An unadopted pull request that Renovate's GitHub App opened, which
+`scripts/merge-gate.py check` reports as `owner` `dependency-bot`, follows the
+rules above with these differences:
+
+- **Patch and minor updates are routine.** When your review finds that every
+  version change in the diff is a patch or minor one and nothing else in the
+  diff meets a hold test, merge it under Merge Approval with a
+  `Fleet: auto-merge` receipt. It needs no issue, verdict or card.
+- **Everything else is held.** That includes a major update, a grouped pull
+  request with one major update in it, and an update to a CI workflow or
+  another sensitive kind.
+- **A merge verdict covers only the updates at its reviewed head.** When the
+  head has moved since, compare each version at the two heads. A major update
+  the operator has not reviewed returns to them with a new `Fleet: hold`, even
+  when the [after-verdict rule](review-contract.md#after-a-verdict) would let
+  it merge. A clean rebase or a further patch or minor update does not.
+- **Never adopt it.** On a `merge` verdict, merge it with no `Owner:` line.
+- **Leave its body and branch to Renovate**, which stops updating a branch
+  someone else pushed to. Never rebase it or push a fix to it yourself.
+
+Take the versions from the diff, never from the title, labels or release notes.
+
 ## Merge or enqueue
 
 Each wake, run `scripts/default-branch.py tip <owner/repo>`. While it exits 3,
@@ -163,7 +187,9 @@ post-merge `review:*` label, removing `review:held`, only once GitHub confirms
 ## Judging a merged pull request's merge authority
 
 Judge merge authority for any merged pull request whose `Owner:` role is
-`repo-captain` (merged after the charter was recorded) with
+`repo-captain` (merged after the charter was recorded), and for any merged
+[dependency bot pull request](#dependency-bot-pull-requests) with a pre-merge
+record in `state.md`, with
 `scripts/merge-gate.py authority <owner/repo> <pr> --operator <login>`. It
 applies the contract's canonical merge-authority test, reading both four-line
 and legacy single-line `Fleet:` receipts, and names the deciding comment. Exit

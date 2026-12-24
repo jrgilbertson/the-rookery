@@ -124,8 +124,8 @@ separately from installing skills.
 - [Analytics gap audit](automations/analytics-gap-audit.md). Find shipped user actions without analytics and tracked events that never arrive, and recommend fixes.
 - [Design system audit](automations/design-system-audit.md). Review every page against the design contract and recommend cross-page visual consistency, component cleanup, and contract or usability fixes.
 - [State-machine correctness audit](automations/state-machine-audit.md). Assess application lifecycles under retries and concurrency, and recommend fixes.
-- [Test audit](automations/test-audit.md). Review the tests, find gaps in what they protect, and recommend improvements.
-- [Optimize CI](automations/optimize-ci.md). Measure hosted pull-request runner minutes and local verification times to spot serial checks, weak caching, and duplicate work, and recommend fixes.
+- [Test audit](automations/test-audit.md). Find tests to delete, merge, or speed up without losing protection, and find gaps in what the rest protect.
+- [Optimize CI](automations/optimize-ci.md). Measure hosted CI waits, runner minutes, and local verification times to spot serial checks, weak caching, and duplicate work, and recommend fixes.
 - [Weekly codebase design](automations/weekly-codebase-design.md). Survey frequently changed areas and older modules with `improve-codebase-architecture` to find shallow abstractions and design debt worth deepening, and recommend candidates.
 - [Agent entropy audit](automations/agent-entropy-audit.md). Find duplicated truth, dead code, stale guidance, and weakened guardrails, and recommend cleanups, mechanical checks, and standards updates.
 

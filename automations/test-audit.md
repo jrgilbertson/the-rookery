@@ -1,6 +1,6 @@
 # Test audit
 
-Find tests to delete, merge, or speed up without losing protection, and find where a regression could pass unnoticed.
+Find tests to delete, merge, repair, or speed up without losing protection, and find where a regression could pass unnoticed.
 
 - **Cadence:** Thursday at 21:00.
 - **Timezone:** America/Los_Angeles.
@@ -26,15 +26,18 @@ Pass 1, prune. Start from cost, which is easier to measure than a test's value. 
 
 Give `ce-simplify-code` that area's test files as its scope, because without one it reviews only the branch's changes. Ask it to report without editing. For each test, name the behavior change that would make it fail, then choose one:
 
-- Delete: no behavior change would. It checks only its own mocks, repeats a constant, a guarantee of the framework or type system, or wording from source or docs, or asserts nothing that can fail. A test that fails only when the code is refactored without changing behavior belongs here too.
-- Merge or delete: a named remaining test fails for the same break.
+- Delete: no behavior change would, and no behavior worth protecting is behind it. It checks only its own mocks, repeats a constant, a guarantee of the framework or type system, or wording from source or docs, or checks that removed code is still gone. A test that fails only when the code is refactored without changing behavior belongs here too, such as one that pins class names, markup, or call counts nothing else relies on.
+- Merge or delete: a named remaining test fails for the same break. Turn near copies that differ only by input into one table that keeps every distinct case, and test a shared helper once rather than through each caller.
+- Repair: the behavior matters but this test cannot fail for it, because a mock decides the outcome, the expected value is computed the way the code computes it, or the test runs a copy of the logic. Give the assertion that would fail.
 - Replace: the behavior matters, but mocks of the repository's own modules hide the real path. Name the complete-flow test that would cover it, and keep the old tests until that one exists and passes.
 - Speed up: the test earns its place but spends its time on real waits, repeated setup, or repeated visits to the same page.
 - Keep: it pins a distinct branch or boundary, a contract another system reads, a permission or data-loss rule, or a bug that happened. Tests that look alike can each qualify.
 
-Prove each deletion in the scratch copy, one break for each behavior the test asserts. Where another test covers a behavior, break it and confirm that the named remaining test fails for the expected reason. Where a test is said to protect nothing, break the behavior it names and confirm it still passes, or show that the only edits that fail it leave behavior unchanged. Then remove the batch and measure what remains. Unchanged coverage is not proof. Keep a test if any behavior it asserts lacks this proof, and report a test that already fails as a possible defect.
+Prove each deletion in the scratch copy, one break for each behavior the test asserts. Where another test covers a behavior, break it and confirm that the named remaining test fails for the expected reason. Where a test is said to protect nothing, break the behavior it names and confirm it still passes, or show that the only edits that fail it leave behavior unchanged. Then remove the batch and measure what remains. Compare coverage by file with the same command and explain each file that lost lines or branches, but do not count unchanged coverage as proof. If a mutation tool runs on the area, list every mutant the old tests caught and the new ones miss. Search the repository for each removed file name and test title, because docs and scripts can name them. Keep a test if any behavior it asserts lacks this proof, and report a test that already fails as a possible defect.
 
 Prefer complete-flow tests for whether a feature works, and unit or property tests for logic with many inputs. Count the runtime a new browser test adds against what it replaces. When most of an area is surplus, compare pruning it with rewriting it from a list of the behaviors to protect.
+
+Aim for a fifth fewer lines of test code in the area, so the run does not stop after a few easy finds. The target never justifies removing a test without proof: stop short and say why.
 
 Recommend one ready-to-apply batch per area: each test's verdict, remaining test, and proof, with test count, lines, and seconds before and after. If nothing qualifies, list what you checked and why it stays.
 

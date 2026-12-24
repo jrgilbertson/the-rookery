@@ -182,7 +182,9 @@ post-merge `review:*` label, removing `review:held`, only once GitHub confirms
 ## Judging a merged pull request's merge authority
 
 Judge merge authority for any merged pull request whose `Owner:` role is
-`repo-captain` (merged after the charter was recorded) with
+`repo-captain` (merged after the charter was recorded), and for any merged
+[dependency bot pull request](#dependency-bot-pull-requests) with a pre-merge
+record in `state.md`, with
 `scripts/merge-gate.py authority <owner/repo> <pr> --operator <login>`. It
 applies the contract's canonical merge-authority test, reading both four-line
 and legacy single-line `Fleet:` receipts, and names the deciding comment. Exit

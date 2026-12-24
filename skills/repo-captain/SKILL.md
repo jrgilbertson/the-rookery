@@ -397,10 +397,10 @@ verdict.
 
 - **Merge.** Compare the reviewed and current heads with `git merge-base` and
   `git range-diff`, then apply the contract's after-verdict rule: adopt any
-  unadopted pull request before merging under [Merging](#merging) as
-  `review:human-merged` (naming the reviewed head in any `Fleet: verdict-delta`
-  receipt), or re-hold at the current head with a verdict card saying what
-  changed.
+  unadopted pull request (never a dependency bot's) before merging under
+  [Merging](#merging) as `review:human-merged` (naming the reviewed head in any
+  `Fleet: verdict-delta` receipt), or re-hold at the current head with a
+  verdict card saying what changed.
 - **Request changes.** Start or recover rework under
   [verdict-cards.md](references/verdict-cards.md#request-changes) (unadopted:
   [merging.md](references/merging.md#unadopted-pull-requests)). When rework

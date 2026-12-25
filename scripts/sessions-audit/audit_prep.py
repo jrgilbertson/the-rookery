@@ -173,8 +173,12 @@ LOOP_ANSWER_TOOL_RE = re.compile(r"(?:[\w:./-]*[._:/])?loop[._]answer")
 WRAPPED_TOOL_NAME_KEYS = ("ToolName", "toolName", "tool_name", "tool")
 WRAPPED_ARGUMENT_KEYS = ("Arguments", "arguments", "tool_input", "args")
 LOOP_ITEMS_RE = re.compile(r'\{\s*"items"\s*:')
+# A call can wait 25 seconds and still return a card posted meanwhile. The rest allows for clock differences.
+LOOP_WAIT_ALLOWANCE = timedelta(seconds=60)
 # How harnesses point to a tool result too large to keep in the transcript.
-SAVED_RESULT_RE = re.compile(r"\bsaved to:?\s+((?:file://)?/[^\n<>\"]+)")
+SAVED_RESULT_RE = re.compile(r"\b(?:saved to:?|in a file at)\s+((?:file://)?/[^\n<>\"]+)")
+SAVED_RESULT_SIZE_RE = re.compile(r"\s*\([\d.,]+ ?[KMG]?B\)\Z", re.I)
+MAX_SAVED_RESULT_BYTES = 32 * 1024 * 1024
 LOOP_WAKE_PREFIX = "Impeccable Loop: "
 # Every row that calls loop.answer or carries a wake contains one of these.
 LOOP_ROW_MARKERS = (b"loop_answer", b"loop.answer", LOOP_WAKE_PREFIX.encode())
@@ -3338,23 +3342,54 @@ def _loop_items(text: str) -> list[Any] | None:
     return items if isinstance(items, list) else None
 
 
-def _saved_loop_items(target: str) -> list[Any] | None:
-    path = Path(file_uri_to_path(target) if target.startswith("file://") else target.rstrip(" ."))
-    try:
-        return _loop_items(path.read_text(encoding="utf-8", errors="replace")) if _stat_reg_mtime(path) is not None else None
-    except (OSError, ValueError):
-        return None
+def _saved_results_dirs(transcript: _Transcript) -> list[str]:
+    """Real folders where the harness saves this session's large tool results."""
+    path = Path(os.path.realpath(transcript.path))
+    if transcript.harness == "antigravity":
+        return [str(path.parent.parent / "steps")]
+    if transcript.harness == "claude":  # a subagent's results are saved with its parent session's
+        sessions = [path.with_suffix(""), *(p.parent for p in path.parents if p.name == "subagents")]
+        return [str(session / "tool-results") for session in sessions]
+    return []
 
 
-def _answer_result_states(text: str, wanted: set[str], could_return: set[str]) -> Iterator[tuple[str, str]]:
+def _read_saved_result(target: str, allowed_dirs: Sequence[str]) -> str | None:
+    """Text of a saved tool result, or None when it is gone, too large, or not a plain file in an allowed folder.
+
+    The path comes from transcript text, so it is only a claim about where the result is.
+    """
+    target = target.rstrip(" .")
+    named = file_uri_to_path(target) if target.startswith("file://") else target
+    for candidate in dict.fromkeys((named, SAVED_RESULT_SIZE_RE.sub("", named))):
+        try:
+            folder = os.path.realpath(os.path.dirname(candidate))
+            if not any(folder == d or folder.startswith(d + os.sep) for d in allowed_dirs):
+                continue
+            path = Path(folder, os.path.basename(candidate))
+            before = path.lstat()
+            if not stat.S_ISREG(before.st_mode):  # a link, or a pipe that would hang the open
+                continue
+            with path.open("rb") as fh:
+                if not os.path.samestat(before, os.fstat(fh.fileno())):  # swapped since the check
+                    continue
+                data = fh.read(MAX_SAVED_RESULT_BYTES + 1)
+        except (OSError, ValueError):
+            continue
+        return data.decode("utf-8", errors="replace") if len(data) <= MAX_SAVED_RESULT_BYTES else None
+    return None
+
+
+def _answer_result_states(
+    text: str, wanted: set[str], could_return: set[str], saved_dirs: Sequence[str]
+) -> Iterator[tuple[str, str]]:
     """(card ID, state) for each wanted card in one loop.answer result, given the wanted cards its call could return."""
-    items = _loop_items(text)
-    saved = SAVED_RESULT_RE.search(text)
-    if items is None and saved:
-        items = _saved_loop_items(saved.group(1))
+    start = LOOP_ITEMS_RE.search(text)
+    # Only a notice ahead of the rows is the harness's own. Any later one is part of a card.
+    saved = SAVED_RESULT_RE.search(text[: start.start()] if start else text)
+    items = _loop_items((_read_saved_result(saved.group(1), saved_dirs) or "") if saved else text)
     if items is None:
         # The answer may be in the part that is missing. Any other text is an error, which returned no answer.
-        if saved or LOOP_ITEMS_RE.search(text):
+        if saved or start:
             yield from ((cid, "unclear") for cid in sorted(could_return))
         return
     for row in items:
@@ -3376,12 +3411,9 @@ def _woken_for(text: str, wanted: set[str]) -> set[str]:
 
 
 def _scan_card_evidence(transcript: _Transcript, wanted: set[str]) -> Iterator[tuple[str, str, str, datetime | None]]:
-    """(card ID, state, how it arrived, time) for each row of a transcript that bears on a wanted card.
-
-    An undated row takes the time of the last dated row before it, or None when there is none.
-    """
+    """(card ID, state, how it arrived, time or None) for each row of a transcript that bears on a wanted card."""
     awaiting: dict[str | int, set[str]] = {}  # loop.answer calls with no result yet, and the cards each could return
-    at: datetime | None = None
+    saved_dirs = _saved_results_dirs(transcript)
     with transcript.path.open("rb") as fh:
         for raw in fh:
             # Parsing every row is too slow, so skip those that hold no marker and no awaited call's ID.
@@ -3396,7 +3428,7 @@ def _scan_card_evidence(transcript: _Transcript, wanted: set[str]) -> Iterator[t
             if not isinstance(obj, dict):
                 continue
             msg, payload = _as_dict(obj.get("message")), _as_dict(obj.get("payload"))
-            at = parse_timestamp(obj.get("timestamp") or obj.get("created_at") or obj.get("time")) or at
+            at = parse_timestamp(obj.get("timestamp") or obj.get("created_at") or obj.get("time"))
             if transcript.harness == "antigravity":
                 user_texts = [_extract_agy_user_body(obj) or ""] if obj.get("type") == "USER_INPUT" else []
                 if isinstance(step := obj.get("step_index"), int):
@@ -3415,14 +3447,15 @@ def _scan_card_evidence(transcript: _Transcript, wanted: set[str]) -> Iterator[t
                     could_return = {str(params["id"]).lower()} & wanted
                 else:
                     # Without an ID the call returns any of the caller's outcomes so far.
-                    could_return = {c for c in wanted if at is None or (_card_created_at(c) or at) <= at}
+                    latest = at + LOOP_WAIT_ALLOWANCE if at else None
+                    could_return = {c for c in wanted if latest is None or (_card_created_at(c) or latest) <= latest}
                 if transcript.harness == "cursor":  # its transcripts hold tool calls but never their results
                     yield from ((cid, "unclear", "loop.answer", at) for cid in sorted(could_return))
                 elif isinstance(call_id, (str, int)):
                     awaiting[call_id] = could_return
             for call_id, text in _iter_tool_results(obj, msg, payload):
                 if call_id in awaiting:
-                    for cid, card_state in _answer_result_states(text, wanted, awaiting.pop(call_id)):
+                    for cid, card_state in _answer_result_states(text, wanted, awaiting.pop(call_id), saved_dirs):
                         yield cid, card_state, "loop.answer", at
 
 

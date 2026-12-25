@@ -225,7 +225,8 @@ enforces:
   messages of error-free sessions and their children, Loop answers read in each
   harness or only posted, listed, mentioned, replied to, or reopened, other
   tools' results that quote an answer, reasons a Loop card check is incomplete
-  (including inbox calls whose result is missing), unreadable links beside
+  (including inbox calls whose result is missing), saved results read only from
+  the session's own folder, unreadable links beside
   readable sessions, exclusion of the launcher's two opening texts,
   `drift` subcommand absence, harness-neutral, primary-only, trust-boundary,
   fallback, scratch-lifecycle, paired-host setup, run ID, and Loop card prompt

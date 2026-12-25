@@ -3480,7 +3480,7 @@ def _reads_and_completeness(home: Path, *cards: str) -> tuple[dict[str, bool], b
 
 
 def test_inbox_calls_without_a_full_result_leave_cards_unchecked() -> None:
-    card, other, later = _card(1), _card(2), _card(3, datetime(2026, 12, 14, 12, tzinfo=timezone.utc))
+    card, other, later = _card(1), _card(2), _card(3, datetime(2026, 12, 14, 9, 30, tzinfo=timezone.utc))
     saved = "Output too large (90 KB). Full output saved to: /work/output.txt"
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
@@ -3499,18 +3499,6 @@ def test_inbox_calls_without_a_full_result_leave_cards_unchecked() -> None:
         # No call made before a card existed could have returned its answer.
         assert _reads_and_completeness(root / "saved", later) == ({later: False}, True)
 
-        # A saved result still on disk is read from there. One call that hides many cards is one reason.
-        output = root / "output file.txt"
-        for name, uri in (("saved-path", str(root / "output.txt") + "."), ("saved-uri", output.as_uri())):
-            home = root / name
-            (root / "output.txt" if name == "saved-path" else output).write_text(_items(_answered(card)), encoding="utf-8")
-            _claude_calls(home / ".claude" / "projects", "s1", "Ask", (CLAUDE_ANSWER, {"wait_seconds": 20}, f"The output was large and was saved to: {uri}\nRead it."))
-            assert _reads_and_completeness(home, card, other) == ({card: True, other: False}, True), name
-        output.write_text("cut short", encoding="utf-8")
-        _, res = _check_cards(root / "saved-uri", [_card(n) for n in range(1, 40)])
-        assert (res["complete"], len(res["incomplete_reasons"])) == (False, 1), res
-        assert "39 cards" in res["incomplete_reasons"][0], res
-
         cursor = root / "cursor"
         _write_jsonl(
             cursor / ".cursor" / "projects" / "work" / "cursor-1.jsonl",
@@ -3528,6 +3516,100 @@ def test_inbox_calls_without_a_full_result_leave_cards_unchecked() -> None:
             ],
         )
         assert _reads_and_completeness(mixed, card, other) == ({card: False, other: True}, False)
+        # Nor does it date the call: a card created after that wake may still be in the missing result.
+        mixed_inbox = root / "mixed-inbox"
+        _write_jsonl(
+            mixed_inbox / ".cursor" / "projects" / "work" / "cursor-1.jsonl",
+            [
+                {"role": "user", "timestamp": "2026-12-14T09:00:00Z", "content": f"Impeccable Loop: card {other} was answered or got a reply. Read it with loop.answer and continue."},
+                {"role": "assistant", "message": {"content": [{"type": "tool_use", "name": "CallMcpTool", "input": {"toolName": "loop_answer", "arguments": {"wait_seconds": 20}}}]}},
+            ],
+        )
+        assert _reads_and_completeness(mixed_inbox, later) == ({later: False}, False)
+
+        # A call that waits can return a card created just after it started.
+        during_wait = _card(4, datetime(2026, 12, 14, 9, 1, 20, tzinfo=timezone.utc))
+        assert _reads_and_completeness(root / "saved", during_wait) == ({during_wait: False}, False)
+
+
+def test_saved_results_are_read_only_from_the_session_folder() -> None:
+    card, other = _card(1), _card(2)
+    answer = _items(_answered(card))
+    module = _load_audit_prep()
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+
+        def claude(name: str, stub: str, file: str = "output.txt") -> tuple[Path, Path]:
+            """A home whose session got the stub as its result, and the path that the stub's {path} names."""
+            home = root / name
+            saved = home / ".claude" / "projects" / "work-repo" / "s1" / "tool-results" / file
+            saved.parent.mkdir(parents=True)
+            _claude_calls(home / ".claude" / "projects", "s1", "Ask", (CLAUDE_ANSWER, {"wait_seconds": 20}, stub.format(path=saved, uri=saved.as_uri())))
+            return home, saved
+
+        for name, stub, file in (
+            ("plain", "Output too large (87.3KB). Full output saved to: {path}\n\nPreview (first 2KB):\n{{\"items\":[{{\"id\":", "output.txt"),
+            ("period", "Output has been saved to {path}.\nRead it.", "output.txt"),
+            ("size-after", "Full output saved to: {path} (120 KB)", "output.txt"),
+            ("size-in-name", "Full output saved to: {path}", "output (120 KB)"),
+            ("uri", "Full output saved to: {uri}.", "output file.txt"),
+        ):
+            home, saved = claude(name, stub, file)
+            assert _reads_and_completeness(home, card) == ({card: False}, False), name
+            saved.write_text(answer, encoding="utf-8")
+            assert _reads_and_completeness(home, card, other) == ({card: True, other: False}, True), name
+
+        # One call that hides many cards is one reason.
+        saved.write_text("cut short", encoding="utf-8")
+        _, res = _check_cards(home, [_card(n) for n in range(1, 40)])
+        assert (res["complete"], len(res["incomplete_reasons"])) == (False, 1), res
+        assert "39 cards" in res["incomplete_reasons"][0], res
+
+        # A subagent's results are saved in its parent session's folder.
+        home, saved = claude("subagent", "Full output saved to: {path}")
+        saved.write_text(answer, encoding="utf-8")
+        session = saved.parent.parent
+        (session / "subagents").mkdir()
+        os.rename(session.with_suffix(".jsonl"), session / "subagents" / "agent-1.jsonl")
+        assert _reads_and_completeness(home, card) == ({card: True}, True)
+
+        for wording in ("The output was large and was saved to: {uri}", "The tool's output was truncated due to being too long. You can find the full output in a file at {uri}.\n\nHere is a preview:\nnothing yet"):
+            home = root / f"agy-{len(wording)}"
+            store = home / ".gemini" / "antigravity-cli"
+            saved = store / "brain" / "a1" / ".system_generated" / "steps" / "2" / "output.txt"
+            _agy_answer(store, "a1", "Ask", card, wording.format(uri=saved.as_uri()))
+            assert _reads_and_completeness(home, card) == ({card: False}, False), wording
+            saved.parent.mkdir(parents=True)
+            saved.write_text(answer, encoding="utf-8")
+            assert _reads_and_completeness(home, card) == ({card: True}, True), wording
+
+        # A path in a transcript is only a claim, so nothing outside the session's own results is opened.
+        outside = root / "outside"
+        outside.mkdir()
+        (outside / "output.txt").write_text(answer, encoding="utf-8")
+        home, _ = claude("elsewhere", f"Full output saved to: {outside / 'output.txt'}")
+        assert _reads_and_completeness(home, card) == ({card: False}, False)
+        home, saved = claude("dot-dot", "Full output saved to: {path}", "../../s2/tool-results/output.txt")
+        saved.write_text(answer, encoding="utf-8")
+        assert _reads_and_completeness(home, card) == ({card: False}, False)
+        home, saved = claude("link", "Full output saved to: {path}")
+        os.symlink(outside / "output.txt", saved)
+        assert _reads_and_completeness(home, card) == ({card: False}, False)
+        home, saved = claude("linked-folder", "Full output saved to: {path}")
+        saved.parent.rmdir()
+        os.symlink(outside, saved.parent)
+        assert _reads_and_completeness(home, card) == ({card: False}, False)
+        home, saved = claude("pipe", "Full output saved to: {path}")
+        os.mkfifo(saved)
+        assert _reads_and_completeness(home, card) == ({card: False}, False)
+        home, saved = claude("huge", "Full output saved to: {path}")
+        saved.write_text(answer, encoding="utf-8")
+        os.truncate(saved, module.MAX_SAVED_RESULT_BYTES + 1)
+        assert _reads_and_completeness(home, card) == ({card: False}, False)
+
+        # An answer that is all there may itself talk about saved files.
+        home, _ = claude("quoted", _items({**_answered(card), "title": "Report saved to: /work/report.md"}).replace("{", "{{").replace("}", "}}"))
+        assert _reads_and_completeness(home, card) == ({card: True}, True)
 
 
 def test_only_loop_answer_calls_supply_answers() -> None:
@@ -3743,6 +3825,7 @@ def main() -> int:
         test_card_reads_ignore_everything_but_a_received_answer,
         test_card_read_check_reports_what_it_could_not_search,
         test_inbox_calls_without_a_full_result_leave_cards_unchecked,
+        test_saved_results_are_read_only_from_the_session_folder,
         test_only_loop_answer_calls_supply_answers,
         test_wake_that_does_not_name_the_tool_counts_as_read,
         test_interrupted_call_does_not_parse_the_rest_of_the_transcript,

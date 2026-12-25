@@ -27,7 +27,7 @@ import re
 import sqlite3
 import stat
 from collections import Counter, defaultdict, deque
-from collections.abc import Callable, Iterable, Iterator, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, NamedTuple, TypeVar
@@ -153,7 +153,8 @@ DELIVERY_TAGS_RE = re.compile(r"\A(?:\s*<(?:hc|pasted_content)\b[^>]*>)+\s*")
 EVAL_HEAD_CHARS = 190
 EVAL_MARKERS = ("You are grading a skill evaluation", "promptfoo", "SKILL_EVAL_HARNESS")
 # Where each JSONL harness keeps sessions below an account root. Nothing else under a root is a transcript.
-HARNESS_SESSION_SUBDIRS: dict[str, tuple[tuple[str, ...], ...]] = {
+SessionSubdirs = Mapping[str, tuple[tuple[str, ...], ...]]
+HARNESS_SESSION_SUBDIRS: SessionSubdirs = {
     "claude": (("projects",), (".claude", "projects")),
     "codex": (("sessions",),),
     "cursor": (("projects",),),
@@ -161,6 +162,8 @@ HARNESS_SESSION_SUBDIRS: dict[str, tuple[tuple[str, ...], ...]] = {
     "omp": (("agent", "sessions"), ("sessions",)),
     "grok": (("sessions",),),
 }
+# A card's answer can also be in a session that Codex has since archived.
+CARD_SEARCH_SUBDIRS = {**HARNESS_SESSION_SUBDIRS, "codex": (("sessions",), ("archived_sessions",))}
 GROK_NON_SESSION_STEMS = frozenset({"prompt_history", "rewind_points", "events", "updates"})
 GROK_TRANSCRIPT_STEM = "chat_history"
 # Grok opens a tool result with its exit status or an error label. Anchoring to the
@@ -194,6 +197,10 @@ def utc_now() -> datetime:
 
 def iso_utc(dt: datetime) -> str:
     return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def iso_utc_ms(dt: datetime) -> str:
+    return dt.astimezone(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
 
 
 def parse_timestamp(value: Any) -> datetime | None:
@@ -1055,10 +1062,12 @@ def _unique_dirs(paths: Iterable[Path], errors: dict[str, OSError] | None = None
     return list(by_real.values())
 
 
-def _expand_account_root(harness: str, root: Path, errors: dict[str, OSError]) -> list[Path]:
+def _expand_account_root(
+    harness: str, root: Path, errors: dict[str, OSError], subdirs: SessionSubdirs = HARNESS_SESSION_SUBDIRS
+) -> list[Path]:
     """The harness's session folders under root, never root itself. Errors are keyed by the folder that blocked."""
     found: list[Path] = []
-    for rel in HARNESS_SESSION_SUBDIRS[harness]:
+    for rel in subdirs[harness]:
         cur = root
         try:
             for part in rel:
@@ -1085,13 +1094,15 @@ def _orca_data_dirs(home: Path) -> list[Path]:
 
 
 def default_harness_stores(
-    home: Path, discovery_errors: defaultdict[str, dict[str, OSError]] | None = None
+    home: Path,
+    discovery_errors: defaultdict[str, dict[str, OSError]] | None = None,
+    subdirs: SessionSubdirs = HARNESS_SESSION_SUBDIRS,
 ) -> dict[str, list[Path]]:
     errors = defaultdict(dict) if discovery_errors is None else discovery_errors
     stores: dict[str, list[Path]] = {h: [] for h in ("claude", "codex", "antigravity", "cursor", "pi", "omp", "grok")}
     for h, rel in (
         ("claude", (".claude", "projects")),
-        ("codex", (".codex", "sessions")),
+        *(("codex", (".codex", *rel)) for rel in subdirs["codex"]),
         ("antigravity", (".gemini", "antigravity-cli")),
         ("antigravity", (".gemini", "antigravity")),
         ("cursor", (".cursor", "projects")),
@@ -1103,9 +1114,9 @@ def default_harness_stores(
     for orca in _orca_data_dirs(home):
         codex_home = orca / "codex-runtime-home"
         for root in (codex_home / "home", codex_home):
-            stores["codex"] += _expand_account_root("codex", root, errors["codex"])
+            stores["codex"] += _expand_account_root("codex", root, errors["codex"], subdirs)
         for prof in _list_dir(orca / "claude-profiles", errors["claude"]):
-            stores["claude"] += _expand_account_root("claude", orca / "claude-profiles" / prof / "home", errors["claude"])
+            stores["claude"] += _expand_account_root("claude", orca / "claude-profiles" / prof / "home", errors["claude"], subdirs)
         for name in _list_dir(orca / "agy-sessions", errors["antigravity"]):
             child = orca / "agy-sessions" / name
             if {"conversation_summaries.db", "brain"} & set(_list_dir(child, errors["antigravity"])):
@@ -1114,7 +1125,7 @@ def default_harness_stores(
         accounts = home / ".accounts" / h
         for name in _list_dir(accounts, errors[h]):
             if not name.startswith(".") and _is_account_root(accounts / name, home):
-                stores[h] += _expand_account_root(h, accounts / name, errors[h])
+                stores[h] += _expand_account_root(h, accounts / name, errors[h], subdirs)
     return _unique_stores(stores, errors)
 
 
@@ -2623,11 +2634,12 @@ def _resolve_stores(
     store_specs: list[str] | None,
     account_homes: Iterable[tuple[str, Path]],
     discovery_errors: defaultdict[str, dict[str, OSError]],
+    session_subdirs: SessionSubdirs = HARNESS_SESSION_SUBDIRS,
 ) -> tuple[dict[str, list[Path]] | None, str | None]:
-    stores = default_harness_stores(home, discovery_errors)
+    stores = default_harness_stores(home, discovery_errors, session_subdirs)
     for h, root in account_homes:
         if _is_account_root(root, home):
-            stores[h] += _expand_account_root(h, root, discovery_errors[h])
+            stores[h] += _expand_account_root(h, root, discovery_errors[h], session_subdirs)
     for spec in store_specs or []:
         if "=" not in spec:
             return None, f"invalid --store spec (expected harness=dir): {spec}"
@@ -2638,10 +2650,14 @@ def _resolve_stores(
             return None, f"invalid or missing --store directory: {spec}"
         resolved = p.resolve()
         dirs = [resolved]
-        subdirs = HARNESS_SESSION_SUBDIRS.get(h_key, ())
-        if subdirs and not any(q.parts[-len(rel):] == rel for rel in subdirs for q in (p, resolved)):
+        subdirs = session_subdirs.get(h_key, ())
+        named = next((q for rel in subdirs for q in (p, resolved) if q.parts[-len(rel):] == rel), None)
+        if named:
+            # The spec names one session folder. Others the harness keeps beside it count too.
+            dirs += [named.with_name(rel[-1]) for rel in subdirs]
+        elif subdirs:
             probe_errors: dict[str, OSError] = {}
-            found = _expand_account_root(h_key, resolved, probe_errors)
+            found = _expand_account_root(h_key, resolved, probe_errors, session_subdirs)
             discovery_errors[h_key].update(probe_errors)
             if found or probe_errors:
                 dirs = found
@@ -3244,13 +3260,8 @@ def _all_transcripts(
             for store in dirs:
                 yield from _agy_transcripts(store, errors)
             continue
-        roots = dirs
-        if harness == "codex":
-            root_errors: dict[str, OSError] = {}
-            roots = _unique_dirs([*dirs, *(d.with_name("archived_sessions") for d in dirs)], root_errors)
-            errors.extend(root_errors.items())
         walk_errors: list[tuple[str, OSError]] = []
-        for root in roots:
+        for root in dirs:
             for path, real, st in _iter_jsonl_entries(root, walk_errors):
                 if real in seen or (harness == "grok" and path.stem in GROK_NON_SESSION_STEMS):
                     continue
@@ -3410,9 +3421,15 @@ def _woken_for(text: str, wanted: set[str]) -> set[str]:
     return {c.lower() for c in ids} & wanted
 
 
+def _unclear(at: datetime | None, cards: set[str]) -> Iterator[tuple[str, str, str, datetime | None]]:
+    """Evidence from a loop.answer call whose result was never recorded: it may have returned any of these cards."""
+    return ((cid, "unclear", "loop.answer", at) for cid in sorted(cards))
+
+
 def _scan_card_evidence(transcript: _Transcript, wanted: set[str]) -> Iterator[tuple[str, str, str, datetime | None]]:
     """(card ID, state, how it arrived, time or None) for each row of a transcript that bears on a wanted card."""
-    awaiting: dict[str | int, set[str]] = {}  # loop.answer calls with no result yet, and the cards each could return
+    # loop.answer calls with no result yet: when each was made, and the cards it could return
+    awaiting: dict[str | int, tuple[datetime | None, set[str]]] = {}
     saved_dirs = _saved_results_dirs(transcript)
     with transcript.path.open("rb") as fh:
         for raw in fh:
@@ -3433,7 +3450,8 @@ def _scan_card_evidence(transcript: _Transcript, wanted: set[str]) -> Iterator[t
                 user_texts = [_extract_agy_user_body(obj) or ""] if obj.get("type") == "USER_INPUT" else []
                 if isinstance(step := obj.get("step_index"), int):
                     # Steps only count up, so an earlier step's result is never coming.
-                    awaiting = {c: cards for c, cards in awaiting.items() if isinstance(c, int) and c >= step}
+                    for call_id in [c for c in awaiting if isinstance(c, int) and c < step]:
+                        yield from _unclear(*awaiting.pop(call_id))
             else:
                 user_texts = [_clean_generic_user_text(t) for t in _iter_generic_user_preview_texts(obj, obj.get("type"), msg, payload)]
             for text in user_texts:
@@ -3449,14 +3467,16 @@ def _scan_card_evidence(transcript: _Transcript, wanted: set[str]) -> Iterator[t
                     # Without an ID the call returns any of the caller's outcomes so far.
                     latest = at + LOOP_WAIT_ALLOWANCE if at else None
                     could_return = {c for c in wanted if latest is None or (_card_created_at(c) or latest) <= latest}
-                if transcript.harness == "cursor":  # its transcripts hold tool calls but never their results
-                    yield from ((cid, "unclear", "loop.answer", at) for cid in sorted(could_return))
-                elif isinstance(call_id, (str, int)):
-                    awaiting[call_id] = could_return
+                if isinstance(call_id, (str, int)):
+                    awaiting[call_id] = (at, could_return)
+                else:  # Cursor gives calls no ID, and never records their results
+                    yield from _unclear(at, could_return)
             for call_id, text in _iter_tool_results(obj, msg, payload):
                 if call_id in awaiting:
-                    for cid, card_state in _answer_result_states(text, wanted, awaiting.pop(call_id), saved_dirs):
+                    for cid, card_state in _answer_result_states(text, wanted, awaiting.pop(call_id)[1], saved_dirs):
                         yield cid, card_state, "loop.answer", at
+    for call_id in awaiting:
+        yield from _unclear(*awaiting[call_id])
 
 
 def _belongs_to_audit(transcript: _Transcript, transcripts: Sequence[_Transcript], exclude_ids: set[str]) -> bool:
@@ -3498,10 +3518,19 @@ def cmd_check_card_reads(args: argparse.Namespace) -> int:
     too_old = [c for c in requested if since_dt and (made := created[c]) and made < since_dt]
     cards = [c for c in requested if c not in too_old]
     try:
-        reads, reasons, searched = _find_card_reads(args, set(cards), [created[c] for c in cards])
+        reads, latest, reasons, searched = _find_card_reads(args, set(cards), [created[c] for c in cards])
     except (OSError, ValueError) as exc:
         return _fail_json(str(exc))
-    rows = [{"id": c, "answer_read": c in reads, "read_by": reads.get(c)} for c in cards]
+    rows = [
+        {
+            "id": c,
+            "answer_read": c in reads,
+            "read_by": reads.get(c),
+            # Hosts compare these, since one host can see a card reopened after another read its answer.
+            **{f"latest_{state}_at": iso_utc_ms(at) if (at := latest.get((c, state))) else None for state in ("read", "open")},
+        }
+        for c in cards
+    ]
     shown = reasons[:MAX_INCOMPLETE_REASONS]
     if len(reasons) > len(shown):
         shown.append(f"{len(reasons) - len(shown)} more")
@@ -3522,10 +3551,11 @@ def cmd_check_card_reads(args: argparse.Namespace) -> int:
 
 def _find_card_reads(
     args: argparse.Namespace, wanted: set[str], created: Sequence[datetime | None]
-) -> tuple[dict[str, dict[str, str]], list[str], int]:
-    """Who read each card's answer, why the search was incomplete, and how many transcripts it covered."""
+) -> tuple[dict[str, dict[str, str]], dict[tuple[str, str], datetime], list[str], int]:
+    """Who read each card's answer, when each (card, state) was last seen, why the search was incomplete, and how
+    many transcripts it covered."""
     if not wanted:
-        return {}, [], 0
+        return {}, {}, [], 0
     home = Path(args.home_dir).expanduser().resolve() if args.home_dir else Path.home()
     known = [c for c in created if c is not None]
     # A transcript last written before the oldest card existed cannot hold an answer to any of them.
@@ -3533,7 +3563,7 @@ def _find_card_reads(
     journal = _load_orca_journal(_orca_data_dirs(home), utc_now(), utc_now())
     reasons = [f"Orca session journal: {e}" for e in journal.errors]
     discovery_errors: defaultdict[str, dict[str, OSError]] = defaultdict(dict)
-    stores, store_err = _resolve_stores(home, args.store, journal.account_homes(), discovery_errors)
+    stores, store_err = _resolve_stores(home, args.store, journal.account_homes(), discovery_errors, CARD_SEARCH_SUBDIRS)
     if stores is None:
         raise ValueError(store_err)
     errors: list[tuple[str, OSError | sqlite3.Error]] = [e for by_path in discovery_errors.values() for e in by_path.items()]
@@ -3559,11 +3589,13 @@ def _find_card_reads(
             evidence[cid].append(_CardEvidence(at or undated, order, card_state, via, transcript))
 
     reads: dict[str, dict[str, str]] = {}
+    latest: dict[tuple[str, str], datetime] = {}
     unclear: dict[Path, list[str]] = defaultdict(list)
     for cid, rows in evidence.items():
         # The latest row decides: a card seen open after it was read was reopened, which retracts that answer.
         last: _CardEvidence | None = None
         for row in sorted(rows, key=lambda r: (r.at, r.order)):
+            latest[cid, row.state] = row.at
             if row.state != "unclear" or last is None or last.state != "read":
                 last = row
         if last is not None and last.state == "read":
@@ -3575,7 +3607,7 @@ def _find_card_reads(
         named = f"card {cids[0]}" if len(cids) == 1 else f"{len(cids)} cards"
         reasons.append(f"{named}: {path} records a loop.answer call without its full result")
     reasons += [f"{path}: {exc}" for path, exc in dict(errors).items()]
-    return reads, reasons, searched
+    return reads, latest, reasons, searched
 
 
 def build_parser() -> argparse.ArgumentParser:

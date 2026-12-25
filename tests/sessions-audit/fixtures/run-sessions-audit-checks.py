@@ -3384,7 +3384,7 @@ def test_card_reads_ignore_everything_but_a_received_answer() -> None:
         # Quoted answers and wakes: in a shell result, a request, and a reply.
         _claude_calls(projects, "s-mentioned", f"Card {mentioned} is answered. loop.answer returned {answer_text}", ("Bash", {"command": "cat loop.answer.log"}, answer_text))
         _claude_calls(projects, "s-quoted-wake", f"Why did this arrive?\nImpeccable Loop: card {mentioned} was answered or got a reply. Read it with loop.answer and continue.")
-        _claude_calls(projects, "s-open", "Ask", (CLAUDE_ANSWER, {"id": still_open}, _items({"id": still_open, "state": "open"})), (CLAUDE_ANSWER, {"id": still_open}, None))
+        _claude_calls(projects, "s-open", "Ask", (CLAUDE_ANSWER, {"id": still_open}, _items({"id": still_open, "state": "open"})))
         # The Linux wake also fires for a thread reply; the read that follows shows which it was.
         _claude_calls(
             projects, "s-replied", f"Impeccable Loop: card {replied} was answered or got a reply. Read it with loop.answer and continue.",
@@ -3654,6 +3654,82 @@ def test_wake_that_does_not_name_the_tool_counts_as_read() -> None:
         assert _reads_and_completeness(home, card) == ({card: True}, True)
 
 
+def test_calls_with_no_recorded_result_leave_cards_unchecked() -> None:
+    card, other = _card(1), _card(2)
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        for name, calls, cards, expected in (
+            ("inbox", [({"wait_seconds": 25}, None)], [card], ([], False)),
+            ("by-id", [({"id": card}, None)], [card], ([], False)),
+            ("other-card", [({"id": other}, None)], [card], ([], True)),
+            ("read-later", [({"id": card}, None), ({"id": card}, _items(_answered(card)))], [card], ([card], True)),
+            # A call after the read cannot undo it, but it can hold the new answer of a card reopened since.
+            ("read-before", [({"id": card}, _items(_answered(card))), ({"id": card}, None)], [card], ([card], True)),
+            ("reopened", [({"id": card}, _items(_answered(card))), ({"id": card}, _items({"id": card, "state": "open"})), ({"id": card}, None)], [card], ([], False)),
+        ):
+            home = root / name
+            _claude_calls(home / ".claude" / "projects", "s1", "Ask", *[(CLAUDE_ANSWER, tool_input, result) for tool_input, result in calls])
+            read, complete = _reads_and_completeness(home, *cards)
+            assert ([c for c in cards if read[c]], complete) == expected, name
+
+        # Antigravity has moved past the call's step, or stopped at it.
+        call = {"name": "call_mcp_tool", "args": {"ToolName": "loop_answer", "Arguments": {"id": card}}}
+        rows: list[dict[str, Any]] = [
+            {"step_index": 1, "type": "PLANNER_RESPONSE", "created_at": "2026-12-14T09:01:00Z", "tool_calls": [call]},
+            {"step_index": 3, "type": "USER_INPUT", "created_at": "2026-12-14T09:02:00Z", "content": "<USER_REQUEST>Stop</USER_REQUEST>"},
+            {"step_index": 4, "type": "PLANNER_RESPONSE", "created_at": "2026-12-14T09:03:00Z", "content": "Stopped."},
+        ]
+        for name, kept in (("moved-on", rows), ("stopped", rows[:1])):
+            home = root / name
+            _write_jsonl(home / ".gemini" / "antigravity-cli" / "brain" / "a1" / ".system_generated" / "logs" / "transcript.jsonl", kept)
+            assert _reads_and_completeness(home, card) == ({card: False}, False), name
+
+
+def test_codex_archives_are_searched_without_active_sessions() -> None:
+    card = _card(1)
+
+    def archive_answer(codex_home: Path) -> None:
+        _write_jsonl(
+            codex_home / "archived_sessions" / "rollout-archived.jsonl",
+            [
+                {"type": "response_item", "timestamp": "2026-12-14T09:01:00Z", "payload": {"type": "function_call", "name": "mcp__impeccable__loop_answer", "call_id": "f1", "arguments": json.dumps({"id": card})}},
+                {"type": "response_item", "timestamp": "2026-12-14T09:01:01Z", "payload": {"type": "function_call_output", "call_id": "f1", "output": _items(_answered(card))}},
+            ],
+        )
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        for i, rel in enumerate((".codex", ".accounts/codex/account-a", ".config/orca/codex-runtime-home/home")):
+            home = root / f"home-{i}"
+            archive_answer(home / rel)
+            assert _reads_and_completeness(home, card) == ({card: True}, True), rel
+
+        # A named store: the account folder, or its sessions folder with the archive beside it.
+        empty, account = root / "empty", root / "codex-store"
+        empty.mkdir()
+        archive_answer(account)
+        assert _check_cards(empty, [card], "--store", f"codex={account}")[0] == {card: True}
+        (account / "sessions").mkdir()
+        assert _check_cards(empty, [card], "--store", f"codex={account / 'sessions'}")[0] == {card: True}
+
+
+def test_card_rows_date_the_latest_read_and_open_sightings() -> None:
+    read_only, reopened, only_open, unseen = cards = [_card(n) for n in range(1, 5)]
+    with tempfile.TemporaryDirectory() as tmp:
+        projects = Path(tmp) / ".claude" / "projects"
+        _claude_calls(projects, "s-first", "Ask", (CLAUDE_ANSWER, {"id": read_only}, _items(_answered(read_only))), (CLAUDE_ANSWER, {"id": reopened}, _items(_answered(reopened))), day=12)
+        _claude_calls(projects, "s-again", "Ask", (CLAUDE_ANSWER, {"id": read_only}, _items(_answered(read_only))), day=13)
+        _claude_calls(projects, "s-open", "Ask", (CLAUDE_ANSWER, {}, _items(*({"id": c, "state": "open"} for c in (reopened, only_open)))), day=13)
+        _, res = _check_cards(Path(tmp), cards)
+        rows = {c["id"]: (c["answer_read"], c["latest_read_at"], c["latest_open_at"]) for c in res["cards"]}
+        assert rows == {
+            read_only: (True, "2026-12-13T09:01:00.000Z", None),
+            reopened: (False, "2026-12-12T09:02:00.000Z", "2026-12-13T09:01:00.000Z"),
+            only_open: (False, None, "2026-12-13T09:01:00.000Z"),
+            unseen: (False, None, None),
+        }, res
+
+
 def test_interrupted_call_does_not_parse_the_rest_of_the_transcript() -> None:
     card = _card(1)
     module = _load_audit_prep()
@@ -3672,7 +3748,7 @@ def test_interrupted_call_does_not_parse_the_rest_of_the_transcript() -> None:
 
         module.json = type("CountingJson", (), {**vars(json), "loads": staticmethod(counting_loads)})
         found = list(module._scan_card_evidence(module._Transcript("claude", "s1", path, 0.0), {card}))
-        assert [f[:3] for f in found] == [(card, "read", "loop.answer")], found
+        assert [f[:3] for f in found] == [(card, "read", "loop.answer"), (card, "unclear", "loop.answer")], found
         assert parsed < 10, parsed
 
 
@@ -3771,6 +3847,7 @@ def test_sessions_audit_prompt_launch_and_follow_through_rules() -> None:
         "created in the past 30 days",
         "audit_prep.py check-card-reads",
         "answered, not yet read",
+        "the latest `latest_read_at` from any host is no earlier than the latest `latest_open_at` from any host",
         "only if the previous full report also listed it",
         '"unchecked"',
         "every scheduled night since the last full report",
@@ -3828,6 +3905,9 @@ def main() -> int:
         test_saved_results_are_read_only_from_the_session_folder,
         test_only_loop_answer_calls_supply_answers,
         test_wake_that_does_not_name_the_tool_counts_as_read,
+        test_calls_with_no_recorded_result_leave_cards_unchecked,
+        test_codex_archives_are_searched_without_active_sessions,
+        test_card_rows_date_the_latest_read_and_open_sightings,
         test_interrupted_call_does_not_parse_the_rest_of_the_transcript,
         test_unreadable_symlink_hides_only_its_own_target,
         test_launcher_opening_texts_are_excluded,

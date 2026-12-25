@@ -213,8 +213,10 @@ pull request is a leaf and gets one.
 ### Ready Frontier
 
 The implementation leaves in a requested issue family that are ready to work
-now: their readiness is `ready`, and their current blockers in the tracker
-and their declared prerequisites are all met. It is worked out from a fresh
+now: their readiness is `ready` (status `todo` where the repository tracks one
+status per issue), and their current blockers in the tracker and their declared
+prerequisites are all met. Work that is untriaged, on hold, or already started
+under such a status is not in it. It is worked out from a fresh
 read of the canonical tracker before work is handed off, and listed in
 [Leverage](#leverage) order, highest first. It is never stored as its own
 record of work status.

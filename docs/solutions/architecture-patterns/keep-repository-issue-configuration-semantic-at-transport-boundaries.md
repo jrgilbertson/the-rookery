@@ -1,7 +1,7 @@
 ---
 title: Keep repository issue configuration semantic at transport boundaries
 date: 2026-08-17
-last_updated: 2026-11-14
+last_updated: 2026-12-25
 category: architecture-patterns
 module: skills/managing-issues provider configuration
 problem_type: architecture_pattern
@@ -34,12 +34,13 @@ Persisting it would make repository state depend on whichever client happened
 to be available when setup ran.
 
 Managing Issues applies that separation directly. Its validator accepts only
-`version`, `provider`, `target`, five metadata mapping families, and two
-optional team choices: a default assignee and whether a project is required.
+`version`, `provider`, `target`, five metadata mapping families, the GitHub
+Project that holds statuses when a config maps them, and two optional team
+choices: a default assignee and whether a project is required.
 There is no transport or integration-posture field
 (`skills/managing-issues/scripts/config_check.py`). The Linear starter
 config records a workspace, team, canonical priority names, estimates, labels,
-and readiness vocabulary without selecting MCP or Orca
+and status vocabulary without selecting MCP or Orca
 (`skills/managing-issues/assets/config-template-linear.json`). The provider
 reference selects a transport at runtime instead: an explicit operator choice
 wins, otherwise authenticated Linear MCP is preferred and Orca is used when MCP
@@ -53,8 +54,8 @@ session transport”).
 Store the operator's canonical provider and exact target and the metadata
 vocabulary issue authors choose from. Do not store an IDE, CLI binary, MCP
 server, skill name, or transport preference. The validator normalizes version,
-provider, target, mappings, and the optional assignee and project settings as
-the complete durable configuration
+provider, target, mappings, the status Project, and the optional assignee and
+project settings as the complete durable configuration
 (`skills/managing-issues/scripts/config_check.py`).
 
 ### Choose one transport per session
@@ -92,8 +93,8 @@ itself), let the operator accept the recommendations, map selected
 existing values, or define custom representations. Existing tracker metadata
 is evidence, not an automatic preference. General-label mappings may be empty.
 Every other family keeps fixed names so issue state remains intelligible
-across repositories: readiness has `needs-discovery`, `needs-planning`, and
-`ready`, priority and estimate have the names derivation looks up, and scores
+across repositories: an issue's standing is either one of seven statuses or a
+readiness of `needs-discovery`, `needs-planning`, or `ready`, priority and estimate have the names derivation looks up, and scores
 have the four leverage factors
 (`skills/managing-issues/references/setup.md`;
 `skills/managing-issues/scripts/config_check.py`).

@@ -18,13 +18,24 @@ MAX_TEXT_LENGTH = 256
 MAX_INTEGER = 2_147_483_647
 TOP_LEVEL_FIELDS = {"version", "provider", "target", "mappings"}
 OPTIONAL_TOP_LEVEL_FIELDS = {"assignee", "project"}
-CONFIG_VERSION = 3
-FLAT_MAPPING_FIELDS = ("priority", "leaf_estimate", "labels", "readiness")
-MAPPING_FIELDS = (*FLAT_MAPPING_FIELDS, "scores")
+# The version names the one family that records where an issue stands.
+READINESS_VERSION = 3
+STATUS_VERSION = 4
+STATE_FAMILIES = {READINESS_VERSION: "readiness", STATUS_VERSION: "status"}
+LABEL_BACKED_FIELDS = ("priority", "leaf_estimate", "labels")
 READINESS_FIELDS = {
     "needs-discovery",
     "needs-planning",
     "ready",
+}
+STATUS_FIELDS = {
+    "triage",
+    "backlog",
+    "todo",
+    "in-progress",
+    "in-review",
+    "on-hold",
+    "done",
 }
 SCORE_FACTORS = {"impact", "confidence", "verification_effort", "undo_cost"}
 SCORE_LEVELS = {"1", "2", "3"}
@@ -32,8 +43,10 @@ FIXED_MAPPING_KEYS = {
     "priority": {"urgent", "high", "medium", "low"},
     "leaf_estimate": {"1", "2", "3", "5", "8"},
     "readiness": READINESS_FIELDS,
+    "status": STATUS_FIELDS,
     "scores": SCORE_FACTORS,
 }
+STATUS_PROJECT_FIELDS = {"owner", "number"}
 LINEAR_TARGET_FIELDS = {"workspace", "team"}
 LINEAR_PRIORITIES = {"none", "low", "medium", "high", "urgent"}
 RESERVED_MAPPING_KEYS = {"default", "defaults", "fallback", "preferred"}
@@ -216,6 +229,22 @@ def normalize_project(value: Any) -> dict[str, bool]:
     return {"required": value["required"]}
 
 
+def normalize_status_project(value: Any) -> dict[str, str | int]:
+    require(isinstance(value, dict), "status_project must be an object")
+    require_exact_fields(value, STATUS_PROJECT_FIELDS, STATUS_PROJECT_FIELDS, "status_project")
+    owner = require_concrete_text(value["owner"], "status_project.owner")
+    require(
+        GITHUB_LOGIN.fullmatch(owner) is not None,
+        "status_project.owner must be a GitHub login",
+    )
+    number = value["number"]
+    require(
+        isinstance(number, int) and not isinstance(number, bool) and 1 <= number <= MAX_INTEGER,
+        "status_project.number must be a positive integer",
+    )
+    return {"owner": owner.lower(), "number": number}
+
+
 def normalize_mapping(
     provider: str,
     field: str,
@@ -232,7 +261,10 @@ def normalize_mapping(
             f"{label}.{key} cannot define a default, preferred, or fallback value",
         )
         entry_label = f"{label}.{key}"
-        if provider == "github":
+        if field == "status":
+            # Statuses travel as structured data, never as GitHub label flags.
+            result[key] = require_concrete_text(provider_value, entry_label)
+        elif provider == "github":
             github_value = require_concrete_text(provider_value, entry_label)
             require(
                 "," not in github_value and '"' not in github_value,
@@ -277,15 +309,23 @@ def normalize_scores(provider: str, value: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
-def require_unique_values(mapping: dict[str, str | int], label: str) -> None:
+def require_unique_values(
+    mapping: dict[str, str | int], label: str, *, ignore_case: bool = False
+) -> None:
     seen: set[str | int] = set()
     for value in mapping.values():
-        require(value not in seen, f"{label}: provider value {value} is mapped more than once")
-        seen.add(value)
+        comparison_value = value.casefold() if ignore_case and isinstance(value, str) else value
+        require(
+            comparison_value not in seen,
+            f"{label}: provider value {value} is mapped more than once",
+        )
+        seen.add(comparison_value)
 
 
 def require_unique_label_representations(provider: str, mappings: dict[str, Any]) -> None:
-    label_fields = FLAT_MAPPING_FIELDS if provider == "github" else ("labels", "readiness")
+    label_fields = LABEL_BACKED_FIELDS if provider == "github" else ("labels",)
+    if "readiness" in mappings:
+        label_fields = (*label_fields, "readiness")
     provider_name = "GitHub" if provider == "github" else "Linear"
     labels = [value for field in label_fields for value in mappings[field].values()]
     if provider == "linear":
@@ -300,21 +340,40 @@ def require_unique_label_representations(provider: str, mappings: dict[str, Any]
         seen.add(comparison_value)
 
 
+def require_state_family(mappings: dict[str, Any], version: int) -> str:
+    """Return the family this version maps, rejecting the other version's family."""
+    require(
+        not ("status" in mappings and "readiness" in mappings),
+        "mappings cannot declare both status and readiness; use status with version "
+        f"{STATUS_VERSION} or readiness with version {READINESS_VERSION}",
+    )
+    if version == READINESS_VERSION:
+        require("status" not in mappings, f"mappings.status requires version {STATUS_VERSION}")
+    else:
+        require(
+            "readiness" not in mappings,
+            f"mappings.readiness requires version {READINESS_VERSION}; "
+            f"version {STATUS_VERSION} uses mappings.status",
+        )
+    return STATE_FAMILIES[version]
+
+
 def normalize_config(value: dict[str, Any]) -> dict[str, Any]:
     version = value.get("version")
-    if isinstance(version, int) and not isinstance(version, bool) and 1 <= version < CONFIG_VERSION:
+    if isinstance(version, int) and not isinstance(version, bool) and 1 <= version < READINESS_VERSION:
         raise ConfigError(
             f"config version {version} is unsupported; run Managing Issues setup to create "
-            f"version {CONFIG_VERSION}, or update the branch from the default branch when the "
+            f"version {STATUS_VERSION}, or update the branch from the default branch when the "
             "configuration has already moved there"
         )
-    require_exact_fields(
-        value, TOP_LEVEL_FIELDS, TOP_LEVEL_FIELDS | OPTIONAL_TOP_LEVEL_FIELDS, "config"
-    )
+    allowed_fields = TOP_LEVEL_FIELDS | OPTIONAL_TOP_LEVEL_FIELDS
+    if version == STATUS_VERSION:
+        allowed_fields = allowed_fields | {"status_project"}
+    require_exact_fields(value, TOP_LEVEL_FIELDS, allowed_fields, "config")
     version = value["version"]
     require(
-        isinstance(version, int) and not isinstance(version, bool) and version == CONFIG_VERSION,
-        f"version must be {CONFIG_VERSION}",
+        isinstance(version, int) and not isinstance(version, bool) and version in STATE_FAMILIES,
+        f"version must be {READINESS_VERSION} or {STATUS_VERSION}",
     )
     provider = value["provider"]
     require(
@@ -323,16 +382,23 @@ def normalize_config(value: dict[str, Any]) -> dict[str, Any]:
     )
     mappings = value["mappings"]
     require(isinstance(mappings, dict), "mappings must be an object")
-    require_exact_fields(mappings, set(MAPPING_FIELDS), set(MAPPING_FIELDS), "mappings")
+    state_family = require_state_family(mappings, version)
+    flat_fields = (*LABEL_BACKED_FIELDS, state_family)
+    mapping_fields = {*flat_fields, "scores"}
+    require_exact_fields(mappings, mapping_fields, mapping_fields, "mappings")
     for field, keys in FIXED_MAPPING_KEYS.items():
+        if field not in mapping_fields:
+            continue
         require(isinstance(mappings[field], dict), f"mappings.{field} must be an object")
         require_exact_fields(mappings[field], keys, keys, f"mappings.{field}")
     normalized_mappings: dict[str, Any] = {
-        field: normalize_mapping(provider, field, mappings[field]) for field in FLAT_MAPPING_FIELDS
+        field: normalize_mapping(provider, field, mappings[field]) for field in flat_fields
     }
     normalized_mappings["scores"] = normalize_scores(provider, mappings["scores"])
-    for field in FLAT_MAPPING_FIELDS:
-        require_unique_values(normalized_mappings[field], f"mappings.{field}")
+    for field in flat_fields:
+        require_unique_values(
+            normalized_mappings[field], f"mappings.{field}", ignore_case=field == "status"
+        )
     if provider == "github":
         require_unique_values(normalized_mappings["scores"], "mappings.scores")
     require_unique_label_representations(provider, normalized_mappings)
@@ -343,6 +409,11 @@ def normalize_config(value: dict[str, Any]) -> dict[str, Any]:
         "target": normalize_target(provider, value["target"]),
         "mappings": normalized_mappings,
     }
+    if version == STATUS_VERSION and provider == "github":
+        require("status_project" in value, "config missing key: status_project")
+        normalized["status_project"] = normalize_status_project(value["status_project"])
+    else:
+        require("status_project" not in value, "status_project applies only to GitHub configs")
     if "assignee" in value:
         normalized["assignee"] = normalize_assignee(provider, value["assignee"])
     if "project" in value:

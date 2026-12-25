@@ -23,9 +23,18 @@ CONFIGS = HERE / "config"
 TEMPLATE_LINEAR = REPO_ROOT / "skills" / "managing-issues" / "assets" / "config-template-linear.json"
 TEMPLATE_GITHUB = REPO_ROOT / "skills" / "managing-issues" / "assets" / "config-template-github.json"
 ACTIVE_CONFIG_RELATIVE = Path(".agents") / "managing-issues.json"
+SETUP_GUIDE = REPO_ROOT / "skills" / "managing-issues" / "references" / "setup.md"
 DERIVATION_TABLES = REPO_ROOT / "skills" / "managing-issues" / "references" / "prioritization.md"
 MAX_BYTES = 64 * 1024
-READINESS_KEYS = {"needs-discovery", "needs-planning", "ready"}
+STATUS_NAMES = {
+    "triage": "Triage",
+    "backlog": "Backlog",
+    "todo": "Todo",
+    "in-progress": "In Progress",
+    "in-review": "In Review",
+    "on-hold": "On hold",
+    "done": "Done",
+}
 PRIORITY_KEYS = ("urgent", "high", "medium", "low")
 ESTIMATE_KEYS = ("1", "2", "3", "5", "8")
 SCORE_FACTORS = ("impact", "confidence", "verification_effort", "undo_cost")
@@ -34,7 +43,7 @@ TEMPLATE_KEYS = {
     "priority": set(PRIORITY_KEYS),
     "leaf_estimate": set(ESTIMATE_KEYS),
     "labels": {"bug", "feature", "maintenance", "research", "documentation"},
-    "readiness": READINESS_KEYS,
+    "status": set(STATUS_NAMES),
     "scores": set(SCORE_FACTORS),
 }
 GITHUB_SCORE_FIELDS = {
@@ -312,6 +321,120 @@ def base_config(provider: str = "github") -> dict[str, Any]:
     }
 
 
+def status_config(provider: str = "github") -> dict[str, Any]:
+    """Return a version 4 config: seven statuses in place of readiness labels."""
+    config = base_config(provider)
+    config["version"] = 4
+    del config["mappings"]["readiness"]
+    config["mappings"]["status"] = dict(STATUS_NAMES)
+    if provider == "github":
+        config["status_project"] = {"owner": "ExampleOrg", "number": 7}
+    return config
+
+
+def normalized_status_config(config: dict[str, Any]) -> dict[str, Any]:
+    expected = copy.deepcopy(config)
+    if config["provider"] == "github":
+        expected["target"] = "exampleorg/project"
+        expected["status_project"]["owner"] = config["status_project"]["owner"].lower()
+    return expected
+
+
+def check_status(repo_root: Path) -> None:
+    fixture = json.loads((CONFIGS / "valid-github-status.json").read_text(encoding="utf-8"))
+    expect_valid(CONFIGS / "valid-github-status.json", repo_root, normalized_status_config(fixture))
+
+    for provider in ("github", "linear"):
+        valid = status_config(provider)
+        expect_valid(valid, repo_root, normalized_status_config(valid))
+
+        # A status name is structured data, never a label flag: label CSV syntax
+        # and label uniqueness do not apply to it.
+        custom_names = status_config(provider)
+        custom_names["mappings"]["labels"] = {"done": "Done"}
+        custom_names["mappings"]["status"]["on-hold"] = 'Blocked, "waiting"'
+        custom_names["mappings"]["status"]["in-review"] = "0b0f6a52-7b8e-4c55-9d0e-3f6d1f2a9c11"
+        expect_valid(custom_names, repo_root, normalized_status_config(custom_names))
+
+        for key in STATUS_NAMES:
+            missing = status_config(provider)
+            del missing["mappings"]["status"][key]
+            expect_invalid(missing, repo_root, f"mappings.status missing key: {key}")
+        for key in ("canceled", "In Progress"):
+            extra = status_config(provider)
+            extra["mappings"]["status"][key] = "Canceled"
+            expect_invalid(extra, repo_root, f"mappings.status has unexpected key: {key}")
+        for repeated in ("Done", "done"):
+            duplicate = status_config(provider)
+            duplicate["mappings"]["status"]["in-review"] = repeated
+            expect_invalid(duplicate, repo_root, "mappings.status: provider value")
+            expect_invalid(duplicate, repo_root, "is mapped more than once")
+
+        for value, message in (
+            (list(STATUS_NAMES.values()), "mappings.status must be an object"),
+            ({**STATUS_NAMES, "done": ""}, "mappings.status.done must be nonempty trimmed text"),
+            ({**STATUS_NAMES, "done": 7}, "mappings.status.done must be text"),
+            ({**STATUS_NAMES, "done": "REPLACE_WITH_DONE"}, "mappings.status.done has an unresolved REPLACE_WITH placeholder"),
+        ):
+            invalid = status_config(provider)
+            invalid["mappings"]["status"] = value
+            expect_invalid(invalid, repo_root, message)
+
+        both_mappings = "mappings cannot declare both status and readiness; use status with version 4 or readiness with version 3"
+        readiness = base_config(provider)["mappings"]["readiness"]
+        for mixed in (status_config(provider), base_config(provider)):
+            mixed["mappings"]["status"] = dict(STATUS_NAMES)
+            mixed["mappings"]["readiness"] = readiness
+            expect_invalid(mixed, repo_root, both_mappings)
+        status_in_v3 = base_config(provider)
+        del status_in_v3["mappings"]["readiness"]
+        status_in_v3["mappings"]["status"] = dict(STATUS_NAMES)
+        expect_invalid(status_in_v3, repo_root, "mappings.status requires version 4")
+        readiness_in_v4 = status_config(provider)
+        del readiness_in_v4["mappings"]["status"]
+        readiness_in_v4["mappings"]["readiness"] = readiness
+        expect_invalid(
+            readiness_in_v4,
+            repo_root,
+            "mappings.readiness requires version 3; version 4 uses mappings.status",
+        )
+        neither = status_config(provider)
+        del neither["mappings"]["status"]
+        expect_invalid(neither, repo_root, "mappings missing key: status")
+
+
+def check_status_project(repo_root: Path) -> None:
+    missing = status_config()
+    del missing["status_project"]
+    expect_invalid(missing, repo_root, "config missing key: status_project")
+    linear = status_config("linear")
+    linear["status_project"] = {"owner": "example-org", "number": 7}
+    expect_invalid(linear, repo_root, "status_project applies only to GitHub configs")
+    readiness = base_config()
+    readiness["status_project"] = {"owner": "example-org", "number": 7}
+    expect_invalid(readiness, repo_root, "config has unexpected key: status_project")
+
+    for value, message in (
+        ("example-org/7", "status_project must be an object"),
+        ({"owner": "example-org"}, "status_project missing key: number"),
+        ({"number": 7}, "status_project missing key: owner"),
+        ({"owner": "example-org", "number": 7, "title": "Board"}, "status_project has unexpected key: title"),
+        ({"owner": "@me", "number": 7}, "status_project.owner must be a GitHub login"),
+        ({"owner": 7, "number": 7}, "status_project.owner must be text"),
+        *(
+            ({"owner": "example-org", "number": number}, "status_project.number must be a positive integer")
+            for number in (0, -1, True, "7", 7.0, None, 2_147_483_648)
+        ),
+    ):
+        invalid = status_config()
+        invalid["status_project"] = value
+        expect_invalid(invalid, repo_root, message)
+    for number in (1, 2_147_483_647):
+        valid = status_config()
+        valid["status_project"]["number"] = number
+        expect_valid(valid, repo_root, normalized_status_config(valid))
+
+
 def check_active_config_filesystem_cases(repo_root: Path, outside: Path) -> None:
     active_config = install_active_config(repo_root, base_config())
     expect_completed_invalid(
@@ -402,8 +525,11 @@ def check_templates(repo_root: Path) -> None:
     for provider, template_path in (("github", TEMPLATE_GITHUB), ("linear", TEMPLATE_LINEAR)):
         require(template_path.is_file(), f"missing {provider} config template")
         template = json.loads(template_path.read_text(encoding="utf-8"))
+        expected_keys = {"version", "provider", "target", "mappings", "assignee", "project"}
+        if provider == "github":
+            expected_keys.add("status_project")
         require(
-            set(template) == {"version", "provider", "target", "mappings", "assignee", "project"},
+            set(template) == expected_keys,
             f"{provider} template keys differ",
         )
         require(
@@ -411,7 +537,7 @@ def check_templates(repo_root: Path) -> None:
             and template["project"] == {"required": True},
             f"{provider} template assignee or project recommendation differs",
         )
-        require(template["version"] == 3 and template["provider"] == provider, f"{provider} template identity differs")
+        require(template["version"] == 4 and template["provider"] == provider, f"{provider} template identity differs")
         require(set(template["mappings"]) == set(TEMPLATE_KEYS), f"{provider} template mapping shape differs")
         for family, keys in TEMPLATE_KEYS.items():
             require(set(template["mappings"][family]) == keys, f"{provider} template {family} recommendations differ")
@@ -420,22 +546,9 @@ def check_templates(repo_root: Path) -> None:
             == (GITHUB_SCORE_FIELDS if provider == "github" else TEMPLATE_LINEAR_SCORE_LABELS),
             f"{provider} template score representations differ",
         )
-        expected_readiness = (
-            {
-                "needs-discovery": "readiness:needs-discovery",
-                "needs-planning": "readiness:needs-planning",
-                "ready": "readiness:ready",
-            }
-            if provider == "github"
-            else {
-                "needs-discovery": "needs-discovery",
-                "needs-planning": "needs-planning",
-                "ready": "ready",
-            }
-        )
         require(
-            template["mappings"]["readiness"] == expected_readiness,
-            f"{provider} template readiness representations differ",
+            template["mappings"]["status"] == STATUS_NAMES,
+            f"{provider} template status names differ",
         )
         expect_invalid(template_path, repo_root, "unresolved REPLACE_WITH placeholder")
         resolved = copy.deepcopy(template)
@@ -445,10 +558,34 @@ def check_templates(repo_root: Path) -> None:
             else {"workspace": "workspace-fixture", "team": "ENG"}
         )
         resolved["assignee"] = {"default": "octo-cat"}
-        expected = copy.deepcopy(resolved)
         if provider == "github":
+            expect_invalid(resolved, repo_root, "status_project.owner has an unresolved REPLACE_WITH placeholder")
+            resolved["status_project"]["owner"] = "ExampleOrg"
+            expect_invalid(resolved, repo_root, "status_project.number must be a positive integer")
+            resolved["status_project"]["number"] = 7
+        expect_valid(resolved, repo_root, normalized_status_config(resolved))
+
+
+def check_documented_readiness_alternative(repo_root: Path) -> None:
+    """Build the readiness config setup.md describes from each starter template."""
+    blocks = [
+        json.loads(block.split("```", 1)[0])
+        for block in SETUP_GUIDE.read_text(encoding="utf-8").split("```json\n")[1:]
+    ]
+    require(len(blocks) == 2, "setup guide does not show one readiness block per provider")
+    for template_path, readiness in zip((TEMPLATE_GITHUB, TEMPLATE_LINEAR), blocks, strict=True):
+        config = json.loads(template_path.read_text(encoding="utf-8"))
+        placeholders = base_config(config["provider"])
+        config["version"] = 3
+        config["target"] = placeholders["target"]
+        config["assignee"] = {"default": "octo-cat"}
+        config.pop("status_project", None)
+        del config["mappings"]["status"]
+        config["mappings"].update(readiness)
+        expected = copy.deepcopy(config)
+        if config["provider"] == "github":
             expected["target"] = "exampleorg/project"
-        expect_valid(resolved, repo_root, expected)
+        expect_valid(config, repo_root, expected)
 
 
 def check_fixed_vocabularies(repo_root: Path) -> None:
@@ -671,17 +808,17 @@ def main() -> int:
         expect_invalid(
             CONFIGS / "legacy-v1.json",
             repo_root,
-            "config version 1 is unsupported; run Managing Issues setup to create version 3",
+            "config version 1 is unsupported; run Managing Issues setup to create version 4",
         )
         for guidance in (
             "config version 2 is unsupported",
-            "run Managing Issues setup to create version 3",
+            "run Managing Issues setup to create version 4",
             "update the branch from the default branch",
         ):
             expect_invalid(CONFIGS / "legacy-v2.json", repo_root, guidance)
         newer_version = base_config()
-        newer_version["version"] = 4
-        expect_invalid(newer_version, repo_root, "version must be 3")
+        newer_version["version"] = 5
+        expect_invalid(newer_version, repo_root, "version must be 3 or 4")
 
         control_key = temporary_root / "control-key.json"
         control_key.write_text(
@@ -705,7 +842,7 @@ def main() -> int:
             invalid[key] = "unexpected"
             expect_invalid(invalid, repo_root, f"config has unexpected key: {key}")
 
-        for key in ("work_type", "defaults", "relationships", "status"):
+        for key in ("work_type", "defaults", "relationships"):
             invalid = base_config()
             invalid["mappings"][key] = {}
             expect_invalid(invalid, repo_root, f"mappings has unexpected key: {key}")
@@ -793,8 +930,11 @@ def main() -> int:
         check_active_config_filesystem_cases(repo_root, outside)
         check_assignee_and_project(repo_root)
         check_templates(repo_root)
+        check_documented_readiness_alternative(repo_root)
         check_fixed_vocabularies(repo_root)
         check_scores(repo_root)
+        check_status(repo_root)
+        check_status_project(repo_root)
 
     check_tracked_repository_config()
     check_derivation_tables()

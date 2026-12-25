@@ -55,6 +55,14 @@ shipping a pull request gets one. Readiness (`needs-discovery`,
 `needs-planning`, or `ready`) describes whether the issue has enough
 information for its role, not a named agent or workflow.
 
+The config's version decides how the tracker stores readiness. Version 3 uses
+a readiness label. Version 4 gives each issue one status (`triage`, `backlog`,
+`todo`, `in-progress`, `in-review`, `on-hold`, or `done`) and no readiness
+label: `backlog` stands for `needs-discovery` and `needs-planning`, and `todo`
+for `ready`. A new issue gets the status derived this way, shown in its create
+preview, unless the request asks for `triage`. Wherever this skill names a
+readiness value or change, apply it to the status under version 4.
+
 ### Score and classify every issue
 
 Load [references/prioritization.md](references/prioritization.md) whenever
@@ -177,11 +185,14 @@ starting setup.
 In every create or update preview, use the four score lines from step 1
 under each issue's title. Show its priority and the old and new values for
 every priority or estimate the batch changes. A create preview also shows
-each new issue's project and assignee and each new leaf's estimate.
+each new issue's project and assignee, each new leaf's estimate, and, under
+version 4, each new issue's status.
 If project, assignee, or leaf estimate is empty without a
 stated reason, or the project is empty when the config requires one, the
 create is not executable (an unresolved score is a stated reason for an empty
-estimate). Settle the field under step 1 first.
+estimate). Settle the field under step 1 first. With a version 4 GitHub config,
+adding the new issue to the `status_project` Project in the same batch
+satisfies a required project.
 
 Before labeling a preview executable, show the provider gate evidence:
 successful authentication, exact target and issue checks, and required
@@ -199,8 +210,9 @@ Every non-empty batch needs operator authorization:
   conditions.
 - **Captain.** A Captain's recorded standing instruction is sufficient, for
   issues in its approved scope, for exactly these edits:
-  - readiness and workflow status: `needs-planning` to `ready`, In Progress,
-    and Done
+  - with a version 3 config, readiness and workflow status: `needs-planning`
+    to `ready`, In Progress, and Done
+  - with a version 4 config, the status moves listed below
   - tightening Scope and Verification
   - raising verification effort or undo cost
   - changing confidence up or down from evidence the confidence scale names
@@ -209,6 +221,35 @@ Every non-empty batch needs operator authorization:
   priority and estimate. Lowering verification effort or undo cost, any change
   to impact, cancellation, and creating a follow-up issue still need fresh
   approval.
+
+  Under version 4, the standing instruction covers these moves and no others.
+  None of them applies to a canceled issue, whatever status it still shows:
+  bringing one back needs fresh approval.
+
+  | From | To | Condition |
+  |---|---|---|
+  | `backlog`, `todo`, `in-progress`, or `in-review` | `backlog`, `todo`, `in-progress`, or `in-review` | None |
+  | `done` | `backlog`, `todo`, `in-progress`, or `in-review` | The issue was closed as completed |
+  | `backlog`, `todo`, `in-progress`, or `in-review` | `done` | Completion is proven under the graph reference |
+  | `backlog`, `todo`, `in-progress`, or `in-review` | `on-hold` | A hold comment comes first in the same batch |
+  | `on-hold` | The return status in the hold comment | The operator's recorded words lift the hold |
+
+  The hold comment is exactly these two lines. Its return status is the status
+  the issue is leaving, unless the operator names another of `backlog`, `todo`,
+  `in-progress`, or `in-review`:
+
+  ```text
+  On hold: "<the operator's exact words>"
+  Return status: <status>
+  ```
+
+  Before lifting a hold, read all the issue's comments as the provider
+  reference describes and take the return status from the latest hold comment.
+  When the comments cannot be read in full, or none is a hold comment in that
+  exact form, lifting the hold needs fresh approval.
+
+  Every move out of `triage` needs fresh approval, including a move to
+  `on-hold`. So does giving a status to an issue that has none.
 
 Name the standing instruction beside the complete preview and proceed without
 asking again only when every effect fits it and governing policy permits it.

@@ -82,9 +82,11 @@ schema, `urgent` is `1`, `high` is `2`, `medium` is `3`, `low` is `4`, and
 the schema requires a number. If the runtime schema differs or omits an exact
 conversion, stop before preview rather than guess. For Orca, use the
 version-matched guide's documented representation. Estimates apply only to
-implementation leaves; readiness uses an exact discovered label identity,
-never workflow status. For first-use label, workspace label-group, and
-default-assignee setup, see [First-use setup](#first-use-setup) below.
+implementation leaves. With a version 3 config, readiness uses an exact
+discovered label identity, never workflow status; with version 4, see
+[Workflow status](#workflow-status). For first-use label, workspace
+label-group, and default-assignee setup, see
+[First-use setup](#first-use-setup) below.
 
 For updates and lifecycle changes, read the canonical existing issue, including
 material fields and relationships, before preview, immediately before its
@@ -168,6 +170,33 @@ the approved transition. Cancellation targets a canceled state. Completion
 targets a completed state only after `graph-and-completion.md` proves
 completion. Read back the exact state and type.
 
+## Workflow status
+
+Use this section when the config is version 4. Resolve each value under
+`mappings.status` to one workflow state of the configured team, by exact name
+or ID, and require seven distinct state IDs of these types:
+
+| Status | State type |
+|---|---|
+| `triage` | `triage` |
+| `backlog` | `backlog` |
+| `todo` | `unstarted` |
+| `in-progress`, `in-review` | `started` |
+| `on-hold` | `backlog`, `unstarted`, or `started` |
+| `done` | `completed` |
+
+A missing state, duplicate state ID, or wrong type leaves that status
+unresolved, so a move to it is not executable. Read the issue's state
+immediately before the write, and stop the batch when it differs from the
+preview. Write through the selected transport's status operation, then require
+the approved state ID, name, and type in the readback. An issue in a state
+outside the seven has no mapped status: show the state's name. A canceled or
+duplicate state means the issue is canceled.
+
+Before lifting a hold, read the issue's comments through the selected
+transport's comment read, following every page. Use the same read to confirm a
+new hold comment before setting `on-hold`.
+
 ## First-use setup
 
 Consult this section only when [setup.md](setup.md) maps or creates Linear
@@ -175,11 +204,18 @@ metadata and default-assignee settings.
 
 Present the native estimate choices and exact existing labels beside the Linear
 starter recommendations, and show the four priority mappings as fixed.
-Recommend a workspace-scoped readiness group named `readiness` with kebab-case
-children `needs-discovery`, `needs-planning`, and `ready`. Offer the team's
-members as default-assignee candidates and store the chosen member's stable
-Linear user ID. The operator chooses every mapping except priority. Do not
-change the team's native priority or estimation scheme.
+For a version 4 config, compare the team's workflow states with the seven
+statuses and let the operator map existing states. Setup creates no states.
+When one is missing, the operator adds it under the team's issue statuses, or
+turns on Triage in the team's settings; then rediscover.
+
+For a version 3 config, recommend a workspace-scoped readiness group named
+`readiness` with kebab-case children `needs-discovery`, `needs-planning`, and
+`ready`.
+
+Offer the team's members as default-assignee candidates and store the chosen
+member's stable Linear user ID. The operator chooses every mapping except
+priority. Do not change the team's native priority or estimation scheme.
 
 The four scores are labels in single-select label groups, one group per
 factor. Recommend workspace-scoped groups named `impact`, `confidence`,

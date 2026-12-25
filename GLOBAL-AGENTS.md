@@ -22,7 +22,9 @@ For a bug, get it red first: a failing test or repro that shows it, then fix the
 
 ## Keep changes coherent
 
-Every change should trace to the user's goal or the root cause being addressed. Preserve surrounding conventions unless changing one is part of the justified solution. Edit the canonical source instead of duplicating knowledge, and keep affected documentation synchronized with behavior.
+Every change should trace to the user's goal or the root cause being addressed. Preserve surrounding conventions unless changing one is part of the justified solution. Edit the canonical source instead of duplicating knowledge, and keep affected documentation and comments synchronized with behavior.
+
+Comment only on what the code can't show, such as a constraint, a reason, or a trap, and describe how it works now rather than how it changed. Name code and files for what they do, without ticket IDs unless the repository's convention calls for them. In comments, a ticket ID may follow a full explanation, but don't cite plan or review labels, such as `U7` or `R11-A25`, that the repository doesn't explain.
 
 Treat scratch work as disposable. Preserve lasting decisions, knowledge, and required evidence in their owning project records, and keep secrets in the project's approved secret store.
 

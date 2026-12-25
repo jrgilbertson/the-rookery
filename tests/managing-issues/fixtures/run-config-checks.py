@@ -23,9 +23,9 @@ CONFIGS = HERE / "config"
 TEMPLATE_LINEAR = REPO_ROOT / "skills" / "managing-issues" / "assets" / "config-template-linear.json"
 TEMPLATE_GITHUB = REPO_ROOT / "skills" / "managing-issues" / "assets" / "config-template-github.json"
 ACTIVE_CONFIG_RELATIVE = Path(".agents") / "managing-issues.json"
+SETUP_GUIDE = REPO_ROOT / "skills" / "managing-issues" / "references" / "setup.md"
 DERIVATION_TABLES = REPO_ROOT / "skills" / "managing-issues" / "references" / "prioritization.md"
 MAX_BYTES = 64 * 1024
-READINESS_KEYS = {"needs-discovery", "needs-planning", "ready"}
 STATUS_NAMES = {
     "triage": "Triage",
     "backlog": "Backlog",
@@ -43,7 +43,7 @@ TEMPLATE_KEYS = {
     "priority": set(PRIORITY_KEYS),
     "leaf_estimate": set(ESTIMATE_KEYS),
     "labels": {"bug", "feature", "maintenance", "research", "documentation"},
-    "readiness": READINESS_KEYS,
+    "status": set(STATUS_NAMES),
     "scores": set(SCORE_FACTORS),
 }
 GITHUB_SCORE_FIELDS = {
@@ -525,8 +525,11 @@ def check_templates(repo_root: Path) -> None:
     for provider, template_path in (("github", TEMPLATE_GITHUB), ("linear", TEMPLATE_LINEAR)):
         require(template_path.is_file(), f"missing {provider} config template")
         template = json.loads(template_path.read_text(encoding="utf-8"))
+        expected_keys = {"version", "provider", "target", "mappings", "assignee", "project"}
+        if provider == "github":
+            expected_keys.add("status_project")
         require(
-            set(template) == {"version", "provider", "target", "mappings", "assignee", "project"},
+            set(template) == expected_keys,
             f"{provider} template keys differ",
         )
         require(
@@ -534,7 +537,7 @@ def check_templates(repo_root: Path) -> None:
             and template["project"] == {"required": True},
             f"{provider} template assignee or project recommendation differs",
         )
-        require(template["version"] == 3 and template["provider"] == provider, f"{provider} template identity differs")
+        require(template["version"] == 4 and template["provider"] == provider, f"{provider} template identity differs")
         require(set(template["mappings"]) == set(TEMPLATE_KEYS), f"{provider} template mapping shape differs")
         for family, keys in TEMPLATE_KEYS.items():
             require(set(template["mappings"][family]) == keys, f"{provider} template {family} recommendations differ")
@@ -543,22 +546,9 @@ def check_templates(repo_root: Path) -> None:
             == (GITHUB_SCORE_FIELDS if provider == "github" else TEMPLATE_LINEAR_SCORE_LABELS),
             f"{provider} template score representations differ",
         )
-        expected_readiness = (
-            {
-                "needs-discovery": "readiness:needs-discovery",
-                "needs-planning": "readiness:needs-planning",
-                "ready": "readiness:ready",
-            }
-            if provider == "github"
-            else {
-                "needs-discovery": "needs-discovery",
-                "needs-planning": "needs-planning",
-                "ready": "ready",
-            }
-        )
         require(
-            template["mappings"]["readiness"] == expected_readiness,
-            f"{provider} template readiness representations differ",
+            template["mappings"]["status"] == STATUS_NAMES,
+            f"{provider} template status names differ",
         )
         expect_invalid(template_path, repo_root, "unresolved REPLACE_WITH placeholder")
         resolved = copy.deepcopy(template)
@@ -568,10 +558,34 @@ def check_templates(repo_root: Path) -> None:
             else {"workspace": "workspace-fixture", "team": "ENG"}
         )
         resolved["assignee"] = {"default": "octo-cat"}
-        expected = copy.deepcopy(resolved)
         if provider == "github":
+            expect_invalid(resolved, repo_root, "status_project.owner has an unresolved REPLACE_WITH placeholder")
+            resolved["status_project"]["owner"] = "ExampleOrg"
+            expect_invalid(resolved, repo_root, "status_project.number must be a positive integer")
+            resolved["status_project"]["number"] = 7
+        expect_valid(resolved, repo_root, normalized_status_config(resolved))
+
+
+def check_documented_readiness_alternative(repo_root: Path) -> None:
+    """Build the readiness config setup.md describes from each starter template."""
+    blocks = [
+        json.loads(block.split("```", 1)[0])
+        for block in SETUP_GUIDE.read_text(encoding="utf-8").split("```json\n")[1:]
+    ]
+    require(len(blocks) == 2, "setup guide does not show one readiness block per provider")
+    for template_path, readiness in zip((TEMPLATE_GITHUB, TEMPLATE_LINEAR), blocks, strict=True):
+        config = json.loads(template_path.read_text(encoding="utf-8"))
+        placeholders = base_config(config["provider"])
+        config["version"] = 3
+        config["target"] = placeholders["target"]
+        config["assignee"] = {"default": "octo-cat"}
+        config.pop("status_project", None)
+        del config["mappings"]["status"]
+        config["mappings"].update(readiness)
+        expected = copy.deepcopy(config)
+        if config["provider"] == "github":
             expected["target"] = "exampleorg/project"
-        expect_valid(resolved, repo_root, expected)
+        expect_valid(config, repo_root, expected)
 
 
 def check_fixed_vocabularies(repo_root: Path) -> None:
@@ -916,6 +930,7 @@ def main() -> int:
         check_active_config_filesystem_cases(repo_root, outside)
         check_assignee_and_project(repo_root)
         check_templates(repo_root)
+        check_documented_readiness_alternative(repo_root)
         check_fixed_vocabularies(repo_root)
         check_scores(repo_root)
         check_status(repo_root)

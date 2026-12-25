@@ -229,8 +229,9 @@ Every non-empty batch needs operator authorization:
   | `backlog`, `todo`, `in-progress`, or `in-review` | `on-hold` | A hold comment comes first in the same batch |
   | `on-hold` | The return status in the hold comment | The operator's recorded words lift the hold |
 
-  The hold comment is exactly these two lines, and its return status is
-  `backlog`, `todo`, `in-progress`, or `in-review`:
+  The hold comment is exactly these two lines. Its return status is the status
+  the issue is leaving, unless the operator names another of `backlog`, `todo`,
+  `in-progress`, or `in-review`:
 
   ```text
   On hold: "<the operator's exact words>"

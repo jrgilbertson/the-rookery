@@ -219,7 +219,8 @@ Use the fixed mutation
 `mutation($project:ID!,$item:ID!,$field:ID!,$option:String!){updateProjectV2ItemFieldValue(input:{projectId:$project,itemId:$item,fieldId:$field,value:{singleSelectOptionId:$option}}){projectV2Item{id}}}`.
 An issue that is not in the Project needs its item first. GitHub cannot add an
 item and set its status in one call, so preview and count two effects. A new
-issue's status therefore follows its create:
+issue's status therefore follows its create. Add the status Project only this
+way, never with `gh issue create --project TITLE`:
 
 ```text
 gh api graphql --hostname github.com -f query=ADD_STATUS_ITEM_MUTATION -f project=PROJECT_ID -f issue=ISSUE_NODE_ID
@@ -229,10 +230,20 @@ Use the fixed mutation
 `mutation($project:ID!,$issue:ID!){addProjectV2ItemById(input:{projectId:$project,contentId:$issue}){item{id}}}`.
 
 Immediately before each write, repeat the authentication and repository checks
-and both queries. Stop the batch when the Project, field, option, item, issue
-state, or old status differs from the preview. Immediately after, repeat the
-issue status query and require the approved item ID, field ID, option ID, and
-option name.
+and both queries. Compare the result with the previewed state as changed by
+earlier effects this batch confirmed and by automation the preview listed. For
+example, after a confirmed add, expect the new item, with no status or one a
+listed workflow set; after a confirmed reopen, expect an open issue. Stop the
+batch on any other difference in the Project, field, option, item, issue state,
+or old status.
+
+Immediately after each write, repeat the issue status query:
+
+- **After an add**, require the returned item ID in the resolved Project with
+  `isArchived` false. Its status is not part of this readback, because the next
+  effect sets it.
+- **After setting a status**, require the approved item ID, field ID, option
+  ID, and option name.
 
 A status and the issue's open or closed state change together:
 

@@ -185,8 +185,8 @@ or ID, and require seven distinct state IDs of these types:
 | `on-hold` | `backlog`, `unstarted`, or `started` |
 | `done` | `completed` |
 
-A missing state or a wrong type leaves that status unresolved, so a move to it
-is not executable. Read the issue's state immediately before the write, and
+A missing state, duplicate state ID, or wrong type leaves that status
+unresolved, so a move to it is not executable. Read the issue's state immediately before the write, and
 stop the batch when it differs from the preview. Write through the selected
 transport's status operation, then require the approved state ID, name, and
 type in the readback. An issue in a state outside the seven has no mapped

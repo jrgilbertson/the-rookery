@@ -2,7 +2,7 @@
 
 Find user actions that shipped without analytics tracking, and tracked events that never arrive in production, and recommend fixes or removals for approval.
 
-- **Cadence:** Every other Monday at 04:00.
+- **Cadence:** Monday at 04:00.
 - **Timezone:** America/Los_Angeles.
 - **Requires:** PostHog's [`instrument-product-analytics`](https://github.com/PostHog/ai-plugin/blob/main/skills/instrument-product-analytics/SKILL.md) skill, loaded through the PostHog MCP with `learn posthog:instrument-product-analytics`; `managing-issues`; [Impeccable Loop](../MACHINE-SETUP.md#impeccable); read access to GitHub, the production PostHog project, the Vercel production aliases, and open issues; read-only access to the production Supabase database; and [private run history](README.md#shared-run-state).
 

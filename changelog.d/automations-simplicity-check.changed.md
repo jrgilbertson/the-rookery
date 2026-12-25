@@ -3,6 +3,6 @@
   comments, tests, and lifecycle bugs to the audits that own them.
 - Agent entropy audit flags comments that wait on a finished or canceled issue.
 - Product pulse saves three lines and stops when a day has no activity or errors.
-- Analytics gap audit runs every other Monday, recommends a new event only for a
-  question someone is asking, and recommends removing events nobody uses. Sync
-  live jobs after updating, and change that job's schedule separately.
+- Analytics gap audit reads pull requests since the last window it reviewed in
+  full, recommends a new event only for a question someone is asking, and
+  recommends removing events nobody uses. Sync live jobs after updating.

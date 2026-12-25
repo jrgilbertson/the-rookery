@@ -15,6 +15,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+from collections.abc import Sequence
 from datetime import datetime, timezone
 from pathlib import Path
 from types import ModuleType
@@ -3202,6 +3203,351 @@ def test_run_numbered_paired_workers_are_excluded() -> None:
             assert f"ERROR: {sid} failed" in bundles, (sid, bundles)
 
 
+UNPUSHED = "I haven't pushed this yet"
+LONG_CLOSING = "Finished the parser change and ran the suite. " + "Every case passes | on both platforms. " * 12 + UNPUSHED
+
+
+def _quiet_codex(sessions: Path, sid: str, request: str, closing: str, parent: str | None = None) -> None:
+    """A Codex session with no errors: one request and one closing message."""
+    source = {"source": {"subagent": {"thread_spawn": {"parent_thread_id": parent}}}} if parent else {}
+    _write_jsonl(
+        sessions / f"rollout-{sid}.jsonl",
+        [
+            {"type": "session_meta", "timestamp": "2026-12-14T09:00:00Z", "payload": {"id": sid, "cwd": "/work/repo", **source}},
+            {"type": "event_msg", "timestamp": "2026-12-14T09:00:01Z", "payload": {"type": "user_message", "message": request}},
+            {"type": "event_msg", "timestamp": "2026-12-14T09:01:00Z", "payload": {"type": "agent_message", "message": "Looking at it now."}},
+            {"type": "event_msg", "timestamp": "2026-12-14T09:02:00Z", "payload": {"type": "agent_message", "message": closing}},
+        ],
+    )
+
+
+def test_error_free_sessions_show_how_they_ended() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        sessions = root / "home" / ".codex" / "sessions"
+        _quiet_codex(sessions, "quiet-parent", "Fix the parser", LONG_CLOSING)
+        _quiet_codex(sessions, "quiet-kid", "Port the parser tests", LONG_CLOSING, parent="quiet-parent")
+        _quiet_codex(sessions, "short-end", "Rename the flag", "Renamed and merged.")
+        _codex_transcript(sessions, "failing-parent", "Fix the build")
+        for n in range(5):
+            _quiet_codex(sessions, f"failing-kid-{n}", f"Build part {n}", LONG_CLOSING, parent="failing-parent")
+
+        res, bundles, _ = _prepare(root / "home", root / "out")
+        assert (res["counts"]["clean_parent_sessions"], res["counts"]["eligible_child_sessions"]) == (2, 6), res["counts"]
+        lines = bundles.splitlines()
+
+        def only_line(marker: str) -> str:
+            found = [ln for ln in lines if marker in ln]
+            assert len(found) == 1, (marker, bundles)
+            return found[0]
+
+        for sid, request in (
+            ("quiet-parent", "Fix the parser"),
+            ("quiet-kid", "Port the parser tests"),
+            *((f"failing-kid-{n}", f"Build part {n}") for n in range(5)),
+        ):
+            line = only_line(f"`{sid}`")
+            assert request in line and "Finished the parser change" in line and UNPUSHED in line, line
+            assert len(line) < 500, line
+        for sid in ("quiet-parent", "quiet-kid", "short-end"):
+            assert only_line(f"`{sid}`").count("|") == 8, "a pipe in a message must not add a table column"
+        assert "| Rename the flag | Renamed and merged. |" in only_line("`short-end`")
+
+
+CARD_WINDOW_START = datetime(2026, 12, 10, tzinfo=timezone.utc)
+
+
+def _card(n: int, created: datetime = CARD_WINDOW_START) -> str:
+    """A Loop card ID. Its first 48 bits are its creation time in milliseconds."""
+    ms = f"{int(created.timestamp() * 1000):012x}"
+    return f"{ms[:8]}-{ms[8:]}-7000-8000-{n:012d}"
+
+
+def _answered(card: str) -> dict[str, Any]:
+    return {"id": card, "title": "Ship it?", "state": "answered", "answer": {"answer": {"id": "yes", "kind": "option"}}}
+
+
+def _items(*items: dict[str, Any], **extra: Any) -> str:
+    return json.dumps({"items": list(items), **extra}, separators=(",", ":"))
+
+
+def _claude_calls(
+    projects: Path, sid: str, prompt: str, *calls: tuple[str, dict[str, Any], str | None], day: int = 14, mtime: float | None = DEFAULT_FIXTURE_MTIME
+) -> Path:
+    """A Claude session that makes each (tool, input, result) call in turn. A None result was never recorded."""
+    rows: list[dict[str, Any]] = [{"type": "user", "timestamp": f"2026-12-{day}T09:00:00Z", "message": {"content": prompt}}]
+    for i, (tool, tool_input, result) in enumerate(calls):
+        stamp = f"2026-12-{day}T09:{i + 1:02d}:00Z"
+        rows.append({"type": "assistant", "timestamp": stamp, "message": {"content": [{"type": "tool_use", "id": f"call-{i}", "name": tool, "input": tool_input}]}})
+        if result is not None:
+            rows.append({"type": "user", "timestamp": stamp, "message": {"content": [{"type": "tool_result", "tool_use_id": f"call-{i}", "content": [{"type": "text", "text": result}]}]}})
+    path = projects / "work-repo" / f"{sid}.jsonl"
+    _write_jsonl(path, rows, mtime=mtime)
+    return path
+
+
+CLAUDE_ANSWER = "mcp__impeccable__loop_answer"
+
+
+def _agy_answer(store: Path, cid: str, prompt: str, card: str, result: str, *, name: str = "transcript.jsonl") -> Path:
+    path = store / "brain" / cid / ".system_generated" / "logs" / name
+    call = {"name": "call_mcp_tool", "args": {"ServerName": "impeccable", "ToolName": "loop_answer", "Arguments": {"id": card}}}
+    _write_jsonl(
+        path,
+        [
+            {"step_index": 0, "type": "USER_INPUT", "created_at": "2026-12-14T09:00:00Z", "content": f"<USER_REQUEST>{prompt}</USER_REQUEST>"},
+            {"step_index": 1, "type": "PLANNER_RESPONSE", "created_at": "2026-12-14T09:01:00Z", "tool_calls": [call]},
+            {"step_index": 2, "type": "GENERIC", "created_at": "2026-12-14T09:01:01Z", "content": f"Created At: 2026-12-14T09:01:00Z\nCompleted At: 2026-12-14T09:01:01Z\n{result}"},
+        ],
+    )
+    return path
+
+
+def _check_cards(home: Path, cards: Sequence[str], *extra: str) -> tuple[dict[str, bool], dict[str, Any]]:
+    res = run_cli("check-card-reads", "--card-ids", ",".join(cards), "--home-dir", str(home), *extra)
+    return {c["id"]: c["answer_read"] for c in res["cards"]}, res
+
+
+def test_card_answers_received_in_each_harness_count_as_read() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        home = Path(tmp) / "home"
+        projects, codex = home / ".claude" / "projects", home / ".codex" / "sessions"
+        cards = [_card(n) for n in range(1, 15)]
+        c = dict(enumerate(cards, start=1))
+
+        _claude_calls(projects, "claude-by-id", "Ask", (CLAUDE_ANSWER, {"id": c[1]}, _items(_answered(c[1]))))
+        # Without an ID the tool returns unread outcomes, each wrapped with its kind. A picture's text can follow.
+        _claude_calls(projects, "claude-inbox", "Ask", (CLAUDE_ANSWER, {"wait_seconds": 20}, _items({"kind": "answered", "item": _answered(c[2])}, cursor="1") + " [n] mark"))
+        # Antigravity keeps transcripts in a hidden folder, and shortens long results in the compact one.
+        _agy_answer(home / ".gemini" / "antigravity-cli", "agy-hidden", "Ask", c[3], _items(_answered(c[3])))
+        _agy_answer(_linux_orca(home) / "agy-sessions" / "a", "agy-short", "Ask", c[4], _items(_answered(c[4]))[:80])
+        _agy_answer(_linux_orca(home) / "agy-sessions" / "a", "agy-short", "Ask", c[4], _items(_answered(c[4])), name="transcript_full.jsonl")
+        _write_jsonl(
+            codex / "rollout-codex-mcp.jsonl",
+            [{"type": "event_msg", "timestamp": "2026-12-14T09:01:00Z", "payload": {"type": "item_completed", "item": {"type": "McpToolCall", "id": "m1", "server": "impeccable", "tool": "loop_answer", "arguments": {"id": c[5]}, "result": {"content": [{"type": "text", "text": _items(_answered(c[5]))}]}}}}],
+        )
+        _write_jsonl(
+            home / ".codex" / "archived_sessions" / "rollout-codex-fn.jsonl",
+            [
+                {"type": "response_item", "timestamp": "2026-12-14T09:01:00Z", "payload": {"type": "function_call", "call_id": "f1", "name": CLAUDE_ANSWER, "arguments": json.dumps({"id": c[6]})}},
+                {"type": "response_item", "timestamp": "2026-12-14T09:01:01Z", "payload": {"type": "function_call_output", "call_id": "f1", "output": _items(_answered(c[6]))}},
+            ],
+        )
+        _write_jsonl(
+            home / ".pi" / "agent" / "sessions" / "pi-1.jsonl",
+            [
+                {"type": "message", "timestamp": "2026-12-14T09:01:00Z", "message": {"role": "assistant", "content": [{"type": "toolCall", "id": "p1", "name": "loop_answer", "arguments": {"id": c[7]}}]}},
+                {"type": "message", "timestamp": "2026-12-14T09:01:01Z", "message": {"role": "toolResult", "toolCallId": "p1", "content": [{"type": "text", "text": _items(_answered(c[7]))}]}},
+            ],
+        )
+        _write_jsonl(
+            home / ".grok" / "sessions" / "work" / "grok-1" / "chat_history.jsonl",
+            [
+                {"type": "assistant", "content": "", "tool_calls": [{"id": "g1", "name": "use_tool", "arguments": json.dumps({"tool_name": "impeccable__loop_answer", "tool_input": {"id": c[8]}})}]},
+                {"type": "tool_result", "tool_call_id": "g1", "content": _items(_answered(c[8]))},
+            ],
+        )
+        # Wakes: the Loop app's, one covering two cards, and the Linux listener's.
+        wake = 'Impeccable Loop: your card "Ship it?" is answered (id {}); "Then?" is answered (id {}). Read it with loop.answer using that id, then continue.'
+        _claude_calls(projects, "claude-woken", wake.format(c[9], c[10]))
+        _agy_answer(home / ".gemini" / "antigravity", "agy-woken", f"Impeccable Loop: card {c[11]} was answered or got a reply. Read it with loop.answer and continue.", _card(99), "No card has that id.")
+        # Read long before any audit window, but after the card was created.
+        _claude_calls(projects, "claude-early", "Ask", (CLAUDE_ANSWER, {"id": c[12]}, _items(_answered(c[12]))), day=11, mtime=datetime(2026, 12, 11, 10, tzinfo=timezone.utc).timestamp())
+        # Answered while the asking session still had an open copy.
+        _claude_calls(projects, "claude-waits", "Ask", (CLAUDE_ANSWER, {"id": c[13]}, _items({"id": c[13], "state": "open"})), (CLAUDE_ANSWER, {"id": c[13]}, _items(_answered(c[13]))))
+        # Claude also saves undated copies of earlier rows, which say nothing about when the card was open.
+        replay = _claude_calls(projects, "claude-replays", "Ask", (CLAUDE_ANSWER, {"id": c[14]}, _items({"id": c[14], "state": "open"})), (CLAUDE_ANSWER, {"id": c[14]}, _items(_answered(c[14]))))
+        rows = [json.loads(ln) for ln in replay.read_text(encoding="utf-8").splitlines()]
+        copies = [{"type": "api-request-blob", "message": r["message"]} for r in rows[1:3]]
+        _write_jsonl(replay, [*rows, *copies])
+
+        before = _tree_bytes(home)
+        read, res = _check_cards(home, [c[1].upper(), *cards[1:]])
+        assert read == dict.fromkeys(cards, True), res
+        assert (res["complete"], res["incomplete_reasons"]) == (True, []), res
+        by_id = {row["id"]: row["read_by"] for row in res["cards"]}
+        assert (by_id[c[3]]["harness"], by_id[c[3]]["session_id"], by_id[c[3]]["via"]) == ("antigravity", "agy-hidden", "loop.answer"), res
+        assert by_id[c[9]]["via"] == "wake", res
+        assert _tree_bytes(home) == before, "check-card-reads must not change a session store"
+
+
+def test_card_reads_ignore_everything_but_a_received_answer() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        home = Path(tmp) / "home"
+        projects = home / ".claude" / "projects"
+        cards = [_card(n) for n in range(1, 11)]
+        posted, listed, mentioned, still_open, replied, reopened, own, kid, excluded, unasked = cards
+        answer_text = _items(_answered(mentioned))
+
+        _claude_calls(projects, "s-posted", "Ask", ("mcp__impeccable__loop_post", {"title": "Ship it?"}, json.dumps({"id": posted, "state": "open"})))
+        _claude_calls(projects, "s-listed", "Ask", ("mcp__impeccable__loop_list", {}, _items({"id": listed, "state": "answered"}, complete=True)))
+        # Quoted answers and wakes: in a shell result, a request, and a reply.
+        _claude_calls(projects, "s-mentioned", f"Card {mentioned} is answered. loop.answer returned {answer_text}", ("Bash", {"command": "cat loop.answer.log"}, answer_text))
+        _claude_calls(projects, "s-quoted-wake", f"Why did this arrive?\nImpeccable Loop: card {mentioned} was answered or got a reply. Read it with loop.answer and continue.")
+        _claude_calls(projects, "s-open", "Ask", (CLAUDE_ANSWER, {"id": still_open}, _items({"id": still_open, "state": "open"})), (CLAUDE_ANSWER, {"id": still_open}, None))
+        # The Linux wake also fires for a thread reply; the read that follows shows which it was.
+        _claude_calls(
+            projects, "s-replied", f"Impeccable Loop: card {replied} was answered or got a reply. Read it with loop.answer and continue.",
+            (CLAUDE_ANSWER, {"id": replied}, _items({"id": replied, "state": "open", "thread": [{"text": "Which one?"}]})),
+        )
+        _claude_calls(projects, "s-reply-wake", f'Impeccable Loop: your card "Ship it?" has a new reply in its thread (id {replied}). Read it with loop.answer using that id.')
+        _claude_calls(projects, "s-closed-wake", f'Impeccable Loop: your card "Ship it?" is closed (id {unasked}). Read it with loop.answer using that id.')
+        # Reopening a card retracts the answer an earlier session read.
+        _claude_calls(projects, "s-old-answer", "Ask", (CLAUDE_ANSWER, {"id": reopened}, _items(_answered(reopened))), day=12)
+        _claude_calls(projects, "s-saw-reopen", "Ask", (CLAUDE_ANSWER, {"wait_seconds": 5}, _items({"kind": "reopened", "item": {"id": reopened, "state": "open"}})), day=13)
+        # The audit itself, a subagent of a paired worker started through hc, and a session excluded by ID.
+        _claude_calls(projects, "s-audit", "Review AI sessions across the configured hosts and repositories.\nRun ID: n1", (CLAUDE_ANSWER, {"id": own}, _items(_answered(own))))
+        _claude_calls(projects, "s-worker", '<hc from="t5 audit" reach="hc send t5"># Sessions audit: paired-host worker\nFollow the brief.</hc>')
+        kid_path = _claude_calls(projects, "agent-kid", "Read one batch", (CLAUDE_ANSWER, {"id": kid}, _items(_answered(kid))))
+        (projects / "work-repo" / "s-worker" / "subagents").mkdir(parents=True)
+        kid_path.rename(projects / "work-repo" / "s-worker" / "subagents" / "agent-kid.jsonl")
+        _claude_calls(projects, "s-excluded", "Ask", (CLAUDE_ANSWER, {"id": excluded}, _items(_answered(excluded))))
+
+        read, res = _check_cards(home, cards, "--exclude-session", "s-excluded")
+        assert read == dict.fromkeys(cards, False), res
+        assert all(row["read_by"] is None for row in res["cards"]), res
+        assert res["complete"] is True, res
+
+        # Cards created before --since are named, not checked.
+        old = _card(50, datetime(2026, 11, 1, tzinfo=timezone.utc))
+        read, res = _check_cards(home, [old, posted], "--since", "2026-12-01T00:00:00Z")
+        assert (read, res["created_before_since"]) == ({posted: False}, [old]), res
+        # An ID that is not a card ID fails instead of reading as unread.
+        for bad in ("not-a-card", ""):
+            assert run_cli_raw("check-card-reads", "--card-ids", bad, "--home-dir", str(home)).returncode != 0, bad
+
+
+def test_card_read_check_reports_what_it_could_not_search() -> None:
+    card = _card(1)
+
+    def expect_incomplete(home: Path, reason: str) -> None:
+        read, res = _check_cards(home, [card])
+        assert (read, res["complete"]) == ({card: False}, False), (reason, res)
+        assert any(reason in r for r in res["incomplete_reasons"]), (reason, res)
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        (root / "empty").mkdir()
+        read, res = _check_cards(root / "empty", [card])
+        assert (read, res["complete"]) == ({card: False}, True), res
+
+        # An answer this host may have received but did not record in full.
+        cut = root / "cut"
+        _claude_calls(cut / ".claude" / "projects", "s-cut", "Ask", (CLAUDE_ANSWER, {"id": card}, _items(_answered(card))[:90]))
+        expect_incomplete(cut, card)
+        saved = root / "saved"
+        _agy_answer(saved / ".gemini" / "antigravity-cli", "agy-saved", "Ask", card, "The output was large and was saved to: file:///work/output.txt")
+        expect_incomplete(saved, card)
+        # Cursor records the call but never its result.
+        cursor = root / "cursor"
+        _write_jsonl(
+            cursor / ".cursor" / "projects" / "work" / "cursor-1.jsonl",
+            [{"role": "assistant", "message": {"content": [{"type": "tool_use", "name": "CallMcpTool", "input": {"server": "impeccable", "toolName": "loop_answer", "arguments": {"id": card}}}]}}],
+        )
+        expect_incomplete(cursor, card)
+
+        # A corrupt Orca journal can hide an account's store.
+        journal = root / "journal"
+        _linux_orca(journal).mkdir(parents=True)
+        (_linux_orca(journal) / "agent-session-domain.db").write_bytes(b"not a sqlite database" * 64)
+        expect_incomplete(journal, "Orca")
+
+        # Folders and files this user cannot read, including one whose names list but whose files cannot be opened.
+        for name, make, rel, mode in (
+            ("store", lambda h: _claude_calls(h / ".claude" / "projects", "s1", "Ask"), ".claude/projects", 0o000),
+            ("names", lambda h: _claude_calls(h / ".claude" / "projects", "s1", "Ask"), ".claude/projects/work-repo", 0o400),
+            ("file", lambda h: _claude_calls(h / ".claude" / "projects", "s1", "Ask"), ".claude/projects/work-repo/s1.jsonl", 0o000),
+            ("brain", lambda h: _agy_answer(h / ".gemini" / "antigravity-cli", "a1", "Ask", card, ""), ".gemini/antigravity-cli/brain", 0o000),
+            ("hidden", lambda h: _agy_answer(h / ".gemini" / "antigravity-cli", "a1", "Ask", card, ""), ".gemini/antigravity-cli/brain/a1/.system_generated", 0o000),
+            ("profiles", lambda h: _claude_calls(_linux_orca(h) / "claude-profiles" / "p" / "home" / "projects", "s1", "Ask"), ".config/orca/claude-profiles", 0o000),
+            ("agy", lambda h: _agy_answer(_linux_orca(h) / "agy-sessions" / "a", "a1", "Ask", card, ""), ".config/orca/agy-sessions", 0o000),
+        ):
+            home = root / f"denied-{name}"
+            make(home)
+            blocked = home / rel
+            restore = stat.S_IMODE(blocked.stat().st_mode)
+            os.chmod(blocked, mode)
+            try:
+                if os.geteuid() != 0:  # root reads everything
+                    expect_incomplete(home, blocked.name)
+            finally:
+                os.chmod(blocked, restore)
+
+
+def test_launcher_opening_texts_are_excluded() -> None:
+    detect = _load_audit_prep().detect_exclusion_reason
+    for opening in (
+        "Review AI sessions across the configured hosts and repositories, including acme/widgets.\nRun ID: 2026-12-14",
+        "# Sessions audit: paired-host worker\n\nRead and follow the brief.",
+    ):
+        for text in (
+            opening,
+            f'<hc from="t5 launcher" reach="hc send t5 when done or stuck">{opening}</hc>',
+            f'\n\n<pasted_content id="1a2b">\n<hc from="t5 launcher">{opening}</hc>\n</pasted_content>',
+        ):
+            assert detect("sid", text, set(), set(), "") == "excluded_audit_or_miner", text
+    prompt = PROMPT_DOC.read_text(encoding="utf-8")
+    assert "```text\nReview AI sessions across the configured hosts and repositories" in prompt
+    assert "`# Sessions audit: paired-host worker`" in prompt
+    quoted = '<hc from="t5 lead">Fix the audit. Its worker brief opens with `# Sessions audit: paired-host worker`.</hc>'
+    assert detect("sid", quoted, set(), set(), "") is None
+
+
+def test_sessions_audit_prompt_launch_and_follow_through_rules() -> None:
+    text = PROMPT_DOC.read_text(encoding="utf-8")
+    prompt = text.partition("```text\n")[2].partition("\n```")[0]
+
+    def block(start: str, end: str) -> str:
+        assert start in prompt and end in prompt.partition(start)[2], (start, end)
+        return prompt.partition(start)[2].partition(end)[0]
+
+    orca = block("Paired-host setup with Orca", "Paired-host setup with Herdr")
+    herdr = block("Paired-host setup with Herdr", "\n1. ")
+
+    # Each block is complete, so the owner can delete the other one.
+    for phrase in (
+        "orca orchestration worker-start --on <paired host> --worktree <existing read-only workspace>",
+        'orca orchestration check --wait --types "worker_done,escalation" --timeout-ms 1800000',
+        "orca orchestration worker-stop --dispatch",
+        "orca automations show",
+    ):
+        assert phrase in orca, phrase
+        assert phrase not in herdr, phrase
+    assert "hc " not in orca, orca
+    for phrase in (
+        "hc exec --on <paired host> mktemp -d",
+        "hc run --bg --on <paired host>",
+        "same agent, model, and effort",
+        "hc wait",
+        "30 minutes",
+        "not the exit code of `hc wait`",
+        "must end without creating `findings.md`",
+        "hc kill",
+        "hc rm",
+        "even when the audit fails",
+    ):
+        assert phrase in herdr, phrase
+    # Naming a way to message the primary would invite the worker to use it.
+    assert "hc send" not in prompt and "worker_done" not in herdr, herdr
+
+    # Launcher contract.
+    assert "`Run ID: [id]`" in prompt and "leave it out of follow-up reports" in prompt
+    assert "With no run ID, add no such line" in prompt
+
+    # Another session's card is listed, never opened, and reported only the second time.
+    for phrase in (
+        "Never open one with `loop.answer`",
+        "audit_prep.py check-card-reads",
+        "answered, not yet read",
+        "only if the previous full report also listed it",
+        '"unchecked"',
+        "every scheduled night since the last full report",
+        "every scheduler that host still uses",
+        "how each one ended",
+    ):
+        assert phrase in prompt, phrase
+
+
 def test_drift_subcommand_removed() -> None:
     proc = run_cli_raw("drift")
     assert proc.returncode != 0, "drift subcommand should not exist"
@@ -3242,6 +3588,12 @@ def main() -> int:
         test_unreadable_account_stores_are_reported,
         test_manual_store_account_roots_are_normalized,
         test_run_numbered_paired_workers_are_excluded,
+        test_error_free_sessions_show_how_they_ended,
+        test_card_answers_received_in_each_harness_count_as_read,
+        test_card_reads_ignore_everything_but_a_received_answer,
+        test_card_read_check_reports_what_it_could_not_search,
+        test_launcher_opening_texts_are_excluded,
+        test_sessions_audit_prompt_launch_and_follow_through_rules,
         test_drift_subcommand_removed,
     ]
     for fn in tests:

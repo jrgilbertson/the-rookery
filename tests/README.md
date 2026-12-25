@@ -221,9 +221,13 @@ enforces:
   Antigravity unread deduplication across stores, schema-safe inherited unread
   pre-window preservation, prepare truncation flags, symlinked directory
   traversal with cycle and dangling-link guards, parent/child friction parity,
-  230-character friction clipping and dynamic backtick fences, `drift`
-  subcommand absence, harness-neutral, primary-only, trust-boundary, fallback,
-  and scratch-lifecycle prompt checks on
+  230-character friction clipping and dynamic backtick fences, closing
+  messages of error-free sessions and their children, Loop answers read in each
+  harness or only posted, listed, mentioned, replied to, or reopened, reasons a
+  Loop card check is incomplete, exclusion of the launcher's two opening texts,
+  `drift` subcommand absence, harness-neutral, primary-only, trust-boundary,
+  fallback, scratch-lifecycle, paired-host setup, run ID, and Loop card prompt
+  checks on
   [`automations/sessions-audit.md`](../automations/sessions-audit.md),
   descriptor-confined owner-only `--out` writes, and static AST plus read-only
   directory runtime verification.

@@ -4,7 +4,7 @@ Each Orca job has a copyable prompt, a schedule, and prerequisites.
 
 | Automation | Purpose | Cadence | Timezone |
 |---|---|---|---|
-| [Sessions audit](sessions-audit.md) | Review recent AI sessions on the primary host and an optional paired host, and check both for operational drift | Daily at 03:00 | America/Los_Angeles |
+| [Sessions audit](sessions-audit.md) | Review recent AI sessions on the primary host and an optional paired host, and check both for work that stopped unfinished, Loop answers nobody read, and operational drift | Daily at 03:00 | America/Los_Angeles |
 | [Product pulse](product-pulse.md) | Review external usage and recommend changes where users get stuck | Daily at 08:00 | America/Los_Angeles |
 | [Analytics gap audit](analytics-gap-audit.md) | Find shipped user actions without analytics and events that never arrive, and recommend fixes or removals | Monday at 04:00 | America/Los_Angeles |
 | [Design system audit](design-system-audit.md) | Review every page against the design contract and recommend cross-page visual consistency, component cleanup, and contract or usability fixes | Wednesday at 04:00 | America/Los_Angeles |
@@ -76,8 +76,11 @@ target checkout. For repository and session audits, copy the
 The daily review uses numbered choices instead.
 
 Configure [Sessions audit](sessions-audit.md#setup) once on the primary host.
-An optional paired worker reads its host and returns findings. Only the
-primary host saves the combined report and owner decisions.
+It can run as an Orca job or be
+[started by a launcher that uses Herdr](sessions-audit.md#start-from-a-launcher).
+An optional paired worker, reached through Orca or Herdr, reads its host and
+returns findings. Only the primary host saves the combined report and owner
+decisions.
 
 ## Captain handoff
 

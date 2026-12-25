@@ -4,7 +4,7 @@ Find duplicated rules, dead code, stale guidance, and checks that have stopped c
 
 - **Cadence:** Saturday at 07:00.
 - **Timezone:** America/Los_Angeles.
-- **Requires:** Read access to the target, PRs and reviews, installed diagnostics, current primary sources for stack-specific claims, `managing-issues` and read access to open issues, [Impeccable Loop](../MACHINE-SETUP.md#impeccable), and [private run history](README.md#shared-run-state).
+- **Requires:** Read access to the target, PRs and reviews, installed diagnostics, current primary sources for stack-specific claims, `managing-issues` and read access to open and closed issues, [Impeccable Loop](../MACHINE-SETUP.md#impeccable), and [private run history](README.md#shared-run-state).
 
 ## Setup
 
@@ -21,7 +21,7 @@ Keep the target checkout and tracker read-only throughout this chat and use `man
 With no prior entropy run for this target, survey the whole repository for a baseline. On later runs, inspect changes since the last run, check whether fixes and ratchets held, and take one targeted pass over remaining baseline debt. A ratchet caps existing violations at their current count and tightens as they fall. Use installed diagnostics in non-interactive, read-only mode. Inspect wrappers for hidden cache or build writes. Skip tools that need installs, downloads, or checkout writes and record gaps. Use counts from existing checks.
 
 - Guardrails. Look for changed suppressions, allowlists, disabled rules, or looser thresholds. Outside generated, vendored, or build output, check whether each non-obvious exception still has a reason.
-- Comments and docs. Flag stale guidance, session narration, commented-out code, and comments that explain away a defect. Preserve constraints the code cannot express and pointers to decisions. Where a type, assertion, or test can enforce the rule, propose it.
+- Comments and docs. Flag stale guidance, session narration, commented-out code, and comments that explain away a defect. Look up each tracker issue that a comment says it is waiting for, including closed issues. When that issue is done or canceled, flag the comment and recommend removing it or naming the open issue that now covers the work. Preserve constraints the code cannot express and pointers to decisions. Where a type, assertion, or test can enforce the rule, propose it.
 - Dead code and duplicated rules. Check dynamic entry points and public exports before declaring files, dependencies, flags, or scaffolding unused. Trace repeated business rules across layers and flag differences that affect behavior.
 - Standards. Compare code conventions with actual source, recent reviews, installed versions, and relevant primary sources. For code repositories, review `CODING_STANDARDS.md` or propose a short first edition. For documentation or skill repositories, use their existing convention docs. Flag conflicts with global instructions or duplication in `AGENTS.md`. Identify rules an existing tool could enforce and stale rules worth retiring.
 

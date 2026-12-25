@@ -14,6 +14,8 @@ Subcommands:
   prepare          Discover local sessions across harnesses, cross-check Orca's
                    session journal, slice transcripts to the UTC window, and
                    pack signal-focused batch bundles for 2-turn mining.
+  check-card-reads Report which Impeccable Loop cards had their answer read by
+                   a session on this host, and whether every store was searched.
 """
 
 from __future__ import annotations
@@ -25,7 +27,7 @@ import re
 import sqlite3
 import stat
 from collections import Counter, defaultdict, deque
-from collections.abc import Callable, Iterable, Iterator, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, NamedTuple, TypeVar
@@ -81,6 +83,10 @@ MAX_REPORT_UNREAD = 20
 REPORT_UNREAD_KEYWORDS = ("unread", "carry-forward", "carried forward", "outstanding")
 ASSISTANT_FRICTION_CLIP = 230
 ASSISTANT_OUTCOME_CLIP = 150
+REQUEST_CLIP = 90
+# A closing message names unfinished work at its end, so more of the end is kept than of the opening.
+CLOSING_HEAD_CLIP = 60
+CLOSING_TAIL_CLIP = 140
 AGY_NO_TRANSCRIPT_REASON = "no_jsonl_transcript_file"
 AGY_STEP_TYPES = frozenset({"SYSTEM_MESSAGE", "USER_INPUT", "PLANNER_RESPONSE", "GENERIC"})
 ASSISTANT_AUTH_OR_API_ERR_RE = re.compile(
@@ -141,11 +147,14 @@ FENCED_BLOCK_RE = re.compile(
     r"^[ \t]*(?:\[orca-worker(?:\s+[^\]]+)?\]\s*)*(`{3,}|~{3,}).*?(?:^[ \t]*\1[`~]*[ \t]*$|\Z)", re.M | re.S
 )
 EXCLUSION_HEAD_CHARS = 1200
+# Tags that Herdr and Claude Code put in front of a delivered message.
+DELIVERY_TAGS_RE = re.compile(r"\A(?:\s*<(?:hc|pasted_content)\b[^>]*>)+\s*")
 # Eval markers include a plain tool name, so they count only near the start of a prompt.
 EVAL_HEAD_CHARS = 190
 EVAL_MARKERS = ("You are grading a skill evaluation", "promptfoo", "SKILL_EVAL_HARNESS")
 # Where each JSONL harness keeps sessions below an account root. Nothing else under a root is a transcript.
-HARNESS_SESSION_SUBDIRS: dict[str, tuple[tuple[str, ...], ...]] = {
+SessionSubdirs = Mapping[str, tuple[tuple[str, ...], ...]]
+HARNESS_SESSION_SUBDIRS: SessionSubdirs = {
     "claude": (("projects",), (".claude", "projects")),
     "codex": (("sessions",),),
     "cursor": (("projects",),),
@@ -153,12 +162,33 @@ HARNESS_SESSION_SUBDIRS: dict[str, tuple[tuple[str, ...], ...]] = {
     "omp": (("agent", "sessions"), ("sessions",)),
     "grok": (("sessions",),),
 }
+# A card's answer can also be in a session that Codex has since archived.
+CARD_SEARCH_SUBDIRS = {**HARNESS_SESSION_SUBDIRS, "codex": (("sessions",), ("archived_sessions",))}
 GROK_NON_SESSION_STEMS = frozenset({"prompt_history", "rewind_points", "events", "updates"})
 GROK_TRANSCRIPT_STEM = "chat_history"
 # Grok opens a tool result with its exit status or an error label. Anchoring to the
 # start keeps file contents that only mention an exit code from counting as errors.
 GROK_RESULT_EXIT_RE = re.compile(r"\s*(?:exit:|Exit code:|Process exited with code)\s*(-?\d+)")
 GROK_RESULT_ERROR_RE = re.compile(r"\s*(?:Error|ERROR):")
+# The tool's name, alone or behind a server prefix such as `mcp__impeccable__`.
+LOOP_ANSWER_TOOL_RE = re.compile(r"(?:[\w:./-]*[._:/])?loop[._]answer")
+# Tools that run an MCP tool for the agent take its name and its arguments under one of these keys.
+WRAPPED_TOOL_NAME_KEYS = ("ToolName", "toolName", "tool_name", "tool")
+WRAPPED_ARGUMENT_KEYS = ("Arguments", "arguments", "tool_input", "args")
+LOOP_ITEMS_RE = re.compile(r'\{\s*"items"\s*:')
+# A call can wait 25 seconds and still return a card posted meanwhile. The rest allows for clock differences.
+LOOP_WAIT_ALLOWANCE = timedelta(seconds=60)
+# How harnesses point to a tool result too large to keep in the transcript.
+SAVED_RESULT_RE = re.compile(r"\b(?:saved to:?|in a file at)\s+((?:file://)?/[^\n<>\"]+)")
+SAVED_RESULT_SIZE_RE = re.compile(r"\s*\([\d.,]+ ?[KMG]?B\)\Z", re.I)
+MAX_SAVED_RESULT_BYTES = 32 * 1024 * 1024
+LOOP_WAKE_PREFIX = "Impeccable Loop: "
+# Every row that calls loop.answer or carries a wake contains one of these.
+LOOP_ROW_MARKERS = (b"loop_answer", b"loop.answer", LOOP_WAKE_PREFIX.encode())
+LOOP_WAKE_ANSWERED_RE = re.compile(rf"\bis answered \(id ({UUID_RE.pattern})\)", re.I)
+# The Linux listener sends one text for answers and thread replies alike.
+LOOP_WAKE_LISTENER_RE = re.compile(rf"(?:your )?card ({UUID_RE.pattern}) (?:was answered|has an answer)\b", re.I)
+MAX_INCOMPLETE_REASONS = 20
 
 
 def utc_now() -> datetime:
@@ -167,6 +197,10 @@ def utc_now() -> datetime:
 
 def iso_utc(dt: datetime) -> str:
     return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def iso_utc_ms(dt: datetime) -> str:
+    return dt.astimezone(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
 
 
 def parse_timestamp(value: Any) -> datetime | None:
@@ -193,6 +227,11 @@ def parse_timestamp(value: Any) -> datetime | None:
 def clip(text: Any, cap: int) -> str:
     cleaned = " ".join(str(text or "").split())
     return cleaned if len(cleaned) <= cap else cleaned[:cap] + " ..."
+
+
+def clip_middle(text: Any, head: int, tail: int) -> str:
+    cleaned = " ".join(str(text or "").split())
+    return cleaned if len(cleaned) <= head + tail + 5 else f"{cleaned[:head]} ... {cleaned[-tail:]}"
 
 
 def _clip_exclusion_head(text: Any, cap: int = EXCLUSION_HEAD_CHARS) -> str:
@@ -990,12 +1029,14 @@ def cmd_query_decisions(args: argparse.Namespace) -> int:
     return 0
 
 
-def _safe_sorted_iterdir(path: Path) -> list[Path]:
-    if not path.is_dir():
-        return []
+def _list_dir(path: Path, errors: dict[str, OSError]) -> list[str]:
+    """Sorted names in path, or none when it is missing. A folder that cannot be read goes in errors."""
     try:
-        return sorted(path.iterdir())
-    except OSError:
+        return sorted(os.listdir(path))
+    except (FileNotFoundError, NotADirectoryError):
+        return []
+    except OSError as exc:
+        errors.setdefault(safe_real(path), exc)
         return []
 
 
@@ -1021,10 +1062,12 @@ def _unique_dirs(paths: Iterable[Path], errors: dict[str, OSError] | None = None
     return list(by_real.values())
 
 
-def _expand_account_root(harness: str, root: Path, errors: dict[str, OSError]) -> list[Path]:
+def _expand_account_root(
+    harness: str, root: Path, errors: dict[str, OSError], subdirs: SessionSubdirs = HARNESS_SESSION_SUBDIRS
+) -> list[Path]:
     """The harness's session folders under root, never root itself. Errors are keyed by the folder that blocked."""
     found: list[Path] = []
-    for rel in HARNESS_SESSION_SUBDIRS[harness]:
+    for rel in subdirs[harness]:
         cur = root
         try:
             for part in rel:
@@ -1051,13 +1094,15 @@ def _orca_data_dirs(home: Path) -> list[Path]:
 
 
 def default_harness_stores(
-    home: Path, discovery_errors: defaultdict[str, dict[str, OSError]] | None = None
+    home: Path,
+    discovery_errors: defaultdict[str, dict[str, OSError]] | None = None,
+    subdirs: SessionSubdirs = HARNESS_SESSION_SUBDIRS,
 ) -> dict[str, list[Path]]:
     errors = defaultdict(dict) if discovery_errors is None else discovery_errors
     stores: dict[str, list[Path]] = {h: [] for h in ("claude", "codex", "antigravity", "cursor", "pi", "omp", "grok")}
     for h, rel in (
         ("claude", (".claude", "projects")),
-        ("codex", (".codex", "sessions")),
+        *(("codex", (".codex", *rel)) for rel in subdirs["codex"]),
         ("antigravity", (".gemini", "antigravity-cli")),
         ("antigravity", (".gemini", "antigravity")),
         ("cursor", (".cursor", "projects")),
@@ -1069,31 +1114,25 @@ def default_harness_stores(
     for orca in _orca_data_dirs(home):
         codex_home = orca / "codex-runtime-home"
         for root in (codex_home / "home", codex_home):
-            stores["codex"] += _expand_account_root("codex", root, errors["codex"])
-        for prof in _safe_sorted_iterdir(orca / "claude-profiles"):
-            stores["claude"] += _expand_account_root("claude", prof / "home", errors["claude"])
-        for child in _safe_sorted_iterdir(orca / "agy-sessions"):
-            if (child / "conversation_summaries.db").is_file() or (child / "brain").is_dir():
+            stores["codex"] += _expand_account_root("codex", root, errors["codex"], subdirs)
+        for prof in _list_dir(orca / "claude-profiles", errors["claude"]):
+            stores["claude"] += _expand_account_root("claude", orca / "claude-profiles" / prof / "home", errors["claude"], subdirs)
+        for name in _list_dir(orca / "agy-sessions", errors["antigravity"]):
+            child = orca / "agy-sessions" / name
+            if {"conversation_summaries.db", "brain"} & set(_list_dir(child, errors["antigravity"])):
                 stores["antigravity"].append(child)
     for h in HARNESS_SESSION_SUBDIRS:
         accounts = home / ".accounts" / h
-        try:
-            names = sorted(os.listdir(accounts))
-        except (FileNotFoundError, NotADirectoryError):
-            continue
-        except OSError as exc:
-            errors[h].setdefault(safe_real(accounts), exc)
-            continue
-        for name in names:
+        for name in _list_dir(accounts, errors[h]):
             if not name.startswith(".") and _is_account_root(accounts / name, home):
-                stores[h] += _expand_account_root(h, accounts / name, errors[h])
+                stores[h] += _expand_account_root(h, accounts / name, errors[h], subdirs)
     return _unique_stores(stores, errors)
 
 
 def _unique_stores(
     stores: dict[str, list[Path]], errors: defaultdict[str, dict[str, OSError]]
 ) -> dict[str, list[Path]]:
-    return {h: _unique_dirs(dirs, errors[h] if h in HARNESS_SESSION_SUBDIRS else None) for h, dirs in stores.items()}
+    return {h: _unique_dirs(dirs, errors[h]) for h, dirs in stores.items()}
 
 
 def detect_exclusion_reason(
@@ -1101,7 +1140,8 @@ def detect_exclusion_reason(
 ) -> str | None:
     if session_id in exclude_ids or file_real in exclude_paths:
         return "excluded_self_or_worker"
-    head = ORCA_PREAMBLE_RE.sub("", (first_user_text or "").lstrip(), count=1)[:EXCLUSION_HEAD_CHARS]
+    delivered = DELIVERY_TAGS_RE.sub("", first_user_text or "")
+    head = ORCA_PREAMBLE_RE.sub("", delivered.lstrip(), count=1)[:EXCLUSION_HEAD_CHARS]
     head_norm = " ".join(head.split())
     unquoted = FENCED_BLOCK_RE.sub("", head)
     unquoted_lower = " ".join(unquoted.split()).lower()
@@ -1169,9 +1209,9 @@ def _truncate_mega_session(lines: list[str], max_chars: int) -> str:
 
 def distill_events(
     events: list[tuple[str, str, bool]], pre_window: int, since_dt: datetime, max_chars: int = 24000
-) -> tuple[str, int, str]:
+) -> tuple[str, int]:
     if not events:
-        return (f"[omitted {pre_window} pre-window steps before {iso_utc(since_dt)}]" if pre_window else ""), 0, ""
+        return (f"[omitted {pre_window} pre-window steps before {iso_utc(since_dt)}]" if pre_window else ""), 0
 
     n = len(events)
     keep = [False] * n
@@ -1195,7 +1235,6 @@ def distill_events(
             keep[i] = True
     if last_asst >= 0:
         keep[last_asst] = True
-    last_preview = clip(SIG_PREFIX_RE.sub("", events[last_asst][1]), 140) if last_asst >= 0 else ""
 
     clean_wakes = sum(1 for i, (k, _, _) in enumerate(events) if k == "wake" and not keep[i])
     kept = [ln for i, (_, ln, _) in enumerate(events) if keep[i]]
@@ -1228,8 +1267,8 @@ def distill_events(
     final = notes + deduped
     text = "\n".join(final)
     if len(text) <= max_chars:
-        return text, friction_hits, last_preview
-    return _truncate_mega_session(final, max_chars), friction_hits, last_preview
+        return text, friction_hits
+    return _truncate_mega_session(final, max_chars), friction_hits
 
 
 def _lookup_agy_full_steps(full_path: Path, wanted: set[int]) -> dict[int, dict[str, Any]]:
@@ -1287,7 +1326,7 @@ class _WindowedExtractState:
     __slots__ = (
         "pre_win", "in_win", "error_count", "user_steps", "assistant_steps",
         "total_lines", "parsed_records", "malformed_lines",
-        "timed_total", "timed_in_win", "untimed_steps", "events", "error_sigs", "tool_counts", "pending",
+        "timed_total", "timed_in_win", "untimed_steps", "events", "error_sigs", "tool_counts", "pending", "closing",
     )
 
     def __init__(self) -> None:
@@ -1298,6 +1337,7 @@ class _WindowedExtractState:
         self.error_sigs: Counter[str] = Counter()
         self.tool_counts: Counter[str] = Counter()
         self.pending: list[str] = []
+        self.closing = ""
 
     def iter_records(self, transcript_path: Path) -> Iterator[dict[str, Any]]:
         with transcript_path.open("r", encoding="utf-8", errors="replace") as fh:
@@ -1350,6 +1390,7 @@ class _WindowedExtractState:
         if txt:
             self.flush_tools()
             self.assistant_steps += 1
+            self.closing = txt
             clipped, is_fric = _clip_assistant(txt)
             self.events.append(("assistant", f"{prefix} {clipped}", is_fric))
 
@@ -1370,13 +1411,14 @@ class _WindowedExtractState:
             self.user_steps = 0
             self.assistant_steps = 0
             self.events = []
+            self.closing = ""
             self.error_sigs.clear()
             self.tool_counts.clear()
             return True
         return False
 
     def build_result(self, since_dt: datetime, extras: dict[str, Any]) -> dict[str, Any]:
-        skel, friction_hits, last_asst = distill_events(self.events, self.pre_win, since_dt)
+        skel, friction_hits = distill_events(self.events, self.pre_win, since_dt)
         time_cov = (
             "event_timestamps"
             if self.timed_in_win > 0
@@ -1391,7 +1433,7 @@ class _WindowedExtractState:
         )
         return {
             **extras,
-            "last_assistant_preview": last_asst,
+            "closing_preview": clip_middle(self.closing, CLOSING_HEAD_CLIP, CLOSING_TAIL_CLIP),
             "total_lines": self.total_lines,
             "parsed_records": self.parsed_records,
             "malformed_lines": self.malformed_lines,
@@ -2261,6 +2303,15 @@ def _iter_jsonl_entries(
         for entry in entries:
             try:
                 est = entry.stat(follow_symlinks=True)
+            except PermissionError as exc:
+                # A link's target can be off limits on its own. For anything else, cur lists its names
+                # but cannot be entered, which blocks every entry in it.
+                is_link = entry.is_symlink()
+                if errors is not None:
+                    errors.append((entry.path if is_link else str(cur), exc))
+                if is_link:
+                    continue
+                break
             except OSError:
                 continue
             if stat.S_ISDIR(est.st_mode):
@@ -2333,6 +2384,28 @@ def _format_entry_meta(entry: dict[str, Any]) -> list[str]:
     return meta
 
 
+def _request_preview(entry: dict[str, Any]) -> str:
+    return clip(entry.get("first_user_preview") or "-", REQUEST_CLIP)
+
+
+def _clean_table_rows(sess: dict[str, Any]) -> list[str]:
+    """Table rows for an error-free session and each of its children."""
+
+    def row(entry: dict[str, Any], label: str, kids: int) -> str:
+        cells = (
+            f"{label}`{entry['session_id']}`",
+            entry["harness"],
+            str(kids),
+            str(entry["in_window_steps"]),
+            f"`{clip(shorten_path_tokens(entry.get('cwd') or 'unknown'), 42)}`",
+            _request_preview(entry),
+            entry.get("closing_preview") or "-",
+        )
+        return "| " + " | ".join(c.replace("|", "/") for c in cells) + " |"
+
+    return [row(sess, "", sess["child_count"]), *(row(k, "child ", 0) for k in sess.get("children", []))]
+
+
 def render_session_block(sess: dict[str, Any]) -> str:
     cwd_s = shorten_path_tokens(sess.get("cwd") or "unknown")
     br = f" ({sess['branch']})" if sess.get("branch") else ""
@@ -2362,19 +2435,13 @@ def render_session_block(sess: dict[str, Any]) -> str:
             cp.append(_code_fence_block(child["skeleton_text"]))
         parts.append("\n".join(cp))
     if clean_kids:
-        if len(clean_kids) <= 3:
-            parts.append(
-                "\n".join(
-                    f"- Clean child `{k['session_id'][:12]}` ({k['in_window_steps']}ev, 0err): "
-                    f"{clip(k.get('first_user_preview') or k.get('last_assistant_preview') or '-', 90)}"
-                    for k in clean_kids
-                )
+        parts.append(
+            "\n".join(
+                f"- Clean child `{k['session_id']}` ({k['in_window_steps']}ev, 0err): "
+                f"{_request_preview(k)} | closing: {k.get('closing_preview') or '-'}"
+                for k in clean_kids
             )
-        else:
-            ids = ", ".join(k["session_id"][:8] for k in clean_kids[:8]) + (
-                f", +{len(clean_kids) - 8}" if len(clean_kids) > 8 else ""
-            )
-            parts.append(f"- Clean children: {len(clean_kids)} ({sum(k['in_window_steps'] for k in clean_kids)} events, 0 errors; IDs: {ids})")
+        )
     return "\n\n".join(parts)
 
 
@@ -2444,14 +2511,9 @@ def write_batch_bundles(
                 c_rows = [
                     f"## Clean Zero-Signal Sessions ({len(inc_clean)} parents, 0 errors)",
                     "",
-                    "| Session ID | Harness | Kids | Events | Repo/CWD | Request / Outcome |",
-                    "|---|---|---:|---:|---|---|",
-                    *[
-                        f"| `{s['session_id']}` | {s['harness']} | {s['child_count']} | {s['in_window_steps']} | "
-                        f"`{clip(shorten_path_tokens(s.get('cwd') or 'unknown'), 42).replace('|', '/')}` | "
-                        f"{clip(s.get('first_user_preview') or s.get('last_assistant_preview') or '-', 90).replace('|', '/')} |"
-                        for s in sorted(inc_clean, key=lambda x: x["session_id"])
-                    ],
+                    "| Session ID | Harness | Kids | Events | Repo/CWD | Request | Closing message |",
+                    "|---|---|---:|---:|---|---|---|",
+                    *[ln for s in sorted(inc_clean, key=lambda x: x["session_id"]) for ln in _clean_table_rows(s)],
                 ]
                 body.append("\n".join(c_rows))
             full_text = "\n".join(hdr) + "\n" + "\n\n---\n\n".join(body) + "\n"
@@ -2572,11 +2634,12 @@ def _resolve_stores(
     store_specs: list[str] | None,
     account_homes: Iterable[tuple[str, Path]],
     discovery_errors: defaultdict[str, dict[str, OSError]],
+    session_subdirs: SessionSubdirs = HARNESS_SESSION_SUBDIRS,
 ) -> tuple[dict[str, list[Path]] | None, str | None]:
-    stores = default_harness_stores(home, discovery_errors)
+    stores = default_harness_stores(home, discovery_errors, session_subdirs)
     for h, root in account_homes:
         if _is_account_root(root, home):
-            stores[h] += _expand_account_root(h, root, discovery_errors[h])
+            stores[h] += _expand_account_root(h, root, discovery_errors[h], session_subdirs)
     for spec in store_specs or []:
         if "=" not in spec:
             return None, f"invalid --store spec (expected harness=dir): {spec}"
@@ -2587,10 +2650,14 @@ def _resolve_stores(
             return None, f"invalid or missing --store directory: {spec}"
         resolved = p.resolve()
         dirs = [resolved]
-        subdirs = HARNESS_SESSION_SUBDIRS.get(h_key, ())
-        if subdirs and not any(q.parts[-len(rel):] == rel for rel in subdirs for q in (p, resolved)):
+        subdirs = session_subdirs.get(h_key, ())
+        named = next((q for rel in subdirs for q in (p, resolved) if q.parts[-len(rel):] == rel), None)
+        if named:
+            # The spec names one session folder. Others the harness keeps beside it count too.
+            dirs += [named.with_name(rel[-1]) for rel in subdirs]
+        elif subdirs:
             probe_errors: dict[str, OSError] = {}
-            found = _expand_account_root(h_key, resolved, probe_errors)
+            found = _expand_account_root(h_key, resolved, probe_errors, session_subdirs)
             discovery_errors[h_key].update(probe_errors)
             if found or probe_errors:
                 dirs = found
@@ -2668,11 +2735,12 @@ def _read_agy_summaries(con: sqlite3.Connection) -> dict[str, dict[str, Any]]:
     return {r["conversation_id"]: r for r in rows if isinstance(r.get("conversation_id"), str) and r["conversation_id"]}
 
 
-def _collect_antigravity_sessions(state: _PrepareState, agy_stores: list[Path]) -> None:
-    if not agy_stores:
-        state.harness_status["antigravity"] = _build_harness_status(0, 0, 0)
-        return
-    agy_found = agy_errors = 0
+def _collect_antigravity_sessions(
+    state: _PrepareState, agy_stores: list[Path], discovery_errors: dict[str, OSError]
+) -> None:
+    for path, err in discovery_errors.items():
+        state.present_unread.append({"path": path, "harness": "antigravity", "reason": f"read_error: {err}"})
+    agy_found, agy_errors = 0, len(discovery_errors)
     for st in agy_stores:
         rows_meta: dict[str, dict[str, Any]] = {}
         db = st / "conversation_summaries.db"
@@ -3037,7 +3105,7 @@ def _run_prepare(
         inherited,
     )
 
-    _collect_antigravity_sessions(state, stores.get("antigravity", []))
+    _collect_antigravity_sessions(state, stores.get("antigravity", []), discovery_errors["antigravity"])
     skipped_generic = _collect_generic_sessions(state, stores, discovery_errors)
     _collect_inherited_sessions(state)
     _prune_antigravity_stubs(state)
@@ -3135,6 +3203,413 @@ def _run_prepare(
     return 0
 
 
+class _Transcript(NamedTuple):
+    harness: str
+    session_id: str
+    path: Path
+    activity_ts: float
+    parent_id: str | None = None
+
+
+class _CardEvidence(NamedTuple):
+    """What one transcript row shows about a card: its answer was `read`, it was still `open`, or it is `unclear`."""
+
+    at: datetime
+    order: int
+    state: str
+    via: str
+    transcript: _Transcript
+
+
+def _card_created_at(card_id: str) -> datetime | None:
+    """Creation time from a version 7 UUID, whose first 48 bits are milliseconds since 1970. None for other versions."""
+    return parse_timestamp(int(card_id.replace("-", "")[:12], 16) / 1000) if card_id[14] == "7" else None
+
+
+def _agy_transcripts(store: Path, errors: list[tuple[str, OSError | sqlite3.Error]]) -> Iterator[_Transcript]:
+    """Each conversation's fullest transcript. The compact one can cut a long tool result short."""
+    summaries: dict[str, dict[str, Any]] = {}
+    db = store / "conversation_summaries.db"
+    try:
+        if db.is_file():
+            summaries = _with_sqlite_ro(db, _read_agy_summaries)
+    except (sqlite3.Error, OSError) as exc:
+        errors.append((str(db), exc))
+    list_errors: dict[str, OSError] = {}
+    for cid in _list_dir(store / "brain", list_errors):
+        logs = store / "brain" / cid / ".system_generated" / "logs"
+        for path in (logs / "transcript_full.jsonl", logs / "transcript.jsonl"):
+            try:
+                st = path.stat()
+            except (FileNotFoundError, NotADirectoryError):
+                continue
+            except OSError as exc:
+                errors.append((str(path), exc))
+                break
+            yield _Transcript("antigravity", cid, path, st.st_mtime, summaries.get(cid, {}).get("parent_conversation_id"))
+            break
+    errors.extend(list_errors.items())
+
+
+def _all_transcripts(
+    stores: dict[str, list[Path]], errors: list[tuple[str, OSError | sqlite3.Error]]
+) -> Iterator[_Transcript]:
+    seen: set[str] = set()
+    for harness, dirs in stores.items():
+        if harness == "antigravity":
+            for store in dirs:
+                yield from _agy_transcripts(store, errors)
+            continue
+        walk_errors: list[tuple[str, OSError]] = []
+        for root in dirs:
+            for path, real, st in _iter_jsonl_entries(root, walk_errors):
+                if real in seen or (harness == "grok" and path.stem in GROK_NON_SESSION_STEMS):
+                    continue
+                seen.add(real)
+                active = _load_grok_summary_meta(path)[3]
+                yield _Transcript(harness, _file_session_id(path), path, max(st.st_mtime, active.timestamp() if active else 0))
+        errors.extend(walk_errors)
+
+
+def _tool_text(content: Any) -> str:
+    if isinstance(content, dict):
+        content = content.get("content")
+    if isinstance(content, list):
+        return "\n".join(str(b["text"]) for b in content if isinstance(b, dict) and isinstance(b.get("text"), str))
+    return content if isinstance(content, str) else ""
+
+
+def _message_blocks(obj: dict[str, Any], msg: dict[str, Any]) -> list[Any]:
+    """Content blocks of a real message row. Claude also saves undated copies of messages under other row types."""
+    blocks = msg.get("content")
+    return blocks if isinstance(blocks, list) and obj.get("type") in ("user", "assistant", "message", None) else []
+
+
+def _iter_tool_calls(obj: dict[str, Any], msg: dict[str, Any], payload: dict[str, Any]) -> Iterator[tuple[Any, Any, Any]]:
+    """(call ID, tool name, arguments) for each tool call in a row of any supported harness.
+
+    Antigravity's calls have no ID, but their results take the step numbers that follow the call's, in order.
+    """
+    for blk in _message_blocks(obj, msg):
+        if isinstance(blk, dict) and blk.get("type") in ("tool_use", "toolCall"):
+            yield blk.get("id"), blk.get("name"), blk.get("input") or blk.get("arguments")
+    calls = obj.get("tool_calls")
+    step = obj.get("step_index")
+    for pos, call in enumerate(calls if isinstance(calls, list) else [], start=1):
+        if isinstance(call, dict):
+            call_id = step + pos if isinstance(step, int) else call.get("id")
+            yield call_id, call.get("name"), call.get("args") or call.get("arguments")
+    if payload.get("type") == "function_call":
+        yield payload.get("call_id"), payload.get("name"), payload.get("arguments")
+    item = _as_dict(payload.get("item"))
+    if payload.get("type") == "item_completed" and item.get("type") == "McpToolCall":
+        yield item.get("id"), item.get("tool"), item.get("arguments")
+
+
+def _iter_tool_results(obj: dict[str, Any], msg: dict[str, Any], payload: dict[str, Any]) -> Iterator[tuple[Any, str]]:
+    """(call ID, text) for each tool result in a row, with the IDs that _iter_tool_calls gives."""
+    if msg.get("role") == "toolResult":
+        yield msg.get("toolCallId"), _tool_text(msg.get("content"))
+    for blk in _message_blocks(obj, msg):
+        if isinstance(blk, dict) and blk.get("type") == "tool_result":
+            yield blk.get("tool_use_id"), _tool_text(blk.get("content"))
+    if obj.get("type") == "tool_result":
+        yield obj.get("tool_call_id"), _tool_text(obj.get("content"))
+    if payload.get("type") == "function_call_output":
+        yield payload.get("call_id"), _tool_text(payload.get("output"))
+    item = _as_dict(payload.get("item"))
+    if payload.get("type") == "item_completed" and item.get("type") == "McpToolCall":
+        yield item.get("id"), _tool_text(item.get("result"))
+    if "step_index" in obj and obj.get("type") not in ("USER_INPUT", "PLANNER_RESPONSE", "SYSTEM_MESSAGE"):
+        yield obj["step_index"], _tool_text(obj.get("content"))
+
+
+def _json_dict(value: Any) -> dict[str, Any]:
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except json.JSONDecodeError:
+            return {}
+    return _as_dict(value)
+
+
+def _loop_answer_arguments(name: Any, arguments: Any) -> dict[str, Any] | None:
+    """Arguments of a loop.answer call, made directly or through a wrapper tool. None for any other call."""
+    args = _json_dict(arguments)
+    if isinstance(name, str) and LOOP_ANSWER_TOOL_RE.fullmatch(name):
+        return args
+    if any(isinstance(v := args.get(k), str) and LOOP_ANSWER_TOOL_RE.fullmatch(v) for k in WRAPPED_TOOL_NAME_KEYS):
+        return next((inner for k in WRAPPED_ARGUMENT_KEYS if (inner := _json_dict(args.get(k)))), {})
+    return None
+
+
+def _loop_items(text: str) -> list[Any] | None:
+    """Rows of a loop.answer result, or None when the text holds no complete one."""
+    start = LOOP_ITEMS_RE.search(text)
+    try:
+        items = json.JSONDecoder().raw_decode(text, start.start())[0]["items"] if start else None
+    except json.JSONDecodeError:
+        return None
+    return items if isinstance(items, list) else None
+
+
+def _saved_results_dirs(transcript: _Transcript) -> list[str]:
+    """Real folders where the harness saves this session's large tool results."""
+    path = Path(os.path.realpath(transcript.path))
+    if transcript.harness == "antigravity":
+        return [str(path.parent.parent / "steps")]
+    if transcript.harness == "claude":  # a subagent's results are saved with its parent session's
+        sessions = [path.with_suffix(""), *(p.parent for p in path.parents if p.name == "subagents")]
+        return [str(session / "tool-results") for session in sessions]
+    return []
+
+
+def _read_saved_result(target: str, allowed_dirs: Sequence[str]) -> str | None:
+    """Text of a saved tool result, or None when it is gone, too large, or not a plain file in an allowed folder.
+
+    The path comes from transcript text, so it is only a claim about where the result is.
+    """
+    target = target.rstrip(" .")
+    named = file_uri_to_path(target) if target.startswith("file://") else target
+    for candidate in dict.fromkeys((named, SAVED_RESULT_SIZE_RE.sub("", named))):
+        try:
+            folder = os.path.realpath(os.path.dirname(candidate))
+            if not any(folder == d or folder.startswith(d + os.sep) for d in allowed_dirs):
+                continue
+            path = Path(folder, os.path.basename(candidate))
+            before = path.lstat()
+            if not stat.S_ISREG(before.st_mode):  # a link, or a pipe that would hang the open
+                continue
+            with path.open("rb") as fh:
+                if not os.path.samestat(before, os.fstat(fh.fileno())):  # swapped since the check
+                    continue
+                data = fh.read(MAX_SAVED_RESULT_BYTES + 1)
+        except (OSError, ValueError):
+            continue
+        return data.decode("utf-8", errors="replace") if len(data) <= MAX_SAVED_RESULT_BYTES else None
+    return None
+
+
+def _answer_result_states(
+    text: str, wanted: set[str], could_return: set[str], saved_dirs: Sequence[str]
+) -> Iterator[tuple[str, str]]:
+    """(card ID, state) for each wanted card in one loop.answer result, given the wanted cards its call could return."""
+    start = LOOP_ITEMS_RE.search(text)
+    # Only a notice ahead of the rows is the harness's own. Any later one is part of a card.
+    saved = SAVED_RESULT_RE.search(text[: start.start()] if start else text)
+    items = _loop_items((_read_saved_result(saved.group(1), saved_dirs) or "") if saved else text)
+    if items is None:
+        # The answer may be in the part that is missing. Any other text is an error, which returned no answer.
+        if saved or start:
+            yield from ((cid, "unclear") for cid in sorted(could_return))
+        return
+    for row in items:
+        card = _as_dict(_as_dict(row).get("item")) or _as_dict(row)
+        cid = str(card.get("id")).lower()
+        if cid in wanted:
+            if card.get("state") == "answered" and card.get("answer"):
+                yield cid, "read"
+            elif card.get("state") == "open":
+                yield cid, "open"
+
+
+def _woken_for(text: str, wanted: set[str]) -> set[str]:
+    if not text.startswith(LOOP_WAKE_PREFIX):
+        return set()
+    listener = LOOP_WAKE_LISTENER_RE.match(text, len(LOOP_WAKE_PREFIX))
+    ids = [listener.group(1)] if listener else LOOP_WAKE_ANSWERED_RE.findall(text)
+    return {c.lower() for c in ids} & wanted
+
+
+def _unclear(at: datetime | None, cards: set[str]) -> Iterator[tuple[str, str, str, datetime | None]]:
+    """Evidence from a loop.answer call whose result was never recorded: it may have returned any of these cards."""
+    return ((cid, "unclear", "loop.answer", at) for cid in sorted(cards))
+
+
+def _scan_card_evidence(transcript: _Transcript, wanted: set[str]) -> Iterator[tuple[str, str, str, datetime | None]]:
+    """(card ID, state, how it arrived, time or None) for each row of a transcript that bears on a wanted card."""
+    # loop.answer calls with no result yet: when each was made, and the cards it could return
+    awaiting: dict[str | int, tuple[datetime | None, set[str]]] = {}
+    saved_dirs = _saved_results_dirs(transcript)
+    with transcript.path.open("rb") as fh:
+        for raw in fh:
+            # Parsing every row is too slow, so skip those that hold no marker and no awaited call's ID.
+            if not any(m in raw for m in LOOP_ROW_MARKERS) and not any(
+                isinstance(c, int) or c.encode() in raw for c in awaiting
+            ):
+                continue
+            try:
+                obj = json.loads(raw)
+            except ValueError:
+                continue
+            if not isinstance(obj, dict):
+                continue
+            msg, payload = _as_dict(obj.get("message")), _as_dict(obj.get("payload"))
+            at = parse_timestamp(obj.get("timestamp") or obj.get("created_at") or obj.get("time"))
+            if transcript.harness == "antigravity":
+                user_texts = [_extract_agy_user_body(obj) or ""] if obj.get("type") == "USER_INPUT" else []
+                if isinstance(step := obj.get("step_index"), int):
+                    # Steps only count up, so an earlier step's result is never coming.
+                    for call_id in [c for c in awaiting if isinstance(c, int) and c < step]:
+                        yield from _unclear(*awaiting.pop(call_id))
+            else:
+                user_texts = [_clean_generic_user_text(t) for t in _iter_generic_user_preview_texts(obj, obj.get("type"), msg, payload)]
+            for text in user_texts:
+                for cid in _woken_for(text, wanted):
+                    yield cid, "read", "wake", at
+            for call_id, name, arguments in _iter_tool_calls(obj, msg, payload):
+                params = _loop_answer_arguments(name, arguments)
+                if params is None:
+                    continue
+                if params.get("id"):
+                    could_return = {str(params["id"]).lower()} & wanted
+                else:
+                    # Without an ID the call returns any of the caller's outcomes so far.
+                    latest = at + LOOP_WAIT_ALLOWANCE if at else None
+                    could_return = {c for c in wanted if latest is None or (_card_created_at(c) or latest) <= latest}
+                if isinstance(call_id, (str, int)):
+                    awaiting[call_id] = (at, could_return)
+                else:  # Cursor gives calls no ID, and never records their results
+                    yield from _unclear(at, could_return)
+            for call_id, text in _iter_tool_results(obj, msg, payload):
+                if call_id in awaiting:
+                    for cid, card_state in _answer_result_states(text, wanted, awaiting.pop(call_id)[1], saved_dirs):
+                        yield cid, card_state, "loop.answer", at
+    for call_id in awaiting:
+        yield from _unclear(*awaiting[call_id])
+
+
+def _belongs_to_audit(transcript: _Transcript, transcripts: Sequence[_Transcript], exclude_ids: set[str]) -> bool:
+    """True when the session or any session above it is this audit, an earlier one, or excluded by ID."""
+    seen: set[Path] = set()
+    cur: _Transcript | None = transcript
+    while cur is not None and cur.path not in seen:
+        seen.add(cur.path)
+        parent = cur.parent_id
+        sid = cur.session_id
+        if cur.harness == "antigravity":
+            _, _, head = _probe_antigravity_header(cur.path)
+            store = cur.path.parents[4]
+            if not parent and store.parent.name == "agy-sessions":
+                # Each of these stores holds one session tree, rooted at its earliest conversation.
+                tree = [t for t in transcripts if t.harness == "antigravity" and t.path.parents[4] == store]
+                parent = min((_probe_antigravity_header(t.path)[1] or "9999", t.session_id) for t in tree)[1]
+        else:
+            canonical_id, meta_parent, head = _probe_generic_header(cur.path)
+            sid = canonical_id or sid
+            parent = _resolve_generic_parent_id(cur.harness, cur.path, meta_parent)
+        if {cur.session_id, parent} & exclude_ids or detect_exclusion_reason(sid, head, exclude_ids, set(), ""):
+            return True
+        cur = next(
+            (t for t in transcripts if t.harness == transcript.harness and parent and (t.session_id == parent or parent in UUID_RE.findall(t.session_id))),
+            None,
+        )
+    return False
+
+
+def cmd_check_card_reads(args: argparse.Namespace) -> int:
+    requested = list(dict.fromkeys(c.strip().lower() for c in args.card_ids.split(",") if c.strip()))
+    if not requested or not all(UUID_RE.fullmatch(c) for c in requested):
+        return _fail_json("--card-ids must be a comma-separated list of Loop card IDs")
+    since_dt = parse_timestamp(args.since)
+    if args.since and since_dt is None:
+        return _fail_json(f"invalid --since timestamp: {args.since}")
+    created = {c: _card_created_at(c) for c in requested}
+    too_old = [c for c in requested if since_dt and (made := created[c]) and made < since_dt]
+    cards = [c for c in requested if c not in too_old]
+    try:
+        reads, latest, reasons, searched = _find_card_reads(args, set(cards), [created[c] for c in cards])
+    except (OSError, ValueError) as exc:
+        return _fail_json(str(exc))
+    rows = [
+        {
+            "id": c,
+            "answer_read": c in reads,
+            "read_by": reads.get(c),
+            # Hosts compare these, since one host can see a card reopened after another read its answer.
+            **{f"latest_{state}_at": iso_utc_ms(at) if (at := latest.get((c, state))) else None for state in ("read", "open")},
+        }
+        for c in cards
+    ]
+    shown = reasons[:MAX_INCOMPLETE_REASONS]
+    if len(reasons) > len(shown):
+        shown.append(f"{len(reasons) - len(shown)} more")
+    print(
+        json.dumps(
+            {
+                "complete": not reasons,
+                "incomplete_reasons": shown,
+                "transcripts_searched": searched,
+                "cards": rows,
+                "created_before_since": too_old,
+            },
+            separators=(",", ":"),
+        )
+    )
+    return 0
+
+
+def _find_card_reads(
+    args: argparse.Namespace, wanted: set[str], created: Sequence[datetime | None]
+) -> tuple[dict[str, dict[str, str]], dict[tuple[str, str], datetime], list[str], int]:
+    """Who read each card's answer, when each (card, state) was last seen, why the search was incomplete, and how
+    many transcripts it covered."""
+    if not wanted:
+        return {}, {}, [], 0
+    home = Path(args.home_dir).expanduser().resolve() if args.home_dir else Path.home()
+    known = [c for c in created if c is not None]
+    # A transcript last written before the oldest card existed cannot hold an answer to any of them.
+    floor = min(known).timestamp() if len(known) == len(created) else 0.0
+    journal = _load_orca_journal(_orca_data_dirs(home), utc_now(), utc_now())
+    reasons = [f"Orca session journal: {e}" for e in journal.errors]
+    discovery_errors: defaultdict[str, dict[str, OSError]] = defaultdict(dict)
+    stores, store_err = _resolve_stores(home, args.store, journal.account_homes(), discovery_errors, CARD_SEARCH_SUBDIRS)
+    if stores is None:
+        raise ValueError(store_err)
+    errors: list[tuple[str, OSError | sqlite3.Error]] = [e for by_path in discovery_errors.values() for e in by_path.items()]
+    transcripts = list(_all_transcripts(stores, errors))
+
+    exclude_ids = set(args.exclude_session or [])
+    evidence: dict[str, list[_CardEvidence]] = defaultdict(list)
+    searched = order = 0
+    for transcript in transcripts:
+        if transcript.activity_ts < floor:
+            continue
+        searched += 1
+        undated = datetime.fromtimestamp(transcript.activity_ts, timezone.utc)
+        try:
+            found = list(_scan_card_evidence(transcript, wanted))
+            if found and _belongs_to_audit(transcript, transcripts, exclude_ids):
+                continue
+        except OSError as exc:
+            errors.append((str(transcript.path), exc))
+            continue
+        for cid, card_state, via, at in found:
+            order += 1
+            evidence[cid].append(_CardEvidence(at or undated, order, card_state, via, transcript))
+
+    reads: dict[str, dict[str, str]] = {}
+    latest: dict[tuple[str, str], datetime] = {}
+    unclear: dict[Path, list[str]] = defaultdict(list)
+    for cid, rows in evidence.items():
+        # The latest row decides: a card seen open after it was read was reopened, which retracts that answer.
+        last: _CardEvidence | None = None
+        for row in sorted(rows, key=lambda r: (r.at, r.order)):
+            latest[cid, row.state] = row.at
+            if row.state != "unclear" or last is None or last.state != "read":
+                last = row
+        if last is not None and last.state == "read":
+            t = last.transcript
+            reads[cid] = {"session_id": t.session_id, "harness": t.harness, "via": last.via, "at_utc": iso_utc(last.at)}
+        elif last is not None and last.state == "unclear":
+            unclear[last.transcript.path].append(cid)
+    for path, cids in unclear.items():
+        named = f"card {cids[0]}" if len(cids) == 1 else f"{len(cids)} cards"
+        reasons.append(f"{named}: {path} records a loop.answer call without its full result")
+    reasons += [f"{path}: {exc}" for path, exc in dict(errors).items()]
+    return reads, latest, reasons, searched
+
+
 def build_parser() -> argparse.ArgumentParser:
     doc_first = (__doc__ or "Sessions audit preparation helper.").splitlines()[0]
     parser = argparse.ArgumentParser(description=doc_first)
@@ -3172,6 +3647,14 @@ def build_parser() -> argparse.ArgumentParser:
     p_prep.add_argument("--chunk-bytes", type=int, default=38000)
     p_prep.add_argument("--chunk-lines", type=int, default=650)
     p_prep.set_defaults(func=cmd_prepare)
+
+    p_cards = sub.add_parser("check-card-reads", help="Report which Loop cards had their answer read on this host")
+    p_cards.add_argument("--card-ids", required=True, help="comma-separated Loop card IDs")
+    p_cards.add_argument("--since", default=None, help="name, but do not check, cards created before this UTC time")
+    p_cards.add_argument("--home-dir", default=None)
+    p_cards.add_argument("--store", action="append")
+    p_cards.add_argument("--exclude-session", action="append")
+    p_cards.set_defaults(func=cmd_check_card_reads)
     return parser
 
 

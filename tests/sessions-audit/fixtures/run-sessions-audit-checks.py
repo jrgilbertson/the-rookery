@@ -3474,6 +3474,155 @@ def test_card_read_check_reports_what_it_could_not_search() -> None:
                 os.chmod(blocked, restore)
 
 
+def _reads_and_completeness(home: Path, *cards: str) -> tuple[dict[str, bool], bool]:
+    read, res = _check_cards(home, cards)
+    return read, res["complete"]
+
+
+def test_inbox_calls_without_a_full_result_leave_cards_unchecked() -> None:
+    card, other, later = _card(1), _card(2), _card(3, datetime(2026, 12, 14, 12, tzinfo=timezone.utc))
+    saved = "Output too large (90 KB). Full output saved to: /work/output.txt"
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        for name, tool_input, result, complete in (
+            ("saved", {"wait_seconds": 20}, saved, False),
+            ("cut", {"wait_seconds": 20}, f'{{"items":[{{"id":"{other}",', False),
+            # A session ID in the key, or a card ID in the cursor, does not make the call about one card.
+            ("keyed", {"question_key": f"audit:x/{_card(8)}", "cursor": f"12:{other}"}, saved, False),
+            # A call for one card says nothing about the rest.
+            ("one-card", {"id": other}, saved, True),
+            ("answered-in-full", {"wait_seconds": 20}, _items(), True),
+        ):
+            home = root / name
+            _claude_calls(home / ".claude" / "projects", "s1", "Ask", (CLAUDE_ANSWER, tool_input, result))
+            assert _reads_and_completeness(home, card) == ({card: False}, complete), name
+        # No call made before a card existed could have returned its answer.
+        assert _reads_and_completeness(root / "saved", later) == ({later: False}, True)
+
+        # A saved result still on disk is read from there. One call that hides many cards is one reason.
+        output = root / "output file.txt"
+        for name, uri in (("saved-path", str(root / "output.txt") + "."), ("saved-uri", output.as_uri())):
+            home = root / name
+            (root / "output.txt" if name == "saved-path" else output).write_text(_items(_answered(card)), encoding="utf-8")
+            _claude_calls(home / ".claude" / "projects", "s1", "Ask", (CLAUDE_ANSWER, {"wait_seconds": 20}, f"The output was large and was saved to: {uri}\nRead it."))
+            assert _reads_and_completeness(home, card, other) == ({card: True, other: False}, True), name
+        output.write_text("cut short", encoding="utf-8")
+        _, res = _check_cards(root / "saved-uri", [_card(n) for n in range(1, 40)])
+        assert (res["complete"], len(res["incomplete_reasons"])) == (False, 1), res
+        assert "39 cards" in res["incomplete_reasons"][0], res
+
+        cursor = root / "cursor"
+        _write_jsonl(
+            cursor / ".cursor" / "projects" / "work" / "cursor-1.jsonl",
+            [{"role": "assistant", "message": {"content": [{"type": "tool_use", "name": "CallMcpTool", "input": {"server": "impeccable", "toolName": "loop_answer", "arguments": {"wait_seconds": 20}}}]}}],
+        )
+        assert _reads_and_completeness(cursor, card) == ({card: False}, False)
+
+        # A dated wake for another card does not hide the Cursor call whose result is missing.
+        mixed = root / "mixed"
+        _write_jsonl(
+            mixed / ".cursor" / "projects" / "work" / "cursor-1.jsonl",
+            [
+                {"role": "assistant", "message": {"content": [{"type": "tool_use", "name": "CallMcpTool", "input": {"toolName": "loop_answer", "arguments": {"id": card}}}]}},
+                {"role": "user", "timestamp": "2026-12-14T09:00:00Z", "content": f"Impeccable Loop: card {other} was answered or got a reply. Read it with loop.answer and continue."},
+            ],
+        )
+        assert _reads_and_completeness(mixed, card, other) == ({card: False, other: True}, False)
+
+
+def test_only_loop_answer_calls_supply_answers() -> None:
+    card = _card(1)
+    answer = _items(_answered(card))
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        for i, (tool, tool_input) in enumerate((
+            ("Bash", {"command": "cat logs/loop.answer"}),
+            ("Bash", {"command": "rg mcp__impeccable__loop_answer"}),
+            ("Read", {"file_path": "/work/docs/loop_answer"}),
+            ("Grep", {"pattern": "mcp__impeccable__loop_answer"}),
+            ("loop_answer notes", {}),
+        )):
+            for result in (answer, "Full output saved to: /work/output.txt"):
+                home = root / f"tool-{i}-{len(result)}"
+                _claude_calls(home / ".claude" / "projects", "s1", "Ask", (tool, tool_input, result))
+                assert _reads_and_completeness(home, card) == ({card: False}, True), (tool, tool_input, result)
+
+        # Antigravity runs tools in parallel; each result belongs to the call at its position.
+        loop_call = {"name": "call_mcp_tool", "args": {"ToolName": "loop_answer", "Arguments": {"id": card}}}
+        shell_call = {"name": "run_command", "args": {"CommandLine": "cat notes"}}
+        still_open = _items({"id": card, "state": "open"})
+        for name, calls, results, expected in (
+            ("shell-quotes", [loop_call, shell_call], [still_open, answer], (False, True)),
+            ("shell-saved", [shell_call, loop_call], ["The output was large and was saved to: file:///work/o.txt", still_open], (False, True)),
+            ("answer-second", [shell_call, loop_call], ["ok", answer], (True, True)),
+        ):
+            rows: list[dict[str, Any]] = [{"step_index": 1, "type": "PLANNER_RESPONSE", "created_at": "2026-12-14T09:01:00Z", "tool_calls": calls}]
+            rows += [{"step_index": 2 + n, "type": "GENERIC", "created_at": f"2026-12-14T09:01:0{n + 1}Z", "content": r} for n, r in enumerate(results)]
+            home = root / name
+            _write_jsonl(home / ".gemini" / "antigravity-cli" / "brain" / "a1" / ".system_generated" / "logs" / "transcript.jsonl", rows)
+            read, complete = _reads_and_completeness(home, card)
+            assert (read[card], complete) == expected, name
+
+
+def test_wake_that_does_not_name_the_tool_counts_as_read() -> None:
+    card = _card(1)
+    with tempfile.TemporaryDirectory() as tmp:
+        home = Path(tmp)
+        _claude_calls(home / ".claude" / "projects", "s1", f"Impeccable Loop: your card {card} has an answer.")
+        assert _reads_and_completeness(home, card) == ({card: True}, True)
+
+
+def test_interrupted_call_does_not_parse_the_rest_of_the_transcript() -> None:
+    card = _card(1)
+    module = _load_audit_prep()
+    with tempfile.TemporaryDirectory() as tmp:
+        path = _claude_calls(
+            Path(tmp), "s1", "Ask", (CLAUDE_ANSWER, {"wait_seconds": 25}, None), *[("Bash", {"command": "true"}, "ok")] * 40,
+            (CLAUDE_ANSWER, {"id": card}, _items(_answered(card))),
+        )
+        parsed = 0
+        real_loads = json.loads
+
+        def counting_loads(*args: Any, **kwargs: Any) -> Any:
+            nonlocal parsed
+            parsed += 1
+            return real_loads(*args, **kwargs)
+
+        module.json = type("CountingJson", (), {**vars(json), "loads": staticmethod(counting_loads)})
+        found = list(module._scan_card_evidence(module._Transcript("claude", "s1", path, 0.0), {card}))
+        assert [f[:3] for f in found] == [(card, "read", "loop.answer")], found
+        assert parsed < 10, parsed
+
+
+def test_unreadable_symlink_hides_only_its_own_target() -> None:
+    card = _card(1)
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        locked = root / "locked"
+        (locked / "sub").mkdir(parents=True)
+        # Links into the locked folder: one beside real sessions, one standing in for Codex's archive.
+        beside, archive = root / "beside", root / "archive"
+        for home in (beside, archive):
+            projects = home / ".claude" / "projects"
+            _claude_calls(projects, "zzz-real", "Ask", (CLAUDE_ANSWER, {"id": card}, _items(_answered(card))), ("Bash", {"command": "false"}, "ok"))
+        os.symlink(locked / "sub", beside / ".claude" / "projects" / "aaa-link")
+        (archive / ".codex" / "sessions").mkdir(parents=True)
+        os.symlink(locked / "sub", archive / ".codex" / "archived_sessions")
+        os.chmod(locked, 0o000)
+        try:
+            if os.geteuid() == 0:  # root reads everything
+                return
+            for home, link in ((beside, "aaa-link"), (archive, "archived_sessions")):
+                read, res = _check_cards(home, [card])
+                assert (read, res["complete"]) == ({card: True}, False), (link, res)
+                assert len(res["incomplete_reasons"]) == 1 and "Permission denied" in res["incomplete_reasons"][0], res
+            res, _, inv = _prepare(beside, root / "out")
+            assert res["harness_status"]["claude"] == {"status": "partial", "stores": 1, "found": 1, "errors": 1}, res["harness_status"]
+            assert inv["present_unread"][0]["path"].endswith("aaa-link"), inv["present_unread"]
+        finally:
+            os.chmod(locked, 0o755)
+
+
 def test_launcher_opening_texts_are_excluded() -> None:
     detect = _load_audit_prep().detect_exclusion_reason
     for opening in (
@@ -3537,6 +3686,7 @@ def test_sessions_audit_prompt_launch_and_follow_through_rules() -> None:
     # Another session's card is listed, never opened, and reported only the second time.
     for phrase in (
         "Never open one with `loop.answer`",
+        "created in the past 30 days",
         "audit_prep.py check-card-reads",
         "answered, not yet read",
         "only if the previous full report also listed it",
@@ -3592,6 +3742,11 @@ def main() -> int:
         test_card_answers_received_in_each_harness_count_as_read,
         test_card_reads_ignore_everything_but_a_received_answer,
         test_card_read_check_reports_what_it_could_not_search,
+        test_inbox_calls_without_a_full_result_leave_cards_unchecked,
+        test_only_loop_answer_calls_supply_answers,
+        test_wake_that_does_not_name_the_tool_counts_as_read,
+        test_interrupted_call_does_not_parse_the_rest_of_the_transcript,
+        test_unreadable_symlink_hides_only_its_own_target,
         test_launcher_opening_texts_are_excluded,
         test_sessions_audit_prompt_launch_and_follow_through_rules,
         test_drift_subcommand_removed,

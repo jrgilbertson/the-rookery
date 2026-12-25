@@ -168,10 +168,16 @@ GROK_TRANSCRIPT_STEM = "chat_history"
 GROK_RESULT_EXIT_RE = re.compile(r"\s*(?:exit:|Exit code:|Process exited with code)\s*(-?\d+)")
 GROK_RESULT_ERROR_RE = re.compile(r"\s*(?:Error|ERROR):")
 # The tool's name, alone or behind a server prefix such as `mcp__impeccable__`.
-LOOP_ANSWER_TOOL_RE = re.compile(r"(?:\A|.*[._/])loop[._]answer", re.S)
-LOOP_ANSWER_MARKERS = (b"loop_answer", b"loop.answer")
+LOOP_ANSWER_TOOL_RE = re.compile(r"(?:[\w:./-]*[._:/])?loop[._]answer")
+# Tools that run an MCP tool for the agent take its name and its arguments under one of these keys.
+WRAPPED_TOOL_NAME_KEYS = ("ToolName", "toolName", "tool_name", "tool")
+WRAPPED_ARGUMENT_KEYS = ("Arguments", "arguments", "tool_input", "args")
 LOOP_ITEMS_RE = re.compile(r'\{\s*"items"\s*:')
+# How harnesses point to a tool result too large to keep in the transcript.
+SAVED_RESULT_RE = re.compile(r"\bsaved to:?\s+((?:file://)?/[^\n<>\"]+)")
 LOOP_WAKE_PREFIX = "Impeccable Loop: "
+# Every row that calls loop.answer or carries a wake contains one of these.
+LOOP_ROW_MARKERS = (b"loop_answer", b"loop.answer", LOOP_WAKE_PREFIX.encode())
 LOOP_WAKE_ANSWERED_RE = re.compile(rf"\bis answered \(id ({UUID_RE.pattern})\)", re.I)
 # The Linux listener sends one text for answers and thread replies alike.
 LOOP_WAKE_LISTENER_RE = re.compile(rf"(?:your )?card ({UUID_RE.pattern}) (?:was answered|has an answer)\b", re.I)
@@ -2283,9 +2289,13 @@ def _iter_jsonl_entries(
             try:
                 est = entry.stat(follow_symlinks=True)
             except PermissionError as exc:
-                # A folder that lists its names but cannot be entered blocks every file in it.
+                # A link's target can be off limits on its own. For anything else, cur lists its names
+                # but cannot be entered, which blocks every entry in it.
+                is_link = entry.is_symlink()
                 if errors is not None:
-                    errors.append((str(cur), exc))
+                    errors.append((entry.path if is_link else str(cur), exc))
+                if is_link:
+                    continue
                 break
             except OSError:
                 continue
@@ -3232,7 +3242,9 @@ def _all_transcripts(
             continue
         roots = dirs
         if harness == "codex":
-            roots = _unique_dirs([*dirs, *(d.with_name("archived_sessions") for d in dirs)])
+            root_errors: dict[str, OSError] = {}
+            roots = _unique_dirs([*dirs, *(d.with_name("archived_sessions") for d in dirs)], root_errors)
+            errors.extend(root_errors.items())
         walk_errors: list[tuple[str, OSError]] = []
         for root in roots:
             for path, real, st in _iter_jsonl_entries(root, walk_errors):
@@ -3252,16 +3264,26 @@ def _tool_text(content: Any) -> str:
     return content if isinstance(content, str) else ""
 
 
-def _iter_tool_calls(obj: dict[str, Any], msg: dict[str, Any], payload: dict[str, Any]) -> Iterator[tuple[Any, Any, Any]]:
-    """(call ID, tool name, arguments) for each tool call in a row of any supported harness."""
+def _message_blocks(obj: dict[str, Any], msg: dict[str, Any]) -> list[Any]:
+    """Content blocks of a real message row. Claude also saves undated copies of messages under other row types."""
     blocks = msg.get("content")
-    for blk in blocks if isinstance(blocks, list) else []:
+    return blocks if isinstance(blocks, list) and obj.get("type") in ("user", "assistant", "message", None) else []
+
+
+def _iter_tool_calls(obj: dict[str, Any], msg: dict[str, Any], payload: dict[str, Any]) -> Iterator[tuple[Any, Any, Any]]:
+    """(call ID, tool name, arguments) for each tool call in a row of any supported harness.
+
+    Antigravity's calls have no ID, but their results take the step numbers that follow the call's, in order.
+    """
+    for blk in _message_blocks(obj, msg):
         if isinstance(blk, dict) and blk.get("type") in ("tool_use", "toolCall"):
             yield blk.get("id"), blk.get("name"), blk.get("input") or blk.get("arguments")
     calls = obj.get("tool_calls")
-    for call in calls if isinstance(calls, list) else []:
+    step = obj.get("step_index")
+    for pos, call in enumerate(calls if isinstance(calls, list) else [], start=1):
         if isinstance(call, dict):
-            yield call.get("id"), call.get("name"), call.get("args") or call.get("arguments")
+            call_id = step + pos if isinstance(step, int) else call.get("id")
+            yield call_id, call.get("name"), call.get("args") or call.get("arguments")
     if payload.get("type") == "function_call":
         yield payload.get("call_id"), payload.get("name"), payload.get("arguments")
     item = _as_dict(payload.get("item"))
@@ -3270,11 +3292,10 @@ def _iter_tool_calls(obj: dict[str, Any], msg: dict[str, Any], payload: dict[str
 
 
 def _iter_tool_results(obj: dict[str, Any], msg: dict[str, Any], payload: dict[str, Any]) -> Iterator[tuple[Any, str]]:
-    """(call ID, text) for each tool result in a row. Antigravity's results carry no call ID."""
-    blocks = msg.get("content")
+    """(call ID, text) for each tool result in a row, with the IDs that _iter_tool_calls gives."""
     if msg.get("role") == "toolResult":
-        yield msg.get("toolCallId"), _tool_text(blocks)
-    for blk in blocks if isinstance(blocks, list) else []:
+        yield msg.get("toolCallId"), _tool_text(msg.get("content"))
+    for blk in _message_blocks(obj, msg):
         if isinstance(blk, dict) and blk.get("type") == "tool_result":
             yield blk.get("tool_use_id"), _tool_text(blk.get("content"))
     if obj.get("type") == "tool_result":
@@ -3285,33 +3306,58 @@ def _iter_tool_results(obj: dict[str, Any], msg: dict[str, Any], payload: dict[s
     if payload.get("type") == "item_completed" and item.get("type") == "McpToolCall":
         yield item.get("id"), _tool_text(item.get("result"))
     if "step_index" in obj and obj.get("type") not in ("USER_INPUT", "PLANNER_RESPONSE", "SYSTEM_MESSAGE"):
-        yield None, _tool_text(obj.get("content"))
+        yield obj["step_index"], _tool_text(obj.get("content"))
 
 
-def _names_loop_answer(name: Any, arguments: Any) -> bool:
-    """True for loop.answer called directly or through a wrapper tool that takes the tool's name as an argument."""
-    if isinstance(arguments, str):
+def _json_dict(value: Any) -> dict[str, Any]:
+    if isinstance(value, str):
         try:
-            arguments = json.loads(arguments)
+            value = json.loads(value)
         except json.JSONDecodeError:
-            arguments = None
-    return any(isinstance(v, str) and LOOP_ANSWER_TOOL_RE.fullmatch(v) for v in (name, *_as_dict(arguments).values()))
+            return {}
+    return _as_dict(value)
 
 
-def _answer_result_states(text: str, wanted: set[str], asked: set[str]) -> Iterator[tuple[str, str]]:
-    """(card ID, state) for each wanted card in one loop.answer result."""
+def _loop_answer_arguments(name: Any, arguments: Any) -> dict[str, Any] | None:
+    """Arguments of a loop.answer call, made directly or through a wrapper tool. None for any other call."""
+    args = _json_dict(arguments)
+    if isinstance(name, str) and LOOP_ANSWER_TOOL_RE.fullmatch(name):
+        return args
+    if any(isinstance(v := args.get(k), str) and LOOP_ANSWER_TOOL_RE.fullmatch(v) for k in WRAPPED_TOOL_NAME_KEYS):
+        return next((inner for k in WRAPPED_ARGUMENT_KEYS if (inner := _json_dict(args.get(k)))), {})
+    return None
+
+
+def _loop_items(text: str) -> list[Any] | None:
+    """Rows of a loop.answer result, or None when the text holds no complete one."""
     start = LOOP_ITEMS_RE.search(text)
     try:
-        payload = json.JSONDecoder().raw_decode(text, start.start())[0] if start else None
+        items = json.JSONDecoder().raw_decode(text, start.start())[0]["items"] if start else None
     except json.JSONDecodeError:
-        payload = None
-    if payload is None:
-        # The answer may be in the part that was cut off or saved to another file.
-        if start or "saved to" in text:
-            named = asked | {c.lower() for c in UUID_RE.findall(text)}
-            yield from ((cid, "unclear") for cid in sorted(named & wanted))
+        return None
+    return items if isinstance(items, list) else None
+
+
+def _saved_loop_items(target: str) -> list[Any] | None:
+    path = Path(file_uri_to_path(target) if target.startswith("file://") else target.rstrip(" ."))
+    try:
+        return _loop_items(path.read_text(encoding="utf-8", errors="replace")) if _stat_reg_mtime(path) is not None else None
+    except (OSError, ValueError):
+        return None
+
+
+def _answer_result_states(text: str, wanted: set[str], could_return: set[str]) -> Iterator[tuple[str, str]]:
+    """(card ID, state) for each wanted card in one loop.answer result, given the wanted cards its call could return."""
+    items = _loop_items(text)
+    saved = SAVED_RESULT_RE.search(text)
+    if items is None and saved:
+        items = _saved_loop_items(saved.group(1))
+    if items is None:
+        # The answer may be in the part that is missing. Any other text is an error, which returned no answer.
+        if saved or LOOP_ITEMS_RE.search(text):
+            yield from ((cid, "unclear") for cid in sorted(could_return))
         return
-    for row in payload["items"] if isinstance(payload["items"], list) else []:
+    for row in items:
         card = _as_dict(_as_dict(row).get("item")) or _as_dict(row)
         cid = str(card.get("id")).lower()
         if cid in wanted:
@@ -3330,11 +3376,18 @@ def _woken_for(text: str, wanted: set[str]) -> set[str]:
 
 
 def _scan_card_evidence(transcript: _Transcript, wanted: set[str]) -> Iterator[tuple[str, str, str, datetime | None]]:
-    """(card ID, state, how it arrived, time) for each row of a transcript that bears on a wanted card."""
-    awaiting: dict[Any, set[str]] = {}  # loop.answer calls with no result yet, and the cards each one named
+    """(card ID, state, how it arrived, time) for each row of a transcript that bears on a wanted card.
+
+    An undated row takes the time of the last dated row before it, or None when there is none.
+    """
+    awaiting: dict[str | int, set[str]] = {}  # loop.answer calls with no result yet, and the cards each could return
+    at: datetime | None = None
     with transcript.path.open("rb") as fh:
         for raw in fh:
-            if not awaiting and not any(m in raw for m in LOOP_ANSWER_MARKERS):
+            # Parsing every row is too slow, so skip those that hold no marker and no awaited call's ID.
+            if not any(m in raw for m in LOOP_ROW_MARKERS) and not any(
+                isinstance(c, int) or c.encode() in raw for c in awaiting
+            ):
                 continue
             try:
                 obj = json.loads(raw)
@@ -3343,29 +3396,34 @@ def _scan_card_evidence(transcript: _Transcript, wanted: set[str]) -> Iterator[t
             if not isinstance(obj, dict):
                 continue
             msg, payload = _as_dict(obj.get("message")), _as_dict(obj.get("payload"))
-            at = parse_timestamp(obj.get("timestamp") or obj.get("created_at") or obj.get("time"))
+            at = parse_timestamp(obj.get("timestamp") or obj.get("created_at") or obj.get("time")) or at
             if transcript.harness == "antigravity":
                 user_texts = [_extract_agy_user_body(obj) or ""] if obj.get("type") == "USER_INPUT" else []
-                if obj.get("tool_calls"):
-                    awaiting.clear()
+                if isinstance(step := obj.get("step_index"), int):
+                    # Steps only count up, so an earlier step's result is never coming.
+                    awaiting = {c: cards for c, cards in awaiting.items() if isinstance(c, int) and c >= step}
             else:
                 user_texts = [_clean_generic_user_text(t) for t in _iter_generic_user_preview_texts(obj, obj.get("type"), msg, payload)]
             for text in user_texts:
                 for cid in _woken_for(text, wanted):
                     yield cid, "read", "wake", at
             for call_id, name, arguments in _iter_tool_calls(obj, msg, payload):
-                if _names_loop_answer(name, arguments):
-                    named = {c.lower() for c in UUID_RE.findall(json.dumps(arguments))} & wanted
-                    awaiting[call_id] = awaiting.get(call_id, set()) | named
+                params = _loop_answer_arguments(name, arguments)
+                if params is None:
+                    continue
+                if params.get("id"):
+                    could_return = {str(params["id"]).lower()} & wanted
+                else:
+                    # Without an ID the call returns any of the caller's outcomes so far.
+                    could_return = {c for c in wanted if at is None or (_card_created_at(c) or at) <= at}
+                if transcript.harness == "cursor":  # its transcripts hold tool calls but never their results
+                    yield from ((cid, "unclear", "loop.answer", at) for cid in sorted(could_return))
+                elif isinstance(call_id, (str, int)):
+                    awaiting[call_id] = could_return
             for call_id, text in _iter_tool_results(obj, msg, payload):
                 if call_id in awaiting:
-                    for cid, card_state in _answer_result_states(text, wanted, awaiting[call_id]):
+                    for cid, card_state in _answer_result_states(text, wanted, awaiting.pop(call_id)):
                         yield cid, card_state, "loop.answer", at
-                    if call_id is not None:
-                        del awaiting[call_id]
-    if transcript.harness == "cursor":  # its transcripts hold tool calls but never their results
-        for cid in sorted(set().union(*awaiting.values())):
-            yield cid, "unclear", "loop.answer", None
 
 
 def _belongs_to_audit(transcript: _Transcript, transcripts: Sequence[_Transcript], exclude_ids: set[str]) -> bool:
@@ -3463,15 +3521,12 @@ def _find_card_reads(
         except OSError as exc:
             errors.append((str(transcript.path), exc))
             continue
-        # In a transcript that dates its rows, an undated row is a saved copy of an earlier one.
-        dated = any(at for *_, at in found)
         for cid, card_state, via, at in found:
-            if dated and at is None:
-                continue
             order += 1
             evidence[cid].append(_CardEvidence(at or undated, order, card_state, via, transcript))
 
     reads: dict[str, dict[str, str]] = {}
+    unclear: dict[Path, list[str]] = defaultdict(list)
     for cid, rows in evidence.items():
         # The latest row decides: a card seen open after it was read was reopened, which retracts that answer.
         last: _CardEvidence | None = None
@@ -3482,7 +3537,10 @@ def _find_card_reads(
             t = last.transcript
             reads[cid] = {"session_id": t.session_id, "harness": t.harness, "via": last.via, "at_utc": iso_utc(last.at)}
         elif last is not None and last.state == "unclear":
-            reasons.append(f"card {cid}: {last.transcript.path} records a loop.answer call without its full result")
+            unclear[last.transcript.path].append(cid)
+    for path, cids in unclear.items():
+        named = f"card {cids[0]}" if len(cids) == 1 else f"{len(cids)} cards"
+        reasons.append(f"{named}: {path} records a loop.answer call without its full result")
     reasons += [f"{path}: {exc}" for path, exc in dict(errors).items()]
     return reads, reasons, searched
 

@@ -10,23 +10,23 @@ The install commands use each source's current version.
 
 ## Global agent instructions
 
-Keep one canonical global instructions file, `~/.codex/AGENTS.md`, and connect
-every harness to it so changes stay in one place.
-[GLOBAL-AGENTS.md](GLOBAL-AGENTS.md) is the published reference copy; agents in
-this repository do not load it directly.
+[GLOBAL-AGENTS.md](GLOBAL-AGENTS.md) on main is the canonical source of my global
+instructions, and it changes only by pull request. Each machine installs it as
+`~/.codex/AGENTS.md`, and every harness connects to that one installed file.
+Agents in this repository do not load `GLOBAL-AGENTS.md` directly.
 
 | Harness | Global instructions path | How to connect |
 |---|---|---|
-| Codex | `~/.codex/AGENTS.md` | Canonical file: a regular file, or a symlink to one outside any repository checkout |
+| Codex | `~/.codex/AGENTS.md` | Installed file: a regular file, or a symlink to one outside any repository checkout |
 | Claude Code | `~/.claude/CLAUDE.md` | Single `@~/.codex/AGENTS.md` import line; in Orca, also symlink each profile's `CLAUDE.md` to it |
-| Antigravity | `~/.gemini/config/AGENTS.md` | Symlink to the canonical file |
-| Grok | `~/.grok/AGENTS.md` | Symlink to the canonical file |
-| Cursor | `~/.cursor/rules/global-agents.mdc` | `.mdc` rule with `alwaysApply: true` YAML frontmatter (sync or wrap the canonical file) |
+| Antigravity | `~/.gemini/config/AGENTS.md` | Symlink to the installed file |
+| Grok | `~/.grok/AGENTS.md` | Symlink to the installed file |
+| Cursor | `~/.cursor/rules/global-agents.mdc` | `.mdc` rule with `alwaysApply: true` YAML frontmatter (sync or wrap the installed file) |
 
 Connect Claude Code with the import line. Impeccable deletes its instruction
 block from `CLAUDE.md` whenever it refreshes its settings, because Claude Code
 gets those lines from Impeccable's `SessionStart` hook; through a symlink that
-deletion would hit the canonical file every other harness reads. Orca leaves a
+deletion would hit the installed file every other harness reads. Orca leaves a
 symlinked profile `CLAUDE.md` alone. Appending keeps any Claude-only
 instructions already in the file:
 
@@ -34,14 +34,14 @@ instructions already in the file:
 printf '%s\n' '@~/.codex/AGENTS.md' >> ~/.claude/CLAUDE.md
 ```
 
-### Sync with the published copy
+### Install the canonical guidance
 
-[`scripts/sync-global-agents.sh`](scripts/sync-global-agents.sh) keeps
-`GLOBAL-AGENTS.md` and each machine's canonical file in step, leaving out
-Impeccable's machine-local block (see [Impeccable](#impeccable)). On a new
-machine, copy the published guidance into place, then opt in once per clone.
-`cp -n` keeps an existing file; `--install` then updates it or prints a diff of
-text that was never published.
+[`scripts/sync-global-agents.sh`](scripts/sync-global-agents.sh) copies
+`GLOBAL-AGENTS.md` from main into each machine's `~/.codex/AGENTS.md` and leaves
+that machine's Impeccable block alone (see [Impeccable](#impeccable)). It never
+writes to the repository. On a new machine, copy the guidance into place, then
+opt in once per clone. `cp -n` keeps an existing file; `--install` then updates
+it or prints a diff of text that main never published.
 
 ```bash
 mkdir -p "$(dirname ~/.codex/AGENTS.md)" && cp -n GLOBAL-AGENTS.md ~/.codex/AGENTS.md
@@ -49,26 +49,33 @@ git config rookery.globalAgentsSource ~/.codex/AGENTS.md
 lefthook install
 ```
 
-- **Publishing.** On the machine where you edit guidance, run the script with
-  no arguments after a change and ship `GLOBAL-AGENTS.md` as its own small PR;
-  the pre-push check fails while the published copy is stale.
+- **Changing guidance.** Edit `GLOBAL-AGENTS.md` in its own small pull request,
+  from any machine. Keep its one-line Impeccable pointer: installs need it, and
+  the fixture check fails without it. After the merge, each machine picks the
+  change up on its next `git pull`.
 - **Installing.** The `post-merge` hook runs
   `scripts/sync-global-agents.sh --install` after each `git pull` that merges
   or fast-forwards the current branch. It writes main's copy (`origin/main`, or
-  `HEAD` on `main` when a clone has no `origin/main`) into the canonical file
+  `HEAD` on `main` when a clone has no `origin/main`) into the installed file
   and puts that machine's Impeccable block back on the pointer line. After a
   fetch-only pull or a `git pull --rebase`, run it by hand.
-- **Older copies.** A local file that matches an older published copy is
-  updated, so a published rule deleted only locally can come back; publish the
-  deletion to make it stick. When the local file holds unpublished text outside
-  the block, the script prints a diff and leaves the file alone.
+- **Checking.** Run `git fetch`, then `scripts/sync-global-agents.sh --check`.
+  It changes nothing and exits 0 only when the installed file matches main's
+  copy outside the Impeccable block. It fails when the clone has not opted in.
+- **Text edited only on one machine.** `--install` prints a diff and leaves the
+  file alone when it holds text main never published. Move what you want to keep
+  into a pull request, remove it from the installed file, and run `--install`
+  again. A failed hook does not fail `git pull`, so watch for the message.
+- **Older copies.** An installed file that matches an older copy from main is
+  updated, so a rule deleted only locally can come back; delete it in
+  `GLOBAL-AGENTS.md` to make it stick.
 - **Impeccable installed later.** Impeccable adds its block apart from the
   pointer line, and the script refuses to sync until you move the block, from
   its start line through its end line, onto the pointer line. Impeccable
   updates it in place from then on.
-- **Outside the checkout.** The canonical file stays outside every repository
+- **Outside the checkout.** The installed file stays outside every repository
   clone; the script refuses a symlink into the clone, where Impeccable's
-  rewrites would land in the tracked copy.
+  rewrites would land in the tracked file.
 
 ## Skills
 
@@ -258,10 +265,10 @@ npx impeccable update --global
 
 Each machine's install writes its own instruction block into
 `~/.codex/AGENTS.md`, between the `<!-- impeccable start -->` and
-`<!-- impeccable end -->` lines, and rewrites it on each update. The published
-[GLOBAL-AGENTS.md](GLOBAL-AGENTS.md) carries a one-line pointer in its place;
-the [sync script](#sync-with-the-published-copy) leaves the block out when it
-publishes and puts each machine's own block back when it installs.
+`<!-- impeccable end -->` lines, and rewrites it on each update. The canonical
+[GLOBAL-AGENTS.md](GLOBAL-AGENTS.md) carries a one-line pointer in its place, and
+the [sync script](#install-the-canonical-guidance) puts each machine's own block
+back there when it installs.
 
 ### Loop answers on Linux
 

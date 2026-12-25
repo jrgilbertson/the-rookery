@@ -12,7 +12,7 @@ lefthook run pre-push --force
 
 ## Pre-push gate checks (`lefthook.yml`)
 
-The `pre-push` group runs five checks in parallel (`no_auto_install: true`, so
+The `pre-push` group runs four checks in parallel (`no_auto_install: true`, so
 running the gate grades the tree without installing Git hooks):
 
 - **`catalog`** ([`scripts/checks/catalog.sh`](../scripts/checks/catalog.sh)):
@@ -42,19 +42,14 @@ running the gate grades the tree without installing Git hooks):
   hook-local environment variables, starts the offline runners listed below
   in parallel, and prints each runner's `fixtures: <path>` header and log in
   sorted path order. It names every failed runner and exits 1 if any failed.
-- **`global-agents-freshness`**
-  ([`scripts/sync-global-agents.sh`](../scripts/sync-global-agents.sh)
-  `--check`): when a maintainer opts in via `git config
-  rookery.globalAgentsSource`, fails if `GLOBAL-AGENTS.md` (on `origin/main`,
-  or `HEAD` on a branch that edits it) drifts from the local source file
-  outside Impeccable's instruction block; exits `0` when unconfigured
-  (contributors and CI).
 
 `lefthook.yml` also defines a `post-merge` command that runs
-`scripts/sync-global-agents.sh --install` on clones that ran `lefthook install`
-whenever a pull merges or fast-forwards the current branch; it does nothing
-unless `rookery.globalAgentsSource` is set. A pull that only fetches does not
-run it, so run `--install` by hand then.
+[`scripts/sync-global-agents.sh`](../scripts/sync-global-agents.sh) `--install`
+on clones that ran `lefthook install` whenever a pull merges or fast-forwards
+the current branch. It installs the canonical `GLOBAL-AGENTS.md` into the
+machine's own guidance file, and does nothing unless
+`rookery.globalAgentsSource` is set. A pull that only fetches does not run it,
+so run `--install` by hand then.
 
 ## Repository text, JSON, and link checks (`scripts/checks/repository.py`)
 
@@ -104,17 +99,23 @@ enforces:
   tests mutations to the launcher, assertions and fixtures.
 - [`tests/global-agents/fixtures/run-sync-tests.py`](global-agents/fixtures/run-sync-tests.py):
   runs the real `scripts/sync-global-agents.sh` in throwaway Git repositories
-  with no global configuration and a temporary `HOME`. It covers publishing
-  with and without Impeccable's block, malformed block markers, a pointer line
-  (LF or CRLF) beside a block, `--check` ignoring edits inside the block but
-  not outside it, `--install` restoring the local block, keeping the file's
-  mode, refusing unpublished local text, refusing a save made while it runs,
-  refusing a source linked into any worktree of the repository, installing
-  `origin/main`'s copy from a feature branch, accepting a copy main published
-  before a merge, installing nothing on a branch when `origin/main` is missing
-  or is only a local branch name, refusing when the published copy is missing
-  or is not a regular file, the no-op when the key is unset, the real
-  `post-merge` hook after `git pull`, and the publish step's safe atomic copy.
+  with no global configuration and a temporary `HOME`. It covers:
+  - the usage error when no mode is given
+  - the tracked `GLOBAL-AGENTS.md` keeping the pointer line installs need
+  - malformed block markers, and a pointer line (LF or CRLF) beside a block
+  - `--check` changing nothing, comparing with `origin/main`'s copy on any
+    branch, ignoring edits inside the block but not outside it, and failing when
+    nothing is configured or published
+  - `--install` restoring the local block, keeping the file's mode, accepting
+    older copies main published, and installing `origin/main`'s copy from a
+    feature branch
+  - `--install` refusing unpublished local text, a save made while it runs, and
+    a published copy that is missing or not a regular file
+  - `--install` doing nothing when the key is unset or a branch has no
+    `origin/main`
+  - both modes refusing a file linked into any worktree of the repository
+  - the real `post-merge` hook after `git pull`, and a real `git push` of a
+    guidance edit from a machine whose local file is older
 - [`tests/managing-issues/fixtures/run-config-checks.py`](managing-issues/fixtures/run-config-checks.py)
   ([Managing Issues checks](managing-issues/README.md)): runs the shipped
   configuration validator (`skills/managing-issues/scripts/config_check.py`)

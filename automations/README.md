@@ -6,7 +6,7 @@ Each Orca job has a copyable prompt, a schedule, and prerequisites.
 |---|---|---|---|
 | [Sessions audit](sessions-audit.md) | Review recent AI sessions on the primary host and an optional paired host, and check both for operational drift | Daily at 03:00 | America/Los_Angeles |
 | [Product pulse](product-pulse.md) | Review external usage and recommend changes where users get stuck | Daily at 08:00 | America/Los_Angeles |
-| [Analytics gap audit](analytics-gap-audit.md) | Find shipped user actions without analytics and events that never arrive, and recommend fixes or removals | Every other Monday at 04:00 | America/Los_Angeles |
+| [Analytics gap audit](analytics-gap-audit.md) | Find shipped user actions without analytics and events that never arrive, and recommend fixes or removals | Monday at 04:00 | America/Los_Angeles |
 | [Design system audit](design-system-audit.md) | Review every page against the design contract and recommend cross-page visual consistency, component cleanup, and contract or usability fixes | Wednesday at 04:00 | America/Los_Angeles |
 | [Test audit](test-audit.md) | Find tests to delete, merge, or speed up, and gaps in what the rest protect | Thursday at 21:00 | America/Los_Angeles |
 | [Weekly codebase design](weekly-codebase-design.md) | Find complexity the codebase no longer needs and recommend at most three simplifications | Saturday at 04:00 | America/Los_Angeles |

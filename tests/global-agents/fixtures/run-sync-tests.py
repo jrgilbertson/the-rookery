@@ -119,19 +119,18 @@ def tracked_pointer() -> str:
 
 
 def check_usage(sandbox: Sandbox, pointer: str) -> None:
-    repository = sandbox.repo("usage")
-    tracked = INTRO + pointer + "\n" + OUTRO
-    repository.commit_copy(tracked, "Publish guidance")
-    repository.publish_main()
-    local = sandbox.root / "usage-AGENTS.md"
-    text = INTRO + BLOCK_A + OUTRO + "A local rule.\n"
+    # The local file matches an older published copy, so an install that ran would rewrite it.
+    repository, local = install_repository(sandbox, "usage", pointer)
+    tracked = repository.copy.read_text(encoding="utf-8")
+    text = INTRO + BLOCK_A + OUTRO
     local.write_text(text, encoding="utf-8")
     for configured in (True, False):
         if configured:
             repository.configure(local)
         else:
             repository.git("config", "--unset", "rookery.globalAgentsSource")
-        for arguments in ((), ("--publish",)):
+        for arguments in ((), ("--publish",), ("--install", "--dry-run"), ("--install", ""),
+                          ("--check", "extra"), ("--check", "--install")):
             result = repository.sync(*arguments)
             label = f"arguments {arguments} (configured: {configured})"
             check(result.returncode == 2 and "usage:" in result.stderr,
@@ -522,8 +521,10 @@ def check_push_ignores_local_file(sandbox: Sandbox, pointer: str) -> None:
     upstream = sandbox.repo("push-upstream")
     shutil.copy2(LEFTHOOK, upstream.path / "lefthook.yml")
     upstream.git("add", "lefthook.yml", "scripts/sync-global-agents.sh")
-    published = INTRO + pointer + "\n" + OUTRO
-    upstream.commit_copy(published, "Publish guidance")
+    version_one = INTRO + pointer + "\n" + OUTRO
+    version_two = version_one + "Version two rule.\n"
+    upstream.commit_copy(version_one, "Publish version one")
+    upstream.commit_copy(version_two, "Publish version two")
 
     clone = Repo(sandbox, sandbox.root / "push-clone", init=False)
     upstream.git("clone", "-q", str(upstream.path), str(clone.path))
@@ -535,7 +536,8 @@ def check_push_ignores_local_file(sandbox: Sandbox, pointer: str) -> None:
     local.write_text(older, encoding="utf-8")
     clone.configure(local)
     clone.git("checkout", "-qb", "feature")
-    edited = published + "A rule proposed on a branch.\n"
+    check(clone.sync("--check").returncode == 1, "the local file is not older than main's copy")
+    edited = version_two + "A rule proposed on a branch.\n"
     clone.commit_copy(edited, "Edit guidance")
 
     # The other commands need tools and scripts the fixture does not carry.

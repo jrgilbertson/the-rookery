@@ -226,7 +226,9 @@ require_source_file() {
   fi
 }
 
-case "${1:-}" in
+# Match the whole argument list, so an extra argument is a usage error instead of
+# being ignored.
+case "$*" in
   --check)
     if [[ -z "$source_file" ]]; then
       echo "global-agents: nothing was compared; name this machine's file first: git config rookery.globalAgentsSource ~/.codex/AGENTS.md" >&2

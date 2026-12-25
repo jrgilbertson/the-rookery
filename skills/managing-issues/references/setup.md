@@ -74,8 +74,9 @@ operator asks. Move one repository at a time, in this order:
 
 1. Update the skill on every machine that writes to the repository's tracker.
    An older copy rejects a version 4 config and stops writing.
-2. Give every open issue one status, in an approved batch.
-3. Replace the config through the approvals below.
+2. Replace the config through the approvals below.
+3. Give every open issue one status, in an approved batch. Until then, an
+   issue without one reads as having no status.
 
 Leftover readiness labels carry no meaning afterward; remove them only in an
 approved batch.
@@ -86,9 +87,9 @@ Present every recommended key and provider value from the selected starter
 template beside exact discovered alternatives; list each one rather than
 summarizing a family. For readiness labels, Linear recommends an exclusive
 group; GitHub recommends prefixed flat labels because Linear groups enforce one
-child and GitHub labels have no label groups. The four scores map to Number issue fields
-on GitHub and to single-select label groups on Linear, as each provider
-reference describes. For each family, let the operator accept the
+child and GitHub labels have no label groups. The four scores map to Number
+issue fields on GitHub and to single-select label groups on Linear, as each
+provider reference describes. For each family, let the operator accept the
 recommendations, map selected existing values, or define custom values; never
 treat existing metadata as the preferred answer. Linear priority is the one
 exception: Linear fixes its priority names, so `urgent`, `high`, `medium`, and

@@ -85,16 +85,31 @@ readback together with the node's current graph role:
   is ready when its whole outcome and child graph are settled; a leaf is ready
   when it can be completed and checked.
 
-Never use a stored readiness label as evidence for derived readiness. Compare
-it with the derived result. Intended metadata contains exactly one of the
-three configured readiness labels; a missing, duplicate, or stale label is a
-separate previewed correction.
+Never use a stored readiness label or status as evidence for derived
+readiness. Compare it with the derived result. With a version 3 config,
+intended metadata contains exactly one of the three configured readiness
+labels; a missing, duplicate, or stale label is a separate previewed
+correction.
+
+With a version 4 config, the issue's one status carries readiness.
+`needs-discovery` and `needs-planning` both become `backlog`, and `ready`
+becomes `todo`. Say which of the two a `backlog` result means, and write no
+readiness label. What the derived result may change depends on the stored
+status:
+
+- **`backlog` or `todo`:** a different derived result is a separate previewed
+  correction.
+- **`triage`:** recommend the derived status. The move needs fresh approval.
+- **`in-progress`, `in-review`, `on-hold`, or `done`:** report unsettled
+  content and propose no status change.
+- **No status, or one outside the seven:** propose the derived status.
 
 The Ready Frontier contains only required, open implementation leaves whose
-derived readiness is `ready` and whose native blockers are all resolved.
-Parents never enter it, nor do completed or canceled leaves, blocked leaves,
-unknown-readiness leaves, or members of an unresolved blocker cycle. Report
-it only from complete current coverage, name the set, and list any unattached
+derived readiness is `ready` and whose native blockers are all resolved. With
+a version 4 config, their stored status must also be `backlog` or `todo`, so
+untriaged, held, and already started work stays out. Parents never enter it,
+nor do completed or canceled leaves, blocked leaves, unknown-readiness leaves,
+or members of an unresolved blocker cycle. Report it only from complete current coverage, name the set, and list any unattached
 intended node separately as unresolved topology.
 
 List the Ready Frontier in leverage order, highest first, showing each leaf's

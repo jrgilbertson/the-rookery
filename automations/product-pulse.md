@@ -2,7 +2,7 @@
 
 See what external users did, where they got stuck, and what changes the evidence supports.
 
-- **Cadence:** Daily at 08:00.
+- **Cadence:** Daily at 08:00, with a three-line report when nothing happened.
 - **Timezone:** America/Los_Angeles.
 - **Requires:** Compound Engineering's `ce-product-pulse`, `managing-issues`, [Impeccable Loop](../MACHINE-SETUP.md#impeccable), read access to the configured product sources and open issues, and [private run history](README.md#shared-run-state).
 
@@ -39,7 +39,8 @@ Cover UTC [last saved scheduled end, run time minus 15 minutes). Look past manua
 Exclude internal and test traffic with <external-traffic filter>. Skip sources that cannot apply it. If none can measure external activity, report the gap in chat and stop.
 
 Check the same sources for in-flow errors, funnel drop-offs, dead ends, repeated retries, and failed AI or tool steps. Trace what users tried and whether they finished.
-For quiet windows or small samples, replace percentages with raw affected/eligible counts. If no clear failure or stuck journey appears, keep it short and write "Hypotheses: 0".
+A window is quiet when every applicable source reported and none shows an external signup, checkout, trial change, primary engagement, user-facing error, or failed AI or tool step. For a quiet window, save and sync a three-line report with the external visitor count, each source's status, and the footer described below, post its path in chat, then stop. Skip the template and post no card.
+For small samples, replace percentages with raw affected/eligible counts. If no clear failure or stuck journey appears, keep it short and write "Hypotheses: 0".
 Name any telemetry blind spot in one line. Leave PR and schema checks to the analytics gap audit.
 
 Use the founder template for one combined report, aiming for 30–40 lines. Explain each rejected proposal in one line and name anything you could not assess.

@@ -121,12 +121,12 @@ separately from installing skills.
 - [Sessions audit](automations/sessions-audit.md). Use `ce-retro` to review recent AI sessions on a primary host and an optional paired host for improvements to the coding environment, check both hosts for operational drift, and get one combined list.
 - [Product pulse](automations/product-pulse.md). See what external users did and where they got stuck in a daily report.
 - [Daily review](automations/daily-review.md). Run the `personal-chief-of-staff` daily review each night in the vault to file the day's meetings and promises, help write the journal, prepare tomorrow, and include weekly, quarterly, and annual reviews when due.
-- [Analytics gap audit](automations/analytics-gap-audit.md). Find shipped user actions without analytics and tracked events that never arrive, and recommend fixes.
+- [Analytics gap audit](automations/analytics-gap-audit.md). Find shipped user actions without analytics and tracked events that never arrive, and recommend fixes or removals.
 - [Design system audit](automations/design-system-audit.md). Review every page against the design contract and recommend cross-page visual consistency, component cleanup, and contract or usability fixes.
 - [State-machine correctness audit](automations/state-machine-audit.md). Assess application lifecycles under retries and concurrency, and recommend fixes.
 - [Test audit](automations/test-audit.md). Find tests to delete, merge, or speed up without losing protection, and find gaps in what the rest protect.
 - [Optimize CI](automations/optimize-ci.md). Measure hosted CI waits, runner minutes, and local verification times to spot serial checks, weak caching, and duplicate work, and recommend fixes.
-- [Weekly codebase design](automations/weekly-codebase-design.md). Survey frequently changed areas and older modules with `improve-codebase-architecture` to find shallow abstractions and design debt worth deepening, and recommend candidates.
+- [Weekly codebase design](automations/weekly-codebase-design.md). Find complexity the codebase no longer needs, such as facts with two owners, guards that outlived their reason, and shallow modules, and recommend at most three simplifications.
 - [Agent entropy audit](automations/agent-entropy-audit.md). Find duplicated truth, dead code, stale guidance, and weakened guardrails, and recommend cleanups, mechanical checks, and standards updates.
 
 ## My other projects

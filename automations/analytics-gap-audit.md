@@ -1,8 +1,8 @@
 # Analytics gap audit
 
-Find user actions that shipped without analytics tracking, and tracked events that never arrive in production, and recommend fixes for approval.
+Find user actions that shipped without analytics tracking, and tracked events that never arrive in production, and recommend fixes or removals for approval.
 
-- **Cadence:** Monday at 04:00.
+- **Cadence:** Every other Monday at 04:00.
 - **Timezone:** America/Los_Angeles.
 - **Requires:** PostHog's [`instrument-product-analytics`](https://github.com/PostHog/ai-plugin/blob/main/skills/instrument-product-analytics/SKILL.md) skill, loaded through the PostHog MCP with `learn posthog:instrument-product-analytics`; `managing-issues`; [Impeccable Loop](../MACHINE-SETUP.md#impeccable); read access to GitHub, the production PostHog project, the Vercel production aliases, and open issues; read-only access to the production Supabase database; and [private run history](README.md#shared-run-state).
 
@@ -22,8 +22,10 @@ Audit <product> for analytics gaps and recommend fixes that follow `instrument-p
 
 Look for:
 
-- Missing: user actions added in PRs merged to `main` in the last 14 days that capture no event from <event schema> and are not covered by an existing production event. Use `gh pr list --state merged --base main --search "merged:>=[date]" --limit 1000`; the default limit truncates results. Report any remaining truncation.
+- Missing: user actions added in PRs merged to `main` since the end of the last PR window reviewed in full, or in the last 14 days if there is none, that capture no event from <event schema> and are not covered by an existing production event. Use `gh pr list --state merged --base main --search "merged:>=[date]" --limit 1000`; the default limit truncates results. Report any remaining truncation.
 - Silent: schema events live in production that have never arrived since release, despite consenting sessions reaching the triggering surface. Resolve the live SHA using <release runbook> and date releases with <release tags>. Exclude non-person events such as system jobs and webhooks. Recheck events awaiting exposure evidence on later runs.
+
+Recommend a new event only when it would answer a product question someone is asking now. When an event has had fair exposure and nobody uses it, recommend removing it.
 
 If PostHog cannot establish surface usage, use read-only Supabase transactions. Label silent-gap evidence internal, real, or unclassified using the project's test-account filters.
 

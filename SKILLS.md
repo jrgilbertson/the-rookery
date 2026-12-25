@@ -109,7 +109,7 @@ run archive and many paid runs, so it needs approval like any batch run.
 ## Repository checks
 
 Run `lefthook run pre-push --force` before shipping. The `pre-push` gate in
-[`lefthook.yml`](lefthook.yml) runs five parallel checks:
+[`lefthook.yml`](lefthook.yml) runs four parallel checks:
 
 - `catalog` (`scripts/checks/catalog.sh`): validates package structure,
   frontmatter rules, and `README.md` catalog membership.
@@ -121,9 +121,6 @@ Run `lefthook run pre-push --force` before shipping. The `pre-push` gate in
   offline runners listed in
   [Fixture runners](tests/README.md#fixture-runners-scriptschecksfixturessh),
   rejects unsafe runner paths, and runs them in parallel with logs in path order.
-- `global-agents-freshness` (`scripts/sync-global-agents.sh --check`): confirms
-  `GLOBAL-AGENTS.md` matches the maintainer's local global guidance when
-  `rookery.globalAgentsSource` is configured (no-op when unset).
 
 See [TESTING.md](TESTING.md) and [tests/README.md](tests/README.md) for full
 check details and fixture boundaries.

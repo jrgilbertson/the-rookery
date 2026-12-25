@@ -1,33 +1,32 @@
 #!/usr/bin/env bash
-# Keep the published GLOBAL-AGENTS.md and each machine's own global guidance
-# file in step, without Impeccable's machine-local instruction block.
+# Install the canonical GLOBAL-AGENTS.md into this machine's own global guidance
+# file, or check that the two match.
+#
+# GLOBAL-AGENTS.md on main is the only place global guidance is edited, by pull
+# request. Nothing here writes to the repository.
 #
 # Impeccable's installer writes its own block, from the
 # "<!-- impeccable start -->" line through the "<!-- impeccable end -->" line,
-# into the local file on every machine and rewrites it often. The published
-# copy carries one pointer line in its place, so Impeccable updates never
-# change the copy or fail the freshness check.
+# into the local file on every machine and rewrites it often. The canonical
+# file carries one pointer line in its place, and both modes ignore what the
+# local block says.
 #
 # The local file must be a regular file outside this checkout (a symlink that
-# leads into any worktree of this repository is refused). Opt in once per
-# clone; the same key serves both directions:
+# leads into any worktree of this repository is refused). Opt in once per clone:
 #   git config rookery.globalAgentsSource ~/.codex/AGENTS.md
 #
-#   scripts/sync-global-agents.sh            publish: copy the local file, minus
-#                                            the Impeccable block, into the repository
-#   scripts/sync-global-agents.sh --check    fail when the copy on main, or on a
-#                                            branch that edits it, differs from the
-#                                            local file outside the Impeccable block
-#   scripts/sync-global-agents.sh --install  pull: write main's copy into the local
-#                                            file, keeping its own Impeccable block;
-#                                            refuses local edits that were never
-#                                            published. The lefthook post-merge hook
-#                                            runs it after `git pull` once
+#   scripts/sync-global-agents.sh --install  write main's copy into the local
+#                                            file, keeping its own Impeccable
+#                                            block; refuses local text that main
+#                                            never published. Does nothing when
+#                                            the key is unset, because the
+#                                            lefthook post-merge hook runs it in
+#                                            every clone after `git pull` once
 #                                            `lefthook install` has been run.
-#
-# --check and --install do nothing when the key is unset (contributors and CI).
-# When changing global guidance, edit the local file and ship the published
-# copy as its own small PR right away, never inside other work.
+#   scripts/sync-global-agents.sh --check    exit 0 only when the local file
+#                                            matches main's copy outside the
+#                                            block. Changes nothing and does not
+#                                            fetch.
 set -euo pipefail
 
 repo_root=$(git rev-parse --show-toplevel)
@@ -134,7 +133,7 @@ def read(path):
         return handle.read()
 
 
-def write_atomically(path, data, mode, expected=None):
+def write_atomically(path, data, mode, expected):
     directory, name = os.path.split(path)
     descriptor, temporary = tempfile.mkstemp(prefix=f".{name}.", dir=directory or ".")
     try:
@@ -143,7 +142,7 @@ def write_atomically(path, data, mode, expected=None):
             os.fchmod(destination.fileno(), mode)
         # A save that lands between this read and the rename is still replaced:
         # editors take no lock that this script could honor.
-        if expected is not None and read(path) != expected:
+        if read(path) != expected:
             raise Refusal(f"{path} changed while it was being checked, so it was left unchanged; "
                           "run scripts/sync-global-agents.sh --install again")
         os.replace(temporary, path)
@@ -159,16 +158,6 @@ def unified(old, new, old_label, new_label):
         old.decode("utf-8", "replace").splitlines(keepends=True),
         new.decode("utf-8", "replace").splitlines(keepends=True),
         fromfile=old_label, tofile=new_label))
-
-
-def publish(source):
-    filtered, _ = split(read(resolve_source(source)), source)
-    try:
-        if stat.S_ISDIR(os.lstat(COPY).st_mode):
-            raise IsADirectoryError(f"{COPY} is a directory")
-    except FileNotFoundError:
-        pass
-    write_atomically(COPY, filtered, 0o644)
 
 
 def check(source, ref):
@@ -188,8 +177,9 @@ def install(source, ref):
     if local != copy and not published_before(ref, local):
         sys.stderr.write(unified(copy, local, f"{ref}:{COPY}", source))
         raise Refusal(f"{source} has text outside the Impeccable block that no published {COPY} "
-                      f"contains, so it was left unchanged. Publish those edits (scripts/sync-global-agents.sh, "
-                      "in their own PR) or remove them, then run scripts/sync-global-agents.sh --install")
+                      "contains, so it was left unchanged. Move any text worth keeping into a pull request that "
+                      f"edits {COPY}, remove it from the local file, then run "
+                      "scripts/sync-global-agents.sh --install")
     result = copy
     if own_block is not None:
         lines = copy.splitlines(keepends=True)
@@ -208,7 +198,7 @@ def install(source, ref):
 
 mode, *arguments = sys.argv[1:]
 try:
-    status = {"publish": publish, "check": check, "install": install}[mode](*arguments)
+    status = {"check": check, "install": install}[mode](*arguments)
 except Refusal as refusal:
     print(f"global-agents: {refusal}", file=sys.stderr)
     sys.exit(2)
@@ -216,82 +206,60 @@ sys.exit(status or 0)
 PYTHON
 }
 
-case "${1:-}" in
+# Print the ref whose copy is published: the remote's main, or main itself in a
+# clone without one. A branch's copy is never published.
+published_ref() {
+  # The full ref name, so a local branch called origin/main cannot stand in.
+  if git rev-parse --verify --quiet refs/remotes/origin/main >/dev/null; then
+    echo refs/remotes/origin/main
+  elif [[ "$(git symbolic-ref --quiet --short HEAD || true)" == main ]]; then
+    echo HEAD
+  else
+    return 1
+  fi
+}
+
+require_source_file() {
+  if [[ ! -f "$source_file" ]]; then
+    echo "global-agents: configured file not found: $source_file" >&2
+    exit 1
+  fi
+}
+
+# Match the whole argument list, so an extra argument is a usage error instead of
+# being ignored.
+case "$*" in
   --check)
-    # Contributors and CI have not opted in, so there is nothing to compare.
     if [[ -z "$source_file" ]]; then
-      exit 0
-    fi
-    if [[ ! -f "$source_file" ]]; then
-      echo "global-agents: configured source not found: $source_file" >&2
+      echo "global-agents: nothing was compared; name this machine's file first: git config rookery.globalAgentsSource ~/.codex/AGENTS.md" >&2
       exit 1
     fi
-    # A branch that edits the copy is judged by what its push sends. Any other
-    # branch is judged by the default branch, so an old branch does not fail
-    # because main refreshed the copy after it forked.
-    published=HEAD
-    if git rev-parse --verify --quiet origin/main >/dev/null; then
-      edited=0
-      git diff --quiet origin/main...HEAD -- GLOBAL-AGENTS.md 2>/dev/null || edited=$?
-      case "$edited" in
-        0) published=origin/main ;;
-        1) ;;
-        *)
-          echo "global-agents: cannot find where this branch left origin/main; fetch the missing history (git fetch --unshallow)" >&2
-          exit 1
-          ;;
-      esac
+    require_source_file
+    if ! published=$(published_ref); then
+      echo "global-agents: origin/main not found, so nothing was compared; run git fetch, or run this on main" >&2
+      exit 1
     fi
     status=0
     sync_helper check "$source_file" "$published" || status=$?
-    case "$status" in
-      0) ;;
-      1)
-        if [[ "$published" == "origin/main" ]]; then
-          echo "global-agents: $published:GLOBAL-AGENTS.md is stale; do not copy global guidance into this branch. Ship the synced copy in its own small PR first." >&2
-        else
-          echo "global-agents: $published:GLOBAL-AGENTS.md is stale; run scripts/sync-global-agents.sh and commit" >&2
-        fi
-        exit 1
-        ;;
-      *) exit 1 ;;
-    esac
+    if [[ "$status" -eq 1 ]]; then
+      echo "global-agents: $source_file differs from $published:GLOBAL-AGENTS.md; run scripts/sync-global-agents.sh --install. If that refuses, move the local text worth keeping into a pull request that edits GLOBAL-AGENTS.md" >&2
+    fi
+    [[ "$status" -eq 0 ]] || exit 1
     ;;
   --install)
     if [[ -z "$source_file" ]]; then
       exit 0
     fi
-    if [[ ! -f "$source_file" ]]; then
-      echo "global-agents: configured source not found: $source_file" >&2
-      exit 1
-    fi
-    # Install what main publishes, so a pull on a branch never installs
-    # unmerged guidance.
-    # The full ref name, so a local branch called origin/main cannot stand in.
-    if git rev-parse --verify --quiet refs/remotes/origin/main >/dev/null; then
-      published=refs/remotes/origin/main
-    elif [[ "$(git symbolic-ref --quiet --short HEAD || true)" == main ]]; then
-      published=HEAD
-    else
+    require_source_file
+    if ! published=$(published_ref); then
       echo "global-agents: origin/main not found, so nothing was installed; run scripts/sync-global-agents.sh --install on main" >&2
       exit 0
     fi
     sync_helper install "$source_file" "$published" || exit 1
     ;;
-  '')
-    if [[ -z "$source_file" ]]; then
-      echo "global-agents: set the source first: git config rookery.globalAgentsSource ~/.codex/AGENTS.md" >&2
-      exit 1
-    fi
-    if [[ ! -f "$source_file" ]]; then
-      echo "global-agents: source not found: $source_file" >&2
-      exit 1
-    fi
-    sync_helper publish "$source_file" || exit 1
-    echo "global-agents: copied $source_file to GLOBAL-AGENTS.md without the Impeccable block"
-    ;;
   *)
-    echo "usage: scripts/sync-global-agents.sh [--check | --install]" >&2
+    echo "usage: scripts/sync-global-agents.sh --install | --check" >&2
+    echo "To change global guidance, edit GLOBAL-AGENTS.md in a pull request." >&2
     exit 2
     ;;
 esac

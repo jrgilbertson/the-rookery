@@ -25,7 +25,7 @@ Pick the document that fits what you want to do:
 - **Set up agent safeguards and tests:** [TESTING.md](TESTING.md) explains how permissions, end-to-end tests, and independent checks protect work while giving agents room to run.
 - **Rank findings, ideas, and tasks:** [PRIORITIZATION.md](PRIORITIZATION.md) explains the leverage formula used to order work.
 - **Look up project terms:** [GLOSSARY.md](GLOSSARY.md) defines the repository's shared vocabulary.
-- **Read the shared agent habits:** [GLOBAL-AGENTS.md](GLOBAL-AGENTS.md) is the published copy of the global instructions loaded before each repository's own `AGENTS.md`.
+- **Read the shared agent habits:** [GLOBAL-AGENTS.md](GLOBAL-AGENTS.md) is the canonical source of the global instructions my agents load before each repository's own `AGENTS.md`.
 - **Understand the project's scope and visual system:** [PRODUCT.md](PRODUCT.md) covers the audience and product principles; [DESIGN.md](DESIGN.md) records the visual design system.
 
 ## Guiding principles

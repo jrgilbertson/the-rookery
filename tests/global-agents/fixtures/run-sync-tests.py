@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Drive scripts/sync-global-agents.sh against throwaway Git repositories.
 
-Each case copies the real script (and, for the hook case, the real
+Each case copies the real script (and, for the hook cases, the real
 lefthook.yml) into a disposable repository and runs it there. Git runs with no
 system or global configuration and a temporary HOME, so nothing reads or
 writes the user's own guidance file, and every repository is deleted
@@ -23,6 +23,7 @@ HERE = Path(__file__).resolve().parent
 REPO_ROOT = HERE.parents[2]
 SYNC = REPO_ROOT / "scripts" / "sync-global-agents.sh"
 LEFTHOOK = REPO_ROOT / "lefthook.yml"
+GUIDANCE = REPO_ROOT / "GLOBAL-AGENTS.md"
 START = "<!-- impeccable start -->"
 END = "<!-- impeccable end -->"
 FAILURES: list[str] = []
@@ -109,108 +110,147 @@ class Repo:
         self.git("update-ref", "refs/remotes/origin/main", "HEAD")
 
 
-def published_pointer(sandbox: Sandbox) -> str:
-    """Publish a source with a block and return the single line that replaced it."""
-    repository = sandbox.repo("pointer-probe")
-    source = sandbox.root / "pointer-source.md"
-    source.write_text(INTRO + BLOCK_A + OUTRO, encoding="utf-8")
-    repository.configure(source)
-    result = repository.sync()
-    if result.returncode != 0 or not repository.copy.exists():
-        FAILURES.append(f"publish with a block failed: {result.stderr}")
-        return ""
-    text = repository.copy.read_text(encoding="utf-8")
-    if not (text.startswith(INTRO) and text.endswith(OUTRO)):
-        FAILURES.append(f"publish changed text outside the block:\n{text}")
-        return ""
-    middle = text[len(INTRO):len(text) - len(OUTRO)]
-    check(middle.count("\n") == 1 and middle.endswith("\n"),
-          f"block was not replaced by exactly one line: {middle!r}")
-    pointer = middle.rstrip("\n")
-    check("(MACHINE-SETUP.md#impeccable)" in pointer, f"pointer does not link to the setup notes: {pointer!r}")
-    check(pointer not in (START, END), "pointer repeats an Impeccable marker")
-    return pointer
+def tracked_pointer() -> str:
+    """The one line the tracked guidance carries where each machine's Impeccable block goes."""
+    lines = [line for line in GUIDANCE.read_text(encoding="utf-8").splitlines()
+             if "(MACHINE-SETUP.md#impeccable)" in line]
+    check(len(lines) == 1, f"GLOBAL-AGENTS.md needs exactly one Impeccable pointer line, found {len(lines)}")
+    return lines[0] if lines else "pointer unavailable"
 
 
-def check_publish(sandbox: Sandbox, pointer: str) -> None:
-    repository = sandbox.repo("publish")
-    source = sandbox.root / "publish-source.md"
-    repository.configure(source)
+def check_usage(sandbox: Sandbox, pointer: str) -> None:
+    # The local file matches an older published copy, so an install that ran would rewrite it.
+    repository, local = install_repository(sandbox, "usage", pointer)
+    tracked = repository.copy.read_text(encoding="utf-8")
+    text = INTRO + BLOCK_A + OUTRO
+    local.write_text(text, encoding="utf-8")
+    for configured in (True, False):
+        if configured:
+            repository.configure(local)
+        else:
+            repository.git("config", "--unset", "rookery.globalAgentsSource")
+        for arguments in ((), ("--publish",), ("--install", "--dry-run"), ("--install", ""),
+                          ("--check", "extra"), ("--check", "--install")):
+            result = repository.sync(*arguments)
+            label = f"arguments {arguments} (configured: {configured})"
+            check(result.returncode == 2 and "usage:" in result.stderr,
+                  f"{label} did not exit 2 with usage: {result.returncode} {result.stderr}")
+            check("GLOBAL-AGENTS.md" in result.stderr and "pull request" in result.stderr,
+                  f"{label} did not say where guidance is edited: {result.stderr}")
+            check(repository.copy.read_text(encoding="utf-8") == tracked
+                  and local.read_text(encoding="utf-8") == text, f"{label} changed a file")
 
-    plain = INTRO + OUTRO
-    source.write_text(plain, encoding="utf-8")
-    result = repository.sync()
-    check(result.returncode == 0 and repository.copy.read_text(encoding="utf-8") == plain,
-          f"source without a block was not published unchanged: {result.stderr}")
 
-    source.write_text(INTRO + block("Different block text.") + OUTRO, encoding="utf-8")
-    check(repository.sync().returncode == 0
-          and repository.copy.read_text(encoding="utf-8") == INTRO + pointer + "\n" + OUTRO,
-          "a different block did not publish the same pointer")
+def check_tracked_guidance(sandbox: Sandbox, pointer: str) -> None:
+    """The real GLOBAL-AGENTS.md installs into a file that has an Impeccable block."""
+    tracked = GUIDANCE.read_text(encoding="utf-8")
+    repository = sandbox.repo("tracked")
+    repository.commit_copy(tracked, "Publish the tracked guidance")
+    repository.commit_copy(tracked + "One more rule.\n", "Add a rule")
+    repository.publish_main()
+    local = sandbox.root / "tracked-AGENTS.md"
+    with_block = tracked.replace(pointer + "\n", BLOCK_A)
+    local.write_text(with_block, encoding="utf-8")
+    repository.configure(local)
+    result = repository.sync("--install")
+    check(result.returncode == 0 and local.read_text(encoding="utf-8") == with_block + "One more rule.\n",
+          f"the tracked GLOBAL-AGENTS.md does not install beside an Impeccable block: {result.stderr}")
 
+
+def check_malformed_blocks(sandbox: Sandbox, pointer: str) -> None:
     malformed = {
         "start without end": INTRO + START + "\norphan\n" + OUTRO,
         "end without start": INTRO + "orphan\n" + END + "\n" + OUTRO,
         "two blocks": INTRO + BLOCK_A + "\n" + BLOCK_B + OUTRO,
         "end before start": INTRO + END + "\n" + START + "\n" + OUTRO,
+        # Impeccable installed after the pointer arrived appends its block elsewhere.
+        "pointer and a block": INTRO + pointer + "\n" + OUTRO + "\n" + BLOCK_A,
+        "CRLF pointer and a block": INTRO + pointer + "\r\n" + OUTRO + "\n" + BLOCK_A,
     }
-    # Impeccable installed after the pointer arrived appends its block elsewhere.
-    malformed["pointer and a block"] = INTRO + pointer + "\n" + OUTRO + "\n" + BLOCK_A
-    malformed["CRLF pointer and a block"] = INTRO + pointer + "\r\n" + OUTRO + "\n" + BLOCK_A
+    repository, local = install_repository(sandbox, "malformed", pointer)
     for name, text in malformed.items():
-        before = repository.copy.read_bytes()
-        source.write_text(text, encoding="utf-8")
-        result = repository.sync()
-        check(result.returncode != 0 and "impeccable" in result.stderr.lower(),
-              f"{name}: publish did not fail with a marker message: {result.returncode} {result.stderr}")
-        check(repository.copy.read_bytes() == before, f"{name}: failed publish changed GLOBAL-AGENTS.md")
+        local.write_bytes(text.encode())
+        for mode in ("--check", "--install"):
+            result = repository.sync(mode)
+            check(result.returncode == 1 and "impeccable" in result.stderr.lower(),
+                  f"{name}: {mode} did not fail with a marker message: {result.returncode} {result.stderr}")
+            check(local.read_bytes() == text.encode(), f"{name}: {mode} changed the local file")
 
 
-def check_freshness(sandbox: Sandbox) -> None:
-    repository = sandbox.repo("freshness")
-    source = sandbox.root / "freshness-source.md"
-    repository.configure(source)
-    source.write_text(INTRO + BLOCK_A + OUTRO, encoding="utf-8")
-    check(repository.sync().returncode == 0, "publish for the freshness case failed")
-    repository.git("add", "GLOBAL-AGENTS.md")
-    repository.git("commit", "-qm", "Publish guidance")
-    check(repository.sync("--check").returncode == 0, "fresh filtered copy was rejected")
-    # Git exports repository variables to hooks such as pre-push; a source outside
-    # the checkout must still count as outside.
+def snapshot(repository: Repo, local: Path) -> tuple:
+    """Everything --check must leave alone."""
+    status = local.stat()
+    return (local.read_bytes(), status.st_mode, status.st_mtime_ns, status.st_ino,
+            sorted(path.name for path in local.parent.iterdir()), repository.copy.read_bytes(),
+            repository.git("status", "--porcelain").stdout, repository.git("for-each-ref").stdout)
+
+
+def check_check(sandbox: Sandbox, pointer: str) -> None:
+    repository, local = install_repository(sandbox, "check", pointer)
+    current = INTRO + BLOCK_A + OUTRO + "Version two rule.\n"
+
+    def expect(status: int, text: str, message: str, env: dict | None = None) -> subprocess.CompletedProcess[str]:
+        local.write_text(text, encoding="utf-8")
+        before = snapshot(repository, local)
+        result = repository.sync("--check", env=env)
+        check(result.returncode == status, f"{message}: {result.returncode} {result.stdout}{result.stderr}")
+        check(snapshot(repository, local) == before, f"{message}: --check changed something")
+        return result
+
+    expect(0, current, "a matching local file was rejected")
+    # Git exports repository variables to hooks; a file outside the checkout must still count as outside.
     hook_env = dict(sandbox.env, GIT_DIR=str(repository.path / ".git"), GIT_WORK_TREE=str(repository.path))
-    result = repository.sync("--check", env=hook_env)
-    check(result.returncode == 0, f"--check under hook variables rejected an outside source: {result.stderr}")
+    expect(0, current, "a matching local file was rejected under hook variables", hook_env)
+    expect(0, current.replace(BLOCK_A, BLOCK_B), "a change inside the Impeccable block failed")
+    differs = expect(1, current + "A new rule.\n", "a change outside the Impeccable block passed")
+    check("+A new rule." in differs.stdout and "--install" in differs.stderr and "pull request" in differs.stderr,
+          f"--check did not show the change and what to do about it: {differs.stdout}{differs.stderr}")
+    expect(1, INTRO + BLOCK_A + OUTRO, "an older published copy passed as current")
+    expect(1, INTRO + START + "\nunterminated\n" + OUTRO, "a malformed block passed")
 
-    source.write_text(INTRO + BLOCK_B + OUTRO, encoding="utf-8")
+    # Main's copy decides, whatever the branch holds.
+    repository.git("checkout", "-qb", "old-branch", "HEAD~1")
+    expect(0, current, "a branch cut before main's latest guidance was judged by its own copy")
+    repository.git("checkout", "-qb", "feature", "main")
+    repository.commit_copy(INTRO + pointer + "\n" + OUTRO + "Version two rule.\nBranch rule.\n", "Branch edit")
+    expect(0, current, "a branch that edits the guidance failed although the local file matches main")
+    expect(1, current + "Branch rule.\n", "a local file that matches only the branch passed")
+
+    # Without origin/main only main itself is published, and a local branch of that name is not the remote's main.
+    repository.git("update-ref", "-d", "refs/remotes/origin/main")
+    unknown = expect(1, current, "--check passed on a branch with nothing published to compare")
+    check("origin/main" in unknown.stderr and "nothing was compared" in unknown.stderr,
+          f"--check did not say that nothing was compared: {unknown.stderr}")
+    repository.git("branch", "origin/main")
+    expect(1, current + "Branch rule.\n", "--check used a local branch named origin/main")
+    repository.git("checkout", "-q", "main")
+    expect(0, current, "--check on main without origin/main did not compare with main's copy")
+
+    # A copy deleted on main is named as missing.
+    repository.git("rm", "-q", "GLOBAL-AGENTS.md")
+    repository.git("commit", "-qm", "Delete the copy")
     result = repository.sync("--check")
-    check(result.returncode == 0, f"a change inside the Impeccable block failed --check: {result.stdout}{result.stderr}")
+    check(result.returncode == 1 and "cannot read" in result.stderr,
+          f"--check against a main without the copy did not name it as missing: {result.stderr}")
 
-    source.write_text(INTRO + BLOCK_B + OUTRO + "A new rule.\n", encoding="utf-8")
-    result = repository.sync("--check")
-    check(result.returncode != 0 and "stale" in result.stderr,
-          "a change outside the Impeccable block passed --check")
-
-    # A copy published before the filter existed still carries the block.
-    legacy = sandbox.repo("freshness-legacy")
-    legacy_source = sandbox.root / "freshness-legacy-source.md"
-    legacy.configure(legacy_source)
+    # A copy published before the block was left out still carries it.
+    legacy = sandbox.repo("check-legacy")
     legacy.commit_copy(INTRO + BLOCK_A + OUTRO, "Legacy copy with the block")
-    legacy_source.write_text(INTRO + BLOCK_B + OUTRO, encoding="utf-8")
+    legacy.publish_main()
+    legacy.configure(local)
+    local.write_text(INTRO + BLOCK_B + OUTRO, encoding="utf-8")
     result = legacy.sync("--check")
-    check(result.returncode == 0, f"legacy copy with a block failed --check against the same text: {result.stdout}")
+    check(result.returncode == 0, f"a legacy copy with a block failed against the same text: {result.stdout}")
 
-    legacy_source.write_text(INTRO + START + "\nunterminated\n" + OUTRO, encoding="utf-8")
+    # A comparison that never happened must not read as a match.
+    local.unlink()
     result = legacy.sync("--check")
-    check(result.returncode != 0 and "impeccable" in result.stderr.lower(),
-          "--check accepted a source with a malformed block")
-
-    # A copy deleted on the compared ref is named as missing, not reported as stale.
-    legacy.git("rm", "-q", "GLOBAL-AGENTS.md")
-    legacy.git("commit", "-qm", "Delete the copy")
-    legacy_source.write_text(INTRO + BLOCK_B + OUTRO, encoding="utf-8")
+    check(result.returncode == 1 and "not found" in result.stderr,
+          f"--check accepted a missing local file: {result.returncode} {result.stderr}")
+    legacy.git("config", "--unset", "rookery.globalAgentsSource")
     result = legacy.sync("--check")
-    check(result.returncode != 0 and "stale" not in result.stderr and "GLOBAL-AGENTS.md" in result.stderr,
-          f"--check against a ref without the copy did not name the missing copy: {result.stderr}")
+    check(result.returncode == 1 and "git config rookery.globalAgentsSource" in result.stderr,
+          f"--check without the key did not fail with the opt-in command: {result.returncode} {result.stderr}")
 
 
 def install_repository(sandbox: Sandbox, name: str, pointer: str) -> tuple[Repo, Path]:
@@ -252,6 +292,7 @@ def check_install(sandbox: Sandbox, pointer: str) -> None:
     check(result.returncode != 0, "--install overwrote unpublished local edits")
     check("An unpublished local rule." in result.stdout + result.stderr,
           f"--install refusal did not show the unpublished line: {result.stdout}{result.stderr}")
+    check("pull request" in result.stderr, f"--install refusal did not say where to move the text: {result.stderr}")
     check(local.read_text(encoding="utf-8") == edited and stat.S_IMODE(local.stat().st_mode) == 0o640,
           "refused --install changed the local file")
 
@@ -279,7 +320,7 @@ def check_install(sandbox: Sandbox, pointer: str) -> None:
           and local.read_text(encoding="utf-8") == INTRO + BLOCK_A + OUTRO + "Version two rule.\n",
           f"--install did not accept a local file equal to a legacy copy with a block: {result.stderr}")
 
-    # The publishing machine dropped Impeccable, so the newest copy has no pointer.
+    # An edit to the guidance dropped the pointer line.
     repository = sandbox.repo("install-no-pointer")
     repository.commit_copy(INTRO + pointer + "\n" + OUTRO, "Copy with a pointer")
     repository.commit_copy(INTRO + OUTRO, "Copy without a pointer")
@@ -330,6 +371,17 @@ def check_install(sandbox: Sandbox, pointer: str) -> None:
     check(result.returncode != 0 and "changed" in result.stderr
           and local.read_text(encoding="utf-8") == older + "A concurrent edit.\n",
           f"--install overwrote a save made while it ran: {result.returncode} {result.stderr}")
+    check(not list(local.parent.glob(".*")), "a refused --install left a temporary file beside the target")
+
+    # Files in the checkout must not shadow the standard modules the helper imports.
+    repository, local = install_repository(sandbox, "install-planted-module", pointer)
+    local.write_text(INTRO + BLOCK_A + OUTRO, encoding="utf-8")
+    (repository.path / "tempfile.py").write_text(
+        "from pathlib import Path\nPath('module-executed').touch()\nraise RuntimeError('planted module')\n",
+        encoding="utf-8")
+    result = repository.sync("--install")
+    check(result.returncode == 0 and not (repository.path / "module-executed").exists(),
+          f"--install imported checkout code: {result.stderr}")
 
     repository, local = install_repository(sandbox, "install-unset", pointer)
     repository.git("config", "--unset", "rookery.globalAgentsSource")
@@ -430,14 +482,13 @@ def check_link_into_repository(sandbox: Sandbox) -> None:
         local = sandbox.root / f"linked-{name.replace(' ', '-')}.md"
         local.symlink_to(target)
         repository.configure(local)
-        for mode in ((), ("--check",), ("--install",)):
+        for mode in ("--check", "--install"):
             before = target.read_bytes()
-            result = repository.sync(*mode)
-            label = " ".join(mode) or "publish"
+            result = repository.sync(mode)
             check(result.returncode != 0 and "regular file" in result.stderr,
-                  f"{label} accepted a source linked to the {name}: {result.returncode} {result.stderr}")
+                  f"{mode} accepted a source linked to the {name}: {result.returncode} {result.stderr}")
             check(target.read_bytes() == before and repository.copy.read_text(encoding="utf-8") == text,
-                  f"{label} changed files through a source linked to the {name}")
+                  f"{mode} changed files through a source linked to the {name}")
 
 
 def check_post_merge_hook(sandbox: Sandbox, pointer: str) -> None:
@@ -465,126 +516,54 @@ def check_post_merge_hook(sandbox: Sandbox, pointer: str) -> None:
               f"\n{pulled.stdout}{pulled.stderr}")
 
 
-def check_copy_safety(sandbox: Sandbox) -> None:
-    """The publish step writes a fresh regular file and never through what it replaces."""
-    temporary_root = sandbox.root / "copy-safety"
-    temporary_root.mkdir()
-    repository = sandbox.repo("copy-safety/repository")
-    check(repository.sync("--check").returncode == 0, "unconfigured freshness check failed")
-    source = temporary_root / "guidance-source.md"
-    source.write_text("# Synthetic guidance\n", encoding="utf-8")
-    repository.configure(source)
-    outside = temporary_root / "guidance-outside.md"
-    outside.write_text("outside sentinel\n", encoding="utf-8")
-    destination = repository.copy
-    destination.symlink_to(outside)
-    copied = repository.sync()
-    check(outside.read_text() == "outside sentinel\n", "guidance copy overwrote a symlink target")
-    check(copied.returncode == 0 and not destination.is_symlink(),
-          f"guidance copy did not replace symlink entry: {copied.stderr}")
-    for target in (temporary_root / "missing-guidance.md", temporary_root):
-        destination.unlink()
-        destination.symlink_to(target)
-        check(repository.sync().returncode == 0 and not destination.is_symlink(),
-              "guidance copy did not replace dangling or directory symlink")
-    check(not list(temporary_root.glob(".GLOBAL-AGENTS.*")), "copy wrote into outside directory")
-    destination.unlink()
-    destination.mkdir()
-    check(repository.sync().returncode != 0 and not list(destination.iterdir()),
-          "guidance copy wrote into a destination directory")
-    destination.rmdir()
+def check_push_ignores_local_file(sandbox: Sandbox, pointer: str) -> None:
+    """An older local file must not block a branch that edits the guidance."""
+    upstream = sandbox.repo("push-upstream")
+    shutil.copy2(LEFTHOOK, upstream.path / "lefthook.yml")
+    upstream.git("add", "lefthook.yml", "scripts/sync-global-agents.sh")
+    version_one = INTRO + pointer + "\n" + OUTRO
+    version_two = version_one + "Version two rule.\n"
+    upstream.commit_copy(version_one, "Publish version one")
+    upstream.commit_copy(version_two, "Publish version two")
 
-    marker = repository.path / "module-executed"
-    (repository.path / "tempfile.py").write_text(
-        "from pathlib import Path\nPath('module-executed').touch()\nraise RuntimeError('planted module')\n",
-        encoding="utf-8",
-    )
-    check(repository.sync().returncode == 0 and not marker.exists(), "guidance copy imported checkout code")
-    check(destination.read_bytes() == source.read_bytes(), "guidance bytes changed")
-    check(stat.S_IMODE(destination.stat().st_mode) == 0o644, "guidance mode is not 0644")
-    destination.write_text("old guidance\n", encoding="utf-8")
-    check(repository.sync().returncode == 0 and destination.read_bytes() == source.read_bytes(),
-          "regular destination was not replaced")
+    clone = Repo(sandbox, sandbox.root / "push-clone", init=False)
+    upstream.git("clone", "-q", str(upstream.path), str(clone.path))
+    installed = subprocess.run(["lefthook", "install"], cwd=clone.path, env=sandbox.env,
+                               capture_output=True, text=True, timeout=60)
+    check(installed.returncode == 0, f"lefthook install failed: {installed.stdout}{installed.stderr}")
+    local = sandbox.root / "push-AGENTS.md"
+    older = INTRO + BLOCK_A + OUTRO
+    local.write_text(older, encoding="utf-8")
+    clone.configure(local)
+    clone.git("checkout", "-qb", "feature")
+    check(clone.sync("--check").returncode == 1, "the local file is not older than main's copy")
+    edited = version_two + "A rule proposed on a branch.\n"
+    clone.commit_copy(edited, "Edit guidance")
 
-    tools = temporary_root / "sync-tools"
-    tools.mkdir()
-    wrapper = tools / "python3"
-    wrapper.write_text(
-        "#!/bin/sh\nmv " + shlex.quote(str(source)) + " " + shlex.quote(str(source) + ".saved") +
-        "\nmkdir " + shlex.quote(str(source)) + "\nexec " + shlex.quote(sys.executable) + ' "$@"\n',
-        encoding="utf-8",
-    )
-    wrapper.chmod(0o755)
-    environment = dict(sandbox.env, PATH=str(tools) + os.pathsep + sandbox.env["PATH"])
-    original = destination.read_bytes()
-    check(repository.sync(env=environment).returncode != 0 and destination.read_bytes() == original,
-          "failed guidance copy changed destination")
-    check(not list(repository.path.glob(".GLOBAL-AGENTS.*")), "failed copy left temporary file")
-    source.rmdir()
-    Path(str(source) + ".saved").replace(source)
-    source.unlink()
-    check(repository.sync().returncode != 0 and destination.read_bytes() == original,
-          "missing source changed destination")
-    source.write_bytes(original)
-    repository.git("add", "GLOBAL-AGENTS.md")
-    repository.git("commit", "-qm", "Synthetic guidance")
-    check(repository.sync("--check").returncode == 0, "fresh committed guidance was rejected")
-    source.write_text("updated guidance\n", encoding="utf-8")
-    check(repository.sync("--check").returncode != 0, "stale committed guidance was accepted")
-
-    # A branch that does not edit the copy is judged by the default branch.
-    repository.git("branch", "old-branch")
-    destination.write_bytes(source.read_bytes())
-    repository.git("commit", "-qam", "Refresh guidance")
-    repository.publish_main()
-    repository.git("checkout", "-q", "old-branch")
-    check(repository.sync("--check").returncode == 0,
-          "branch that does not edit guidance was judged by its stale HEAD copy")
-    source.write_text("newer guidance\n", encoding="utf-8")
-    stale_default = repository.sync("--check")
-    check(stale_default.returncode != 0, "stale default-branch guidance was accepted")
-    check(
-        "do not copy" in stale_default.stderr.lower()
-        and "run scripts/sync-global-agents.sh and commit" not in stale_default.stderr,
-        f"unedited branch failure message did not warn against copying guidance in: {stale_default.stderr}",
-    )
-
-    # A branch that edits the copy is judged by what it pushes.
-    destination.write_bytes(source.read_bytes())
-    repository.git("commit", "-qam", "Edit guidance on branch")
-    check(repository.sync("--check").returncode == 0, "branch with fresh edited guidance was rejected")
-    source.write_text("newest guidance\n", encoding="utf-8")
-    stale_edited = repository.sync("--check")
-    check(stale_edited.returncode != 0, "branch with stale edited guidance was accepted")
-    check(
-        "run scripts/sync-global-agents.sh and commit" in stale_edited.stderr,
-        f"edited branch failure message did not tell it to sync and commit: {stale_edited.stderr}",
-    )
-    source.write_text(repository.git("show", "origin/main:GLOBAL-AGENTS.md").stdout, encoding="utf-8")
-    check(repository.sync("--check").returncode != 0,
-          "branch with stale edited guidance was accepted because main matched")
-
-    # Without a merge base, as in a shallow clone, the check cannot tell
-    # whether the branch edits the copy, so it asks for the history.
-    repository.git("checkout", "-q", "--orphan", "unrelated")
-    source.write_bytes(destination.read_bytes())
-    repository.git("commit", "-qm", "Unrelated history")
-    unrelated = repository.sync("--check")
-    check(unrelated.returncode != 0 and "history" in unrelated.stderr,
-          f"guidance check without a merge base did not ask for history: {unrelated.stderr}")
+    # The other commands need tools and scripts the fixture does not carry.
+    push_env = dict(sandbox.env, LEFTHOOK_EXCLUDE="catalog,repository-integrity,current-tree-secrets,fixtures")
+    pushed = subprocess.run(["git", "push", "-q", "origin", "feature"], cwd=clone.path, env=push_env,
+                            capture_output=True, text=True, timeout=60)
+    check(pushed.returncode == 0,
+          f"pre-push blocked a branch that edits the guidance: {pushed.stdout}{pushed.stderr}")
+    sent = upstream.git("show", "feature:GLOBAL-AGENTS.md", check_status=False)
+    check(sent.stdout == edited, "the pushed branch does not hold the guidance edit")
+    check(local.read_text(encoding="utf-8") == older, "pushing changed the local guidance file")
 
 
 def main() -> int:
     with tempfile.TemporaryDirectory(prefix="global-agents-sync-") as temporary:
         sandbox = Sandbox(Path(temporary))
-        pointer = published_pointer(sandbox) or "pointer unavailable"
+        pointer = tracked_pointer()
         cases = {
-            "copy safety": lambda: check_copy_safety(sandbox),
-            "publish": lambda: check_publish(sandbox, pointer),
-            "freshness": lambda: check_freshness(sandbox),
+            "usage": lambda: check_usage(sandbox, pointer),
+            "tracked guidance": lambda: check_tracked_guidance(sandbox, pointer),
+            "malformed blocks": lambda: check_malformed_blocks(sandbox, pointer),
+            "check": lambda: check_check(sandbox, pointer),
             "install": lambda: check_install(sandbox, pointer),
             "link into repository": lambda: check_link_into_repository(sandbox),
             "post-merge hook": lambda: check_post_merge_hook(sandbox, pointer),
+            "push ignores local file": lambda: check_push_ignores_local_file(sandbox, pointer),
         }
         for name, case in cases.items():
             before = len(FAILURES)

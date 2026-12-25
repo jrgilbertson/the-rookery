@@ -465,6 +465,38 @@ def check_post_merge_hook(sandbox: Sandbox, pointer: str) -> None:
               f"\n{pulled.stdout}{pulled.stderr}")
 
 
+def check_push_ignores_local_file(sandbox: Sandbox, pointer: str) -> None:
+    """An older local file must not block a branch that edits the guidance."""
+    upstream = sandbox.repo("push-upstream")
+    shutil.copy2(LEFTHOOK, upstream.path / "lefthook.yml")
+    upstream.git("add", "lefthook.yml", "scripts/sync-global-agents.sh")
+    published = INTRO + pointer + "\n" + OUTRO
+    upstream.commit_copy(published, "Publish guidance")
+
+    clone = Repo(sandbox, sandbox.root / "push-clone", init=False)
+    upstream.git("clone", "-q", str(upstream.path), str(clone.path))
+    installed = subprocess.run(["lefthook", "install"], cwd=clone.path, env=sandbox.env,
+                               capture_output=True, text=True, timeout=60)
+    check(installed.returncode == 0, f"lefthook install failed: {installed.stdout}{installed.stderr}")
+    local = sandbox.root / "push-AGENTS.md"
+    older = INTRO + BLOCK_A + OUTRO
+    local.write_text(older, encoding="utf-8")
+    clone.configure(local)
+    clone.git("checkout", "-qb", "feature")
+    edited = published + "A rule proposed on a branch.\n"
+    clone.commit_copy(edited, "Edit guidance")
+
+    # The other commands need tools and scripts the fixture does not carry.
+    push_env = dict(sandbox.env, LEFTHOOK_EXCLUDE="catalog,repository-integrity,current-tree-secrets,fixtures")
+    pushed = subprocess.run(["git", "push", "-q", "origin", "feature"], cwd=clone.path, env=push_env,
+                            capture_output=True, text=True, timeout=60)
+    check(pushed.returncode == 0,
+          f"pre-push blocked a branch that edits the guidance: {pushed.stdout}{pushed.stderr}")
+    sent = upstream.git("show", "feature:GLOBAL-AGENTS.md", check_status=False)
+    check(sent.stdout == edited, "the pushed branch does not hold the guidance edit")
+    check(local.read_text(encoding="utf-8") == older, "pushing changed the local guidance file")
+
+
 def check_copy_safety(sandbox: Sandbox) -> None:
     """The publish step writes a fresh regular file and never through what it replaces."""
     temporary_root = sandbox.root / "copy-safety"
@@ -585,6 +617,7 @@ def main() -> int:
             "install": lambda: check_install(sandbox, pointer),
             "link into repository": lambda: check_link_into_repository(sandbox),
             "post-merge hook": lambda: check_post_merge_hook(sandbox, pointer),
+            "push ignores local file": lambda: check_push_ignores_local_file(sandbox, pointer),
         }
         for name, case in cases.items():
             before = len(FAILURES)

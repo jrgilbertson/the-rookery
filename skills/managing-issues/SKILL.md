@@ -190,7 +190,9 @@ version 4, each new issue's status.
 If project, assignee, or leaf estimate is empty without a
 stated reason, or the project is empty when the config requires one, the
 create is not executable (an unresolved score is a stated reason for an empty
-estimate). Settle the field under step 1 first.
+estimate). Settle the field under step 1 first. With a version 4 GitHub config,
+adding the new issue to the `status_project` Project in the same batch
+satisfies a required project.
 
 Before labeling a preview executable, show the provider gate evidence:
 successful authentication, exact target and issue checks, and required
@@ -220,11 +222,14 @@ Every non-empty batch needs operator authorization:
   to impact, cancellation, and creating a follow-up issue still need fresh
   approval.
 
-  Under version 4, the standing instruction covers these moves and no others:
+  Under version 4, the standing instruction covers these moves and no others.
+  None of them applies to a canceled issue, whatever status it still shows:
+  bringing one back needs fresh approval.
 
   | From | To | Condition |
   |---|---|---|
-  | `backlog`, `todo`, `in-progress`, `in-review`, or `done` | `backlog`, `todo`, `in-progress`, or `in-review` | None |
+  | `backlog`, `todo`, `in-progress`, or `in-review` | `backlog`, `todo`, `in-progress`, or `in-review` | None |
+  | `done` | `backlog`, `todo`, `in-progress`, or `in-review` | The issue was closed as completed |
   | `backlog`, `todo`, `in-progress`, or `in-review` | `done` | Completion is proven under the graph reference |
   | `backlog`, `todo`, `in-progress`, or `in-review` | `on-hold` | A hold comment comes first in the same batch |
   | `on-hold` | The return status in the hold comment | The operator's recorded words lift the hold |
@@ -237,6 +242,11 @@ Every non-empty batch needs operator authorization:
   On hold: "<the operator's exact words>"
   Return status: <status>
   ```
+
+  Before lifting a hold, read all the issue's comments as the provider
+  reference describes and take the return status from the latest hold comment.
+  When the comments cannot be read in full, or none is a hold comment in that
+  exact form, lifting the hold needs fresh approval.
 
   Every move out of `triage` needs fresh approval, including a move to
   `on-hold`. So does giving a status to an issue that has none.

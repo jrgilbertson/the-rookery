@@ -109,8 +109,9 @@ derived readiness is `ready` and whose native blockers are all resolved. With
 a version 4 config, their stored status must also be `backlog` or `todo`, so
 untriaged, held, and already started work stays out. Parents never enter it,
 nor do completed or canceled leaves, blocked leaves, unknown-readiness leaves,
-or members of an unresolved blocker cycle. Report it only from complete current coverage, name the set, and list any unattached
-intended node separately as unresolved topology.
+or members of an unresolved blocker cycle. Report it only from complete current
+coverage, name the set, and list any unattached intended node separately as
+unresolved topology.
 
 List the Ready Frontier in leverage order, highest first, showing each leaf's
 four scores. Leverage is (impact × confidence) ÷ (verification effort × undo

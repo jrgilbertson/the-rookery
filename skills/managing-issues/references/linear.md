@@ -186,12 +186,16 @@ or ID, and require seven distinct state IDs of these types:
 | `done` | `completed` |
 
 A missing state, duplicate state ID, or wrong type leaves that status
-unresolved, so a move to it is not executable. Read the issue's state immediately before the write, and
-stop the batch when it differs from the preview. Write through the selected
-transport's status operation, then require the approved state ID, name, and
-type in the readback. An issue in a state outside the seven has no mapped
-status: show the state's name. A canceled or duplicate state means the issue is
-canceled.
+unresolved, so a move to it is not executable. Read the issue's state
+immediately before the write, and stop the batch when it differs from the
+preview. Write through the selected transport's status operation, then require
+the approved state ID, name, and type in the readback. An issue in a state
+outside the seven has no mapped status: show the state's name. A canceled or
+duplicate state means the issue is canceled.
+
+Before lifting a hold, read the issue's comments through the selected
+transport's comment read, following every page. Use the same read to confirm a
+new hold comment before setting `on-hold`.
 
 ## First-use setup
 
@@ -209,9 +213,9 @@ For a version 3 config, recommend a workspace-scoped readiness group named
 `readiness` with kebab-case children `needs-discovery`, `needs-planning`, and
 `ready`.
 
-Offer the team's members as default-assignee candidates and store the chosen member's stable
-Linear user ID. The operator chooses every mapping except priority. Do not
-change the team's native priority or estimation scheme.
+Offer the team's members as default-assignee candidates and store the chosen
+member's stable Linear user ID. The operator chooses every mapping except
+priority. Do not change the team's native priority or estimation scheme.
 
 The four scores are labels in single-select label groups, one group per
 factor. Recommend workspace-scoped groups named `impact`, `confidence`,

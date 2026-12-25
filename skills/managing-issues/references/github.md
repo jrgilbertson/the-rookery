@@ -244,6 +244,8 @@ Immediately after each write, repeat the issue status query:
   effect sets it.
 - **After setting a status**, require the approved item ID, field ID, option
   ID, and option name.
+- **After a close or reopen**, require the approved state and reason. Report
+  any change in status, including after a cancellation.
 
 A status and the issue's open or closed state change together:
 
@@ -255,14 +257,17 @@ A status and the issue's open or closed state change together:
 | Cancel | Close as not planned; write no status | `CLOSED` with reason `NOT_PLANNED` |
 
 When Project automation already closed the issue as completed, the close is
-`already_satisfied`. A new Project sets its done option on every close, even a
-cancellation, so an issue closed as not planned or as a duplicate is canceled
-whatever its status says. When state and status disagree in any other way,
+`already_satisfied`. A Project workflow may set the done option on any close,
+even a cancellation, and without one a canceled issue keeps its last status. So
+an issue closed as not planned or as a duplicate is canceled whatever its
+status says. When state and status disagree in any other way,
 report both and propose a correction; never report such an issue as done.
 
 Before a batch that adds an item, closes, or reopens, list the Project's
-workflows and name each enabled one that can change the status as predictable
-automation:
+workflows and name every enabled one in the preview as predictable automation.
+GitHub returns only their names, so when a name does not show what the workflow
+does to the status, say that its effect is unknown. A failed read or a true
+`hasNextPage` stops the batch:
 
 ```text
 gh api graphql --hostname github.com -f query=PROJECT_WORKFLOWS_QUERY -f login=PROJECT_OWNER -F number=PROJECT_NUMBER
@@ -272,6 +277,15 @@ Use the fixed query
 `query($login:String!,$number:Int!){repositoryOwner(login:$login){... on ProjectV2Owner{projectV2(number:$number){id workflows(first:100){nodes{name enabled}pageInfo{hasNextPage}}}}}}`.
 Keep it separate from the Project read: an account without write access gets
 `FORBIDDEN` for `workflows`, and GitHub then returns null for the whole Project.
+
+Before lifting a hold, read the issue's comments. This read returns all of
+them, oldest first:
+
+```text
+gh issue view NUMBER_OR_URL -R github.com/OWNER/REPO --json id,number,url,comments
+```
+
+Use the same read to confirm a new hold comment before setting `on-hold`.
 
 ## Reversible lifecycle
 
@@ -320,9 +334,9 @@ chooses for the operator. In a version 3 config, prefixed flats are the
 recommended readiness shape because repository labels are a flat namespace with
 no label groups. For each chosen label that is absent, check the installed
 `gh label create --help` flags and show its exact name, description, and
-six-character color in the provider-metadata preview. After approval, create it once without `--force`,
-then repeat complete label discovery and require one exact name before any
-config preview:
+six-character color in the provider-metadata preview. After approval, create it
+once without `--force`, then repeat complete label discovery and require one
+exact name before any config preview:
 
 ```text
 gh label create NAME -R github.com/OWNER/REPO --description DESCRIPTION --color COLOR
@@ -332,12 +346,15 @@ An existing label is never rewritten during setup. A rejected create is
 `failed`; an accepted create without exact rediscovery is `indeterminate` and
 stops the remaining provider-metadata effects under the shared batch rule.
 
-For a version 4 config, ask which Project holds the statuses and resolve it as
-[Project status](#project-status) describes. Compare its `Status` options with
-the seven recommended names and let the operator map existing options. Setup
-never edits the options itself, because the API replaces the whole list and can
-clear values from existing items. When an option is missing, or no Project fits,
-the operator adds it in the Project's settings; then rediscover.
+For a version 4 config, ask which Project holds the statuses and read it with
+the Project query under [Project status](#project-status), but leave the check
+of the seven names until they are chosen. Show its `Status` options beside the
+seven recommended names and let the operator map each status to an existing
+option, whatever its name. Setup never edits the options itself, because the
+API replaces the whole list and can clear values from existing items. When a
+status has no option to map, or no Project fits, the operator adds it in
+GitHub; then rediscover. Once all seven are mapped, require exactly one option
+for each chosen name before the config preview.
 
 Ask the operator to confirm that **Sync with issue status** is off in the
 Project's workflow settings, because the API does not show it. When it is on,

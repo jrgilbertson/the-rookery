@@ -111,9 +111,10 @@ Linear user ID) and is the only configured default applied to new issues; see
 A team that wants every new issue to have an owner, including issues from
 scheduled runs, sets `assignee.default` to the person who triages new work.
 `project.required` set to `true` blocks creating an issue without a project;
-without it, a project may stay empty with a stated reason. A GitHub status
-Project counts as the issue's project for this setting. The operator may
-keep, change, or remove either setting.
+without it, a project may stay empty with a stated reason. With a version 4
+GitHub config, adding the new issue to the status Project in the create batch
+satisfies this setting. The operator may keep, change, or remove either
+setting.
 
 ## Approve and save
 

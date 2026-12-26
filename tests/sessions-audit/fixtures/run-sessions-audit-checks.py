@@ -3852,8 +3852,13 @@ def test_sessions_audit_prompt_launch_and_follow_through_rules() -> None:
     # Another session's card is listed, never opened, and reported only the second time.
     for phrase in (
         "Never open one with `loop.answer`",
-        "created in the past 30 days",
+        "created in the past 7 days",
+        "- 604800) * 1000",
+        "`critique-arrived:`",
+        "`journey:`",
+        "`artifact:`",
         "audit_prep.py check-card-reads",
+        "--since [7 days ago UTC]",
         "answered, not yet read",
         "the latest `latest_read_at` from any host is no earlier than the latest `latest_open_at` from any host",
         "only if the previous full report also listed it",

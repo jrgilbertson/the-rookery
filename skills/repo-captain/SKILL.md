@@ -135,8 +135,9 @@ Keep the Captain's state folder on its host at
   never extends to an issue added later. Model and quota rules go to
   `state.md` under [references/routing.md](references/routing.md), never here.
 - The charter also records, apart from those quotes, the Loop `from` sender and
-  `question_key` prefix. On setup, or when either is missing or invalid, write
-  them under [state-file.md](references/state-file.md#loop-sender-and-key-prefix).
+  `question_key` prefix, set on setup or when either is missing or invalid.
+  Write and use them under
+  [state-file.md](references/state-file.md#loop-sender-and-key-prefix).
 - `state.md` and `plans/` stay active-only. Load
   [references/state-file.md](references/state-file.md) before reading or writing either.
 
@@ -214,8 +215,8 @@ sends a message, the Captain restarts or the harness wakes it on a Loop answer.
      only if it ignores that send or stopped before posting a card.
 5. **Act on unspent verdicts**, under [Verdicts](#verdicts).
 6. **Merge routine pull requests** ([Merging](#merging)), review quiet
-   unadopted ones, and update the tracker for every pull request you judged or
-   merged ([Tracker](#tracker)).
+   unadopted ones, and update the tracker for every pull request opened,
+   judged, or merged ([Tracker](#tracker)).
 7. **Dispatch** within approved scope ([Plan and dispatch](#plan-and-dispatch))
    and refill the runway ([Pull-forward](#pull-forward)). Load
    [references/briefs.md](references/briefs.md) before writing or amending a
@@ -258,6 +259,8 @@ operator approved to one local Executor running `lfg` as one leaf (using
 straight to `lfg`, one leaf per Executor. Start a planning Executor for every
 other issue, and one per coupled set of `ready` issues sharing files, an API, or
 a migration, under [references/briefs.md](references/briefs.md#planning-executors).
+Every first start follows the version 4 status rule under
+[Pull-forward](#pull-forward), even when pull-forward is off.
 
 **Check overlap before every dispatch.** Compare the leaf with every active
 brief and every open same-repository pull request, whoever opened it; forks
@@ -404,7 +407,8 @@ scope first and then anywhere in the canonical tracker:
 
 Each leaf taken joins approved scope, so its routine pull request merges under
 Merge Approval. The version 4 status rule also decides which approved leaves
-count toward the runway or get a first start; retries and rework are exempt.
+count toward the runway or get a first start. Only retries and rework on open
+`in-progress` or `in-review` issues are exempt.
 
 ## Tracker
 
@@ -416,7 +420,7 @@ skill means `todo` under a version 4 config.
 |---|---|---|
 | Its plan is approved | `needs-planning` to `ready` | `backlog` to `todo` |
 | A build or rework Executor starts | In Progress | `in-progress` |
-| Its pull request opens for review | no change | `in-review` |
+| Its pull request opens or returns for review | no change | `in-review` |
 | Its merge or landed fix proves completion | Done | `done` |
 
 Under version 4, planning alone leaves the status at `backlog` or `todo`. Set

@@ -56,13 +56,14 @@ rewrite it from live facts and the surviving records.
   before merging): cleared at once if `gh pr merge` fails or aborts while the
   pull request stays `OPEN` or `CLOSED` unmerged. Otherwise cleared once
   GitHub confirms `MERGED`, any required `Fleet:` receipt is posted, the
-  post-merge `review:*` label is set, its issue is updated under
-  `SKILL.md`'s Tracker section, and default-branch CI on the merge commit passes, fails and opens its
-  Merge-gone-wrong alert, or is confirmed absent. Absence is confirmed only
-  when the default branch's workflows have no push trigger and the prior
-  default-branch commit also has zero checks, or when a later timer wake, or
-  any wake at least 10 minutes after `mergedAt`, still sees zero checks on
-  the merge commit; empty check-runs in the merging wake prove nothing.
+  post-merge `review:*` label is set, its issue is updated under `SKILL.md`'s
+  Tracker section, and default-branch CI on the merge commit passes, fails and
+  opens its Merge-gone-wrong alert, or is confirmed absent. Absence is
+  confirmed only when the default branch's workflows have no push trigger and
+  the prior default-branch commit also has zero checks, or when a later timer
+  wake, or any wake at least 10 minutes after `mergedAt`, still sees zero
+  checks on the merge commit; empty check-runs in the merging wake prove
+  nothing.
 - **Rework records** hold the pull request, the reviewed SHA, the
   originating hold where there is one, and the operator's full private note.
   Pending transcription also holds where the answer came from and the

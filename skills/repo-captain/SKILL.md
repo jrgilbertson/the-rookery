@@ -134,14 +134,10 @@ Keep the Captain's state folder on its host at
   standing instructions such as "stop pulling forward". A pre-authorization
   never extends to an issue added later. Model and quota rules go to
   `state.md` under [references/routing.md](references/routing.md), never here.
-- The charter also records two settings apart from those quotes, written on
-  setup, when missing, or when invalid. The Loop sender is
-  `Captain <owner>/<repo>` cut to its first 40 characters (Loop's `from`
-  limit); use it as `from` on every Loop call. The `question_key` prefix is
-  `r<GitHub repository database ID>-` and proves repository ownership, not the
-  sender. Each key adds a stable kind, subject, and triggering event for
-  distinct decisions or recurring incidents (`r123-verdict-42`,
-  `r123-call-42-bounce`). Each new post gets a new `request_id`.
+- The charter also records, apart from those quotes, the Loop `from` sender and
+  `question_key` prefix, set on setup or when either is missing or invalid.
+  Write and use them under
+  [state-file.md](references/state-file.md#loop-sender-and-key-prefix).
 - `state.md` and `plans/` stay active-only. Load
   [references/state-file.md](references/state-file.md) before reading or writing either.
 
@@ -219,8 +215,8 @@ sends a message, the Captain restarts or the harness wakes it on a Loop answer.
      only if it ignores that send or stopped before posting a card.
 5. **Act on unspent verdicts**, under [Verdicts](#verdicts).
 6. **Merge routine pull requests** ([Merging](#merging)), review quiet
-   unadopted ones, and update the tracker for every pull request you judged or
-   merged ([Tracker](#tracker)).
+   unadopted ones, and update the tracker for every pull request opened,
+   judged, or merged ([Tracker](#tracker)).
 7. **Dispatch** within approved scope ([Plan and dispatch](#plan-and-dispatch))
    and refill the runway ([Pull-forward](#pull-forward)). Load
    [references/briefs.md](references/briefs.md) before writing or amending a
@@ -236,26 +232,9 @@ sends a message, the Captain restarts or the harness wakes it on a Loop answer.
 **Answer or hold every worker question before the turn ends**, and each one
 already open before step 4, which would restart a worker that exited while
 waiting. Once this session goes idle, Orca tells a worker whose question is
-still open to decide for itself, which can carry it past an approval gate. When
-the charter, the overlap check or an earlier operator answer settles the
-question, run `orca orchestration reply --id <message_id> --body '<answer>'`.
-When the operator must decide, hold the worker before you post the question:
-
-```sh
-orca orchestration send --to dispatch:<dispatch_id> --thread-id <message_id> \
-  --subject 'Asking the user' \
-  --body '<what you are asking>. This is not the answer; wait for my reply.'
-```
-
-If the hold fails, stop the worker with `worker-stop`, keeping its worktree
-and brief. Either way, put `<message_id>` in the card's `question_key`
-(`r123-ask-<message_id>`) and, before posting, record that key as the wait
-beside the brief in `state.md`, so nothing restarts the worker before the
-operator answers. Leave a held worker waiting, even when Orca reports that it
-stopped without `worker_done`. When the operator answers, `reply` to that
-`<message_id>`, or add the answer to the brief if the worker has exited or been
-stopped; then clear the wait so step 4 can restart it. Orca counts only the
-current Captain's hold, so after a takeover hold each open question again.
+still open to decide for itself, which can carry it past an approval gate.
+Before replying, holding, or posting the question to the operator, follow
+[briefs.md](references/briefs.md#worker-questions).
 
 On a quiet wake give one line saying nothing changed, naming unadopted pull
 requests awaiting review or a verdict and reporting timer status. Save the
@@ -280,6 +259,8 @@ operator approved to one local Executor running `lfg` as one leaf (using
 straight to `lfg`, one leaf per Executor. Start a planning Executor for every
 other issue, and one per coupled set of `ready` issues sharing files, an API, or
 a migration, under [references/briefs.md](references/briefs.md#planning-executors).
+Every first start follows the version 4 status rule under
+[Pull-forward](#pull-forward), even when pull-forward is off.
 
 **Check overlap before every dispatch.** Compare the leaf with every active
 brief and every open same-repository pull request, whoever opened it; forks
@@ -418,19 +399,38 @@ planning Executors for the shortfall, bundling related leaves, from approved
 scope first and then anywhere in the canonical tracker:
 
 - only leaves whose start-order blockers are satisfied
+- under a version 4 `managing-issues` config, only open `backlog` or `todo`
+  leaves, never `triage`, `on-hold`, statusless, `in-progress`, or `in-review`
 - only issues assigned to the operator, whoever opened them; any other issue
   joins scope only through the operator's recorded words
 - highest Leverage first
 
 Each leaf taken joins approved scope, so its routine pull request merges under
-Merge Approval.
+Merge Approval. The version 4 status rule also decides which approved leaves
+count toward the runway or get a first start. Only retries and rework on open
+`in-progress` or `in-review` issues are exempt.
 
 ## Tracker
 
 Update issues in the same wake under `managing-issues`'s Captain clause (which
-owns allowed edits, audit records, and fresh-approval rules): move to In
-Progress on dispatch, Done on merge, and `needs-planning` to `ready` once its
-plan is approved (tightening Scope and Verification to match). Raise stored
+owns allowed edits, audit records, and fresh-approval rules). `ready` in this
+skill means `todo` under a version 4 config.
+
+| When | Version 3 | Version 4 |
+|---|---|---|
+| Its plan is approved | `needs-planning` to `ready` | `backlog` to `todo` |
+| A build or rework Executor starts | In Progress | `in-progress` |
+| Its pull request opens or returns for review | no change | `in-review` |
+| Its merge or landed fix proves completion | Done | `done` |
+
+Under version 4, planning alone leaves the status at `backlog` or `todo`. Set
+`on-hold` only on the operator's words to hold the issue, with the hold comment
+first, and lift it only on their recorded words; a `review:held` pull request
+does not put its issue on hold. Without fresh operator approval, never move an
+issue out of `triage`, give a status to one that has none, or revive a canceled
+one.
+
+When a plan is approved, tighten Scope and Verification to match. Raise stored
 verification effort or undo cost to match a higher diff score, update
 confidence from evidence, and tighten vague Scope or Verification.
 
@@ -483,15 +483,7 @@ Outside merges and a second Captain standing down can wait for this report.
 
 ## Wake timer
 
-Keep the wake timer running while any of these counts is nonzero:
-
-- active workers, apart from kept-open planners awaiting merge teardown
-- open, unheld pull requests the Captain owns after their `worker_done`
-- pull requests queued to merge, or merged awaiting default-branch CI
-- held pull requests the Captain owns
-- unadopted pull requests awaiting the Captain's review or the operator's verdict
-- unfinished workflow runs the Captain started, such as a release
-- starts (or released workers) held by host load or an open pull request
-
-Run [scripts/wake-loop.py](scripts/wake-loop.py) as
-[references/wake-timer.md](references/wake-timer.md) directs; stop at zero.
+Keep the wake timer running while any count in
+[wake-timer.md](references/wake-timer.md#what-keeps-the-timer-running) is
+nonzero, and stop it at zero. Run [scripts/wake-loop.py](scripts/wake-loop.py)
+as that file directs.

@@ -34,8 +34,9 @@ rule below. Otherwise, for `dead`, tell the operator **in this wake's reply**
 that the wake loop died. Give the time, reason and last send error from
 `exit` (the contents of `wake-exit`). If null, say it died without a record,
 as with SIGKILL or loss of the host. Neither can run a trap. Recover now with
-`start` below. Step 9 still checks current counts and stops the timer at zero.
-A dead timer cannot wake the Captain itself.
+`start` below. Step 9 still checks
+[current counts](#what-keeps-the-timer-running) and stops the timer at zero. A
+dead timer cannot wake the Captain itself.
 
 ## Idle-safe timer rule
 
@@ -53,6 +54,20 @@ Never use Antigravity's `DurationSeconds` or any Antigravity cron, Codex's
 `clock.sleep`, or Claude Code's `CronCreate`, `/loop`, `Monitor`, or
 background shells. The detached wake loop is the only timer, and these keep
 the session `working` or run beside it.
+
+## What keeps the timer running
+
+Keep the wake timer running while any of these counts is nonzero:
+
+- active workers, apart from kept-open planners awaiting merge teardown
+- open, unheld pull requests the Captain owns after their `worker_done`
+- pull requests queued to merge, or merged awaiting default-branch CI
+- held pull requests the Captain owns
+- unadopted pull requests awaiting the Captain's review or the operator's verdict
+- unfinished workflow runs the Captain started, such as a release
+- starts (or released workers) held by host load or an open pull request
+
+Stop it at zero.
 
 ## What wakes the Captain
 

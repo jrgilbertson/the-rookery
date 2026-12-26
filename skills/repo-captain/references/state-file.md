@@ -56,13 +56,14 @@ rewrite it from live facts and the surviving records.
   before merging): cleared at once if `gh pr merge` fails or aborts while the
   pull request stays `OPEN` or `CLOSED` unmerged. Otherwise cleared once
   GitHub confirms `MERGED`, any required `Fleet:` receipt is posted, the
-  post-merge `review:*` label is set, the tracker is marked `Done`, and
-  default-branch CI on the merge commit passes, fails and opens its
-  Merge-gone-wrong alert, or is confirmed absent. Absence is confirmed only
-  when the default branch's workflows have no push trigger and the prior
-  default-branch commit also has zero checks, or when a later timer wake, or
-  any wake at least 10 minutes after `mergedAt`, still sees zero checks on
-  the merge commit; empty check-runs in the merging wake prove nothing.
+  post-merge `review:*` label is set, its issue is updated under `SKILL.md`'s
+  Tracker section, and default-branch CI on the merge commit passes, fails and
+  opens its Merge-gone-wrong alert, or is confirmed absent. Absence is
+  confirmed only when the default branch's workflows have no push trigger and
+  the prior default-branch commit also has zero checks, or when a later timer
+  wake, or any wake at least 10 minutes after `mergedAt`, still sees zero
+  checks on the merge commit; empty check-runs in the merging wake prove
+  nothing.
 - **Rework records** hold the pull request, the reviewed SHA, the
   originating hold where there is one, and the operator's full private note.
   Pending transcription also holds where the answer came from and the
@@ -83,6 +84,16 @@ rewrite it from live facts and the surviving records.
 non-`.tmp` files in `$state/plans/` only after Step 7 has reconciled all
 finished planning Executors (when no finished planner brief remains awaiting
 build reconciliation).
+
+## Loop sender and key prefix
+
+Both live in `charter.md`. The Loop sender is `Captain <owner>/<repo>` cut to
+its first 40 characters (Loop's `from` limit); use it as `from` on every Loop
+call. The `question_key` prefix is `r<GitHub repository database ID>-` and
+proves repository ownership, not the sender. Each key adds a stable kind,
+subject, and triggering event for distinct decisions or recurring incidents
+(`r123-verdict-42`, `r123-call-42-bounce`). Each new post gets a new
+`request_id`.
 
 ## Containment
 

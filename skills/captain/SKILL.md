@@ -44,7 +44,7 @@ Whenever a worker reports, a card is answered or a message arrives, repeat steps
 - **When a host is `tight` or a wave is blocked:** Only then run `herdr-plan resources --json --details --host <id>`, which scans the disk. If RAM is short, you may stop your own repository's warm idle workers and remove their worktrees. Never touch anything that belongs to another repository or that you can't identify.
 - **Take to Loop:** pressure from another repository, a full disk, or no eligible host with room, with the `reasons`, `notVisible`, details and waiting wave.
 - **Worktree:** After `git fetch origin`, branch new work from `origin/main` under `~/worktrees/<repo>/` on the target host. Follow the repo's slot conventions.
-- **Keep workers warm** while their PR or card is open. Once it closes, run `hc kill <worker> && hc rm <worker>` and `git worktree remove <path>`.
+- **Keep workers warm** while their PR or card is open. Once neither is open, run `hc kill <worker> && hc rm <worker>` and `git worktree remove <path>`.
 
 ## 3. Start Work
 

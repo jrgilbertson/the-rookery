@@ -96,6 +96,10 @@ HOME_PATH_EXAMPLES = {
     },
     "WORKFLOWS.md": {"~" + "/.codex/AGENTS.md"},
     "scripts/sync-global-agents.sh": {"~" + "/.codex/AGENTS.md"},
+    "skills/captain/SKILL.md": {
+        "~" + "/.config/herdr-core/templates/captain.md",
+        "~" + "/worktrees/",
+    },
     "docs/solutions/best-practices/blind-cross-model-grading-through-native-schema-flags.md": {
         "~" + "/.grok/auth.json",
     },

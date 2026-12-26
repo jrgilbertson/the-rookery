@@ -3834,6 +3834,14 @@ def test_sessions_audit_prompt_launch_and_follow_through_rules() -> None:
         "even when the audit fails",
     ):
         assert phrase in herdr, phrase
+    # `agy` exits on a bare positional prompt; `claude` and `codex` take one.
+    assert '[agent command] "[first message]"' not in herdr, herdr
+    for phrase in (
+        '[agent command] [prompt flag] "[first message]"',
+        "`-i` for `agy`",
+        "nothing for `claude` or `codex`",
+    ):
+        assert phrase in herdr, phrase
     # Naming a way to message the primary would invite the worker to use it.
     assert "hc send" not in prompt and "worker_done" not in herdr, herdr
 

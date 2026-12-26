@@ -2244,8 +2244,8 @@ def test_unanswered_inputs_promote_to_signal() -> None:
 def test_orca_journal_failed_turns_surface_as_signal() -> None:
     def create_journal_db(
         orca_root: Path,
-        records: list[tuple[str, dict[str, Any], int | None]],
-        items: list[tuple[str, int, str, int, int, int | None, str | None]] | None,
+        records: Sequence[tuple[str, dict[str, Any], int | None]],
+        items: Sequence[tuple[str, int, str, int, int, int | None, str | None]] | None,
         *,
         wal: bool = False,
     ) -> None:
@@ -3066,15 +3066,15 @@ def test_unreadable_account_stores_are_reported() -> None:
 
         account = ".accounts/claude/account-a"
         unread = {"status": "present_but_unread", "stores": 0, "found": 0, "errors": 1}
-        for name, locked, kwargs, expected in (
-            ("account", account, {}, unread),
-            ("harness", ".accounts/claude", {}, unread),
-            ("accounts", ".accounts", {}, unread),
-            ("projects", f"{account}/projects", {"mode": 0o100}, {**unread, "stores": 1}),
-            ("partial", account, {"readable": True}, {"status": "partial", "stores": 1, "found": 1, "errors": 1}),
-            ("journal", "orca-account", {"journal": True}, {"status": "partial", "stores": 1, "found": 1, "errors": 1}),
+        for name, locked, mode, journal, readable, expected in (
+            ("account", account, 0, False, False, unread),
+            ("harness", ".accounts/claude", 0, False, False, unread),
+            ("accounts", ".accounts", 0, False, False, unread),
+            ("projects", f"{account}/projects", 0o100, False, False, {**unread, "stores": 1}),
+            ("partial", account, 0, False, True, {"status": "partial", "stores": 1, "found": 1, "errors": 1}),
+            ("journal", "orca-account", 0, True, False, {"status": "partial", "stores": 1, "found": 1, "errors": 1}),
         ):
-            inv = prepare_locked(name, locked, **kwargs)
+            inv = prepare_locked(name, locked, mode=mode, journal=journal, readable=readable)
             if inv is None:
                 return  # root ignores file modes
             assert inv["harness_status"]["claude"] == expected, (name, inv["harness_status"])
@@ -3746,7 +3746,7 @@ def test_interrupted_call_does_not_parse_the_rest_of_the_transcript() -> None:
             parsed += 1
             return real_loads(*args, **kwargs)
 
-        module.json = type("CountingJson", (), {**vars(json), "loads": staticmethod(counting_loads)})
+        setattr(module, "json", type("CountingJson", (), {**vars(json), "loads": staticmethod(counting_loads)}))
         found = list(module._scan_card_evidence(module._Transcript("claude", "s1", path, 0.0), {card}))
         assert [f[:3] for f in found] == [(card, "read", "loop.answer"), (card, "unclear", "loop.answer")], found
         assert parsed < 10, parsed

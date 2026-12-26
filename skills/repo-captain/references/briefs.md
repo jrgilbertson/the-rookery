@@ -1,7 +1,8 @@
 # Briefs
 
-Load this reference before writing or amending a worker brief. Shared custody,
-overlap, worktree, and alert rules stay in `SKILL.md`.
+Load this reference before writing or amending a worker brief, or answering or
+holding a worker's question. Shared custody, overlap, worktree, and alert rules
+stay in `SKILL.md`.
 
 ## Worktree placement
 
@@ -99,6 +100,28 @@ Every brief carries:
   them down before `gh pr create`), tear them down right before sending
   `worker_done`, keep the worktree, and never push to a held pull request.
   Only the Captain applies `review:held`.
+
+## Worker questions
+
+When the charter, the overlap check or an earlier operator answer settles the
+question, run `orca orchestration reply --id <message_id> --body '<answer>'`.
+When the operator must decide, hold the worker before you post the question:
+
+```sh
+orca orchestration send --to dispatch:<dispatch_id> --thread-id <message_id> \
+  --subject 'Asking the user' \
+  --body '<what you are asking>. This is not the answer; wait for my reply.'
+```
+
+If the hold fails, stop the worker with `worker-stop`, keeping its worktree
+and brief. Either way, put `<message_id>` in the card's `question_key`
+(`r123-ask-<message_id>`) and, before posting, record that key as the wait
+beside the brief in `state.md`, so nothing restarts the worker before the
+operator answers. Leave a held worker waiting, even when Orca reports that it
+stopped without `worker_done`. When the operator answers, `reply` to that
+`<message_id>`, or add the answer to the brief if the worker has exited or been
+stopped; then clear the wait so wake step 4 can restart it. Orca counts only
+the current Captain's hold, so after a takeover hold each open question again.
 
 ## Planning Executors
 

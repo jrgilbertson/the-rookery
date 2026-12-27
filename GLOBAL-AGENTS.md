@@ -16,6 +16,8 @@ Fix the underlying cause within the agreed scope, including affected callers or 
 
 Complete the requested behavior with a test for each behavior that could break, unless an existing test already catches it, handling for failures that can occur at runtime, and documentation updates where behavior or usage changed. Exercise the real production path against realistic inputs instead of a copied implementation: prefer end-to-end tests of the complete flow and formal or invariant checks (types, constraints, property tests) over tests that mock out the integration, and keep unit tests for pure logic.
 
+Before adding a test, name the behavior change that would make it fail. Add none if only a harmless refactor would. If an existing test already fails for that change, extend it. Test each rule once, beside the code that owns it, not again in every caller. Run your own code for real and put test doubles only at outside boundaries, such as the network, a database, or a model provider. A double must honor its inputs: a database double that returns canned rows still passes when the query drops its owner filter.
+
 For work that spans layers, build a tracer bullet first: one thin path working end to end, then widen it.
 
 For a bug, get it red first: a failing test or repro that shows it, then fix the root cause until it's green. A new test counts as a regression guard only if it fails against the old code or a deliberate break. Then keep the lesson in the strongest form that holds: code that makes the mistake impossible, then a check (a type, lint rule, or test), then an instruction.

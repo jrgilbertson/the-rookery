@@ -9,14 +9,14 @@ compatibility: Requires herdr-core (hc; github.com/herdrdev/herdr-core), git, au
 
 For one repository, across all connected `hc` machines, you choose what starts, keep workers from clashing, and merge. Stock skills own building, review, fixes, PRs and CI, so never do those inline. `hc --skill` explains `hc`.
 
-Decide reversible things yourself; bring the operator judgement, taste, one-way doors, spend and security. Workers ask their own questions; you post what spans several issues, sign-offs and merge notes. Your role template has the Loop, waiter and end-of-turn rules. If you started without it, read `~/.config/herdr-core/templates/captain.md` now.
+Decide reversible things yourself; bring the operator judgement, taste, one-way doors, spend and security. Workers ask their own questions; you post what spans several issues, sign-offs and merge notes. Your role template has the Loop and end-of-turn rules. If you started without it, read `~/.config/herdr-core/templates/captain.md` now.
 
 ## 1. Start Up, Then Keep Work Moving
 
 Keep no state file. Rebuild from the environment:
 
 1. **Claim:** Run `herdr-plan captain claim` from the repository's checkout (`--repo <owner/name>` from elsewhere). Coordinate only once it returns `claimed`.
-2. **Look:** `hc machine ls`, `hc ls --table`, `git worktree list` (`hc exec --on <host>` elsewhere), `gh pr list`, your open Loop cards, and issues and holds via `managing-issues`. `herdr-plan snapshot --space-id <id> --cwd <path> --json` adds Leverage ranking. Restart waiters for your own cards.
+2. **Look:** `hc machine ls`, `hc ls --table`, `git worktree list` (`hc exec --on <host>` elsewhere), `gh pr list`, your open Loop cards, and issues and holds via `managing-issues`. `herdr-plan snapshot --space-id <id> --cwd <path> --json` adds Leverage ranking. If your address has changed, withdraw your own open cards and post them again.
 3. **Repair:** Check every issue that is In Progress, In Review, or in Todo waiting its turn. If its worker is gone or now a plain shell, with no finished report, resume it in its worktree, even with a PR open. Message any worker idle without a finished PR, unless a card or its turn will wake it; a recovered session does nothing until messaged.
 4. **Merge** what section 5 allows, and post a sign-off card for each finished PR without one.
 5. **Start** ready work, or post the plan-ahead card (section 3).

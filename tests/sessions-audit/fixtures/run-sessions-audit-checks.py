@@ -1144,7 +1144,9 @@ def test_sessions_audit_prompt_contracts() -> None:
     disk = next((ln for ln in step_block(4).splitlines() if ln.strip().startswith("- Disk space:")), "")
     for phrase in (
         'df -Pk "$HOME"',
-        "du -skx",
+        "take percent used as 100 minus Available",
+        "du -skxH",
+        "say which folders could not be fully measured",
         "every night",
         "Above 85% used, mark the check drifted",
         "read from that report file itself",

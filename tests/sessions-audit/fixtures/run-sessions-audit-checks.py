@@ -1140,6 +1140,18 @@ def test_sessions_audit_prompt_contracts() -> None:
     ):
         assert boundary in text, f"prompt missing stock Loop boundary {boundary!r}"
 
+    # 9. Disk space is a standard, read-only drift check
+    disk = next((ln for ln in step_block(4).splitlines() if ln.strip().startswith("- Disk space:")), "")
+    for phrase in (
+        'df -Pk "$HOME"',
+        "du -skx",
+        "every night",
+        "Above 85% used, mark the check drifted",
+        "read from that report file itself",
+        "Never delete, prune, or move anything",
+    ):
+        assert phrase in disk, f"Step 4 disk space check missing {phrase!r}"
+
 
 def test_review_regressions_multiharness_exclusion_and_resilience() -> None:
     with tempfile.TemporaryDirectory() as tmp:

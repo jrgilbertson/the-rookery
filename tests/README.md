@@ -230,8 +230,8 @@ enforces:
   only from the session's own folder, unreadable links beside
   readable sessions, exclusion of the launcher's two opening texts,
   `drift` subcommand absence, harness-neutral, primary-only, trust-boundary,
-  fallback, scratch-lifecycle, paired-host setup, run ID, and Loop card prompt
-  checks on
+  fallback, scratch-lifecycle, paired-host setup, run ID, Loop card, and disk
+  space prompt checks on
   [`automations/sessions-audit.md`](../automations/sessions-audit.md),
   descriptor-confined owner-only `--out` writes, and static AST plus read-only
   directory runtime verification.

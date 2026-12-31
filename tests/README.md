@@ -89,6 +89,11 @@ enforces:
 
 ## Fixture runners (`scripts/checks/fixtures.sh`)
 
+- [`tests/automations/fixtures/run-automation-prompt-checks.py`](automations/fixtures/run-automation-prompt-checks.py):
+  the Captain handoff in `automations/README.md` and every scheduled audit
+  prompt except the daily review answer waiting replies, then withdraw and
+  repost an earlier run's still-open Loop cards, including on the product
+  pulse's early stops.
 - [`tests/changelog/fixtures/run-changelog-checks.py`](changelog/fixtures/run-changelog-checks.py):
   validates live [`changelog.d/`](../changelog.d/README.md) fragments and
   exercises [`scripts/changelog-rollup.py`](../scripts/changelog-rollup.py)

@@ -3872,6 +3872,10 @@ def test_sessions_audit_prompt_launch_and_follow_through_rules() -> None:
     # Launcher contract.
     assert "`Run ID: [id]`" in prompt and "leave it out of follow-up reports" in prompt
     assert "With no run ID, add no such line" in prompt
+    # Closing the old session first leaves its open cards with no chat to wake.
+    after = next(ln for ln in text.splitlines() if ln.startswith("| After publishing |"))
+    assert "starts the next run before it closes this session" in after, after
+    assert "only once that run's report is published" in after, after
 
     # Another session's card is listed, never opened, and reported only the second time.
     for phrase in (

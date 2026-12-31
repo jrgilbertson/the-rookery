@@ -106,16 +106,30 @@ work. Use the job's history slug, cut to Loop's 40-character limit, as `from`,
 and `<history slug>:<finding's stable title>` as `question_key`. An audit that
 covers several repositories also puts `owner/name` in the title, so two
 repositories with the same issue never share a key. Add the UTC run timestamp to
-the card. Leave a still-open card alone unless the evidence materially changed.
+the card.
 
 Loop wakes the audit's chat on an answer; on Linux the key also ends with that
 chat's ID (see [Loop answers on Linux](../MACHINE-SETUP.md#loop-answers-on-linux)).
-A wake can still be missed, for example when a scheduled run's chat has ended,
-so each run starts by listing the job's cards with `loop.list` and its `from`,
-following every cursor because a page holds 50 cards, oldest first. It keeps the
-cards whose key starts with `<history slug>:`, because two long slugs can share
-a sender. Of those, it reads each answered card whose ID is not in `decisions.md`
-with `loop.answer` and acts on it before new audit work.
+It cannot wake a chat that has closed, so each run starts by listing the job's
+cards with `loop.list` and its `from`, following every cursor because a page
+holds 50 cards, oldest first. It keeps the cards whose key starts with
+`<history slug>:`, because two long slugs can share a sender. Of those, it reads
+each answered card whose ID is not in `decisions.md` with `loop.answer` and acts
+on it before new audit work. It also reads each still-open card from an earlier
+run and answers any waiting operator reply with `loop.reply`.
+
+After saving its report, the run moves those still-open cards to its own chat, so
+a later answer or reply has a live chat to wake. It reads each card again first.
+It acts on an answer that arrived meanwhile only if an updated `decisions.md` does
+not list the card, because the earlier chat may still be open and have handled
+it, and it answers any waiting reply. If the card is still open, the run withdraws
+it with `loop.withdraw`. Once it is withdrawn, the run posts its replacement right
+away, carrying over what the operator and earlier runs said on the old card,
+unless this run's evidence shows the finding is resolved or obsolete.
+`loop.withdraw` needs `all_sessions: true` for a card another session posted. Like
+`loop.reply`, it takes a card ID and no `workspace`. A run that stops early after
+reading its cards still moves them. Start each run before closing the previous
+run's chat, and close that chat only once the new report is published.
 
 Hand accepted repository work to the owning repository's Captain before
 recording the decision. Cite the Loop card ID and its workspace, `-`, because a

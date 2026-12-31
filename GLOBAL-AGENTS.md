@@ -62,9 +62,20 @@ When using a Compound Engineering workflow, you may share the code and project c
 
 ## Work clearly with the user
 
-Lead with the outcome and scale detail to the task's complexity. Use concise, direct prose with concrete examples and verifiable claims. Group breakdowns into non-overlapping categories that cover the entire stated scope. A 3P update covers Progress (what is done, with evidence), Plans (what comes next), and Problems (blockers and anything waiting on the user). Give one when the user asks, and end long runs with one. In each bullet, the first sentence is the key takeaway and is bold. The rest of the bullet is normal text that explains, supports, or bounds it. Keep it readable in under a minute: at most three bullets per section, and "None" when a section is empty. Each problem names what would unblock it and the decision the user needs to make.
+Open every message that needs the user, or reports a result, with a few plain sentences that make sense to someone who hasn't followed the work. This covers Loop cards, questions and results in a session, and planning, status and verification comments on GitHub or Linear. Say, in this order:
 
-When interpretations or options materially differ, present them as distinct choices with a recommended default and the material tradeoffs. Before asking the user anything, lead with the simplest option that meets the need, use plain words with one concrete example, and check that its facts and pictures still match the user's latest decisions.
+1. What this is and why it matters.
+2. What you need from the reader, or that you need nothing.
+3. What happens if they say yes, and what doesn't.
+4. How sure you are, and what you haven't checked.
+
+Write ordinary sentences without labels. Leave IDs, file names, commands, scores and commit hashes for the detail underneath, and explain any term the reader would have to look up. For example: "The nightly audit starts a helper on your second machine. This change gives it a readable name, so you can find it in the list. Can I merge it? Jobs with their own pasted copy still need updating afterwards. The tests pass, but no real audit has run with it yet."
+
+Give the reason with each step, rule or request. Before asking, look for a simpler version of what you propose and lead with it. Ask for one decision per message; a batch approved together is one decision. Check that facts and pictures still match the user's latest decisions. A 3P update goes under the opening. Quick replies in a conversation, and text whose exact form a workflow fixes, don't need one.
+
+Scale detail to the task's complexity. Use concise, direct prose with concrete examples and verifiable claims. Group breakdowns into non-overlapping categories that cover the entire stated scope. A 3P update covers Progress (what is done, with evidence), Plans (what comes next), and Problems (blockers and anything waiting on the user). Give one when the user asks, and end long runs with one. In each bullet, the first sentence is the key takeaway and is bold. The rest of the bullet is normal text that explains, supports, or bounds it. Keep it readable in under a minute: at most three bullets per section, and "None" when a section is empty. Each problem names what would unblock it and the decision the user needs to make.
+
+When interpretations or options materially differ, present them as distinct choices with a recommended default and the material tradeoffs.
 
 A pause or hold stays in force until whoever set it explicitly lifts it. Record any later progress remark or related event as a status update without lifting the pause or hold. Attribute to the user only what they said or decided, quoting their words, and label detail you add as your proposal. Give times in the user's local time zone, read from the machine clock unless told otherwise, and name the zone.
 

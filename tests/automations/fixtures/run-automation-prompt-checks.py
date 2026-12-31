@@ -18,9 +18,9 @@ def flatten(text: str) -> str:
 
 
 def section(text: str, start: str, end: str) -> str:
-    body = text.partition(start)[2].partition(end)[0]
-    assert body, f"could not find the section that starts with {start!r}"
-    return flatten(body)
+    after_start = text.partition(start)[2]
+    assert end in after_start, f"could not find the section from {start!r} to {end!r}"
+    return flatten(after_start.partition(end)[0])
 
 
 def audit_prompts() -> dict[str, str]:
@@ -40,14 +40,20 @@ def check_open_cards_move_to_the_live_chat(name: str, text: str) -> None:
         "loop.withdraw",
         # Without this, Loop withdraws only cards the current session posted.
         "all_sessions: true",
-        # A run that stops between the two steps must not lose every open card.
-        "its replacement right away",
         # A finding this run could not check is still the owner's to decide.
         "unless this run's evidence shows",
     ):
         assert phrase in text, f"{name}: missing {phrase!r}"
-    assert text.index("loop.reply") < text.index("loop.withdraw"), (
+    before_withdrawal, _, after_withdrawal = text.partition("loop.withdraw")
+    assert "loop.reply" in before_withdrawal, (
         f"{name}: a waiting reply must be answered before its card is withdrawn"
+    )
+    # The earlier chat may still be open and have acted on an answer mid-run.
+    assert "decisions.md" in before_withdrawal.partition("loop.reply")[2], (
+        f"{name}: a late answer must be checked against decisions.md before acting on it"
+    )
+    assert "its replacement right away" in after_withdrawal, (
+        f"{name}: a card must be withdrawn before its replacement is posted"
     )
 
 
@@ -65,13 +71,13 @@ def main() -> int:
             failures.append(str(error))
 
     # These runs stop before the reporting steps where cards normally move.
-    pulse = prompts["product-pulse.md"]
-    for start, end in (
-        ("If none can measure external activity,", "Check the same sources"),
-        ("For a quiet window,", "For small samples"),
+    for name, start, end in (
+        ("analytics-gap-audit.md", "If any is unreachable,", "stop."),
+        ("product-pulse.md", "If none can measure external activity,", "stop."),
+        ("product-pulse.md", "For a quiet window,", "then stop."),
     ):
-        if "move earlier runs' still-open cards" not in pulse.partition(start)[2].partition(end)[0]:
-            failures.append(f"product-pulse.md: the early stop after {start!r} strands open cards")
+        if "move earlier runs' still-open cards" not in section(prompts[name], start, end):
+            failures.append(f"{name}: the early stop after {start!r} strands open cards")
 
     if failures:
         print("\n".join(f"FAIL: {failure}" for failure in failures))

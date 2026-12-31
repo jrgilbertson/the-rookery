@@ -3857,10 +3857,12 @@ def test_sessions_audit_prompt_launch_and_follow_through_rules() -> None:
     ):
         assert phrase in herdr, phrase
     # Without a name, `hc` lists the paired-host worker only by its terminal ID.
+    # `hc` refuses to start a worker whose name is invalid or already in use.
     for phrase in (
         "hc run --bg --on <paired host> --name [worker name] --cwd <existing read-only checkout>",
-        "`[worker name]` is the launch message's `Run ID`",
-        "32 characters",
+        "`[worker name]` is the launch message's `Run ID` if that starts with `sessions-audit-`",
+        "at most 32 characters from `a-z`, `0-9`, `-`, and `_`",
+        "no live terminal there already has it",
         "otherwise `sessions-audit-YYYYMMDD-HHMMSS` in UTC",
     ):
         assert phrase in herdr, phrase

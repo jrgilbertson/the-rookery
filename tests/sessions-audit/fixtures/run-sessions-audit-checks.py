@@ -3863,7 +3863,7 @@ def test_sessions_audit_prompt_launch_and_follow_through_rules() -> None:
         "`[worker name]` is the launch message's `Run ID` if that starts with `sessions-audit-`",
         "at most 32 characters from `a-z`, `0-9`, `-`, and `_`",
         "no live terminal there already has it",
-        "otherwise `sessions-audit-YYYYMMDD-HHMMSS` in UTC",
+        "otherwise `sessions-audit-YYYYMMDD-HHMMSS` from the current UTC time",
     ):
         assert phrase in herdr, phrase
     # Naming a way to message the primary would invite the worker to use it.

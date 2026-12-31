@@ -3856,6 +3856,14 @@ def test_sessions_audit_prompt_launch_and_follow_through_rules() -> None:
         "nothing for `claude` or `codex`",
     ):
         assert phrase in herdr, phrase
+    # Without a name, `hc` lists the paired-host worker only by its terminal ID.
+    for phrase in (
+        "hc run --bg --on <paired host> --name [worker name] --cwd <existing read-only checkout>",
+        "`[worker name]` is the launch message's `Run ID`",
+        "32 characters",
+        "otherwise `sessions-audit-YYYYMMDD-HHMMSS` in UTC",
+    ):
+        assert phrase in herdr, phrase
     # Naming a way to message the primary would invite the worker to use it.
     assert "hc send" not in prompt and "worker_done" not in herdr, herdr
 

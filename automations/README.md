@@ -128,8 +128,8 @@ away, carrying over what the operator and earlier runs said on the old card,
 unless this run's evidence shows the finding is resolved or obsolete.
 `loop.withdraw` needs `all_sessions: true` for a card another session posted. Like
 `loop.reply`, it takes a card ID and no `workspace`. A run that stops early after
-reading its cards still moves them. Start each run before closing the previous run's chat, and close
-that chat only once the new report is published.
+reading its cards still moves them. Start each run before closing the previous
+run's chat, and close that chat only once the new report is published.
 
 Hand accepted repository work to the owning repository's Captain before
 recording the decision. Cite the Loop card ID and its workspace, `-`, because a

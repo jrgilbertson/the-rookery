@@ -182,6 +182,21 @@ none of them, and name the field or label that blocks them. Note that
 rerunning setup restores the mapping, and wait for the operator to ask before
 starting setup.
 
+Open the preview with a few plain sentences, above the first issue title: what
+the change is and why it matters, what the operator is deciding or that
+nothing is needed from them, what approving does and doesn't do, and how sure
+you are, including what you haven't checked. Write sentences without labels,
+and explain any term the operator would have to look up. The opening isn't
+tracker content and never replaces or shortens the batch below it. When the
+full preview is on a linked page, put the opening in the message that links to
+it. Give the reason for each change, lead with the simplest version that meets
+the need, and ask for one decision; a batch approved together is one decision.
+
+Open a planning, status, or verification comment the same way, for a reader
+who has seen only the issue. For a result, say what changed and what didn't,
+and say when nobody needs to act. Never add an opening to a comment whose exact
+form a workflow fixes, such as the two-line hold comment below.
+
 In every create or update preview, use the four score lines from step 1
 under each issue's title. Show its priority and the old and new values for
 every priority or estimate the batch changes. A create preview also shows
@@ -332,8 +347,9 @@ For a stopped batch, name every later effect as not run, require a fresh
 canonical read, complete preview, and new approval before continuing, and
 offer neither a replacement create nor another provider.
 
-Lead with one plain summary sentence, then identify issues by tracker
-reference and title. Limit the response to canonical tracker state, effect
-results, and issue facts; leave implementation planning, delivery execution,
-and follow-up scheduling to downstream workflows. The tracker remains the only
-durable issue state.
+Open with a few plain sentences without labels: what changed and why it
+matters, what the reader needs to do or that nothing is needed, and what is
+unconfirmed. Then identify issues by tracker reference and title. Limit the
+response to canonical tracker state, effect results, and issue facts; leave
+implementation planning, delivery execution, and follow-up scheduling to
+downstream workflows. The tracker remains the only durable issue state.

@@ -194,8 +194,10 @@ the need, and ask for one decision; a batch approved together is one decision.
 
 Open a planning, status, or verification comment the same way, for a reader
 who has seen only the issue. For a result, say what changed and what didn't,
-and say when nobody needs to act. Never add an opening to a comment whose exact
-form a workflow fixes, such as the two-line hold comment below.
+and say when nobody needs to act. Unlike the preview's opening, a comment's
+opening is part of the comment, so show it in the previewed text. Never add an
+opening to a comment whose exact form a workflow fixes, such as the two-line
+hold comment below.
 
 In every create or update preview, use the four score lines from step 1
 under each issue's title. Show its priority and the old and new values for
@@ -347,9 +349,11 @@ For a stopped batch, name every later effect as not run, require a fresh
 canonical read, complete preview, and new approval before continuing, and
 offer neither a replacement create nor another provider.
 
-Open with a few plain sentences without labels: what changed and why it
-matters, what the reader needs to do or that nothing is needed, and what is
-unconfirmed. Then identify issues by tracker reference and title. Limit the
-response to canonical tracker state, effect results, and issue facts; leave
-implementation planning, delivery execution, and follow-up scheduling to
-downstream workflows. The tracker remains the only durable issue state.
+Open with a few plain sentences without labels: what changed and what didn't,
+or what the read found, and why it matters; what the reader needs to do in the
+tracker, or that nothing is needed; and what is unconfirmed. Explain any term
+the reader would have to look up. Then identify issues by tracker reference
+and title. Limit the response to canonical tracker state, effect results, and
+issue facts; leave implementation planning, delivery execution, and follow-up
+scheduling to downstream workflows. The tracker remains the only durable issue
+state.

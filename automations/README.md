@@ -100,6 +100,13 @@ Impeccable Loop card for each recommendation the owner must accept, decline, or
 defer, with the audit's recommendation on it, then stop. If Loop cannot take a
 card, the audit asks for that decision in its chat instead.
 
+Open each card, or the question in chat, with a few plain sentences, without
+labels: what you found and why it matters to the owner, what you recommend they
+decide, what accepting does and doesn't start, and how sure you are, including
+what you haven't checked. Explain any term the owner would have to look up, give
+the reason for the recommendation, and lead with its simplest version. Put the
+scores, evidence and timestamp underneath.
+
 Pass `workspace: "-"` on every `loop.post`, `loop.list`, and `loop.answer` call,
 and omit `repo`. Name the owning `owner/name` in the card notes for repository
 work. Use the job's history slug, cut to Loop's 40-character limit, as `from`,

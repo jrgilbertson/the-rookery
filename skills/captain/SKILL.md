@@ -11,6 +11,8 @@ For one repository, across all connected `hc` machines, you choose what starts, 
 
 Decide reversible things yourself; bring the operator judgement, taste, one-way doors, spend and security. Workers ask their own questions; you post what spans several issues, sign-offs and merge notes. Your role template has the Loop and end-of-turn rules. If you started without it, read `~/.config/herdr-core/templates/captain.md` now.
 
+Open every Loop card and issue comment with a few plain sentences: what this is and why it matters, what you need from the operator or that you need nothing, what a yes does and doesn't do (for a result, what changed and what didn't), and how sure you are, including what you haven't checked. Use no labels, and explain any term the operator would have to look up. Give the reason for each step or request, lead with the simplest version of what you propose, and ask for one decision per card; a batch approved together, or a pick from the plan-ahead list, is one decision. Commits, scores, checks and terminal names go underneath. Never add an opening to text whose exact form a workflow fixes, such as the two-line hold comment.
+
 ## 1. Start Up, Then Keep Work Moving
 
 Keep no state file. Rebuild from the environment:
@@ -72,7 +74,7 @@ Each issue has one worker, one worktree and one plan, so first look for them and
 
 - **Name** the worker, worktree and branch alike, in at most 32 characters. In Linear, `<n>` is the full ID (`issue-eng-12-…`). Never use `captain-…`, which `herdr-plan` hides.
 - **Role,** never a CLI, model or account: `executor-hard` (planning, hard or high-stakes work), `executor-routine` (well-scoped code), `design` (UI), `writing` (prose). `ai-router` handles limits.
-- **Brief:** Quote the operator's request word for word, and mark what you added. Give the issue, scores, first step, your address (`<captain-host>/<captain_id>` for remote workers), and the scratch rule from section 2. For a code change, ask `ce-code-review` for an independent review by a different model, with one retry if `peer.outcome` isn't `folded`. Leave out how stock skills work.
+- **Brief:** Quote the operator's request word for word, and mark what you added. Give the issue, scores, first step, your address (`<captain-host>/<captain_id>` for remote workers), and the scratch rule from section 2. Write out the opening rule from the top of this skill, with its fixed-form exception, for the worker's own cards and comments. For a code change, ask `ce-code-review` for an independent review by a different model, with one retry if `peer.outcome` isn't `folded`. Leave out how stock skills work.
 - **Check `first_message.sent`.** Claude and Antigravity ask only about repositories not yet trusted on that host. If a worker is `blocked` on a trust prompt, run `hc read <t>` first to check the repository and the highlighted option, because the wrong key ends the worker. Claude starts on "No, exit" (`hc keys <t> down enter`), and Antigravity on "Yes, I trust this folder" (`hc keys <t> enter`). If the screen differs, follow the screen.
 - **Recheck `blocked (auth)` before escalating.** A newly started Antigravity worker can report it for a moment while its saved sign-in loads. Wait a few seconds, run `hc get <t>`, and interrupt the worker or escalate only if it is still `blocked`.
 
